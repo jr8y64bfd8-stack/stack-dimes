@@ -52,6 +52,12 @@ Script tags use `?v=7` to bust the phone's cache. Bump the number on every push 
 - Don't Spook It: more animals past the first five, more round ideas (two clovers with two thumbs, catch a falling feather, pet a sleeping fox), then the iPhone app
 - App Store: see `docs/app-store-setup.md`. Capacitor wrapper, built and signed on GitHub's cloud Macs, no Mac needed
 
+## Log
+
+Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
+
+- 2026-12-20 Claude: moved all four games into this repo, wrote this handoff and docs/. No game code changed
+
 ## How the owner likes to work
 
 Short, plain answers. He's a 25-year welder, so skip welding basics and give real numbers. He works from an iPhone and a 2015 Mac (browser only). Don't hand him code to paste: change the files and push. Ask before anything that costs money or goes live in the App Store.
