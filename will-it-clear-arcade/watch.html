@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- Tells Apple Watch to show the page at its real size instead of shrinking a phone layout. -->
+<meta name="disabled-adaptations" content="watch">
+<meta name="theme-color" content="#120836">
+<title>Will It Clear? · Watch</title>
+<meta property="og:title" content="Will It Clear? ⌚">
+<meta property="og:description" content="Hit or clear? The wrist-size version of the arcade game.">
+<meta property="og:image" content="icon-512.png">
+<link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0e0822;color:#fff0ce;font-family:-apple-system,"SF Compact Rounded","SF Compact Text",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#app{position:relative;height:100%;display:flex;flex-direction:column;padding:5vh 4vw 3vh}
+.top{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;line-height:1;margin-bottom:2vh}
+#score{font-size:8.5vw;color:#ffd267}
+.best{font-size:5vw;color:#c9a8ff;letter-spacing:.04em}.best b{color:#fff0ce}
+#scene{display:block;width:100%;flex:1 1 auto;min-height:0;border-radius:3vw;background:#120836}
+.timer{height:2.4vh;min-height:4px;margin:2vh 0;border-radius:99px;background:#2a1b4a;overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:#5fffa0;-webkit-transform-origin:left center;transform-origin:left center}
+.timer.late i{background:#ff4f6d}
+.buttons{display:flex;height:27vh;min-height:44px}
+.btn{flex:1;border:0;border-radius:4vw;font:inherit;font-weight:900;font-size:8.5vw;letter-spacing:.02em;color:#1b0f2e}
+.btn+.btn{margin-left:3vw}
+.hit{background:#ff7a64}.clear{background:#6ff0a0}
+.btn:active{-webkit-transform:scale(.96);transform:scale(.96)}
+.btn:disabled{opacity:.45}
+.panel{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6vh 7vw;background:rgba(14,8,34,.9)}
+.panel[hidden]{display:none}
+.panel h1{font-size:11vw;line-height:1.02;font-weight:900;color:#fff0ce;text-shadow:0 0 3vw rgba(255,79,216,.7)}
+.panel h1 span{color:#ffd267}
+.panel p{font-size:5.4vw;line-height:1.25;color:#d8d0ef;margin-top:2.5vh}
+.panel .big{font-size:17vw;font-weight:900;color:#ffd267;line-height:1;margin-top:1vh}
+.panel .tag{color:#ffd267;font-weight:800}
+.go{margin-top:4vh;border:0;border-radius:99px;background:#ff4fd8;color:#1b0f2e;font:inherit;font-weight:900;font-size:7vw;padding:2.6vh 11vw}
+.flash{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;background:#ff2f4f;opacity:0;transition:opacity .3s}
+.flash.on{opacity:.4;transition:none}
+.say{position:absolute;left:0;right:0;top:24%;text-align:center;font-weight:900;font-size:10vw;line-height:1.05;pointer-events:none;opacity:0;text-shadow:0 .7vw 0 #1b0f2e}
+.say small{display:block;font-size:6vw;color:#fff0ce}
+.say.good{color:#8ff0b0}.say.bad{color:#ff8d7a}
+.say.on{-webkit-animation:say 1s ease-out both;animation:say 1s ease-out both}
+@-webkit-keyframes say{0%{opacity:0;-webkit-transform:scale(.5)}15%{opacity:1;-webkit-transform:scale(1.15)}30%{-webkit-transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+@keyframes say{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+/* Opened on a phone instead of a watch: offer the way back to the full game. */
+.full{display:none}
+@media (min-width:300px){.full{display:block;margin-top:3vh;font-size:4vw;font-weight:700;color:#c9a8ff;text-decoration:none;letter-spacing:.04em}}
+</style>
+</head>
+<body>
+<main id="app">
+  <div class="top"><span id="score">★ 0</span><span class="best">BEST <b id="best">0</b></span></div>
+  <canvas id="scene" role="img" aria-label="A truck and a striped bridge beam"></canvas>
+  <div class="timer" id="timer"><i id="bar"></i></div>
+  <div class="buttons"><button class="btn hit" id="hit" aria-label="It will hit">HIT</button><button class="btn clear" id="clear" aria-label="It will clear">CLEAR</button></div>
+  <div class="flash" id="flash"></div>
+  <div class="say" id="say" aria-live="polite"></div>
+  <div class="panel" id="panel">
+    <h1>WILL IT<br><span>CLEAR?</span></h1>
+    <p id="msg">Will it fit under the beam? Tap HIT or CLEAR before the bar runs out.</p>
+    <p id="panel-best"></p>
+    <button class="go" id="go">PLAY</button>
+    <a class="full" href="./">Full game</a>
+  </div>
+</main>
+<script>
+(function(){
+'use strict';
+// ---- Tuning: change these to make the game easier or harder ----
+var TIME={start:5,step:.15,min:2};   // seconds to decide: starts at 5, drops 0.15 a round, never below 2
+var INCH=2.5;                        // pixel-art pixels per inch of gap
+var LH=96,BASE=82;                   // scene height and the road line, in pixel-art pixels
+var KEY='will-it-clear.watch.best';
+
+var $=function(id){return document.getElementById(id);};
+var canvas=$('scene'),ctx=canvas.getContext('2d');
+var LW=160,BEAM_X=114,k=1,bg=null;
+var best=0;try{best=parseInt(localStorage.getItem(KEY),10)||0;}catch(e){}
+var S={phase:'start',round:0,score:0,gap:0,veh:0,h:36,x:6,timer:0,late:0,anim:null,raf:0};
+
+// ---- Drawing: pixel-art rectangles snapped to whole device pixels ----
+function r(x,y,w,h,c){var X=Math.round(x*k),Y=Math.round(y*k);ctx.fillStyle=c;ctx.fillRect(X,Y,Math.round((x+w)*k)-X,Math.round((y+h)*k)-Y);}
+var INK='#1b1030',TIRE='#242737',WIN='#88b1b2',WINHI='#cde4d3',LAMP='#ffe2a2';
+function wheel(x){r(x-4,BASE-9,8,10,TIRE);r(x-5,BASE-8,10,8,TIRE);r(x-2,BASE-6,4,4,'#b7b4ac');r(x-1,BASE-5,2,2,'#535161');}
+// Each vehicle: draw it, and list the faces that can hit the beam as [front offset, top].
+var VEHICLES=[
+  {name:'box truck',len:68,hmin:34,draw:function(x,top){
+    r(x+2,BASE-10,64,4,INK);
+    r(x,top,47,BASE-9-top,INK);r(x+1,top+1,45,BASE-11-top,'#f3cf86');r(x+1,top+1,45,2,'#ffe3a2');
+    for(var i=x+7;i<x+44;i+=7)r(i,top+5,1,BASE-18-top,'#e9b86d');
+    r(x+1,BASE-13,45,2,'#e79955');
+    r(x+46,BASE-25,20,17,INK);r(x+47,BASE-24,18,15,'#db7750');r(x+53,BASE-23,9,6,INK);r(x+54,BASE-22,7,4,WIN);r(x+54,BASE-22,3,1,WINHI);r(x+63,BASE-14,3,3,LAMP);
+    wheel(x+13);wheel(x+57);
+  },faces:function(top){return [[47,top],[66,BASE-25]];}},
+  {name:'bus',len:72,hmin:32,draw:function(x,top){
+    r(x,top+2,72,BASE-9-top,INK);r(x+2,top,68,3,INK);
+    r(x+1,top+3,70,BASE-12-top,'#ff9a4d');r(x+3,top+1,66,3,'#ffe3b0');
+    for(var i=0;i<6;i++){r(x+4+i*10,top+7,8,8,INK);r(x+5+i*10,top+8,6,6,WIN);r(x+5+i*10,top+8,2,1,WINHI);}
+    r(x+64,top+7,6,BASE-20-top,INK);r(x+65,top+8,4,BASE-22-top,WIN);
+    r(x+1,BASE-14,70,2,'#b8542a');r(x+69,BASE-13,2,2,LAMP);
+    wheel(x+14);wheel(x+58);
+  },faces:function(top){return [[71,top]];}},
+  {name:'camper',len:68,hmin:34,draw:function(x,top){
+    r(x+2,BASE-10,64,4,INK);
+    r(x,top,56,BASE-9-top,INK);r(x+1,top+1,54,BASE-11-top,'#ebd8a9');r(x+1,top+1,54,2,'#fff1cf');
+    r(x+1,BASE-18,54,5,'#609e96');r(x+1,BASE-13,54,2,'#487775');
+    r(x+5,top+5,12,8,INK);r(x+6,top+6,10,6,WIN);r(x+22,top+5,10,8,INK);r(x+23,top+6,8,6,WIN);r(x+6,top+6,3,1,WINHI);
+    r(x+54,BASE-26,14,17,INK);r(x+55,BASE-25,12,15,'#ebd8a9');r(x+58,BASE-24,8,6,INK);r(x+59,BASE-23,6,4,WIN);r(x+65,BASE-14,2,2,LAMP);
+    wheel(x+14);wheel(x+56);
+  },faces:function(top){return [[56,top],[68,BASE-26]];}}
+];
+// The synthwave backdrop only changes when the screen size does, so it's painted once and reused.
+function paintBackdrop(){
+  bg=document.createElement('canvas');bg.width=canvas.width;bg.height=canvas.height;
+  var b=bg.getContext('2d'),hor=54*k,g=b.createLinearGradient(0,0,0,hor);
+  g.addColorStop(0,'#120836');g.addColorStop(.5,'#3d1470');g.addColorStop(.85,'#a22a82');g.addColorStop(1,'#ff7a5c');
+  b.fillStyle=g;b.fillRect(0,0,bg.width,hor);
+  var save=ctx;ctx=b;
+  for(var i=0;i<26;i++)r((i*37)%LW,(i*13)%30,1,1,i%3?'#ffffff':'#ffd1f5');
+  // Striped sun, with gaps that widen toward the horizon.
+  var cx=Math.round(LW*.42),cy=44,R=17;
+  for(var y=cy-R;y<54;y++){var dx=Math.sqrt(Math.max(0,R*R-(y-cy)*(y-cy)));if(y>cy-2&&(y-cy)%4===0)continue;
+    var t=(y-(cy-R))/(R*2);r(cx-dx,y,dx*2,1,t<.35?'#fff46b':t<.6?'#ffb03b':t<.8?'#ff5a7a':'#ff2fa8');}
+  // Mountains on the horizon.
+  for(var x=0;x<LW;x+=2){var m=Math.max(0,Math.sin(x*.09)*5+Math.sin(x*.23)*3+3);if(x<cx-22||x>cx+22)r(x,54-m,2,m,'#2b0f4d');}
+  ctx=save;
+  // Grid floor running to the horizon, then the road.
+  var fg=b.createLinearGradient(0,hor,0,BASE*k);fg.addColorStop(0,'#2a0b4a');fg.addColorStop(1,'#12052a');b.fillStyle=fg;b.fillRect(0,hor,bg.width,BASE*k-hor);
+  b.strokeStyle='#ff3fd2';b.lineWidth=Math.max(1,k*.5);b.beginPath();
+  for(var j=0;j<6;j++){var yy=hor+(BASE*k-hor)*Math.pow(j/6,1.7);b.moveTo(0,yy);b.lineTo(bg.width,yy);}
+  for(var v=-8;v<=8;v++){b.moveTo(cx*k+v*6*k,hor);b.lineTo(cx*k+v*40*k,BASE*k);}
+  b.stroke();
+  save=ctx;ctx=b;
+  r(0,54,LW,1,'#ff9ae8');
+  r(0,BASE,LW,LH-BASE,'#221d36');r(0,BASE,LW,1,'#ff4fd8');r(0,LH-2,LW,1,'#ff4fd8');
+  for(var d=-4;d<LW;d+=24)r(d,BASE+7,10,1,'#ffd98a');
+  ctx=save;
+}
+function bridgeBack(bb){r(BEAM_X+15,bb,9,BASE-bb,'#4a4560');r(BEAM_X+16,bb,3,BASE-bb,'#6a6585');}
+function bridgeFront(bb,laser){
+  var t=bb-9;
+  r(BEAM_X,t-3,LW-BEAM_X,3,'#3a3256');r(BEAM_X,t,LW-BEAM_X,9,'#2b2338');
+  for(var s=BEAM_X-8;s<LW;s+=8)for(var row=0;row<8;row++)r(Math.max(BEAM_X,s+row/2),t+row+1,Math.min(4,LW-s),1,'#ffc847');
+  r(BEAM_X,bb-1,LW-BEAM_X,1,'#5ff7ff');
+  // The laser points out the bottom of the beam, but only part of the way.
+  if(laser)for(var x=BEAM_X-24;x<BEAM_X;x+=3)r(x,bb-1,2,1,'#ffffff');
+}
+function render(now){
+  if(!bg)return;
+  var a=S.anim,V=VEHICLES[S.veh],top=BASE-S.h,bb=top-S.gap*INCH,dx=0,dy=0,hit=a&&a.hitAt?(now-a.hitAt)/1000:-1;
+  if(hit>=0&&hit<.35){dx=Math.sin(hit*70)*2*(1-hit/.35);dy=Math.cos(hit*55)*1*(1-hit/.35);}
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bg,0,0);
+  ctx.setTransform(1,0,0,1,Math.round(dx*k),Math.round(dy*k));
+  bridgeBack(bb);V.draw(S.x,top);bridgeFront(bb,!a);
+  if(hit>=0){
+    // Dust puff and sparks where the roof meets the beam.
+    var px=BEAM_X,py=Math.max(top,bb-2);
+    for(var i=0;i<6;i++){var u=Math.min(1,hit/.7),rad=(2+i%3+u*6);ctx.globalAlpha=Math.max(0,1-u);r(px-rad-i*2-u*8,py-rad-i-u*6,rad*2,rad*2,i%2?'#b9b4bf':'#8c8698');}
+    ctx.globalAlpha=1;
+    for(var s=0;s<10;s++){var w=Math.min(1,hit/.5);if(w>=1)break;var ang=-2.6+s*.22,sp=18+s*2.5;r(px+Math.cos(ang)*sp*w,py+Math.sin(ang)*sp*w+w*w*14,s%3?2:1,1,s%2?'#ffd65a':'#fff7d6');}
+  }
+  ctx.setTransform(1,0,0,1,0,0);
+}
+function resize(){
+  var rect=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+  if(!rect.width||!rect.height)return;
+  LW=Math.max(140,Math.min(190,Math.round(LH*rect.width/rect.height)));BEAM_X=LW-46;
+  canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);k=canvas.height/LH;
+  paintBackdrop();render(performance.now());
+}
+
+// ---- Rounds ----
+function gapFor(round){
+  var sign=Math.random()<.5?-1:1,u=Math.random();
+  if(round<=5)return sign*(2+Math.floor(u*5));          // big whole-inch gaps to start
+  if(round<=15)return sign*(1+Math.floor(u*11))/2;      // then half inches, up to 5.5
+  return sign*(1+Math.floor(u*6))/2;                    // then tight calls, 0.5 to 3
+}
+function nextRound(){
+  S.round++;S.veh=Math.floor(Math.random()*VEHICLES.length);
+  var V=VEHICLES[S.veh];S.h=V.hmin+Math.floor(Math.random()*6);S.gap=gapFor(S.round);S.x=6;S.phase='guess';
+  $('hit').disabled=$('clear').disabled=false;
+  canvas.setAttribute('aria-label','A '+V.name+' and a striped bridge beam. Will it clear?');
+  render(performance.now());startTimer();
+}
+function startTimer(){
+  var secs=Math.max(TIME.min,TIME.start-TIME.step*(S.round-1)),bar=$('bar');
+  bar.style.transition='none';bar.style.transform='scaleX(1)';bar.style.webkitTransform='scaleX(1)';void bar.offsetWidth;
+  bar.style.transition='transform '+secs+'s linear';bar.style.transform='scaleX(0)';bar.style.webkitTransform='scaleX(0)';
+  $('timer').className='timer';
+  clearTimeout(S.timer);clearTimeout(S.late);
+  S.late=setTimeout(function(){$('timer').className='timer late';},secs*700);
+  S.timer=setTimeout(function(){call(null);},secs*1000);
+}
+function stopTimer(){
+  clearTimeout(S.timer);clearTimeout(S.late);
+  var bar=$('bar'),w=bar.getBoundingClientRect().width/Math.max(1,$('timer').getBoundingClientRect().width);
+  bar.style.transition='none';bar.style.transform='scaleX('+w+')';bar.style.webkitTransform='scaleX('+w+')';
+}
+function say(text,sub,good){var el=$('say');el.className='say';void el.offsetWidth;el.innerHTML=text+(sub?'<small>'+sub+'</small>':'');el.className='say on '+(good?'good':'bad');}
+function inches(g){return (g>0?'+':'−')+Math.abs(g).toFixed(1)+' in';}
+function call(choice){
+  if(S.phase!=='guess')return;
+  stopTimer();S.phase='drive';$('hit').disabled=$('clear').disabled=true;
+  var clears=S.gap>0,right=choice!==null&&(choice==='clear')===clears,V=VEHICLES[S.veh],top=BASE-S.h,bb=top-S.gap*INCH;
+  try{navigator.vibrate&&navigator.vibrate(clears?10:[30,40,30]);}catch(e){}
+  var a={t0:performance.now(),clears:clears,hitAt:0};
+  if(clears){a.dur=1.0;}
+  else{
+    // Stop when the first face taller than the beam's underside reaches it.
+    var front=0;V.faces(top).forEach(function(f){if(f[1]<bb)front=Math.max(front,f[0]);});
+    a.stop=BEAM_X-front;a.dur=1.25;
+  }
+  a.done=function(){
+    if(right){S.score++;$('score').textContent='★ '+S.score;setTimeout(nextRound,280);}
+    else setTimeout(function(){over(choice===null);},350);
+  };
+  S.anim=a;
+  var said=false;
+  function step(now){
+    var t=(now-a.t0)/1000;
+    if(a.clears){var u=Math.min(1,t/.95);S.x=6+(LW+16-6)*Math.pow(u,1.35);
+      if(!said&&S.x+40>BEAM_X){said=true;say(choice===null?'TOO SLOW!':'CLEARED!',inches(S.gap),right);}}
+    else{var v=Math.min(1,t/.55);S.x=6+(a.stop-6)*(1-(1-v)*(1-v));
+      if(v>=1&&!a.hitAt){a.hitAt=now;var f=$('flash');f.className='flash on';void f.offsetWidth;f.className='flash';
+        say(choice===null?'TOO SLOW!':'CRUNCH!',inches(S.gap),right);}}
+    render(now);
+    if(t<a.dur){S.raf=requestAnimationFrame(step);}else{S.raf=0;S.anim=null;render(now);a.done();}
+  }
+  S.raf=requestAnimationFrame(step);
+}
+function over(slow){
+  S.phase='over';
+  var fresh=S.score>best;if(fresh){best=S.score;try{localStorage.setItem(KEY,String(best));}catch(e){}}
+  $('best').textContent=best;
+  $('panel').innerHTML='<h1>'+(slow?'TOO SLOW!':'GAME OVER')+'</h1><p class="big">'+S.score+'</p><p>in a row</p><p class="tag">'+(fresh&&S.score>0?'NEW BEST!':'Best: '+best)+'</p><button class="go" id="go">AGAIN</button>';
+  $('panel').hidden=false;$('go').addEventListener('click',start);
+}
+function start(){
+  cancelAnimationFrame(S.raf);S.anim=null;S.round=0;S.score=0;$('score').textContent='★ 0';
+  $('panel').hidden=true;nextRound();
+}
+$('hit').addEventListener('click',function(){call('hit');});
+$('clear').addEventListener('click',function(){call('clear');});
+$('go').addEventListener('click',start);
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowLeft')call('hit');else if(e.key==='ArrowRight')call('clear');
+  else if((e.key===' '||e.key==='Enter')&&S.phase!=='guess'&&S.phase!=='drive'){e.preventDefault();start();}
+});
+$('best').textContent=best;
+$('panel-best').innerHTML=best?'Best: <b>'+best+'</b> in a row':'';
+window.addEventListener('resize',resize);
+S.x=6;S.gap=3;S.h=36;resize();
+// For automated tests only.
+window.__wic={gap:function(){return S.gap;},phase:function(){return S.phase;},score:function(){return S.score;},round:function(){return S.round;}};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b1f4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Stackday</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: punchy little arcade game, friendly to anyone
+   IDEA: topping out a tower at dusk; the sky darkens into night as you climb
+   PICTURE: the tower itself, full screen, slabs with light edges over a skyline
+   COLOUR and TYPE: dusk peach to midnight indigo, slabs cycle warm hues; Archivo 900
+   LAYOUT: full-bleed canvas, one glass card for menu and results */
+:root{color-scheme:dark;--ink:#fff8ef;--dim:#c9c3dd;--accent:#ffb347;--card:rgba(14,16,40,.78);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1f4a;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100dvh;display:block;touch-action:none}
+#hud{position:fixed;top:max(18px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none}
+#score{font-weight:900;font-size:clamp(52px,14vw,84px);line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+#tag{font-size:14px;color:var(--dim);font-weight:700;letter-spacing:.02em}
+#toast{position:fixed;top:34%;left:0;right:0;text-align:center;font-weight:900;font-size:26px;color:var(--accent);opacity:0;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+#toast.go{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.8)}20%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-24px)}}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:linear-gradient(rgba(10,12,34,.15),rgba(10,12,34,.55))}
+.ov[hidden]{display:none}
+.card{width:min(380px,100%);max-height:calc(100dvh - 40px);overflow:auto;background:var(--card);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:26px 22px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+h1{margin:0;font-weight:900;font-size:46px;line-height:1.05;letter-spacing:-.02em}
+h1 b{color:var(--accent)}
+.sub{margin:6px 0 18px;color:var(--dim)}
+button{font:inherit;font-weight:900;border:0;border-radius:14px;min-height:52px;width:100%;cursor:pointer;color:#241300;background:var(--accent);font-size:18px;box-shadow:0 4px 0 #b86a12;transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b86a12}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none;font-weight:700;font-size:16px;margin-top:10px}
+.big-n{font-weight:900;font-size:76px;line-height:1;margin:4px 0 0}
+.lbl{color:var(--dim);font-size:14px;margin-bottom:12px}
+.grid{font-size:18px;line-height:1.25;letter-spacing:1px;margin:6px 0 16px;word-break:break-all}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:18px 0 6px}
+.stats div{font-size:13px;color:var(--dim);line-height:1.2}
+.stats b{display:block;font-size:24px;color:var(--ink);font-weight:900}
+.how{font-size:14px;color:var(--dim);margin:14px 0 0}
+.next{font-size:14px;color:var(--dim);margin-top:12px}
+.next b{color:var(--ink);font-variant-numeric:tabular-nums}
+#doneBox{border:1px solid var(--line);border-radius:16px;padding:14px 12px 12px;margin-bottom:4px}
+#doneBox .big-n{font-size:52px}
+textarea{width:100%;height:110px;margin-top:10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font:16px/1.3 system-ui;padding:8px;-webkit-user-select:text;user-select:text}
+.small{font-size:13px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){#toast.go{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Stacking game. Tap to drop the slab."></canvas>
+<div id="hud" hidden><div id="score">0</div><div id="tag"></div></div>
+<div id="toast"></div>
+
+<div id="menu" class="ov">
+  <div class="card">
+    <h1>Stack<b>day</b></h1>
+    <p class="sub">One tower a day. Same slabs for everyone.</p>
+    <div id="doneBox" hidden>
+      <div class="lbl" id="doneLbl">Today's tower</div>
+      <div class="big-n" id="doneN">0</div>
+      <div class="lbl">floors</div>
+      <div class="grid" id="doneGrid"></div>
+      <button id="bCopy1">Copy my result</button>
+      <div class="next">New tower in <b class="cd">--:--:--</b></div>
+    </div>
+    <button id="bDaily">Play today's tower</button>
+    <button id="bPractice" class="ghost">Endless practice</button>
+    <div class="stats">
+      <div><b id="sPlayed">0</b>Played</div>
+      <div><b id="sStreak">0</b>Streak</div>
+      <div><b id="sBest">0</b>Best day</div>
+      <div><b id="sPrac">0</b>Practice</div>
+    </div>
+    <p class="how">Tap anywhere to drop the slab. Overhang gets sliced off. Land 3 perfect drops in a row and it grows back.</p>
+  </div>
+</div>
+
+<div id="result" class="ov" hidden>
+  <div class="card">
+    <div class="lbl" id="rLbl">Stackday</div>
+    <div class="big-n" id="rN">0</div>
+    <div class="lbl" id="rSub">floors</div>
+    <div class="grid" id="rGrid"></div>
+    <button id="bCopy2">Copy my result</button>
+    <textarea id="shareTxt" readonly hidden></textarea>
+    <p class="small" id="copyHelp" hidden>Copy didn't work here. Press and hold the text above to copy it.</p>
+    <button id="bAgain" class="ghost">Endless practice</button>
+    <button id="bMenu" class="ghost">Menu</button>
+    <div class="next" id="rNext" hidden>New tower in <b class="cd">--:--:--</b></div>
+  </div>
+</div>
+
+<script>
+{
+const W=320,BH=24,START_W=180,GRAV=1100;
+const EPOCH=new Date(2026,10,30); // Stackday #1
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+
+// ---------- storage (optional, per browser) ----------
+const store={
+  get(k,d){try{const v=localStorage.getItem('stackday:'+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('stackday:'+k,JSON.stringify(v))}catch(e){}}
+};
+
+// ---------- dates ----------
+const keyOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayKey=()=>keyOf(new Date());
+const yesterdayKey=()=>{const d=new Date();d.setDate(d.getDate()-1);return keyOf(d)};
+const dayNum=()=>{const n=new Date();const m=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((m-EPOCH)/864e5)+1};
+const countdown=()=>{const n=new Date();const t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);let s=Math.max(0,Math.floor((t-n)/1000));const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);s-=m*60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')};
+
+// ---------- seeded random ----------
+function hash(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// ---------- scenery (fixed) ----------
+const sceneR=mulberry32(7);
+const stars=Array.from({length:90},()=>({x:sceneR(),y:sceneR(),r:sceneR()*1.3+.3,p:sceneR()*6}));
+const city=[];{let x=-400;while(x<W+400){const w=18+sceneR()*34;city.push({x,w,h:30+sceneR()*90,win:sceneR()});x+=w+2}}
+
+// ---------- canvas sizing ----------
+let scale=1,LW=W,H=600,offX=0;
+function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,3);
+  const r=cv.getBoundingClientRect();
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  scale=Math.min(cv.width/W,cv.height/600);
+  LW=cv.width/scale;H=cv.height/scale;offX=(LW-W)/2;
+}
+const ro=new ResizeObserver(resize);ro.observe(cv);resize();
+
+// ---------- game state ----------
+let phase='menu',mode='practice',rng,hueBase,stack,cur,debris,flashes,score,grades,combo,camY=0;
+const hue=l=>(hueBase+l*9)%360;
+
+function newGame(m){
+  mode=m;
+  rng=mulberry32(m==='daily'?hash('stackday-'+todayKey()):(Math.random()*4294967296)>>>0);
+  hueBase=rng()*360;
+  stack=[{x:(W-START_W)/2,w:START_W,y:0,h:hue(0)}];
+  debris=[];flashes=[];score=0;grades=[];combo=0;camY=0;
+  spawn();
+}
+function spawn(){
+  const top=stack[stack.length-1],lvl=stack.length;
+  const fromLeft=rng()<.5;
+  const speed=Math.min(115+lvl*5,370)*(.9+rng()*.25);
+  cur={w:top.w,y:lvl,h:hue(lvl),x:fromLeft?-top.w*.6:W-top.w*.4,v:fromLeft?speed:-speed};
+}
+
+function drop(){
+  if(phase!=='play'||!cur)return;
+  const top=stack[stack.length-1];
+  const d=cur.x-top.x;
+  if(Math.abs(d)<=3.5){
+    combo++;
+    let w=top.w,x=top.x;
+    if(combo>=3&&w<START_W){const nw=Math.min(START_W,w+10);x=top.x-(nw-w)/2;w=nw}
+    flashes.push({x,w,y:cur.y,t:0});
+    toast(combo>=3?'Perfect ×'+combo+' · grow!':combo>1?'Perfect ×'+combo:'Perfect!');
+    buzz(15);
+    place(x,w,'🟩');return;
+  }
+  const l=Math.max(cur.x,top.x),r=Math.min(cur.x+cur.w,top.x+top.w),ov=r-l;
+  if(ov<=0){
+    debris.push(piece(cur.x,cur.w,cur.y,cur.h));
+    grades.push('🟥');cur=null;buzz(60);end();return;
+  }
+  combo=0;
+  if(cur.x<top.x)debris.push(piece(cur.x,top.x-cur.x,cur.y,cur.h,-1));
+  else debris.push(piece(r,cur.x+cur.w-r,cur.y,cur.h,1));
+  place(l,ov,(cur.w-ov)/top.w<=.15?'🟨':'🟧');
+}
+const piece=(x,w,lvl,h,side=0)=>({x,w,y:lvl*BH,h,vy:0,rot:0,vr:side*(1.5+Math.random()*2),vx:side*30});
+function place(x,w,g){
+  stack.push({x,w,y:cur.y,h:cur.h});
+  score++;grades.push(g);
+  $('score').textContent=score;
+  if(mode==='daily')saveDaily(false);
+  spawn();
+}
+function end(){
+  phase='over';
+  if(mode==='daily')saveDaily(true);
+  else{const st=getStats();if(score>st.prac){st.prac=score;store.set('stats',st)}}
+  setTimeout(showResult,800);
+}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.remove('go');void el.offsetWidth;el.classList.add('go')}
+
+// ---------- daily + stats ----------
+const getStats=()=>Object.assign({played:0,streak:0,maxStreak:0,best:0,prac:0,last:''},store.get('stats',{}));
+function startDaily(){
+  const st=getStats(),k=todayKey();
+  if(st.last!==k){st.played++;st.streak=st.last===yesterdayKey()?st.streak+1:1;st.maxStreak=Math.max(st.maxStreak,st.streak);st.last=k;store.set('stats',st)}
+  store.set('daily',{key:k,n:dayNum(),score:0,grades:[],done:false});
+}
+function saveDaily(done){
+  store.set('daily',{key:todayKey(),n:dayNum(),score,grades,done});
+  if(done){const st=getStats();if(score>st.best){st.best=score;store.set('stats',st)}}
+}
+const todaysRun=()=>{const d=store.get('daily',null);return d&&d.key===todayKey()?d:null};
+
+// ---------- share text ----------
+function rows(g){const out=[];for(let i=0;i<g.length;i+=10)out.push(g.slice(i,i+10).join(''));return out.join('\n')}
+function shareText(m,n,s,g){
+  const head=m==='daily'?'Stackday #'+n+' 🏗️ '+s+' floor'+(s===1?'':'s'):'Stackday practice 🏗️ '+s+' floor'+(s===1?'':'s');
+  return head+'\n'+rows(g);
+}
+function copyText(txt,btn){
+  const ok=()=>{const o=btn.textContent;btn.textContent='Copied! Paste it anywhere';setTimeout(()=>btn.textContent=o,1800)};
+  const fail=()=>{const ta=$('shareTxt');ta.value=txt;ta.hidden=false;$('copyHelp').hidden=false;
+    if(btn.id==='bCopy1'){showResultFor(todaysRun())}
+    try{ta.focus();ta.select()}catch(e){}};
+  try{navigator.clipboard.writeText(txt).then(ok,fail)}catch(e){fail()}
+}
+
+// ---------- screens ----------
+function showMenu(){
+  phase='menu';$('hud').hidden=true;$('result').hidden=true;$('menu').hidden=false;
+  newGame('practice');
+  const st=getStats(),d=todaysRun();
+  $('sPlayed').textContent=st.played;
+  $('sStreak').textContent=st.last===todayKey()||st.last===yesterdayKey()?st.streak:0;
+  $('sBest').textContent=st.best;$('sPrac').textContent=st.prac;
+  if(d){
+    $('doneBox').hidden=false;$('bDaily').hidden=true;
+    $('doneLbl').textContent='Stackday #'+d.n;
+    $('doneN').textContent=d.score;$('doneGrid').textContent=rows(d.grades);
+  }else{
+    $('doneBox').hidden=true;$('bDaily').hidden=false;
+    $('bDaily').textContent="Play today's tower #"+dayNum();
+  }
+}
+let lastShare='';
+function showResultFor(d){
+  lastShare=shareText('daily',d.n,d.score,d.grades);
+  $('menu').hidden=true;$('result').hidden=false;
+  $('rLbl').textContent='Stackday #'+d.n;$('rN').textContent=d.score;
+  $('rSub').textContent=(d.score===1?'floor':'floors')+' · see you tomorrow';$('rGrid').textContent=rows(d.grades);
+  $('rNext').hidden=false;
+}
+function showResult(){
+  $('hud').hidden=true;$('shareTxt').hidden=true;$('copyHelp').hidden=true;
+  if(mode==='daily'){showResultFor(todaysRun()||{n:dayNum(),score,grades});return}
+  lastShare=shareText('practice',0,score,grades);
+  $('result').hidden=false;
+  $('rLbl').textContent='Practice';$('rN').textContent=score;
+  const pb=getStats().prac;
+  $('rSub').textContent=score>=pb&&score>0?'floors · new personal best!':'floors · best '+pb;
+  $('rGrid').textContent=rows(grades);
+  $('rNext').hidden=true;
+}
+function play(m){
+  if(m==='daily'){if(todaysRun())return;startDaily()}
+  newGame(m);phase='play';
+  $('menu').hidden=true;$('result').hidden=true;$('hud').hidden=false;
+  $('score').textContent='0';$('tag').textContent=m==='daily'?'Stackday #'+dayNum():'Practice';
+}
+
+$('bDaily').addEventListener('click',()=>play('daily'));
+$('bPractice').addEventListener('click',()=>play('practice'));
+$('bAgain').addEventListener('click',()=>play('practice'));
+$('bMenu').addEventListener('click',showMenu);
+$('bCopy1').addEventListener('click',e=>{const d=todaysRun();if(d)copyText(shareText('daily',d.n,d.score,d.grades),e.currentTarget)});
+$('bCopy2').addEventListener('click',e=>copyText(lastShare,e.currentTarget));
+cv.addEventListener('pointerdown',e=>{e.preventDefault();drop()});
+window.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&phase==='play'){e.preventDefault();drop()}});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+setInterval(()=>{const c=countdown();document.querySelectorAll('.cd').forEach(el=>el.textContent=c);
+  const d=todaysRun();if(phase==='menu'&&!d&&!$('doneBox').hidden)showMenu()},1000);
+
+// ---------- loop ----------
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const rgb=c=>'rgb('+c.join(',')+')';
+function slab(x,y,w,h,hu,glow){
+  const g=ctx.createLinearGradient(0,y,0,y+h);
+  g.addColorStop(0,'hsl('+hu+',85%,68%)');g.addColorStop(1,'hsl('+hu+',70%,50%)');
+  if(glow){ctx.shadowColor='hsla('+hu+',90%,70%,.6)';ctx.shadowBlur=14}
+  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,3):ctx.rect(x,y,w,h);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(x+2,y+1,Math.max(0,w-4),2);
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(x+1,y+h-4,Math.max(0,w-2),3);
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  // update
+  if(cur&&(phase==='play'||phase==='menu')){
+    cur.x+=cur.v*dt;
+    const minX=-cur.w*.6,maxX=W-cur.w*.4;
+    if(cur.x<minX){cur.x=minX;cur.v=Math.abs(cur.v)}
+    if(cur.x>maxX){cur.x=maxX;cur.v=-Math.abs(cur.v)}
+  }
+  for(const p of debris){p.vy+=GRAV*dt;p.y-=p.vy*dt;p.x+=p.vx*dt;p.rot+=p.vr*dt}
+  for(const f of flashes)f.t+=dt;
+  flashes=flashes.filter(f=>f.t<.5);
+  const groundY=H-110;
+  const topPx=stack.length*BH;
+  const target=Math.max(0,topPx-(groundY-H*.42));
+  camY+=(target-camY)*Math.min(1,dt*5);
+  debris=debris.filter(p=>groundY-(p.y-camY)<H+200);
+  const sy=py=>groundY-(py-camY);
+
+  // sky: dusk -> night as you climb
+  const t=Math.min(1,camY/(BH*70));
+  ctx.setTransform(1,0,0,1,0,0);
+  const sky=ctx.createLinearGradient(0,0,0,cv.height);
+  sky.addColorStop(0,rgb(mix([86,108,190],[8,10,32],t)));
+  sky.addColorStop(.6,rgb(mix([214,128,150],[27,31,74],t)));
+  sky.addColorStop(1,rgb(mix([255,184,120],[52,40,96],t)));
+  ctx.fillStyle=sky;ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(scale,0,0,scale,offX*scale,0);
+  // stars
+  const sa=Math.max(0,(t-.15)/.85);
+  if(sa>0){for(const s of stars){ctx.globalAlpha=sa*(.55+.45*Math.sin(now/700+s.p));ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-offX+s.x*LW,s.y*H*.85,s.r,0,7);ctx.fill()}ctx.globalAlpha=1}
+  // sun / moon
+  ctx.fillStyle=rgb(mix([255,226,170],[240,236,255],t));ctx.globalAlpha=.9;
+  ctx.beginPath();ctx.arc(W*.78,H*.2+ (1-t)*H*.25,26,0,7);ctx.fill();ctx.globalAlpha=1;
+  // skyline (parallax)
+  const base=groundY+camY*.45+8;
+  if(base-130<H){
+    ctx.fillStyle=rgb(mix([120,70,110],[20,18,48],t));
+    for(const b of city){ctx.fillRect(b.x,base-b.h,b.w,b.h+H)}
+    ctx.fillStyle='rgba(255,214,140,'+(.25+t*.5)+')';
+    for(const b of city){if(b.win<.55)continue;for(let wy=base-b.h+8;wy<base-6;wy+=12)for(let wx=b.x+4;wx<b.x+b.w-6;wx+=9)if((wx*7+wy*3)%5<2)ctx.fillRect(wx,wy,3,4)}
+  }
+  // ground
+  const gy=sy(0);
+  if(gy<H+10){ctx.fillStyle='#2a2238';ctx.fillRect(-offX,gy,LW,H);ctx.fillStyle='#ffb347';ctx.fillRect(-offX,gy,LW,3)}
+  // stack
+  const first=Math.max(0,Math.floor((camY-200)/BH));
+  for(let i=first;i<stack.length;i++){const b=stack[i];const y=sy(b.y*BH+BH);if(y>H+BH)continue;slab(b.x,y,b.w,BH,b.h,false)}
+  // flashes
+  for(const f of flashes){const k=f.t/.5,g=6+k*14;ctx.strokeStyle='rgba(255,255,255,'+(1-k)+')';ctx.lineWidth=2;ctx.strokeRect(f.x-g,sy(f.y*BH+BH)-g,f.w+g*2,BH+g*2)}
+  // moving slab
+  if(cur&&phase!=='over')slab(cur.x,sy(cur.y*BH+BH),cur.w,BH,cur.h,true);
+  // debris
+  for(const p of debris){const y=sy(p.y+BH);ctx.save();ctx.translate(p.x+p.w/2,y+BH/2);ctx.rotate(p.rot);slab(-p.w/2,-BH/2,p.w,BH,p.h,false);ctx.restore()}
+  requestAnimationFrame(frame);
+}
+
+showMenu();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

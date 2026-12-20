@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#19192c">
+<meta name="description" content="Eyeball the gap in a pixel-art arcade clearance game. Make your call, build a streak, keep your hearts.">
+<title>Will It Clear? · Arcade</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Will It Clear">
+<link rel="preload" href="arcade.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main class="layout">
+<header class="mast">
+<div class="title-block"><div class="brand-stripes" aria-hidden="true"><i></i><i></i><i></i></div><h1>WILL IT <span>CLEAR?</span></h1></div>
+<div class="header-tools"><button id="sound" class="tool" aria-label="Turn sound on" title="Turn sound on" aria-pressed="false"><i data-icon="mute"></i><span id="sound-label">Sound off</span></button><button id="music" class="tool" aria-label="Turn music off" title="Turn music off" aria-pressed="true"><i data-icon="note"></i></button><button id="menu" class="tool" aria-label="Menu" title="Menu" aria-haspopup="dialog"><i data-icon="menu"></i><b class="dot" aria-hidden="true"></b></button></div>
+</header>
+<section class="cabinet" aria-label="Game">
+<div class="scorebar">
+<div class="stat"><i data-icon="flag"></i><span><small id="lbl-round">ROUND</small><b id="round">001</b></span></div>
+<div class="stat"><i data-icon="star"></i><span><small id="lbl-score">SCORE</small><b id="score">0</b></span></div>
+<div class="stat"><i data-icon="trophy"></i><span><small id="lbl-best">BEST</small><b id="best">0</b></span></div>
+</div>
+<div class="status">
+<div class="hearts" id="hearts" role="img" aria-label="3 hearts left"><i></i><i></i><i></i></div>
+<div class="mode-chip" id="mode-chip" hidden></div><div class="streak" id="streak"><i data-icon="flame"></i><span id="streak-text">STREAK 0</span><b id="mult">×1</b></div>
+</div>
+<div class="view" id="view"><canvas id="backdrop" aria-hidden="true"></canvas><canvas id="scene" role="img" aria-label="A box truck approaching a low bridge in the desert."></canvas><div class="place"><i data-icon="pin"></i><span id="place">Dusty Pass</span></div><button id="inspect" class="inspection" aria-label="Peek at the gap" aria-expanded="false" aria-controls="lens" title="Peek at the gap"><i data-icon="zoom"></i><b class="peeks" id="peeks">3</b></button><div id="lens" class="lens" hidden><div class="lens-rim"><span class="lens-roof">ROOF</span><span class="lens-bar">BEAM</span><span class="lens-ref">1″</span></div><small class="lens-note" id="lens-note">SMUDGED ±1″</small></div><div class="scale" aria-label="Six inch scale reference"><span class="bracket"></span><span>6 IN</span></div><button type="button" class="replay-chip" id="replay" hidden><i data-icon="retry"></i><span>Replay</span></button><div class="zoom-tag" id="zoom-tag" aria-hidden="true">CLOSE CALL</div><div class="fx" id="fx" aria-hidden="true"></div></div>
+</section>
+<section class="controls" aria-label="Guess controls">
+<div class="control-top"><div class="round-copy"><h2 id="prompt">Make your call.</h2><p id="detail">Estimate the gap between the roof and the beam.</p><p id="quip" class="quip" hidden></p></div><div class="readout"><small id="read-label">YOUR GUESS</small><strong id="estimate">0.0<span> in</span></strong></div></div>
+<div class="guess-row" id="guess-row"><div class="gauge" id="gauge"><div class="range-wrap"><div class="ruler" aria-hidden="true"></div><i class="mark-actual" id="mark-actual" hidden aria-hidden="true"><b>GAP</b></i><input type="range" id="guess" aria-label="Estimated clearance in inches" min="-6" max="6" step="0.5" value="0"></div><div class="legend"><span>−6″ HIT</span><span id="legend-mid">FLUSH</span><span>+6″ CLEAR</span></div></div>
+<button id="action" class="action"><i data-icon="play"></i><span>Lock in guess</span></button></div>
+<button type="button" class="text-btn" id="quick-continue" hidden>Next bridge</button><div class="quick-row" id="quick-row" hidden><div class="qtimer" aria-hidden="true"><i id="qbar"></i></div><button id="q-hit" class="qbtn hit">◀ HIT</button><button id="q-clear" class="qbtn clear">CLEAR ▶</button></div>
+</section>
+<nav class="arcade-links" aria-label="More ways to play">
+<button id="launch-daily"><i data-icon="calendar"></i><span>Daily Run</span></button>
+<button id="launch-duel"><i data-icon="flag"></i><span>Bridge Duel</span></button>
+<button id="launch-reel"><i data-icon="retry"></i><span>Crash Reel</span></button>
+</nav>
+<footer><div class="mode"><i data-icon="heart"></i> <span id="mode-text">Arcade mode · 3 hearts</span></div><div class="key-guide"><kbd>←</kbd><kbd>→</kbd> Adjust <b></b><kbd>Space</kbd> Confirm</div></footer>
+<div id="announcer" class="sr" aria-live="polite" aria-atomic="true"></div>
+</main>
+<dialog id="guide" aria-labelledby="guide-title"><form method="dialog"><button class="close tool" aria-label="Close instructions">×</button></form><div class="modal-icon"><i data-icon="flag"></i></div><h2 id="guide-title">How to play</h2><p>Judge the gap between the tallest part of the vehicle and the bottom of the striped beam. The glowing laser line marks the bottom of the beam, but it only reaches halfway, so you have to judge the rest. The white bracket is six inches tall.</p><ol><li><b>Drag the slider.</b> Left if it will hit, right if it will clear. Zero is a flush fit.</li><li><b>Lock it in</b> and watch it roll. If an ape, a UFO or a missile gets to it first, the round doesn't count: no points, no hearts lost, and you redo it with a new gap. Tap the ape while it's showing off to get half a heart back.</li><li><b>Scoring.</b> An exact call earns 100. Each half inch off costs 6.</li><li><b>Streaks.</b> Calls within 1″ build a streak: 3 in a row pays ×1.5, 5 pays ×2, 8 pays ×3.</li><li><b>Hearts.</b> You have 3. A miss of 4″ or more costs one heart. Calling the wrong side costs one when you’re more than 1″ off. A perfect call wins one back.</li><li><b>Keep rolling.</b> After a result, just grab the slider to start the next bridge. Calls within 1″ play in slow motion.</li><li><b>Second chance.</b> The first time your hearts run out, you get one sudden-death bridge: land it within 1″ to keep going.</li><li><b>Medals.</b> Bronze at 500, Silver at 1,000, Gold at 2,000, Platinum at 3,500.</li><li><b>Daily Run.</b> Open the menu for 10 bridges that are the same for everyone today. No hearts and one try, so make it count. Play every day to build a day streak.</li><li><b>Missions and achievements.</b> Three new missions every day, plus achievements to collect. Both pay out bolts.</li><li><b>Road Trip.</b> 8 routes of 10 fixed bridges with no surprises. Earn up to 3 stars a bridge; stars open new routes.</li><li><b>Quick Call.</b> Just HIT or CLEAR, before the timer runs out. It gets faster every call, and one miss ends it.</li><li><b>Garage and rank.</b> Every run pays bolts. Spend them on paint jobs, horns, trails, rides and scenes. Points also build XP toward your driver rank.</li><li><b>Challenges.</b> Sharing an Arcade score adds a link. Friends who open it play your exact bridges and try to beat you.</li><li><b>Peeks.</b> The magnifier gives a close-up, but it's smudged by up to an inch. You get 3, plus one more for every 5-call streak.</li></ol><p class="save-note" id="save-note">Your run and best score save in this browser.</p><button id="resume" class="action">Got it</button><button id="reset" class="text-btn">Start a new run</button><div id="reset-confirm" hidden><p>Reset this run to round one? Your best score stays saved.</p><div class="confirm-row"><button id="cancel-reset" class="text-btn">Keep playing</button><button id="do-reset" class="text-btn">Reset run</button></div></div></dialog>
+<dialog id="over" aria-labelledby="over-title"><div class="over-head"><h2 id="over-title">GAME OVER</h2><p id="over-best" class="over-best" hidden>NEW BEST!</p></div><div class="over-score"><small id="over-score-label">FINAL SCORE</small><b id="over-score">0</b></div><p class="over-pay" id="over-pay" hidden></p><div class="over-medal" id="over-medal"><i id="medal-icon"></i><span><b id="medal-name">No medal</b><small id="medal-next"></small></span></div><p class="over-target" id="over-target" hidden></p><div class="over-stats"><span><small id="over-rounds-label">ROUNDS</small><b id="over-rounds">0</b></span><span><small id="over-streak-label">BEST STREAK</small><b id="over-streak">0</b></span><span><small id="over-perfect-label">PERFECT</small><b id="over-perfect">0</b></span></div><p class="over-grid" id="over-grid" aria-label="Round by round results"></p><p class="over-quip" id="over-quip"></p><div class="over-actions"><button id="share" class="action share"><i data-icon="share"></i><span>Share</span></button><button id="again" class="action"><i data-icon="retry"></i><span id="again-label">Play again</span></button></div><p class="share-status" id="share-status" aria-live="polite"></p><textarea id="share-copy" aria-label="Shareable result" rows="4" readonly hidden></textarea><button id="over-next" class="over-next" hidden><i data-icon="calendar"></i><span id="over-next-label">Daily Run is ready</span></button></dialog>
+<dialog id="hub" class="hub" aria-labelledby="hub-title"><div class="hub-top"><h2 id="hub-title">MENU</h2><span class="hub-bolts" title="Bolts"><i data-icon="bolt"></i><b id="hub-bolts">0</b></span><form method="dialog"><button class="close tool" aria-label="Close menu">×</button></form></div>
+<div class="hub-rank" id="hub-rank"><span><b id="hub-rank-name">LEARNER’S PERMIT</b><small id="hub-rank-xp">0 XP</small></span><div class="bar"><i id="hub-rank-bar"></i></div></div>
+<div class="hub-tabs" role="tablist" aria-label="Menu sections"><button role="tab" id="tab-play" aria-controls="pane-play" aria-selected="true">Play</button><button role="tab" id="tab-missions" aria-controls="pane-missions" aria-selected="false" tabindex="-1">Missions</button><button role="tab" id="tab-awards" aria-controls="pane-awards" aria-selected="false" tabindex="-1">Awards</button><button role="tab" id="tab-garage" aria-controls="pane-garage" aria-selected="false" tabindex="-1">Garage</button></div>
+<section class="hub-pane" id="pane-play" role="tabpanel" aria-labelledby="tab-play"><div class="hub-modes" id="hub-modes"></div><p class="hub-note" id="hub-daily-stats"></p><button class="install-btn" id="hub-install" hidden><i data-icon="play"></i><span>Install as an app</span></button><p class="hub-note" id="install-help" hidden>On iPhone: tap the Share button, then “Add to Home Screen”.</p><label class="drive-setting">Drive animation<select id="drive-pace"><option value="fast">Fast · 1s</option><option value="scenic">Scenic · 1.65s</option></select></label><div class="hub-links"><button class="text-btn" id="hub-guide">How to play</button><a class="text-btn watch-link" href="watch.html">Watch edition</a></div></section>
+<section class="hub-pane" id="pane-missions" role="tabpanel" aria-labelledby="tab-missions" hidden><p class="hub-note" id="hub-reset"></p><ul class="missions" id="hub-missions"></ul><p class="hub-bonus" id="hub-bonus"></p></section>
+<section class="hub-pane" id="pane-awards" role="tabpanel" aria-labelledby="tab-awards" hidden><p class="hub-note" id="hub-awards-count"></p><ul class="awards" id="hub-awards"></ul></section>
+<section class="hub-pane" id="pane-garage" role="tabpanel" aria-labelledby="tab-garage" hidden><p class="hub-note">Bolts come from every run, missions, achievements and rank-ups. Tap an item to try it, tap again to buy.</p><div id="garage"></div></section></dialog>
+<dialog id="trips" class="hub trips" aria-labelledby="trips-title"><div class="hub-top"><h2 id="trips-title">ROAD TRIP</h2><span class="hub-bolts" title="Stars"><i data-icon="star"></i><b id="trips-stars">0</b></span><form method="dialog"><button class="close tool" aria-label="Close road trip">×</button></form></div><p class="hub-note trips-note">10 bridges a route, no surprises and no peeks. Exact call 3 stars, within 1″ 2 stars, within 2½″ 1 star. Stars open new routes.</p><div class="hub-pane"><div class="hub-modes" id="trip-list"></div></div></dialog>
+<dialog id="challenge" class="challenge-dlg" aria-labelledby="ch-title"><div class="modal-icon"><i data-icon="trophy"></i></div><h2 id="ch-title">CHALLENGE!</h2><p>A friend scored <b id="ch-target">0</b> on these exact bridges. Can you beat it?</p><p class="ch-note" id="ch-note" hidden></p><button id="ch-accept" class="action"><i data-icon="play"></i><span>Accept challenge</span></button><div class="confirm-row"><button id="ch-later" class="text-btn">Not now</button><button id="ch-drop" class="text-btn">Delete it</button></div></dialog>
+<dialog id="side-game" aria-labelledby="side-title">
+<header class="side-head"><div><p id="side-kicker"></p><h2 id="side-title">Bridge Duel</h2></div>
+<form method="dialog"><button class="tool" aria-label="Return to game">×</button></form></header>
+<p class="side-lede" id="side-intro"></p>
+<div class="duel-scores" id="duel-scores" hidden></div>
+<div class="film-screen" id="side-screen" hidden>
+<canvas class="side-bg" id="side-bg" aria-hidden="true"></canvas>
+<canvas class="side-fg" id="side-fg" role="img" aria-label="Vehicle approaching a bridge"></canvas>
+<span id="side-location"></span><div class="scale"><span class="bracket"></span><span>6 IN</span></div></div>
+<div class="handoff" id="duel-handoff" hidden><span aria-hidden="true" class="player-plate">P<span id="pass-number"></span></span><p id="pass-line"></p></div>
+<div id="duel-controls" hidden><div class="duel-input-label"><label for="duel-guess" id="duel-label">Your estimate</label><output id="duel-output" for="duel-guess">Flush</output></div>
+<div class="range-wrap"><div class="ruler"></div><input type="range" id="duel-guess" min="-6" max="6" step=".5" value="0"></div>
+<div class="legend"><span>−6″ HIT</span><span>FLUSH</span><span>+6″ CLEAR</span></div></div>
+<div class="side-result" id="duel-result" hidden></div>
+<p class="side-caption" id="side-caption" hidden></p>
+<button id="side-action" class="action"></button>
+<div id="reel-list" class="reel-list" hidden></div>
+</dialog>
+<div class="rotate-note"><i class="rotate-phone" aria-hidden="true"></i><p class="rotate-title">TURN IT UPRIGHT</p><p>Bridges are tall, not wide.<br>This one plays in portrait.</p></div>
+<div id="toasts" class="toasts" popover="manual" aria-hidden="true"></div><div id="toast-say" class="sr" aria-live="polite"></div>
+</body></html>

@@ -1,0 +1,57 @@
+# Handoff: read this first
+
+This repo holds four small web games, all plain HTML and JavaScript with no build step. Edit a file, push to `main`, and GitHub Pages updates the play links in about a minute. Test on a real iPhone in Safari: that's where they get played.
+
+Written 2026-12-20 when the work moved over from Claude. Each game's full status is in `docs/`.
+
+## The games
+
+| Game | Folder | Play link | Where it stands |
+|---|---|---|---|
+| Stack Dimes (TIG welding) | repo root | https://jr8y64bfd8-stack.github.io/stack-dimes/ | Main project. 3D test 7. First one going to the App Store |
+| Don't Spook It (hold-still) | `dont-spook-it/` | https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/ | Playable test, all in one file. Second App Store app, iPhone then Apple Watch |
+| Stackday (daily stacking) | `stackday/` | https://jr8y64bfd8-stack.github.io/stack-dimes/stackday/ | Early web game, one file. Parked |
+| Will It Clear? (arcade) | `will-it-clear-arcade/` | https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/ | Claude's copy from Dec 1. The live version is on chatgpt.site and in the separate willitclear repo, which may be newer |
+
+`archive/stack-dimes-flat/` is the older flat (2D) Stack Dimes. The 3D build at the root replaces it. Kept for reference only.
+
+## Stack Dimes file map (repo root)
+
+- `index.html` page and UI, loads `play.js`
+- `play.js` controls, machine settings, frame counter, game flow
+- `sim.js` the TIG puddle model (heat, melt, filler). No drawing, testable alone
+- `fast.js`, `fastb.js` the same math as `sim.js` and `bead.js`, split into small loops because Safari runs one giant function about 8 to 10x slower. Numbers must stay identical to `sim.js`
+- `bead.js` record of the frozen bead (ripples, height, heat tint)
+- `deposits.js` sends the weld model to the GPU
+- `scene3d.js` three.js scene: joint, torch, rod, arc, bench, camera
+- `joints.js` 3D shapes of the six joints
+- `tube.js`, `posit.js` exhaust tube job on a positioner (tube unrolled flat for the weld model)
+- `holes.js` burn-through look (smooth rolled rim)
+- `cups.js` cups and back caps in real inches
+- `shop.js` blurred shop background. `sound.js` all sounds made live, no audio files. `look.js` machine-face textures
+- Images: `bench.jpg crew.jpg hall.jpg shop.jpg start.jpg walk.webp icon.png`
+
+Script tags use `?v=7` to bust the phone's cache. Bump the number on every push that changes code.
+
+## Rules that stay
+
+- Stack Dimes: the weld physics for the six joints stays as it is. New shapes go in their own files. Every job comes fit up and tacked; the player only welds. Generic parts only, no brand names, no real part photos
+- Don't Spook It: blocky look, but no Minecraft names, characters, art or music. Not welding themed
+- Keep frame rate up on iPhone. Check it on the phone, not just a desktop browser
+- Nothing in this repo names the owner's employer, home address or personal phone. Keep it that way
+
+## Waiting on the owner to test
+
+- Stack Dimes test 7: free-weld letters were 8 FPS and the arc wouldn't start (fixed). Burn-through rebuilt as a see-through rolled rim
+- Don't Spook It: acorn round drifting to one side (fixed), music made about 8 to 9 dB softer and mellower
+- Don't Spook It hold-it-in-your-hand mode has never been tried. It needed its own web link for motion sensors, which it now has. iPhone needs a tap to grant motion access
+
+## Next up
+
+- Stack Dimes: bike frame job (coped tube), then roll cage (coped, out of position), unlocks, one full audit, then weaving and walking the cup on tube, vertical, horizontal, overhead, aluminum on AC
+- Don't Spook It: more animals past the first five, more round ideas (two clovers with two thumbs, catch a falling feather, pet a sleeping fox), then the iPhone app
+- App Store: see `docs/app-store-setup.md`. Capacitor wrapper, built and signed on GitHub's cloud Macs, no Mac needed
+
+## How the owner likes to work
+
+Short, plain answers. He's a 25-year welder, so skip welding basics and give real numbers. He works from an iPhone and a 2015 Mac (browser only). Don't hand him code to paste: change the files and push. Ask before anything that costs money or goes live in the App Store.
