@@ -1,13 +1,14 @@
 // Carries the weld model and its freeze record (bead.js, the same file the game uses) over to the graphics chip.
 const soft = v => v / Math.pow(1 + (v / .095) ** 4, .25);         // melt depth levels off before it gets through the plate
-import { SHAPE } from './joints.js?v=5';
+import { SHAPE } from './joints.js?v=6';
+import { gradeTube, WALL } from './tube.js?v=6';
 const cl = q => Math.max(0, Math.min(1, q)), off = (v, lo, hi, s) => v < lo ? (lo - v) / s : v > hi ? (v - hi) / s : 0;
 const tally = r => { let s = 20 * r.sSize + 22 * r.sDimes + 16 * r.sProf + 12 * r.sRoot + 14 * r.sColor + 11 * r.crater + 5 * r.sTung - 12 * r.dips; s *= .62 + .38 * Math.min(r.sSize, r.sDimes, r.sProf, r.sRoot, r.sColor, .4 + .6 * r.crater); s *= r.part > .94 ? 1 : r.part; if (r.hole) s = Math.min(s * .5, 35); else if (r.crater < .5 || r.sRoot < .5) s = Math.min(s, 60); return Math.max(0, Math.round(s)); };
 export class Deposits {
   constructor(m) { this.m = m; this.bead = m.bead = new window.TIG.Bead(m); this.b = new Float32Array(m.NX * m.NY * 4); this.layers = [{ pre: null, pk: null, aim: 0 }]; this.all(); this.box = this.pack(); this.all(); }
   get a() { return this.bead.R; }                       // along x across: [deposit count, pulse count and strength, fused, surface height]
   all() { this.m.box = [0, 0, this.m.FX, this.m.FY]; }
-  step(dt) { this.bead.step(dt); }
+  step(dt) { this.bead.step(dt); if (this.m.tube) this.m.carry(this); }
   finish() {                                            // weld's done: clean up the pulse lines, melt the corners off a hole, send the whole thing once
     this.layers[this.layers.length - 1].pk = this.m.pk.slice(); this.bead.polish(); this.all(); if (this.layers.length < 2) this.drop(); const { FX, FY, gone, hole } = this.m; if (!hole) return; const G = 6, t = new Uint16Array(FX * FY), c = this.cut = new Uint8Array(FX * FY), n2 = (2 * G + 1) ** 2 / 2;
     for (let j = 0; j < FY; j++) for (let i = G, s = 0; i < FX; i++) { const k = j * FX + i; if (i === G) { s = 0; for (let x = 0; x <= 2 * G; x++) s += gone[k - G + x] === 1; } else s += (i + G < FX && gone[k + G] === 1) - (gone[k - G - 1] === 1); t[k] = s; }
@@ -32,7 +33,7 @@ export class Deposits {
     const m = this.m, r = m.trace(lines), g = [], n = this.gaps || []; for (const l of n) for (let i = 1; i < l.length; i++) g.push(l[i] - l[i - 1]); const a = g.reduce((p, c) => p + c, 0) / Math.max(1, g.length); r.mg = a; r.cv = g.length > 4 ? Math.sqrt(g.reduce((p, c) => p + (c - a) ** 2, 0) / g.length) / a : 1; r.sDimes = g.length < 5 ? .5 : cl(1 - Math.max(0, r.cv - .22) * 1.5); r.free = true; if (lines.length) r.total = Math.max(0, Math.round(r.total * (.80 + .20 * r.sDimes))); return r;
   }
   grade() {                                             // pass 1 is graded like the game. Later passes, and every pass in a groove, are graded on their own metal
-    const m = this.m, bead = this.bead, r = bead.score(m.scoreJoint()), vee = m.joint === 'vee'; r.passNo = this.layers.length; r.pileUp = { butt: .105, vee: .095, corner: .215, edge: .115 }[m.joint] || .085; if (vee) r.low = this.slice(1.75).low; const wv = m.kind === 'weave', J = m.J;
+    const m = this.m, bead = this.bead; if (m.tube) return gradeTube(this, tally); const r = bead.score(m.scoreJoint()), vee = m.joint === 'vee'; r.passNo = this.layers.length; r.pileUp = { butt: .105, vee: .095, corner: .215, edge: .115 }[m.joint] || .085; if (vee) r.low = this.slice(1.75).low; const wv = m.kind === 'weave', J = m.J;
     if (r.passNo < 2 && !vee) {                          // a weave is allowed to run wider than a stringer, and to melt the top edge back on a lap
       if (wv && !r.bare) { const [s0, s1] = J.spec.size, [p0, p1] = J.spec.prof, lap = m.joint === 'lap' ? .012 : 0; r.sSize = cl(1 - off(r.size, s0, s1 * 1.2, .06) - Math.max(0, r.sw / Math.max(r.size, .01) - .09) * 4 - Math.max(0, r.even - .18) * 1.6); r.sProf = cl(1 - off(r.prof, p0, p1 + .010, .035) - Math.max(0, r.cut - .010 - lap) * 45); r.total = tally(r); } return r; }
     const { FX, FY, DF, DC, NX, YC, pk, ox } = m, { ph } = bead, n0 = r.passNo < 2 ? -1 : bead.old ? bead.old[0] : 1e9, TL = window.TIG.TL, { X0, X1 } = window.TIG, aim = this.layers[this.layers.length - 1].aim, jc = Math.min(m.NY - 1, (YC + aim) / DC | 0), side = wv ? [-.6, 0, .6].map(q => (YC + q * J.swing) / DC | 0) : [jc], mean = a => a.length ? a.reduce((p, c) => p + c, 0) / a.length : 0;
@@ -44,7 +45,7 @@ export class Deposits {
   }
   /* ---------- how deep it went ---------- */
   dep(v, p, u) {                                        // v = degrees past melting at that spot on pass p, u = how far off the seam it is. A root hot enough to score as fused is drawn all the way through
-    if (v <= 0) return 0; const j = this.m.joint; return !p && j === 'butt' ? Math.min(.24, .12 * Math.sqrt(v / (1 + 355 * u * u) / 90)) : soft(v / (!p && j === 'vee' ? 2600 : 4200));
+    if (v <= 0) return 0; const j = this.m.joint; if (j === 'tube') return Math.min(.15, WALL * Math.sqrt(v / (1 + 355 * u * u) / 90)); return !p && j === 'butt' ? Math.min(.24, .12 * Math.sqrt(v / (1 + 355 * u * u) / 90)) : soft(v / (!p && j === 'vee' ? 2600 : 4200));
   }
   drop() {                                              // what came out the back on the first pass: [middle, half width, height] every 1/128"
     const m = this.m, S = SHAPE[m.joint], TL = window.TIG.TL, { NX, NY, DC, pk, FX, DF } = m; this.back = null; if (!S || !S.zb) return; const n = this.bn = Math.round(m.L * 128) + 1, raw = new Float32Array(n * 3), D = 1 / 256; let any = 0;

@@ -2,15 +2,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Deposits } from './deposits.js?v=5';
-import { SHAPE, toYZ, inside } from './joints.js?v=5';
-import { Shop } from './shop.js?v=5';
-import { CUPS, stick } from './cups.js?v=5';
+import { Deposits } from './deposits.js?v=6';
+import { SHAPE, toYZ, inside } from './joints.js?v=6';
+import { Shop } from './shop.js?v=6';
+import { AROUND } from './tube.js?v=6';
+import { positioner } from './posit.js?v=6';
+import { CUPS, stick } from './cups.js?v=6';
 
 let XM = 1.75;                                                    // middle of the part, along the weld
 const S2 = Math.SQRT1_2, lin = (r, g, b) => new THREE.Color(r, g, b);
 // model to world: x runs along the joint (right to left on screen), u is across it, z is out of it. CS = how the joint sits: turned 45 degrees or flat
-const CS = new THREE.Vector2(S2, S2), W = (x, u, z, out = new THREE.Vector3()) => out.set(XM - x, z * CS.x - u * CS.y, z * CS.y + u * CS.x);
+let BR = 0, SP = 0;                                               // on a tube: its radius, and which spot along the weld is at the top right now
+const CS = new THREE.Vector2(S2, S2), W = (x, u, z, out = new THREE.Vector3()) => BR ? out.set(-Math.sin((x - SP) / BR) * (BR + z), Math.cos((x - SP) / BR) * (BR + z) - BR, u) : out.set(XM - x, z * CS.x - u * CS.y, z * CS.y + u * CS.x);
 const OUT = new THREE.Vector3(0, S2, S2);                       // straight out of the joint
 
 /* ---------- metal: plate, bead and puddle in one surface ---------- */
@@ -28,9 +31,10 @@ varying vec2 vP;
 #else
 varying vec3 vH;
 #endif
- uniform vec2 uBs, uCS; uniform vec3 uBk; uniform vec4 uSeam; uniform float uUm, uDF, uI, uTime, uSurge, uYC, uPu, uRip, uHz; uniform vec4 uOld;
+ uniform vec2 uBs, uCS; uniform vec3 uBk; uniform vec4 uSeam; uniform float uUm, uDF, uI, uTime, uSurge, uYC, uPu, uRip, uHz, uR; uniform vec4 uOld; vec3 bT=vec3(-1.,0.,0.), bO=vec3(0.,1.,0.), bA=vec3(0.,0.,1.);      // along, out and across, in the world
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+float nw(vec2 p,float P){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mod(i.x,P),b=mod(i.x+1.,P); return mix(mix(h1(vec2(a,i.y)),h1(vec2(b,i.y)),f.x),mix(h1(vec2(a,i.y+1.)),h1(vec2(b,i.y+1.)),f.x),f.y); }      // the same, but it meets itself going around a tube
 float n1(float x){ float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(h1(vec2(i,3.7)),h1(vec2(i+1.,3.7)),f); }
 vec3 heat(float t){                                   // the colors stainless goes through as the oxide gets thicker
   vec3 c=vec3(.50,.49,.475);
@@ -52,15 +56,19 @@ void bead(vec2 p){
   for(int j=0;j<4;j++) for(int i=0;i<4;i++){ vec4 s=t[j*4+i]; if(s.r<0.) continue; float k=w[i].x*w[j].y; all+=k; if(abs(s.r-ref)>2.2) continue; vec2 e=vec2(d[i].x*w[j].y,w[i].x*d[j].y); float v=s.r-ref; sw+=k; sp+=k*v; sa+=k*fract(s.g)*2.; dw+=e; dp+=e*v; float u=floor(s.g)/64.-rp; if(abs(u)<5.){ qw+=k; qp+=k*u; ew+=e; ep+=e*u; } }
   sw=max(sw,1e-4); bPh=ref+sp/sw; bAm=sa/sw; bG=(dp-sp/sw*dw)/sw/uDF; bSeam=1.-sw/max(all,1e-4); qw=max(qw,1e-4); bP=rp+qp/qw; bPg=(ep-qp/qw*ew)/qw/uDF; }
 float dsg(vec2 p,vec4 s){ vec2 a=p-s.xy, b=s.zw-s.xy; return length(a-b*clamp(dot(a,b)/max(dot(b,b),1e-9),0.,1.)); }
-vec3 toW(vec3 n){ return normalize(vec3(-n.x,n.z*uCS.x-n.y*uCS.y,n.z*uCS.y+n.y*uCS.x)); }        // (along, across, out) to world
+vec3 toW(vec3 n){ return normalize(bT*n.x+bO*n.z+bA*n.y); }        // (along, across, out) to world
 float jAO=1., liq=0., jRid=0., jFin=0., jHole=0.; vec3 pudN, jW; vec4 jT;
 `;
 const BODY = `
-{ jW=vWp; vec3 Ng=normalize(vWn); float px=length(fwidth(vWp))*.7, leg=vG.x, sd=vG.y, back=0., cap=step(.5,abs(Ng.x));       // leg = inches from an inside corner, sd = from the seam, back = a side the arc never saw
+{ jW=vWp; vec3 Ng=normalize(vWn); float px=length(fwidth(vWp))*.7, leg=vG.x, sd=vG.y, back=0., cap=uR>0.?0.:step(.5,abs(Ng.x)); bO=vec3(0.,uCS.x,uCS.y); bA=vec3(0.,-uCS.y,uCS.x); if(uR>0.){ bO=normalize(vec3(Ng.xy,0.));
+#ifdef BACK
+  bO=-bO;
+#endif
+  bT=vec3(-bO.y,bO.x,0.); bA=vec3(0.,0.,1.); }       // leg = inches from an inside corner, sd = from the seam, back = a side the arc never saw
 #ifdef STRIP
   vec2 p=vP, ph=p; float top=1.;
 #else
-  vec2 p=vec2(uBs.x*.5-vWp.x,vH.x), ph=p; float top=clamp(vH.z,0.,1.); if(vH.z<-.5) jHole=1.;                                     // tucked between the plates. You only ever see it through a hole
+  vec2 p=vec2(uBs.x*.5-vWp.x,vH.x), ph=p; if(uR>0.){ p.x=vG.x; leg=9.; sd=abs(vH.x); } float top=clamp(vH.z,0.,1.); if(vH.z<-.5) jHole=1.;                                     // tucked between the plates. You only ever see it through a hole
   if(abs(vH.y)<.5){ if(top>.5&&abs(p.y)<uUm-.013) discard; if(uUm<.01&&top>.5){ ivec2 q=ivec2(vec2(p.x,p.y+uYC)/uDF),e=textureSize(uA,0)-1; if(max(max(texelFetch(uA,clamp(q+ivec2(2,0),ivec2(0),e),0).r,texelFetch(uA,clamp(q-ivec2(2,0),ivec2(0),e),0).r),max(texelFetch(uA,clamp(q+ivec2(0,2),ivec2(0),e),0).r,texelFetch(uA,clamp(q-ivec2(0,2),ivec2(0),e),0).r))>=0.) discard; } }                                                                   // the detailed strip covers this part, and only this part
   else { back=1.; float sg=sign(vH.y), r=vH.x; ph.y=sg*(.018+length(vec2(uBk.x,r*uBk.y)));                                     // heat soaks through the plate, so it shows up wider and cooler
     if(abs(vH.y)<1.5&&(abs(r)<.4||uUm<.01)&&texelFetch(uA,clamp(ivec2(vec2(p.x,sg*r*uBk.z+uYC)/uDF),ivec2(0),textureSize(uA,0)-1),0).b<-2.5) jHole=1.; }
@@ -70,9 +78,9 @@ const BODY = `
   jT.g=jT.g*.80+75.; jT.a=-400.; tt=jT.g;
 #endif
   // mill finish: fine lines along the plate, a little cross scratch
-  vec3 side=cap>.5?vec3(0.,1.,0.):(abs(Ng.z)<1e-3?vec3(0.,0.,1.):normalize(vec3(0.,abs(Ng.z),Ng.z>0.?-Ng.y:Ng.y))); float along=p.x, acr=dot(vWp,side)+40.; float st=ns(vec2(along*2.6,acr*170.))*.5+ns(vec2(along*5.+7.,acr*430.))*.5; st=mix(st,.5,clamp(px*120.,0.,.9)); float scr=ns(vec2(along*60.+acr*14.,acr*5.));
+  vec3 side=uR>0.?bA:cap>.5?vec3(0.,1.,0.):(abs(Ng.z)<1e-3?vec3(0.,0.,1.):normalize(vec3(0.,abs(Ng.z),Ng.z>0.?-Ng.y:Ng.y))); float along=uR>0.?2.*cos(p.x/uR):p.x, acr=dot(vWp,side)+40.; float st=ns(vec2(along*2.6,acr*170.))*.5+ns(vec2(along*5.+7.,acr*430.))*.5; st=mix(st,.5,clamp(px*120.,0.,.9)); float scr=ns(vec2(along*60.+acr*14.,acr*5.));
   N=normalize(Ng+side*(st-.5)*.10*top);
-  roughnessFactor=mix(.46,.37,st)+.03*scr+.05*min(uI,1.); metalnessFactor=mix(.76,.56,min(uI,1.)); if(top<.5) roughnessFactor=.66; tt+=(ns(p*vec2(1.7,2.6)+8.)-.5)*50.*smoothstep(150.,300.,tt); vec3 col=heat(tt)*(.86+.22*st);
+  roughnessFactor=mix(.46,.37,st)+.03*scr+.05*min(uI,1.); metalnessFactor=mix(.76,.56,min(uI,1.)); if(top<.5) roughnessFactor=.66; tt+=((uR>0.?nw(p*vec2(1.6,2.6)+8.,10.):ns(p*vec2(1.7,2.6)+8.))-.5)*50.*smoothstep(150.,300.,tt); vec3 col=heat(tt)*(.86+.22*st);
   float seam=exp(-pow(sd/mix(.010,.0045+px*.5,step(8.,leg)),2.))*top; if(cap>.5) seam=1.-smoothstep(.0015,.0045+px,dsg(vWp.yz,uSeam)); col*=1.-.85*seam;      // where the two plates meet. On the cut ends it's a thin line across
 #ifdef STRIP
   { float over=jT.a, aT=max(fwidth(over),.5); liq=clamp((over+30.)/(aT*1.2)+.5,0.,1.);
@@ -95,13 +103,13 @@ const BODY = `
         float show=clamp(1.5-gp*px*3.2,0.,1.)*smoothstep(.0035,.0075,gap)*(1.-smoothstep(uP>2.5?.10:.02,uP>2.5?.42:.16,bSeam))*(1.-smoothstep(.40,.95,gap*uH))*uR*hgt*smoothstep(.02,.35,am);
         rel+=bPg/max(gp,1e-3)*(-x/wd)*rd*(uP>2.5?2.7:1.75)*show*(.65+.35*smoothstep(.008,.03,gap)); fine+=(uP>2.5?rd*2.5-1.35:rd*2.3-.98)*show; }
 #ifdef BACK
-      F=1.; N=normalize(Ng+(rel.x*vec3(1.,0.,0.)-rel.y*normalize(cross(vec3(1.,0.,0.),Ng)))*.85);
+      F=1.; N=normalize(Ng+(rel.x*-bT-rel.y*normalize(cross(-bT,Ng)))*.85);
 #else
       vec2 g=bZg+rel; N=normalize(mix(N,toW(vec3(-g.x,-g.y,1.)),F));
 #endif
       float di=min(f,1.-f)/max(gm,1e-3), lw=max(.0024,px*.9); crease=exp(-pow(di/lw,1.5))*min(am*.70,.62)*(1.+.30*coin)*keep; jRid=F*exp(-pow((f/max(gm,1e-3)-lw*3.2)/(lw*2.2),2.))*min(am,1.)*(1.+.45*coin)*keep*(1.-.9*pul*smoothstep(.01,.14,bSeam))*lap*lap; crease=max(crease,smoothstep(.10,.50,bSeam)*mix(.62,.50*smoothstep(.02,.35,am),step(.5,uP)));
       sh2=(smoothstep(.16,.0,f)*.25+pow(f,2.6)*.95)*min(am,1.)*keep; jFin=fine*F;
-      float tb=jT.g+(ns(p*vec2(1.5,3.6)+3.)-.5)*130.*(1.-.4*pul)+(f-.45)*(92.+46.*coin)*slv*min(am,1.)*smoothstep(260.,420.,jT.g)+(h1(vec2(id,2.))-.5)*44.*(1.-.75*pul)+fine*16.; col=mix(col,heat(tb)*1.06,F); roughnessFactor=mix(roughnessFactor,SATIN,F); metalnessFactor=mix(metalnessFactor,.94,F);
+      float tb=jT.g+((uR>0.?nw(p*vec2(1.6,3.6)+3.,10.):ns(p*vec2(1.5,3.6)+3.))-.5)*130.*(1.-.4*pul)+(f-.45)*(92.+46.*coin)*slv*min(am,1.)*smoothstep(260.,420.,jT.g)+(h1(vec2(id,2.))-.5)*44.*(1.-.75*pul)+fine*16.; col=mix(col,heat(tb)*1.06,F); roughnessFactor=mix(roughnessFactor,SATIN,F); metalnessFactor=mix(metalnessFactor,.94,F);
       float edge=F*(1.-F)*4.; jAO=(1.-crease*F)*(1.-.46*sh2*F)*(1.-.50*edge); }
     vec2 pa=p-uArcP.xy; float ra=length(pa)+1e-4; vec2 wob=vec2(ns(p*46.+uTime*vec2(3.1,1.9)),ns(p*46.+9.-uTime*vec2(2.3,3.3)))-.5; vec2 gl=bZg+wob*(.07+uSurge*.34)+pa/ra*sin(ra*150.-uTime*26.)*exp(-ra*9.)*(.04+uSurge*.30)*uI; pudN=toW(vec3(-gl.x,-gl.y,1.));
     jAO*=1.-.5*exp(-pow(((over+30.)/aT+1.6)/1.3,2.))*(1.-liq);
@@ -133,9 +141,9 @@ function metal(U, kind) {                                       // strip = the d
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .8, roughness: .4 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vWn; attribute vec2 aG; varying vec2 vG; ${back ? 'attribute vec2 aP; varying vec2 vP;' : strip ? 'varying vec2 vP;' : 'attribute vec3 aH; varying vec3 vH;'} uniform highp sampler2D uA; uniform float uDF, uYC, uUm, uSh; uniform vec2 uCS, uBs;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vWn; attribute vec2 aG; varying vec2 vG; ${back ? 'attribute vec2 aP; varying vec2 vP;' : strip ? 'varying vec2 vP;' : 'attribute vec3 aH; varying vec3 vH;'} uniform highp sampler2D uA; uniform float uDF, uYC, uUm, uSh, uR; uniform vec2 uCS, uBs;
       float zAt(vec2 q){ ivec2 sz=textureSize(uA,0); vec2 k=vec2(q.x,q.y+uYC)/uDF-.5, f=fract(k); ivec2 c=ivec2(floor(k)); float s=0.; for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec4 t=texelFetch(uA,clamp(c+ivec2(i,j),ivec2(0),sz-1),0); s+=t.a*(i==0?1.-f.x:f.x)*(j==0?1.-f.y:f.y); } return s; }`)
-      .replace('#include <begin_vertex>', back ? 'vG=vec2(9.); vP=aP;\n#include <begin_vertex>' : strip ? `vP=position.xy; vG=aG; float zz=zAt(vP), uu=vP.y; if(uSh>0.&&abs(uu)>.12&&zz<0.) uu=sign(uu)*(abs(uu)+zz*uSh); vec3 transformed=vec3(uBs.x*.5-vP.x,zz*uCS.x-uu*uCS.y,zz*uCS.y+uu*uCS.x); if(abs(vP.y)>uUm-.001||abs(vP.x-uBs.x*.5)>uBs.x*.5-.001) transformed-=normal*.005;` : 'vG=aG; vH=aH;\n#include <begin_vertex>')
+      .replace('#include <begin_vertex>', back ? 'vG=vec2(9.); vP=aP;\n#include <begin_vertex>' : strip ? `vP=position.xy; vG=aG; float zz=zAt(vP), uu=vP.y; if(uSh>0.&&abs(uu)>.12&&zz<0.) uu=sign(uu)*(abs(uu)+zz*uSh); vec3 transformed=vec3(uBs.x*.5-vP.x,zz*uCS.x-uu*uCS.y,zz*uCS.y+uu*uCS.x); if(uR>0.) transformed=vec3(-sin(vP.x/uR)*(uR+zz),cos(vP.x/uR)*(uR+zz),uu); if(abs(vP.y)>uUm-.001||uR<=0.&&abs(vP.x-uBs.x*.5)>uBs.x*.5-.001) transformed-=normal*.005;` : 'vG=aG; vH=aH;\n#include <begin_vertex>')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz; vWn=normalize(mat3(modelMatrix)*normal);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;' + HEAD)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BODY).replace('#include <opaque_fragment>', TAIL); s.fragmentShader = flat(s.fragmentShader);
@@ -238,11 +246,12 @@ function torch(st, C, cap) {
 }
 
 /* ---------- the back of the weld: what dropped through, drawn as if it was purged ---------- */
-function backBead(d, S, g) {
+function backBead(d, S, g) {                                        // on a tube it's the bead on the inside, built around the tube's own middle and turned with it
+  const spin = SP; if (S.tube) SP = 0;
   const m = d.m, n = d.bn, K = 16, N = n * (K + 1), P = new Float32Array(N * 3), A = new Float32Array(N * 2), q = new THREE.Vector3(), t = d.toes(), mid = (t[0] + t[1]) / 2, half = (t[1] - t[0]) / 2 * .72;       // the ripples line up with the dabs on the face
-  for (let i = 0, k = 0; i < n; i++) { const x = i / 128, [c, w, h] = d.dropAt(x); for (let j = 0; j <= K; j++, k++) { const s = -1 + 2 * j / K, u = c + s * w, b = S.flat ? -S.flat : -Math.max(w, Math.abs(u)); W(x, u, b + .0014 - h * Math.pow(Math.max(0, 1 - s * s), .8), q); P[k * 3] = q.x; P[k * 3 + 1] = q.y; P[k * 3 + 2] = q.z; A[k * 2] = x; A[k * 2 + 1] = mid + s * half; } }
-  if (!g) { g = new THREE.BufferGeometry(); const X = []; for (let i = 0; i < n - 1; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j, b = a + K + 1; X.push(a, a + 1, b, a + 1, b + 1, b); } g.setIndex(X); }
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aP', new THREE.BufferAttribute(A, 2)); g.setAttribute('aG', new THREE.BufferAttribute(new Float32Array(N * 2), 2)); g.computeVertexNormals(); return g;
+  for (let i = 0, k = 0; i < n; i++) { const x = i / 128, [c, w, h] = d.dropAt(x); for (let j = 0; j <= K; j++, k++) { const s = -1 + 2 * j / K, u = c + s * w, b = S.flat ? -S.flat : -Math.max(w, Math.abs(u)); W(x, u, b + .0014 - h * Math.pow(Math.max(0, 1 - s * s), .8), q); P[k * 3] = q.x; P[k * 3 + 1] = q.y + (S.tube || 0); P[k * 3 + 2] = q.z; A[k * 2] = x; A[k * 2 + 1] = mid + s * half; } }
+  SP = spin; if (!g || g.attributes.position.count !== N) { if (g) g.dispose(); g = new THREE.BufferGeometry(); const X = []; for (let i = 0; i < n - 1; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j, b = a + K + 1; X.push(a, a + 1, b, a + 1, b + 1, b); } g.setIndex(X); }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aP', new THREE.BufferAttribute(A, 2)); g.setAttribute('aG', new THREE.BufferAttribute(new Float32Array(N * 2), 2)); g.computeVertexNormals(); if (S.tube) g.setDrawRange((d.m.again ? 154 : 6) * K * 6, 800 * K * 6); else g.setDrawRange(0, Infinity); return g;
 }
 
 export class Scene3D {
@@ -289,11 +298,11 @@ export class Scene3D {
   // Inspecting the finished weld: all the way around, over and under. Off while welding, so the view can't end up behind the plate.
   inspect(on) { const o = this.o, d = this.d; this.look = on; this.fly = null; if (on && d.back && !this.root.visible) { d.pack(); this.root.geometry = backBead(d, this.S, this.root.geometry.index ? this.root.geometry : null); this.tc.image.data = d.a.slice(); this.tc.needsUpdate = true; for (const k of ['uPu', 'uRip', 'uHz']) this.U2[k].value = this.U[k].value; this.root.visible = true; } o.minDistance = on ? .42 : 1.1; o.maxDistance = this.S.key === 'free' ? 19 : 14; o.minPolarAngle = on ? .02 : .12; o.maxPolarAngle = on ? Math.PI - .02 : 1.50; o.minAzimuthAngle = on ? -Infinity : -1.75; o.maxAzimuthAngle = on ? Infinity : 1.75; o.rotateSpeed = on ? .9 : .7; }
   goTo(target, from, now) {                                     // swing around to a view instead of cutting through the steel
-    const o = this.o, S = (p, t) => new THREE.Spherical().setFromVector3(new THREE.Vector3().subVectors(p, t)); W(XM, 0, .04, this.pt); const a = S(this.cam.position, o.target), b = S(from, target); b.theta = a.theta + Math.atan2(Math.sin(b.theta - a.theta), Math.cos(b.theta - a.theta));
+    const o = this.o, S = (p, t) => new THREE.Spherical().setFromVector3(new THREE.Vector3().subVectors(p, t)); this.home(this.pt); const a = S(this.cam.position, o.target), b = S(from, target); b.theta = a.theta + Math.atan2(Math.sin(b.theta - a.theta), Math.cos(b.theta - a.theta));
     this.fly = { k: 0, a, b, ta: o.target.clone(), tb: target.clone(), T: now || this.calm ? 0 : .35 + .16 * Math.min(3, Math.abs(b.theta - a.theta) + Math.abs(b.phi - a.phi)) }; this.rest = 0;
   }
   view(n) {
-    const m = this.m, S = this.S, x0 = this.cut ?? XM, g = this.d.slice(x0), xe = XM - m.x, xb = m.hole ? xe : (xe + XM - .25) / 2, v = S.view[n]; if (!v) return; let t, d;
+    if (this.S.tube) return this.viewTube(n); const m = this.m, S = this.S, x0 = this.cut ?? XM, g = this.d.slice(x0), xe = XM - m.x, xb = m.hole ? xe : (xe + XM - .25) / 2, v = S.view[n]; if (!v) return; let t, d;
     if (n === 'cut') { const k = Math.max(.92, (S.turn ? Math.max(g.wall, g.plate) + .33 : Math.max(g.face, .2) + .30) / .48), T = S.flat || (S.key === 'edge' ? .12 : .06); d = new THREE.Vector3(...v).multiplyScalar(k); t = S.turn ? new THREE.Vector3(XM - x0, .03 + g.wall * .32, .05 + g.plate * .42) : new THREE.Vector3(XM - x0, g.weld ? (g.top - T) / 2 : -T / 2, (g.a + g.b) / 2); }
     else { t = new THREE.Vector3(...v[0]); d = new THREE.Vector3(...v[1]); if (S.key === 'free') { if (n === 'bead') { t.x = Math.max(-1.6, Math.min(1.6, XM - m.mx)); t.z = Math.max(-.9, Math.min(.9, m.my - m.YC)); } } else t.x += n === 'bead' ? xb : n === 'end' ? xe - .10 : 0; }
     if (n === 'whole' || n === 'back' || n === 'under' || n === 'end' && S.key === 'free') {      // back off until the whole piece fits this screen
@@ -301,6 +310,10 @@ export class Scene3D {
       for (const x of [-XM, XM]) for (const l of S.plates) for (const e of l) { q.set(x, ...e.a).sub(t); L = Math.max(L, q.dot(f) + Math.max(Math.abs(q.dot(r)) / tx, Math.abs(q.dot(u)) / ty)); } d.setLength(L);
     }
     this.goTo(t, d.add(t));
+  }
+  viewTube(n) {
+    const m = this.m, v = this.S.view[n]; if (!v) return; const t = new THREE.Vector3(...v[0]), d = new THREE.Vector3(...v[1]); if (n !== 'under') d.multiplyScalar(Math.max(1, (n === 'whole' || n === 'back' ? 1.02 : .62) / this.cam.aspect)); const end = Math.min(m.x, m.X0 + AROUND + .06); this.goTo(t, d.add(t));
+    if (n === 'back') this.roll(SP + AROUND, 11); else { let to = n === 'end' ? end : m.hole ? m.hole.x : n === 'bead' ? (m.X0 + m.x) / 2 : end - .9; if (n === 'under') to = (m.hole ? m.hole.x : (m.X0 + m.x) / 2) + AROUND / 2; to -= Math.round((to - SP) / AROUND) * AROUND; this.roll(to, .5 + Math.abs(to - SP) * .35); }
   }
   // Saw it at x (inches along the joint) and take the near half away. null puts it back together. follow = carry the camera along.
   saw(x, follow) {
@@ -318,6 +331,27 @@ export class Scene3D {
     }
     if (t.c > was) { g.index.addUpdateRange(was, t.c - was); g.index.needsUpdate = true; g.setDrawRange(0, t.c); }
   }
+  home(out) { return BR ? out.set(0, -.85, 0) : W(XM, 0, .04, out); }      // what it turns around once the weld is done
+  /* ---------- a tube on the positioner ---------- */
+  tubes() {                                                     // the weld skin, wrapped around. Only the band next to the seam gets the detailed metal. The rest of the tube, inside and out, is plain
+    const S = this.S, m = this.m, F3 = (a, n) => new THREE.Float32BufferAttribute(a, n), nx = this.nx = Math.round(m.L * 80), R = S.tube, n = Math.round(AROUND * 80), um = S.um, E = S.len;
+    const rows = [-um, -.28, -.24]; for (let i = 0; i <= 32; i++) rows.push(-.2 + i * .0125); rows.push(.24, .28, um); const k = rows.length - 1;
+    { const P = [], N = [], G = [], X = []; for (let i = 0; i <= nx; i++) for (const u of rows) { const a = i / 80 / R; P.push(i / 80, u, 0); N.push(-Math.sin(a), Math.cos(a), 0); G.push(9, Math.abs(u)); }
+      for (const from of [4, 96]) for (let q = 0; q < n * 2; q++) { const i = from + q % n; for (let j = 0; j < k; j++) { const a = i * (k + 1) + j, b = a + k + 1; X.push(a, a + 1, b, a + 1, b + 1, b); } }      // twice around for each copy of the overlap, so whatever part faces you is one unbroken run
+      const g = new THREE.BufferGeometry(); g.setIndex(X); g.setAttribute('position', F3(P, 3)); g.setAttribute('normal', F3(N, 3)); g.setAttribute('aG', F3(G, 2)); this.strip.geometry.dispose(); this.strip.geometry = g; this.col = k * 6; this.tl = null; }
+    { const P = [], N = [], G = [], A = [], X = [], f = 4, bands = [[-E, -um + .06, 0], [um - .06, E, 0], [-E, -.0001, -1], [.0001, E, 1]]; for (let i = 0; i <= nx; i += f) for (const [u0, u1, side] of bands) for (const u of [u0, u1]) { const x = i / 80, a = x / R, s = Math.sin(a), c = Math.cos(a), r = side ? R - S.flat : R - .0012, o = side ? -1 : 1; P.push(-s * r, c * r, u); N.push(-s * o, c * o, 0); G.push(x, 0); A.push(side ? Math.abs(u) : u, side, 1); }
+      for (let i = 0; i < nx / f; i++) for (let j = 0; j < 4; j++) { const a = i * 8 + j * 2, b = a + 8; j < 2 ? X.push(a, b, a + 1, a + 1, b, b + 1) : X.push(a, a + 1, b, a + 1, b + 1, b); } const g = new THREE.BufferGeometry(); g.setIndex(X); g.setAttribute('position', F3(P, 3)); g.setAttribute('normal', F3(N, 3)); g.setAttribute('aG', F3(G, 2)); g.setAttribute('aH', F3(A, 3)); this.jt[1].geometry.dispose(); this.jt[1].geometry = g; }
+    this.jt[1].castShadow = false; this.lap = null; this.prep();
+  }
+  prep(early) {                                                 // early = while you're still on the setup screen, so the first job doesn't hitch
+    if (this.pos) return; const S = SHAPE.tube, R = S.tube, p = this.pos = positioner(R, S.flat, -S.floor - R); p.fixed.position.y = p.rot.position.y = -R; this.s.add(p.fixed, p.rot); if (early) this.r.compileAsync(this.s, this.cam).catch(() => { }).then(() => { if (!BR) p.fixed.visible = p.rot.visible = false; });
+  }
+  turn() {                                                      // put the tube where the positioner has it, and show whichever copy of the overlap is the real one
+    const a = -SP / BR; for (const q of [...this.jt, this.pos.rot]) { q.position.y = -BR; q.rotation.z = a; } const g = !!this.m.again, n = Math.round(AROUND * 80), from = g ? 96 : 4; if (g !== this.lap) { this.lap = g; this.jt[1].geometry.setDrawRange(from / 4 * 24, n / 4 * 24); }
+    const C = this.cam.position, r = Math.hypot(C.x, C.y + BR), half = r > BR * 1.02 ? Math.acos(BR / r) * BR + .12 : 0, mid = SP + Math.atan2(-C.x, C.y + BR) * BR; let i = Math.floor((mid - half) * 80) - from; i = (i % n + n) % n;      // the side facing you
+    this.strip.geometry.setDrawRange(((g ? 2 * n : 0) + i) * this.col, Math.min(n, Math.ceil(half * 160)) * this.col);
+  }
+  roll(to, T) { this.spin = { a: SP, b: to, k: 0, T: this.calm ? 0 : T }; this.rest = 0; }
   mid(out = new THREE.Vector3()) { const m = this.m; return m.J ? W(m.x, 0, .03, out) : W(XM + (m.x - XM) * (this.near ?? .2), (m.y - m.YC) * (this.near ?? .2), .03, out); }      // what the camera rides with
   // soapstone: the layout drawn on the plate. lines are in model inches
   chalk(lines, num) {
@@ -330,7 +364,7 @@ export class Scene3D {
   }
   next(aim) { const m = this.m; this.seat(); this.saw(null); this.inspect(false); this.d.next(aim); this.rf = null; this.I = this.lens = this.hov = this.glow = 0; this.fresh = 3; this.rest = 0; this.mAt = -9; this.pt.copy(W(m.x, 0, .03)); this.reset(); }      // same part, another pass
   pick(x, y) {                                                  // tap a spot: the camera keeps its angle and moves in on it
-    const r = this.ray ||= new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x / this.w * 2 - 1, 1 - y / this.h * 2), this.cam); const cx = this.cut == null ? -9 : XM - this.at - .002, S = this.S, near = p => { const u = p.z * CS.x - p.y * CS.y, z = p.y * CS.x + p.z * CS.y; return inside(S, p.y, p.z, .002).d > 0 || Math.abs(u) < .3 && z > -.04 && z < .4; }, h = r.intersectObjects(this.cut == null ? [this.jt[1]] : [this.jt[1], this.face], false).find(({ point: p, object: o }) => p.x >= cx && (o !== this.face || near(p))); if (!h) return false;
+    const r = this.ray ||= new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x / this.w * 2 - 1, 1 - y / this.h * 2), this.cam); if (this.S.tube) { const h = r.intersectObject(this.pos.skin, false)[0]; if (!h) return false; const d = new THREE.Vector3().subVectors(this.cam.position, this.o.target), L = d.length(); d.setLength(L > 1.8 ? 1.5 : Math.max(.7, L * .7)); this.spin = null; this.goTo(h.point, d.add(h.point)); return true; } const cx = this.cut == null ? -9 : XM - this.at - .002, S = this.S, near = p => { const u = p.z * CS.x - p.y * CS.y, z = p.y * CS.x + p.z * CS.y; return inside(S, p.y, p.z, .002).d > 0 || Math.abs(u) < .3 && z > -.04 && z < .4; }, h = r.intersectObjects(this.cut == null ? [this.jt[1]] : [this.jt[1], this.face], false).find(({ point: p, object: o }) => p.x >= cx && (o !== this.face || near(p))); if (!h) return false;
     const d = new THREE.Vector3().subVectors(this.cam.position, this.o.target), L = d.length(); d.setLength(L > 1.3 ? 1.15 : Math.max(.5, L * .62)); this.goTo(h.point, d.add(h.point)); return true;
   }
   warm() {                                                      // build the sawed versions up front, so the first cut doesn't hitch
@@ -344,7 +378,7 @@ export class Scene3D {
     }
     if (this.jt) { this.saw(null); this.root.visible = false; for (const [t, a] of [[this.ta, d.a], [this.tb, d.b]]) { t.image.data = a; t.needsUpdate = true; } this.shape(SHAPE[m.joint || 'free']); if (this.tl) { this.tl.on.clear(); this.tl.c = 0; this.strip.geometry.setDrawRange(0, 0); } this.seat(); this.chalk(null); this.pt.copy(this.mid()); return; }
     this.ta = tex(d.a, m.FX, m.FY); this.tb = tex(d.b, m.NX, m.NY, 1); this.tp = new THREE.DataTexture(new Float32Array(m.FY * 8 * 4), m.FY, 8, THREE.RGBAFormat, THREE.FloatType); this.tp.needsUpdate = true;
-    const V = v => ({ value: v }), V4 = () => V(new THREE.Vector4()), U = this.U = { uA: V(this.ta), uB: V(this.tb), uCube: V(this.ct.texture), uCubeP: V(new THREE.Vector3()), uArcP: V(new THREE.Vector3()), uEye: V(new THREE.Vector3(-9, 0, 0)), uBs: V(new THREE.Vector2(m.L, m.W)), uDF: V(m.DF), uPu: V(0), uRip: V(0), uHz: V(10), uOld: V(new THREE.Vector4(-1, 0, 0, 10)), uI: V(0), uTime: V(0), uSurge: V(0), uYC: V(m.YC), uPf: V(this.tp), uN: V(1), uMiss: V(0),
+    const V = v => ({ value: v }), V4 = () => V(new THREE.Vector4()), U = this.U = { uA: V(this.ta), uB: V(this.tb), uCube: V(this.ct.texture), uCubeP: V(new THREE.Vector3()), uArcP: V(new THREE.Vector3()), uEye: V(new THREE.Vector3(-9, 0, 0)), uBs: V(new THREE.Vector2(m.L, m.W)), uDF: V(m.DF), uPu: V(0), uRip: V(0), uHz: V(10), uOld: V(new THREE.Vector4(-1, 0, 0, 10)), uI: V(0), uTime: V(0), uSurge: V(0), uR: V(0), uYC: V(m.YC), uPf: V(this.tp), uN: V(1), uMiss: V(0),
       uCS: V(CS), uUm: V(.335), uSh: V(0), uBk: V(new THREE.Vector3()), uSeam: V4(), uB0: V4(), uB1: V4(), uBa: V4(), uRb: V4(), uFl: V(0) };
     const none = new THREE.BufferGeometry(), strip = this.strip = new THREE.Mesh(none, metal(U, 'strip')); strip.frustumCulled = false; strip.receiveShadow = true; strip.material.side = THREE.DoubleSide;
     this.uUp = V(.335); const steel = new THREE.Mesh(none, metal({ ...U, uUm: this.uUp }, 'plate')); steel.castShadow = steel.receiveShadow = true; steel.frustumCulled = false; this.root = new THREE.Mesh(none, metal(this.U2 = { ...U, uA: V(this.tc = tex(new Float32Array(d.a.length), m.FX, m.FY)), uPu: V(0), uRip: V(0), uHz: V(10), uOld: V(new THREE.Vector4(-1, 0, 0, 10)) }, 'back')); this.root.frustumCulled = false; this.root.visible = false; this.root.receiveShadow = true;
@@ -352,9 +386,9 @@ export class Scene3D {
     this.face = new THREE.Mesh(none, face(U)); this.face.visible = false; this.face.receiveShadow = true; this.face.frustumCulled = false; this.face.renderOrder = -1; s.add(this.face); this.plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 9); this.shape(SHAPE[m.joint || 'free']); this.pt.copy(this.mid());
   }
   shape(S) {                                                    // put a different joint on the bench
-    if (this.S === S) return; this.S = S; const m = this.m, U = this.U, c = S.cs, F3 = (a, n) => new THREE.Float32BufferAttribute(a, n), H = m.L / 2; CS.set(...c); OUT.set(0, c[0], c[1]);
-    U.uUm.value = S.um; this.uUp.value = S.tile ? 0 : S.um; U.uSh.value = S.shear; U.uBk.value.set(...S.bk); U.uSeam.value.set(...S.seam); const [p, q] = S.boxes; U.uB0.value.set(...p.c, ...p.h); U.uB1.value.set(...q.c, ...q.h); U.uBa.value.set(...p.a, ...q.a); U.uFl.value = m.J ? m.J.zb(0) : 0;
-    this.bench.position.y = this.thin.position.y = S.floor; this.seat();
+    const tb = !!S.tube; BR = S.tube || 0; SP = tb ? this.m.X0 : 0; this.spin = null; if (this.S === S) { if (tb) this.turn(); return; } this.S = S; const m = this.m, U = this.U, c = S.cs, F3 = (a, n) => new THREE.Float32BufferAttribute(a, n), H = m.L / 2; CS.set(...c); OUT.set(0, c[0], c[1]);
+    U.uUm.value = S.um; this.uUp.value = S.tile ? 0 : tb ? S.um - .04 : S.um; U.uSh.value = S.shear; U.uBk.value.set(...S.bk); U.uSeam.value.set(...S.seam); const [p, q] = S.boxes; U.uB0.value.set(...p.c, ...p.h); U.uB1.value.set(...q.c, ...q.h); U.uBa.value.set(...p.a, ...q.a); U.uFl.value = m.J ? m.J.zb(0) : 0; U.uR.value = BR;
+    for (const q of [this.bench, this.thin]) { q.position.y = S.floor; q.scale.y = tb ? 2.75 : 1; } this.seat(); if (tb) this.prep(); if (this.pos) this.pos.fixed.visible = this.pos.rot.visible = tb; this.jt[1].castShadow = !tb; if (tb) { this.tubes(); this.turn(); return; } for (const q of this.jt) { q.position.y = 0; q.rotation.z = 0; }
     { const P = [], N = [], G = [], X = [], nx = S.tile ? Math.round(m.L / S.du) : 280, du = S.du || .0124; let at = 0;                                // the detailed strip: every flat gets its own rows, so its edges stay crisp
       for (const [u0, u1, n, ao, sm = ao] of S.segs) { const k = Math.ceil((u1 - u0) / du - .01), L = (a, f) => a[0] + (a[1] - a[0]) * f; for (let i = 0; i <= nx; i++) for (let j = 0; j <= k; j++) { P.push(m.L * i / nx, u0 + (u1 - u0) * j / k, 0); N.push(0, ...n); G.push(L(ao, j / k), L(sm, j / k)); } if (S.tile) this.tl = { k, nx, n: Math.round(S.tile / du), on: new Set(), c: 0, X: new Uint32Array(nx * k * 6) }; else for (let i = 0; i < nx; i++) for (let j = 0; j < k; j++) { const a = at + i * (k + 1) + j, b = a + k + 1; X.push(a, a + 1, b, a + 1, b + 1, b); } at += (nx + 1) * (k + 1); }
       const g = new THREE.BufferGeometry(); g.setIndex(S.tile ? new THREE.BufferAttribute(this.tl.X, 1) : X); if (S.tile) g.setDrawRange(0, 0); else this.tl = null; g.setAttribute('position', F3(P, 3)); g.setAttribute('normal', F3(N, 3)); g.setAttribute('aG', F3(G, 2)); this.strip.geometry.dispose(); this.strip.geometry = g; }
@@ -401,6 +435,7 @@ export class Scene3D {
     for (let n = 0; n < 9; n++) { const L = (a + b) / 2, c = Math.cos(L), s = Math.sin(L); let lo = 9; for (let i = -9; i <= 9; i++) { const t = i * .19, ct = Math.cos(t), sn = Math.sin(t), f = st * s + R * ct * c; lo = Math.min(lo, z + st * c - R * ct * s - d.z(x - f * cp + R * sn * sp, YC + u + f * sp + R * sn * cp)); } if (lo > 0) a = L; else b = L; } return (a + b) / 2;
   }
   draw(dt, time, done) {
+    if (BR) { if (!done) SP = this.m.x; else if (this.spin) { const s = this.spin; s.k = s.T ? Math.min(1, s.k + dt / s.T) : 1; const k = s.T > 9 ? s.k - Math.sin(s.k * Math.PI * 2) / (Math.PI * 2) * .35 : s.k * s.k * (3 - 2 * s.k); SP = s.a + (s.b - s.a) * k; if (s.k >= 1) this.spin = null; this.rest = 0; this.sh = Math.max(this.sh || 0, 1); } }
     const m = this.m, R = this.r, U = this.U, ez = k => 1 - Math.exp(-dt * k), v = this.v ||= [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()), q4 = this.q4 ||= new THREE.Quaternion();
     // Pulse shows up as light. Real flash follows every pulse up to 30 a second, then blurs to a shimmer. Soft glow keeps the whole picture
     // from blinking: the shop light swells gently when the pulse is slow, and the arc itself, a small spot, always shows the beat.
@@ -409,7 +444,7 @@ export class Scene3D {
     if (m.pulses !== this.np) { this.np = m.pulses; this.nt = m.t; }
     const fl = this.calm ? 1 : 1 + Math.sin(time * 97) * .02 + Math.sin(time * 61) * .025; this.I += (hot - this.I) * ez(!m.on ? 22 : real ? 140 : pu ? 9 : 26); this.lens += ((m.on ? 1 : 0) - this.lens) * ez(m.on ? 30 : 4.5); const I = this.I * fl, open = 1 - this.lens;
     this.hov = (this.hov || 0) + ((m.everOn && !m.on ? (this.S.turn ? .20 : .11) : 0) - (this.hov || 0)) * ez(m.on ? 16 : 4.5);      // arc's out: ease up so there's daylight under the tungsten while the gas runs
-    const uc = m.ay - m.YC, zc = this.d.z(m.ax, m.ay), gap = Math.max(.004, m.gap) + this.hov, lift = !m.J && !m.done ? 0 : m.done || (m.everOn && !m.on && m.offT > 2.4) ? Math.min(2.4, Math.max(0, m.offT - (m.done ? .2 : 2.4)) * 1.6) : 0;
+    const uc = m.ay - m.YC, zc = this.d.z(m.ax, m.ay), gap = Math.max(.004, m.gap) + this.hov, lift = (!m.J || m.tube) && !m.done ? 0 : m.done || (m.everOn && !m.on && m.offT > 2.4) ? Math.min(2.4, Math.max(0, m.offT - (m.done ? .2 : 2.4)) * 1.6) : 0;
     /* torch: leaned back over the finished weld */
     // Walking: the cup sits on the plates, so the lean is whatever puts its rim on the metal, and every rock swings the body the other way and rolls it, like walking a drum.
     const wv = m.kind === 'weave', rock = m.walk ? Math.max(-1.1, Math.min(1.1, uc / m.J.swing)) * Math.max(0, 1 - lift * 2) : 0, psi = -rock * (this.S.turn ? .26 : .34); if (m.walk) { const L = this.ride(m.ax, uc, zc + gap - this.hov, psi); this.wl = this.wl === undefined ? L : Math.min(L + .012, this.wl + (L - this.wl) * ez(28)); } else this.wl = undefined;
@@ -429,15 +464,16 @@ export class Scene3D {
     /* numbers the metal needs */
     U.uTime.value = time; U.uI.value = I; U.uSurge.value = Math.max(.5 * Math.exp(-(m.t - m.lastDab) * 7), pu && pu.pps <= 6 && m.pulses ? .26 * Math.exp(-(m.t - this.nt) * 6) : 0); U.uArcP.value.set(m.ax, uc, 0); const ex = m.mx - Math.min(.05, m.pw * .18) + Math.sin(time * 3.1) * .008, ey = m.my - m.YC + Math.sin(time * 4.3 + 1) * .010; U.uEye.value.set(m.pw > .15 && m.on ? ex : -9, ey, 0);
     /* camera rides along with the puddle, or with the finished bead */
-    const free = !m.J, want = done ? W(XM, 0, .04, v[4]) : this.mid(v[4]), mv = v[5].subVectors(want, this.pt).multiplyScalar(ez(done ? 2.2 : free ? (m.on ? 2.6 : 4) : 7)); this.pt.add(mv); this.o.target.add(mv); this.cam.position.add(mv); this.o.target.clamp(v[2].copy(this.pt).addScalar(-1.6), v[3].copy(this.pt).addScalar(1.6)); 
+    const free = !m.J, want = done ? this.home(v[4]) : this.mid(v[4]), mv = v[5].subVectors(want, this.pt).multiplyScalar(ez(done ? 2.2 : free ? (m.on ? 2.6 : 4) : 7)); this.pt.add(mv); this.o.target.add(mv); this.cam.position.add(mv); this.o.target.clamp(v[2].copy(this.pt).addScalar(-1.6), v[3].copy(this.pt).addScalar(1.6)); 
     const fly = this.fly, C = this.cam.position; if (fly) { fly.k = fly.T ? Math.min(1, fly.k + dt / fly.T) : 1; const k = fly.k * fly.k * fly.k * (fly.k * (fly.k * 6 - 15) + 10), { a, b } = fly; this.o.target.lerpVectors(fly.ta, fly.tb, k); C.setFromSphericalCoords(a.radius + (b.radius - a.radius) * k, a.phi + (b.phi - a.phi) * k, a.theta + (b.theta - a.theta) * k).add(this.o.target); if (fly.k >= 1) this.fly = null; }
     if (free && !this.look) { const g = v[3].subVectors(C, this.o.target), L = g.length(), far = !m.on && m.offT > .9 || !m.everOn, tx = Math.tan(this.cam.fov * Math.PI / 360) * Math.min(1.15, this.cam.aspect); this.near = (this.near ?? .06) + ((far ? .06 : .88) - (this.near ?? .06)) * ez(far ? 2 : 2.6); if (!this.man) C.copy(this.o.target).addScaledVector(g, 1 + ((far ? 2.95 : 1.45) / tx / L - 1) * ez(this.snap ? 999 : far ? 1.7 : 2.4)); this.snap = false; }      // close in while the arc is on, back off to find the next stroke
     this.o.update(dt);
     if (!this.look) { if (C.y < .12) C.y = .12; }
+    else if (BR) { const r = Math.hypot(C.x, C.y + BR), lo = C.z > 1.05 || C.z < -3 ? 0 : BR + .22; if (r < lo) { const k = lo / Math.max(.01, r); C.x *= k; C.y = (C.y + BR) * k - BR; } }
     else if (Math.abs(C.x) < XM + .06) {                            // never end up inside the steel
       const q = inside(this.S, C.y, C.z, .06); if (q.d > 0) { C.y += q.n[0] * q.d; C.z += q.n[1] * q.d; }
     }
-    this.cam.updateMatrixWorld(); this.shop.tick(this.cam, dt, open, up);
+    if (BR) this.turn(); this.cam.updateMatrixWorld(); this.shop.tick(this.cam, dt, open, up);
     const low = this.look ? Math.min(1, Math.max(0, (1.60 - this.o.getPolarAngle()) / .26)) : 1; this.bench.visible = low >= 1; this.thin.visible = low < 1 && low > .004; this.thin.material.opacity = low * low * (3 - 2 * low);
     if (this.look && I < .01) {                                 // the arc is out, so its light becomes a flashlight held next to your head
       const A = this.arc, e = this.cam.matrixWorld.elements, L = C.distanceTo(this.o.target); this.cam.updateMatrixWorld(); A.position.copy(C).addScaledVector(v[2].set(e[0], e[1], e[2]), -.30 * L).addScaledVector(v[2].set(e[4], e[5], e[6]), .34 * L); A.color.setRGB(1, .97, .92); A.shadow.intensity = 0; A.intensity = (1.35 + 2.6 * Math.min(1, Math.max(0, -C.y))) * open * Math.pow(Math.max(.4, L), 1.25);
@@ -455,7 +491,7 @@ export class Scene3D {
     if (live) { this.tiles(); this.upload(); } R.info.reset();
     /* shadows and the mirror take turns, so no single frame pays for all of it */
     const f = this.frame++, K = this.key.shadow, A = this.arc.shadow, first = this.fresh > 0; if (first) this.fresh--;
-    if (live) { if (first) K.needsUpdate = A.needsUpdate = true; else if (on) { if (f % 2 === 0) A.needsUpdate = true; else if (f % 8 === 1) K.needsUpdate = true; } else if (f % 2 === 0) K.needsUpdate = true; R.shadowMap.needsUpdate = K.needsUpdate || A.needsUpdate; if (R.shadowMap.needsUpdate) for (const q of this.tor.userData.far) q.castShadow = K.needsUpdate; }
+    if (live) { if (first) K.needsUpdate = A.needsUpdate = true; else if (on) { if (f % 2 === 0) A.needsUpdate = true; else if (f % 8 === 1) K.needsUpdate = true; } else if (f % 2 === 0) K.needsUpdate = true; R.shadowMap.needsUpdate = K.needsUpdate || A.needsUpdate; if (R.shadowMap.needsUpdate) { for (const q of this.tor.userData.far) q.castShadow = K.needsUpdate; if (BR) for (const q of this.pos.far) q.castShadow = K.needsUpdate; } }
     if (!live && this.sh > 0) K.needsUpdate = R.shadowMap.needsUpdate = true; if (this.sh > 0) this.sh--;
     if (m.nl > 8 || on) { const c = W(m.mx, m.my - m.YC, this.d.z(m.mx, m.my) + .035, this.cc.position); U.uCubeP.value.copy(c); this.mirror(time - this.mAt > .4 || time < this.mAt ? 6 : 2); this.mAt = time; }
     R.render(this.s, this.cam); if (this.old) { for (const t of this.old) this.junk(t); this.old = null; } this.calls = R.info.render.calls; this.tris = R.info.render.triangles; return true;

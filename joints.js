@@ -1,3 +1,4 @@
+import { RAD, WALL } from './tube.js?v=6';
 // What each joint looks like in 3D. The weld model works in (u, z): u across the weld, z out of it toward the torch.
 // Plates are drawn in world inches, y up and z toward you. T and lap sit with one plate flat on the bench, so they're turned 45 degrees.
 const S2 = Math.SQRT1_2, T = .12, NT = T * S2, E = .0012, GV = .155 / 1.303, bv = Math.hypot(1, 1.303), FAR = 9;
@@ -44,10 +45,13 @@ export const SHAPE = {
     boxes: [box(-T, 0, -1.5, 0), box(-T, 0, 0, 1.5)],
     view: { reset: [[0, 0, .1], [-.35, 6.4, 6.1]], whole: [[0, .25, 0], [-1.9, 3.0, 4.6]], bead: [[0, .02, 0], [-.3, 1.15, 1.2]], end: [[0, 0, 0], [0, 9, .9]], back: [[0, 0, 0], [1.9, 2.6, -3.6]], under: [[0, -.1, 0], [-1.1, -4.4, 1.6]], cut: [-1.36, .44, .52] } }
 };
+SHAPE.tube = { key: 'tube', name: 'Exhaust', noun: 'exhaust', tube: RAD, um: .335, len: .80, st: .46, floor: -(RAD + 2.35), flat: WALL, zb: () => -WALL, bk: [.02, .96, 1], seam: [FAR, FAR, FAR, FAR], aims: [], cs: [1, 0], shear: 0,      // 2" exhaust tube on a positioner. u runs along the tube
+  plates: [], boxes: [box(-WALL, 0, -.8, 0), box(-WALL, 0, 0, .8)],
+  view: { reset: [[-.06, -.06, .04], [-2.55, 2.75, 3.00]], whole: [[0, -1.0, -.55], [-3.6, 2.2, 4.0]], bead: [[0, -.02, 0], [-.30, 1.25, 1.05]], end: [[0, -.02, 0], [-.30, 1.25, 1.05]], back: [[0, -.97, .02], [-3.45, 2.0, 2.05]], under: [[0, -1.80, -.02], [.16, .95, 1.75]], cut: [0, 1, 1] } };
 export const ORDER = ['butt', 'vee', 'tee', 'lap', 'corner', 'edge'];
 // stand a little lower than looking straight down at it, so you see over the part into the shop
 const low = ([t, d], deg, up = 0) => { const L = Math.hypot(...d), r = Math.hypot(d[0], d[2]), e = Math.atan2(d[1], r) - deg * Math.PI / 180, k = Math.cos(e) * L / r; return [[t[0], t[1] + up, t[2]], [d[0] * k, Math.sin(e) * L, d[2] * k]]; };
-for (const k in SHAPE) { const s = SHAPE[k], v = s.view; s.key = k; s.cs = s.turn ? [S2, S2] : [1, 0]; s.shear ||= 0; s.view = { ...v, reset: low(v.reset, 5, s.turn ? .05 : .10), whole: low(v.whole, s.turn ? 8 : 9, s.turn ? .22 : .30) }; if (k === 'free') s.view = v; }
+for (const k in SHAPE) { const s = SHAPE[k], v = s.view; s.key = k; s.cs = s.turn ? [S2, S2] : [1, 0]; s.shear ||= 0; s.view = { ...v, reset: low(v.reset, 5, s.turn ? .05 : .10), whole: low(v.whole, s.turn ? 8 : 9, s.turn ? .22 : .30) }; if (k === 'free' || k === 'tube') s.view = v; }
 export const toYZ = (s, u, z) => [z * s.cs[0] - u * s.cs[1], z * s.cs[1] + u * s.cs[0]];          // model (u, z) to world (y, z)
 export const inside = (s, y, z, pad = 0) => {                     // inches into the steel (negative = outside) and the way out, for the nearest plate
   let best = null; for (const b of s.boxes) { const dy = y - b.c[0], dz = z - b.c[1], p = dy * b.a[0] + dz * b.a[1], q = -dy * b.a[1] + dz * b.a[0], ep = b.h[0] + pad - Math.abs(p), eq = b.h[1] + pad - Math.abs(q), d = Math.min(ep, eq); if (!best || d > best.d) { const sp = Math.sign(p) || 1, sq = Math.sign(q) || 1; best = ep < eq ? { d, n: [b.a[0] * sp, b.a[1] * sp] } : { d, n: [-b.a[1] * sq, b.a[0] * sq] }; } } return best;
