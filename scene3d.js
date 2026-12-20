@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Deposits } from './deposits.js';
-import { SHAPE, toYZ, inside } from './joints.js';
-import { Shop } from './shop.js';
-import { CUPS, stick } from './cups.js';
+import { Deposits } from './deposits.js?v=2';
+import { SHAPE, toYZ, inside } from './joints.js?v=2';
+import { Shop } from './shop.js?v=2';
+import { CUPS, stick } from './cups.js?v=2';
 
 const S2 = Math.SQRT1_2, XM = 1.75, lin = (r, g, b) => new THREE.Color(r, g, b);
 // model to world: x runs along the joint (right to left on screen), u is across it, z is out of it. CS = how the joint sits: turned 45 degrees or flat

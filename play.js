@@ -1,8 +1,8 @@
 // 3D test page: controls, machine settings, frame counter and flow. The weld is sim.js and bead.js, the same files the game uses.
-import { Scene3D } from './scene3d.js';
-import { SHAPE, ORDER, toYZ } from './joints.js';
-import { snd } from './sound.js';
-import { CUPS, CAPS, walks } from './cups.js';
+import { Scene3D } from './scene3d.js?v=2';
+import { SHAPE, ORDER, toYZ } from './joints.js?v=2';
+import { snd } from './sound.js?v=2';
+import { CUPS, CAPS, walks } from './cups.js?v=2';
 
 // Sharpness, the same rule the game uses
 const sharp = {
@@ -50,29 +50,35 @@ grab(ped, e => { const v = pv(e); off = Math.abs(v - amps) < 24 ? amps - v : 0; 
 grab(dabB, () => { m.dab = true; dabB.classList.add('down'); }, () => { }, () => { m.dab = false; dabB.classList.remove('down'); });
 for (const n of ['contextmenu', 'selectstart', 'dblclick']) deck.addEventListener(n, e => e.preventDefault()); deck.addEventListener('touchstart', e => { if (e.target !== tick1) e.preventDefault(); }, { passive: false });
 const keys = {}, kb = (e, d) => { const k = e.key === ' ' ? 'space' : e.key.toLowerCase(); if (mode !== 'play' || !['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'w', 's', 'space'].includes(k)) return; e.preventDefault(); keys[k] = d; if (k === 'space') m.dab = d; if (k.startsWith('arrow')) torch(((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0)) * 45, ((keys.arrowdown ? 1 : 0) - (keys.arrowup ? 1 : 0)) * (m.kind === 'weave' ? 46 : 28)); }; addEventListener('keydown', e => kb(e, true)); addEventListener('keyup', e => kb(e, false));
-const steer = () => { const f = -tx, a = Math.max(0, Math.abs(f) - 6) / 60, v = Math.min(12, 6.6 * Math.pow(a, 1.3)); if (m.kind === 'weave') { const w = Math.min(7, 3.8 * Math.pow(a, 1.2)); m.vt = (f < 0 ? -Math.min(4, w) : w) / 60; m.yt = ty / 46 * m.J.swing; m.zt = NEUTRAL; if (m.walk) m.walk.step = .07 * (1 + Math.max(-.7, Math.min(1.1, (f < 0 ? f + 6 : Math.max(0, f - 6)) / 60))); return; } m.vt = (f < 0 ? -Math.min(4, v) : v) / 60; m.zt = Math.max(0, Math.min(.30, NEUTRAL - Math.sign(ty) * Math.max(0, Math.abs(ty) - 5) * .0017)); };   // sideways = travel, the way the torch moves on screen
+const steer = () => { if (tilt.on) return; const f = -tx, a = Math.max(0, Math.abs(f) - 6) / 60, v = Math.min(12, 6.6 * Math.pow(a, 1.3)); if (m.kind === 'weave') { const w = Math.min(7, 3.8 * Math.pow(a, 1.2)); m.vt = (f < 0 ? -Math.min(4, w) : w) / 60; m.yt = ty / 46 * m.J.swing; m.zt = NEUTRAL; if (m.walk) m.walk.step = .07 * (1 + Math.max(-.7, Math.min(1.1, (f < 0 ? f + 6 : Math.max(0, f - 6)) / 60))); return; } m.vt = (f < 0 ? -Math.min(4, v) : v) / 60; m.zt = Math.max(0, Math.min(.30, NEUTRAL - Math.sign(ty) * Math.max(0, Math.abs(ty) - 5) * .0017)); };   // sideways = travel, the way the torch moves on screen
 
-/* ---------- tilt: the phone is the stick. Tip it left to travel, away from you or toward you for what up and down on the stick do ----------
-   All it uses is which way is down. It levels itself to however you're holding the phone, and keeps doing that until there's a puddle, so nothing moves before you're ready. */
+/* ---------- tilt: the phone does one job at a time, so it can't run away from you ----------
+   Stringer: lean left to travel, level to stop. How hard you lean sets the speed and the arc length holds itself. It never backs up.
+   Weave and walk the cup: rock the phone away and back. Every rock steps it ahead. Side to side does nothing. */
 const R2 = Math.PI / 180, tilt = {
-  on: false, at: 0, raw: null, lv: null, x: 0, y: 0,
+  on: false, at: 0, raw: null, lv: null, x: 0, y: 0, v: 0, s: 0, go: 0,
   hear(e) {
     if (e.beta == null || e.gamma == null) return; const b = e.beta * R2, g = e.gamma * R2, dx = Math.cos(b) * Math.sin(g), dy = -Math.sin(b), dz = -Math.cos(b) * Math.cos(g), a = (screen.orientation ? screen.orientation.angle : window.orientation || 0) * R2, x = dx * Math.cos(a) - dy * Math.sin(a), y = dx * Math.sin(a) + dy * Math.cos(a);      // down, as seen on the screen
     tilt.raw = [Math.asin(Math.max(-1, Math.min(1, x))) / R2, Math.atan2(-y, -dz) / R2]; tilt.at = performance.now();
   },
-  zero() { if (this.raw) this.lv = [...this.raw]; this.x = this.y = 0; },
+  zero() { if (this.raw) this.lv = [...this.raw]; },
   async start() {                                               // has to run straight from a tap: the iPhone asks for permission
     if (!('DeviceOrientationEvent' in window)) return false; try { if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return false; } catch { return false; }
     removeEventListener('deviceorientation', this.hear); addEventListener('deviceorientation', this.hear); this.at = 0; for (let i = 0; i < 30 && !this.at; i++) await new Promise(r => setTimeout(r, 50)); return !!this.at;
   },
   steer(dt) {
-    if (!this.raw) return; const [r, p] = this.raw, L = this.lv ||= [r, p], set = !m.on || m.path < .03 && m.pw < .12, wrap = v => (v + 540) % 360 - 180; if (set) { const k = 1 - Math.exp(-dt * 5); L[0] += (r - L[0]) * k; L[1] += wrap(p - L[1]) * k; }
-    const wv = m.kind === 'weave', dead = (v, d) => Math.sign(v) * Math.max(0, Math.abs(v) - d), cap = (v, a) => Math.max(-a, Math.min(a, v)), x = set ? 0 : cap((r - L[0]) * 3.9, 80), y = set ? 0 : wv ? cap(wrap(p - L[1]) * 4.6, 56) : cap(dead(wrap(p - L[1]), 2.5) * 2.7, 70), k = 1 - Math.exp(-dt / (wv ? .03 : .05)); this.x += (x - this.x) * k; this.y += (y - this.y) * k; torch(this.x, this.y);
+    if (!this.raw) { m.vt = 0; return; } const [r, p] = this.raw, L = this.lv ||= [0, p], wrap = v => (v + 540) % 360 - 180, ez = t => 1 - Math.exp(-dt / t), wet = m.on && (m.pw >= .12 || m.path > .03), lim = (v, a) => Math.max(-a, Math.min(a, v)); m.zt = NEUTRAL;
+    if (m.kind !== 'weave') {                                   // sideways is measured from true level, so level always means stop
+      const a = r - L[0], want = wet ? Math.min(6, Math.max(0, -a - 4) * .5) : 0; this.v += (want - this.v) * ez(want < this.v ? .08 : .16); m.vt = this.v < .05 ? 0 : this.v / 60;
+      this.x += (lim(a, 18) * 3.33 - this.x) * ez(.04); this.y += -this.y * ez(.1); torch(this.x, this.y); const t = Math.abs(a) < 4 ? 'level' : `${Math.round(Math.abs(a))}° ${a < 0 ? 'left' : 'right'}`; if ($('pD').textContent !== t) $('pD').textContent = t; return;
+    }
+    L[1] += wrap(p - L[1]) * ez(wet ? 2.5 : .25); const q = wet ? lim(wrap(p - L[1]) / 8, 1) : 0, was = this.s; this.s += (q - this.s) * ez(.05); m.yt = this.s * m.J.swing;      // the middle of the rock follows how you hold it, and a full rock is a full swing, so every one comes out the same width
+    this.go += (Math.abs(this.s - was) / dt * .0133 - this.go) * ez(.5); if (m.walk) m.walk.step = .07; else m.vt = wet ? Math.min(4 / 60, this.go) : 0; this.x += -this.x * ez(.1); this.y = this.s * 44; torch(this.x, this.y);
   }
 };
 /* ---------- a little coaching ---------- */
 let sayT = 0; const tell = t => { if (mode !== 'play') return; $('say').textContent = t; $('say').className = 'warn'; sayT = performance.now() + 1100; }, say = (t, w) => { t = ST(t); const n = performance.now(); if (n - sayT < 600 || $('say').textContent === t) return; sayT = n; $('say').textContent = t; $('say').className = w ? 'warn' : ''; };
-const ST = (t, on = tilt.on) => on ? t.replace('push the stick left', 'tip left').replace('Pull the stick down', 'Tip it toward you').replace('Rock the stick up and down', 'Rock the phone away and back').replace('Ease the stick left', 'Tip left a little') : t;
+const ST = (t, on = tilt.on) => on ? t.replace('push the stick left', 'lean the phone left').replace('Rock the stick up and down', 'Rock the phone away and back').replace('Ease the stick left to move ahead', 'Keep rocking. Each rock moves it ahead') : t;
 function coach() {
   const pu = m.pulse, PW = pu ? pws : m.pw, bare = m.noRod, near = X1 - m.x;
   const no = V.d.layers.length, pre = no > 1 ? `Pass ${no}. ` : ''; if (!m.everOn) return say(pre + (pu ? 'Slide the heat all the way up to strike' : `Slide the heat up to ${m.ask} A to strike`)); if (!m.on) return say('Hold still. Gas is covering the crater');
@@ -114,8 +120,8 @@ $('wy').onclick = () => { const l = ['line', 'weave', ...(TIG.JOINTS[mc.joint].w
 document.querySelectorAll('#jt button').forEach(b => { b.onclick = () => { if (mc.joint === b.dataset.j) return; mc.joint = b.dataset.j; if (mc.pulse) fitAmps(); dial(); }; });
 $('sh').onclick = () => { mc.shop = mc.shop === 'Quiet' ? 'Busy' : 'Quiet'; dial(); };
 const noTilt = t => { tilt.on = false; mc.steer = 'Stick'; swap = t; dial(); }, NOPE = 'The phone didn’t share its motion, so you’re on the stick. Close the page, open it again and tap Allow.';
-$('tl').onclick = async () => { if (mc.steer === 'Tilt') { mc.steer = 'Stick'; return dial(); } if (!await tilt.start()) return noTilt(NOPE); mc.steer = 'Tilt'; swap = 'Tip the phone left to travel. Turn on rotation lock first so the screen stays put.'; dial(); };
-const wire = on => { tilt.on = on; tilt.lv = null; tilt.x = tilt.y = 0; deck.classList.toggle('tilt', on); pad.setAttribute('aria-label', on ? 'Tilt. Tap to make how you are holding the phone the new middle' : 'Torch stick'); };
+$('tl').onclick = async () => { if (mc.steer === 'Tilt') { mc.steer = 'Stick'; return dial(); } if (!await tilt.start()) return noTilt(NOPE); mc.steer = 'Tilt'; swap = `${WAY() === 'line' ? 'Lean the phone left to travel, hold it level to stop.' : 'Rock the phone away and back. It moves ahead on its own.'} Turn on rotation lock first.`; dial(); };
+const wire = on => { tilt.on = on; tilt.lv = null; tilt.x = tilt.y = tilt.v = tilt.s = tilt.go = 0; V.o.enabled = true; V.o._pointers.length = 0; V.o._pointerPositions = {}; V.o.state = -1; deck.classList.toggle('tilt', on); pad.setAttribute('aria-label', on ? 'Tilt. Tap to make how you are holding the phone the new middle' : 'Torch stick'); };
 /* ---------- the torch: cups and back caps, with pictures taken by the same 3D view ---------- */
 const pics = {}, kitText = t => { $('kN').textContent = t || CUPS[mc.cup].note; };
 function kit(t) { document.querySelectorAll('#kit [data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === mc.cup)); document.querySelectorAll('#kit [data-b]').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === mc.cap)); const r = $('kP'), w = r.clientWidth, d = Math.min(3, devicePixelRatio || 1); r.src = V.shot(CUPS[mc.cup], mc.cap, w * d, r.clientHeight * d); kitText(t); dial(); }
@@ -131,7 +137,7 @@ function style(way) {                                             // stringer, w
   const J = TIG.JOINTS[m.joint], wv = way !== 'line', n = V.d && V.d.m === m ? V.d.layers.length : 0, t = n ? V.d.toes() : [0, 0], sw = Math.max(J.swing, Math.min(.14, Math.max(-t[0], t[1]) - .05)); m.kind = wv ? 'weave' : 'line'; m.J = wv && n ? { ...J, swing: sw } : J;
   m.walk = way === 'walk' ? { step: .07, swing: sw } : null; m.ask = heat(m.joint, !wv ? 1 : n ? ['tee', 'lap', 'corner'].includes(m.joint) ? (sw > .10 ? 1.2 : 1.15) : 1 : m.joint === 'lap' ? 1.1 : 1);
 }
-let lastWay = 'line'; const labels = () => { const way = lastWay, t = way === 'walk' ? ['Rock', 'Rock', 'Step'] : way === 'weave' ? ['Swing', 'Swing', 'Travel'] : ['Long arc', 'Tight arc', 'Travel']; ['pU', 'pD', 'pF'].forEach((k, i) => { $(k).textContent = t[i]; }); pad.classList.toggle('wv', way !== 'line'); $('dabT').textContent = way === 'line' ? 'tap to add' : 'hold to feed'; };
+let lastWay = 'line'; const labels = () => { const way = lastWay, t = tilt.on ? way === 'line' ? ['Ball on the ring', 'level', ''] : ['Rock', 'Rock', ''] : way === 'walk' ? ['Rock', 'Rock', 'Step'] : way === 'weave' ? ['Swing', 'Swing', 'Travel'] : ['Long arc', 'Tight arc', 'Travel']; ['pU', 'pD', 'pF'].forEach((k, i) => { $(k).textContent = t[i]; }); pad.classList.toggle('wv', way !== 'line'); $('dabT').textContent = way === 'line' ? 'tap to add' : 'hold to feed'; };
 function ready(kind, aim, way) {                                 // aim: undefined = a new part, otherwise another pass on this one
   const more = aim !== undefined; cutOff(); $('start').hidden = true; mode = kind; W.n = W.t = 0; W.low = 999; W.b = [0, 0]; if (!way) way = more ? 'line' : WAY(); if (!more) { m = new Weld(way === 'line' ? 'line' : 'weave', mc.joint); } m.gasR = CUPS[mc.cup].gas; V.kit(CUPS[mc.cup], mc.cap); style(way);
   m.pulse = pulseOf(); m.noRod = mc.fill === 'None'; FULL = mc.pulse ? mc.weld : m.ask > 130 ? 200 : 150; swung = fed = nrev = 0; wire(kind === 'play' && mc.steer === 'Tilt'); lastWay = way; labels(); ped.setAttribute('aria-valuemax', FULL); dabB.hidden = m.noRod; pws = moved = 0; $('rA').lastChild.textContent = m.pulse ? `pulse ${hzT(mc.hz)} Hz` : 'amps'; V.flash = mc.flash || 'Soft';
@@ -148,6 +154,7 @@ function why(r) {                                                // the one thin
 }
 const put = (b, t) => { $('res').innerHTML = ''; const e = document.createElement('b'); e.textContent = b + ' '; $('res').append(e, t); }; let verdict = ['', ''];
 function finish() {
+  V.o.enabled = true;
   V.d.finish(); const r = V.d.grade(), n = V.d.layers.length, no = n > 1 ? `Pass ${n}. ` : ''; mode = 'done'; deck.hidden = true; $('read').hidden = true; $('bar').hidden = false; $('say').textContent = ''; const w = why(r), s = V.d.slice((X0 + X1) / 2), low = m.joint === 'vee' && s.low < -.010 && !m.hole && r.part > .5 ? `Groove’s still ${thou(-s.low)} low. Run another pass.` : ''; verdict = [no + (m.hole ? 'Blew through.' : `Score ${r.total}.`), w ? w + (low && r.sRoot > .9 && w.length < 60 ? ' ' + low : '') : low ? (n < 2 ? 'Root’s in. ' : '') + low : n > 1 || m.joint === 'vee' ? (m.J.kind === 'fillet' ? `Legs are up to ${legs(s)}.` : `Face is ${frac(s.face)} wide, ${m.joint === 'corner' ? `throat ${frac(s.throat)}` : proud(s)}.`) : 'Nothing to pick on.']; put(...verdict);
   $('view').hidden = true; $('stage').classList.add('look'); $('more').hidden = !!m.hole || n > 5; V.inspect(true); fit(); V.view('whole'); see('whole');
 }
@@ -181,7 +188,7 @@ const see = n => document.querySelectorAll('#views button').forEach(b => b.setAt
 $('go').onclick = $('again').onclick = () => { snd.start(); if (mc.steer === 'Tilt' && performance.now() - tilt.at > 400) tilt.start().then(ok => { if (ok) return; noTilt(NOPE); wire(false); labels(); if (mode === 'play') tell('No motion from the phone. Use the stick'); }); begin('play'); }; $('watch').onclick = () => { snd.start(); begin('watch'); }; $('back').onclick = () => { $('start').hidden = true; V.rest = 0; }; $('setup').onclick = () => { const has = mode === 'done'; $('back').hidden = !has; $('go').textContent = has ? 'Start a new part' : 'Weld it yourself'; $('back').textContent = `Back to this ${SHAPE[m.joint].noun}`; $('start').hidden = false; $('go').focus({ preventScroll: true }); }; $('view').onclick = () => V.reset();
 const fit = () => { const r = $('stage').getBoundingClientRect(); if (r.width && V) V.size(r.width, r.height); };
 function tick(dt) {                                             // fixed 1/60 s of game time
-  if (mode === 'watch') { bot.drive(m, dt); if (m.noRod) m.dab = false; } else if (mode === 'play') { if (tilt.on) tilt.steer(dt); if (keys.w) setAmps(Math.max(10, amps) + 75 * dt); if (keys.s) setAmps(amps - 75 * dt); m.at = amps; if (!m.done && !P.auto) steer(); }
+  if (mode === 'watch') { bot.drive(m, dt); if (m.noRod) m.dab = false; } else if (mode === 'play') { if (tilt.on && !m.done && !P.auto) tilt.steer(dt); V.o.enabled = !(tilt.on && m.on); if (keys.w) setAmps(Math.max(10, amps) + 75 * dt); if (keys.s) setAmps(amps - 75 * dt); m.at = amps; if (!m.done && !P.auto) steer(); }
   m.step(); m.step(); m.surface(dt); V.d.step(dt); pws += (m.pw - pws) * Math.min(1, dt * 4); if (m.v > .01) moved = m.t; if (m.rod > .8 || !m.dabs.length) fed = m.t; if (m.bead.rv.length !== nrev) { nrev = m.bead.rv.length; swung = m.t; } if (m.noRod ? m.path < .05 : !m.dabs.length) swung = m.t;
   for (const e of m.events) { if (e.n === 'blow') setAmps(0); let n = e.n; if (n === 'dip') { if (CUPS[mc.cup].glass && m.gasR > .34) { m.gasR = .34; V.crack(); n = 'glass'; tell('Dipped it and cracked the glass'); } else tell('Dipped the tungsten'); } if (n === 'dab' && !clicks && mode === 'play') try { navigator.vibrate?.(12); } catch { } snd.ev(n, m); } m.events.length = 0;
   if (mode === 'play') coach(); if (mode !== 'done' && m.everOn && !m.on && m.offT > (m.done ? 2 : 2.7)) { m.done = true; finish(); }
