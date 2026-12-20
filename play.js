@@ -1,8 +1,8 @@
 // 3D test page: controls, machine settings, frame counter and flow. The weld is sim.js and bead.js, the same files the game uses.
-import { Scene3D } from './scene3d.js?v=3';
-import { SHAPE, ORDER, toYZ } from './joints.js?v=3';
-import { snd } from './sound.js?v=3';
-import { CUPS, CAPS, walks } from './cups.js?v=3';
+import { Scene3D } from './scene3d.js?v=4';
+import { SHAPE, ORDER, toYZ } from './joints.js?v=4';
+import { snd } from './sound.js?v=4';
+import { CUPS, CAPS, walks } from './cups.js?v=4';
 
 // Sharpness, the same rule the game uses
 const sharp = {

@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Deposits } from './deposits.js?v=3';
-import { SHAPE, toYZ, inside } from './joints.js?v=3';
-import { Shop } from './shop.js?v=3';
-import { CUPS, stick } from './cups.js?v=3';
+import { Deposits } from './deposits.js?v=4';
+import { SHAPE, toYZ, inside } from './joints.js?v=4';
+import { Shop } from './shop.js?v=4';
+import { CUPS, stick } from './cups.js?v=4';
 
 const S2 = Math.SQRT1_2, XM = 1.75, lin = (r, g, b) => new THREE.Color(r, g, b);
 // model to world: x runs along the joint (right to left on screen), u is across it, z is out of it. CS = how the joint sits: turned 45 degrees or flat
@@ -233,7 +233,7 @@ function torch(st, C, cap) {
     const by = new Map(); for (const q of G.children.filter(q => q.isMesh)) { const k = q.material.uuid + q.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(q); }
     for (const l of by.values()) { if (l.length < 2) continue; const q = new THREE.Mesh(mergeGeometries(l.map(p => { p.updateMatrix(); const t = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(); return t.applyMatrix4(p.matrix); })), l[0].material); q.castShadow = l[0].castShadow; q.receiveShadow = l[0].receiveShadow; G.remove(...l); G.add(q); }
   }; join(g); join(H); const far = []; g.traverse(q => { if (q.isMesh && (q.material === M.black || q.material === kn || q.material === M.white)) far.push(q); });
-  all.userData = { H, M, far, body: g, crk }; return all;
+  for (const q of all.children) if (q.isMesh) far.push(q); all.userData = { H, M, far, body: g, crk }; return all;
 }
 
 /* ---------- the back of the weld: what dropped through, drawn as if it was purged ---------- */
@@ -309,7 +309,7 @@ export class Scene3D {
   }
   spot(y, z, out) { const p = (this.pv ||= new THREE.Vector3()).set(XM - this.at, y, z).project(this.cam); out[0] = (p.x + 1) / 2 * this.w; out[1] = (1 - p.y) / 2 * this.h; return out; }      // a point on the cut face, in screen pixels
   facing() { const p = this.cam.position, f = XM - this.at; return (f - p.x) / Math.hypot(f - p.x, p.y - .1, p.z - .1); }
-  next(aim) { const m = this.m; this.seat(); this.saw(null); this.inspect(false); this.d.next(aim); this.rf = null; this.I = this.lens = 0; this.fresh = 3; this.rest = 0; this.mAt = -9; this.pt.copy(W(m.x, 0, .03)); this.reset(); }      // same part, another pass
+  next(aim) { const m = this.m; this.seat(); this.saw(null); this.inspect(false); this.d.next(aim); this.rf = null; this.I = this.lens = this.hov = this.glow = 0; this.fresh = 3; this.rest = 0; this.mAt = -9; this.pt.copy(W(m.x, 0, .03)); this.reset(); }      // same part, another pass
   pick(x, y) {                                                  // tap a spot: the camera keeps its angle and moves in on it
     const r = this.ray ||= new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x / this.w * 2 - 1, 1 - y / this.h * 2), this.cam); const cx = this.cut == null ? -9 : XM - this.at - .002, S = this.S, near = p => { const u = p.z * CS.x - p.y * CS.y, z = p.y * CS.x + p.z * CS.y; return inside(S, p.y, p.z, .002).d > 0 || Math.abs(u) < .3 && z > -.04 && z < .4; }, h = r.intersectObjects(this.cut == null ? [this.jt[1]] : [this.jt[1], this.face], false).find(({ point: p, object: o }) => p.x >= cx && (o !== this.face || near(p))); if (!h) return false;
     const d = new THREE.Vector3().subVectors(this.cam.position, this.o.target), L = d.length(); d.setLength(L > 1.3 ? 1.15 : Math.max(.5, L * .62)); this.goTo(h.point, d.add(h.point)); return true;
@@ -318,7 +318,7 @@ export class Scene3D {
     const R = this.r, P = [this.plane]; for (const q of this.jt) { q.material.clippingPlanes = P; q.material.clipShadows = true; } this.face.visible = true; const a = R.compileAsync(this.s, this.cam); for (const q of this.jt) q.material.clippingPlanes = null; this.face.visible = false; return a.then(() => R.compileAsync(this.s, this.cam));
   }
   load(m) {                                                     // new coupon
-    const s = this.s; this.m = m; const d = this.d = new Deposits(m); this.I = this.lens = 0; this.fresh = 3; this.rest = 0; this.mAt = -9; this.rf = null; this.wl = undefined;
+    const s = this.s; this.m = m; const d = this.d = new Deposits(m); this.I = this.lens = this.hov = this.glow = 0; this.fresh = 3; this.rest = 0; this.mAt = -9; this.rf = null; this.wl = undefined;
     if (this.jt) { this.saw(null); this.root.visible = false; for (const [t, a] of [[this.ta, d.a], [this.tb, d.b]]) { t.image.data = a; t.needsUpdate = true; } this.shape(SHAPE[m.joint]); this.seat(); this.pt.copy(W(m.x, 0, .03)); return; }
     const tex = (a, w, h, f) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); if (f) { t.internalFormat = 'RGBA16F'; t.minFilter = t.magFilter = THREE.LinearFilter; } t.needsUpdate = true; return t; };
     this.ta = tex(d.a, m.FX, m.FY); this.tb = tex(d.b, m.NX, m.NY, 1); this.tp = new THREE.DataTexture(new Float32Array(m.FY * 8 * 4), m.FY, 8, THREE.RGBAFormat, THREE.FloatType); this.tp.needsUpdate = true;
@@ -386,10 +386,11 @@ export class Scene3D {
     if (m.on) { hot = lvl; if (pu && pu.pps <= 30) { ak = m.peak ? 1.25 : .42; if (real) hot = Math.min(1.5, .08 + m.amps / 108); else if (pu.pps <= 3) hot = lvl * (m.peak ? 1.14 : .84); } else if (real) { const a = Math.max(0, .42 * (1 - (pu.pps - 30) / 90)); this.alt = !this.alt; hot = Math.min(1.35, lvl * (1 + (this.alt ? a : -a))); } }
     if (m.pulses !== this.np) { this.np = m.pulses; this.nt = m.t; }
     const fl = this.calm ? 1 : 1 + Math.sin(time * 97) * .02 + Math.sin(time * 61) * .025; this.I += (hot - this.I) * ez(!m.on ? 22 : real ? 140 : pu ? 9 : 26); this.lens += ((m.on ? 1 : 0) - this.lens) * ez(m.on ? 30 : 4.5); const I = this.I * fl, open = 1 - this.lens;
-    const uc = m.ay - m.YC, zc = this.d.z(m.ax, m.ay), gap = Math.max(.004, m.gap), lift = m.done || (m.everOn && !m.on && m.offT > 2.4) ? Math.min(2.4, Math.max(0, m.offT - (m.done ? .2 : 2.4)) * 1.6) : 0;
+    this.hov = (this.hov || 0) + ((m.everOn && !m.on ? (this.S.turn ? .20 : .11) : 0) - (this.hov || 0)) * ez(m.on ? 16 : 4.5);      // arc's out: ease up so there's daylight under the tungsten while the gas runs
+    const uc = m.ay - m.YC, zc = this.d.z(m.ax, m.ay), gap = Math.max(.004, m.gap) + this.hov, lift = m.done || (m.everOn && !m.on && m.offT > 2.4) ? Math.min(2.4, Math.max(0, m.offT - (m.done ? .2 : 2.4)) * 1.6) : 0;
     /* torch: leaned back over the finished weld */
     // Walking: the cup sits on the plates, so the lean is whatever puts its rim on the metal, and every rock swings the body the other way and rolls it, like walking a drum.
-    const wv = m.kind === 'weave', rock = m.walk ? Math.max(-1.1, Math.min(1.1, uc / m.J.swing)) * Math.max(0, 1 - lift * 2) : 0, psi = -rock * (this.S.turn ? .26 : .34); if (m.walk) { const L = this.ride(m.ax, uc, zc + gap, psi); this.wl = this.wl === undefined ? L : Math.min(L + .012, this.wl + (L - this.wl) * ez(28)); } else this.wl = undefined;
+    const wv = m.kind === 'weave', rock = m.walk ? Math.max(-1.1, Math.min(1.1, uc / m.J.swing)) * Math.max(0, 1 - lift * 2) : 0, psi = -rock * (this.S.turn ? .26 : .34); if (m.walk) { const L = this.ride(m.ax, uc, zc + gap - this.hov, psi); this.wl = this.wl === undefined ? L : Math.min(L + .012, this.wl + (L - this.wl) * ez(28)); } else this.wl = undefined;
     const lean = m.walk ? this.wl + (.38 - this.wl) * Math.min(1, lift * 1.5) : .38, sl = Math.sin(lean), ax = v[0].copy(OUT).multiplyScalar(Math.cos(lean)); ax.x += sl * Math.cos(psi); ax.y -= sl * Math.sin(psi) * CS.y; ax.z += sl * Math.sin(psi) * CS.x; ax.normalize(); const tip = v[1]; W(m.ax, uc, zc + gap, tip).addScaledVector(OUT, lift).add(v[5].set(lift * .9, lift * .3, 0)); this.tor.position.copy(tip); this.tor.quaternion.setFromUnitVectors(v[2].set(0, 1, 0), ax); const roll = -rock * .34; if (roll) this.tor.quaternion.multiply(q4.setFromAxisAngle(v[2], roll));
     const H = this.tor.userData.H, hd = m.walk ? v[2].set(.62, .34, .70) : v[2].set(.80, -.10, .46); hd.addScaledVector(ax, -hd.dot(ax)).normalize(); if (roll) hd.applyAxisAngle(ax, roll); hd.applyQuaternion(q4.copy(this.tor.quaternion).invert()); H.quaternion.setFromUnitVectors(v[3].set(0, 1, 0), hd);
     this.tor.visible = !(done && lift > 2.2);
@@ -402,7 +403,7 @@ export class Scene3D {
     this.core.position.copy(tip).lerp(base, .22); this.core.scale.setScalar((.060 + .030 * I) * (.55 + .45 * ak)); this.core.material.opacity = Math.min(1, I * (.35 + .65 * ak)) * .95; this.halo.position.copy(this.core.position); this.halo.scale.setScalar(.9 + I * .5); this.halo.material.opacity = Math.min(1, I) * .15;
     /* shop light goes dark behind the lens */
     const dk = .055 + .945 * open; const up = this.look ? Math.min(1, Math.max(0, (1.95 - this.o.getPolarAngle()) / .45)) : 1, Y = this.look ? this.o.getAzimuthalAngle() + .61 : 0, ER = this.s.environmentRotation; ER.y = Y; ER.x = this.look ? Math.max(0, this.o.getPolarAngle() - 1.05) : 0; { const b = (1 - up) * .050; this.s.background.setRGB(.02 + b, .02 + b, .022 + b * 1.06); }      // looking it over is like turning the part in your hands: the shop lights stay with you
-    this.key.intensity = 560 * dk * (this.look ? .55 + .45 * Math.cos(Y) ** 2 * (Math.cos(Y) > 0 ? 1 : 0) : 1); { const f = this.o.getPolarAngle(), q = this.look ? Math.min(1, Math.max(0, (f - 1.62) / .20)) * Math.sin(f) ** 2 : 0; this.s.environmentIntensity = .80 * (.075 + .925 * open) * (1 + 1.2 * q); } const M = this.tor.userData.M; M.cup.emissiveIntensity = I * .34; M.cupIn.emissiveIntensity = I * .40; if (M.glass) { M.steel.emissiveIntensity = I * .16; const k = this.tor.userData.crk; k.arc.value = I; k.open.value = open; } M.tung.userData.k.value = Math.min(1.1, I);
+    this.key.intensity = 560 * dk * (this.look ? .55 + .45 * Math.cos(Y) ** 2 * (Math.cos(Y) > 0 ? 1 : 0) : 1); { const f = this.o.getPolarAngle(), q = this.look ? Math.min(1, Math.max(0, (f - 1.62) / .20)) * Math.sin(f) ** 2 : 0; this.s.environmentIntensity = .80 * (.075 + .925 * open) * (1 + 1.2 * q); } const M = this.tor.userData.M; M.cup.emissiveIntensity = I * .34; M.cupIn.emissiveIntensity = I * .40; if (M.glass) { M.steel.emissiveIntensity = I * .16; const k = this.tor.userData.crk; k.arc.value = I; k.open.value = open; } this.glow = Math.max(Math.min(1.1, I), (this.glow || 0) * Math.exp(-dt * 1.5)); M.tung.userData.k.value = this.glow;
     /* numbers the metal needs */
     U.uTime.value = time; U.uI.value = I; U.uSurge.value = Math.max(.5 * Math.exp(-(m.t - m.lastDab) * 7), pu && pu.pps <= 6 && m.pulses ? .26 * Math.exp(-(m.t - this.nt) * 6) : 0); U.uArcP.value.set(m.ax, uc, 0); const ex = m.mx - Math.min(.05, m.pw * .18) + Math.sin(time * 3.1) * .008, ey = m.my - m.YC + Math.sin(time * 4.3 + 1) * .010; U.uEye.value.set(m.pw > .15 && m.on ? ex : -9, ey, 0);
     /* camera rides along with the puddle, or with the finished bead */
