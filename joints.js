@@ -37,12 +37,17 @@ export const SHAPE = {
     segs: [[-.21, -T, [0, -1], [FAR, FAR]], [-T, 0, [1, 0], [FAR, FAR], [T, 0]], [0, T, [1, 0], [FAR, FAR], [0, T]], [T, .21, [0, 1], [FAR, FAR]]],
     plates: [1, -1].map(q => [ed([-E, 0], [-E, q * (T - E)], 1, [0, q * T]), ed([-E, q * (T - E)], [-1, q * (T - E)], 1, [q * T, q * .37]), ed([-1, q * (T - E)], [-1, 0], 0, [q * .37, q * .37]), ed([-1, 0], [-.06, 0], -1, [0, 0]), ed([-.06, 0], [-E, 0], -2, [0, 0])]),
     boxes: [box(-1, 0, 0, T), box(-1, 0, -T, 0)],
-    view: { ...flatView, reset: [[.12, .12, .06], [-2.75, 1.85, 2.85]], whole: [[0, -.42, 0], [-2.8, 1.7, 2.9]], back: [[0, -.42, 0], [1.9, 1.5, -2.9]], under: [[0, -.5, 0], [-1.6, -2.4, 2.0]], bead: [[0, .03, 0], [-.22, 1.10, .86]] } }
+    view: { ...flatView, reset: [[.12, .12, .06], [-2.75, 1.85, 2.85]], whole: [[0, -.42, 0], [-2.8, 1.7, 2.9]], back: [[0, -.42, 0], [1.9, 1.5, -2.9]], under: [[0, -.5, 0], [-1.6, -2.4, 2.0]], bead: [[0, .03, 0], [-.22, 1.10, .86]] } },
+  free: { name: 'Free weld', noun: 'plate', um: 1.5, du: .0125, tile: .25, st: .46, floor: -.1203, flat: T, bk: [0, 1, 1], seam: [FAR, FAR, FAR, FAR], aims: [],      // a 5 x 3 plate you can weld any direction on
+    segs: [[-1.5, 1.5, [1, 0], [FAR, FAR]]],
+    plates: [[ed([-E, -1.5], [-E, 1.5], 1, [-1.5, 1.5]), ed([-E, 1.5], [-T, 1.5], 0, [1.49, 1.49]), ed([-T, 1.5], [-T, 0], 1, [1.5, 0], 1), ed([-T, 0], [-T, -1.5], 1, [0, 1.5], -1), ed([-T, -1.5], [-E, -1.5], 0, [-1.49, -1.49])]],
+    boxes: [box(-T, 0, -1.5, 0), box(-T, 0, 0, 1.5)],
+    view: { reset: [[0, 0, .1], [-.35, 6.4, 6.1]], whole: [[0, .25, 0], [-1.9, 3.0, 4.6]], bead: [[0, .02, 0], [-.3, 1.15, 1.2]], end: [[0, 0, 0], [0, 9, .9]], back: [[0, 0, 0], [1.9, 2.6, -3.6]], under: [[0, -.1, 0], [-1.1, -4.4, 1.6]], cut: [-1.36, .44, .52] } }
 };
 export const ORDER = ['butt', 'vee', 'tee', 'lap', 'corner', 'edge'];
 // stand a little lower than looking straight down at it, so you see over the part into the shop
 const low = ([t, d], deg, up = 0) => { const L = Math.hypot(...d), r = Math.hypot(d[0], d[2]), e = Math.atan2(d[1], r) - deg * Math.PI / 180, k = Math.cos(e) * L / r; return [[t[0], t[1] + up, t[2]], [d[0] * k, Math.sin(e) * L, d[2] * k]]; };
-for (const k in SHAPE) { const s = SHAPE[k], v = s.view; s.key = k; s.cs = s.turn ? [S2, S2] : [1, 0]; s.shear ||= 0; s.view = { ...v, reset: low(v.reset, 5, s.turn ? .05 : .10), whole: low(v.whole, s.turn ? 8 : 9, s.turn ? .22 : .30) }; }
+for (const k in SHAPE) { const s = SHAPE[k], v = s.view; s.key = k; s.cs = s.turn ? [S2, S2] : [1, 0]; s.shear ||= 0; s.view = { ...v, reset: low(v.reset, 5, s.turn ? .05 : .10), whole: low(v.whole, s.turn ? 8 : 9, s.turn ? .22 : .30) }; if (k === 'free') s.view = v; }
 export const toYZ = (s, u, z) => [z * s.cs[0] - u * s.cs[1], z * s.cs[1] + u * s.cs[0]];          // model (u, z) to world (y, z)
 export const inside = (s, y, z, pad = 0) => {                     // inches into the steel (negative = outside) and the way out, for the nearest plate
   let best = null; for (const b of s.boxes) { const dy = y - b.c[0], dz = z - b.c[1], p = dy * b.a[0] + dz * b.a[1], q = -dy * b.a[1] + dz * b.a[0], ep = b.h[0] + pad - Math.abs(p), eq = b.h[1] + pad - Math.abs(q), d = Math.min(ep, eq); if (!best || d > best.d) { const sp = Math.sign(p) || 1, sq = Math.sign(q) || 1; best = ep < eq ? { d, n: [b.a[0] * sp, b.a[1] * sp] } : { d, n: [-b.a[1] * sq, b.a[0] * sq] }; } } return best;
