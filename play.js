@@ -1,8 +1,8 @@
 // 3D test page: controls, machine settings, frame counter and flow. The weld is sim.js and bead.js, the same files the game uses.
-import { Scene3D } from './scene3d.js?v=2';
-import { SHAPE, ORDER, toYZ } from './joints.js?v=2';
-import { snd } from './sound.js?v=2';
-import { CUPS, CAPS, walks } from './cups.js?v=2';
+import { Scene3D } from './scene3d.js?v=3';
+import { SHAPE, ORDER, toYZ } from './joints.js?v=3';
+import { snd } from './sound.js?v=3';
+import { CUPS, CAPS, walks } from './cups.js?v=3';
 
 // Sharpness, the same rule the game uses
 const sharp = {
@@ -53,8 +53,8 @@ const keys = {}, kb = (e, d) => { const k = e.key === ' ' ? 'space' : e.key.toLo
 const steer = () => { if (tilt.on) return; const f = -tx, a = Math.max(0, Math.abs(f) - 6) / 60, v = Math.min(12, 6.6 * Math.pow(a, 1.3)); if (m.kind === 'weave') { const w = Math.min(7, 3.8 * Math.pow(a, 1.2)); m.vt = (f < 0 ? -Math.min(4, w) : w) / 60; m.yt = ty / 46 * m.J.swing; m.zt = NEUTRAL; if (m.walk) m.walk.step = .07 * (1 + Math.max(-.7, Math.min(1.1, (f < 0 ? f + 6 : Math.max(0, f - 6)) / 60))); return; } m.vt = (f < 0 ? -Math.min(4, v) : v) / 60; m.zt = Math.max(0, Math.min(.30, NEUTRAL - Math.sign(ty) * Math.max(0, Math.abs(ty) - 5) * .0017)); };   // sideways = travel, the way the torch moves on screen
 
 /* ---------- tilt: the phone does one job at a time, so it can't run away from you ----------
-   Stringer: lean left to travel, level to stop. How hard you lean sets the speed and the arc length holds itself. It never backs up.
-   Weave and walk the cup: rock the phone away and back. Every rock steps it ahead. Side to side does nothing. */
+   Stringer: lean left to travel, level to stop. How hard you lean sets the speed and the arc length holds itself. Lean right and it backs up, slower.
+   Weave and walk the cup: rock the phone away and back. Every rock steps it ahead, or back if you're leaning well to the right. */
 const R2 = Math.PI / 180, tilt = {
   on: false, at: 0, raw: null, lv: null, x: 0, y: 0, v: 0, s: 0, go: 0,
   hear(e) {
@@ -69,11 +69,11 @@ const R2 = Math.PI / 180, tilt = {
   steer(dt) {
     if (!this.raw) { m.vt = 0; return; } const [r, p] = this.raw, L = this.lv ||= [0, p], wrap = v => (v + 540) % 360 - 180, ez = t => 1 - Math.exp(-dt / t), wet = m.on && (m.pw >= .12 || m.path > .03), lim = (v, a) => Math.max(-a, Math.min(a, v)); m.zt = NEUTRAL;
     if (m.kind !== 'weave') {                                   // sideways is measured from true level, so level always means stop
-      const a = r - L[0], want = wet ? Math.min(6, Math.max(0, -a - 4) * .5) : 0; this.v += (want - this.v) * ez(want < this.v ? .08 : .16); m.vt = this.v < .05 ? 0 : this.v / 60;
+      const a = r - L[0], want = wet ? Math.min(6, Math.max(0, -a - 4) * .5) - Math.min(4, Math.max(0, a - 5) * .4) : 0; this.v += (want - this.v) * ez(Math.abs(want) < Math.abs(this.v) ? .08 : want < 0 ? .22 : .16); m.vt = Math.abs(this.v) < .05 ? 0 : this.v / 60;
       this.x += (lim(a, 18) * 3.33 - this.x) * ez(.04); this.y += -this.y * ez(.1); torch(this.x, this.y); const t = Math.abs(a) < 4 ? 'level' : `${Math.round(Math.abs(a))}° ${a < 0 ? 'left' : 'right'}`; if ($('pD').textContent !== t) $('pD').textContent = t; return;
     }
     L[1] += wrap(p - L[1]) * ez(wet ? 2.5 : .25); const q = wet ? lim(wrap(p - L[1]) / 8, 1) : 0, was = this.s; this.s += (q - this.s) * ez(.05); m.yt = this.s * m.J.swing;      // the middle of the rock follows how you hold it, and a full rock is a full swing, so every one comes out the same width
-    this.go += (Math.abs(this.s - was) / dt * .0133 - this.go) * ez(.5); if (m.walk) m.walk.step = .07; else m.vt = wet ? Math.min(4 / 60, this.go) : 0; this.x += -this.x * ez(.1); this.y = this.s * 44; torch(this.x, this.y);
+    this.go += (Math.abs(this.s - was) / dt * .0133 - this.go) * ez(.5); const lean = r - L[0]; this.rev = lean > (this.rev ? 9 : 14); const way = this.rev ? -.7 : 1; if (m.walk) m.walk.step = .07 * way; else m.vt = wet ? Math.min(4 / 60, this.go) * way : 0; { const t = this.rev ? 'Backing up' : 'Rock'; if ($('pD').textContent !== t) $('pD').textContent = t; } this.x += -this.x * ez(.1); this.y = this.s * 44; torch(this.x, this.y);
   }
 };
 /* ---------- a little coaching ---------- */
@@ -120,7 +120,7 @@ $('wy').onclick = () => { const l = ['line', 'weave', ...(TIG.JOINTS[mc.joint].w
 document.querySelectorAll('#jt button').forEach(b => { b.onclick = () => { if (mc.joint === b.dataset.j) return; mc.joint = b.dataset.j; if (mc.pulse) fitAmps(); dial(); }; });
 $('sh').onclick = () => { mc.shop = mc.shop === 'Quiet' ? 'Busy' : 'Quiet'; dial(); };
 const noTilt = t => { tilt.on = false; mc.steer = 'Stick'; swap = t; dial(); }, NOPE = 'The phone didn’t share its motion, so you’re on the stick. Close the page, open it again and tap Allow.';
-$('tl').onclick = async () => { if (mc.steer === 'Tilt') { mc.steer = 'Stick'; return dial(); } if (!await tilt.start()) return noTilt(NOPE); mc.steer = 'Tilt'; swap = `${WAY() === 'line' ? 'Lean the phone left to travel, hold it level to stop.' : 'Rock the phone away and back. It moves ahead on its own.'} Turn on rotation lock first.`; dial(); };
+$('tl').onclick = async () => { if (mc.steer === 'Tilt') { mc.steer = 'Stick'; return dial(); } if (!await tilt.start()) return noTilt(NOPE); mc.steer = 'Tilt'; swap = `${WAY() === 'line' ? 'Lean the phone left to travel, level to stop, right to back up.' : 'Rock the phone away and back. It moves ahead on its own.'} Turn on rotation lock first.`; dial(); };
 const wire = on => { tilt.on = on; tilt.lv = null; tilt.x = tilt.y = tilt.v = tilt.s = tilt.go = 0; V.o.enabled = true; V.o._pointers.length = 0; V.o._pointerPositions = {}; V.o.state = -1; deck.classList.toggle('tilt', on); pad.setAttribute('aria-label', on ? 'Tilt. Tap to make how you are holding the phone the new middle' : 'Torch stick'); };
 /* ---------- the torch: cups and back caps, with pictures taken by the same 3D view ---------- */
 const pics = {}, kitText = t => { $('kN').textContent = t || CUPS[mc.cup].note; };
