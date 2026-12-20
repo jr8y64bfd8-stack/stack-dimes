@@ -1,9 +1,9 @@
 // 3D test page: controls, machine settings, frame counter and flow. The weld is sim.js and bead.js, the same files the game uses.
-import { Scene3D } from './scene3d.js?v=6';
-import { SHAPE, ORDER, toYZ } from './joints.js?v=6';
-import { snd } from './sound.js?v=6';
-import { CUPS, CAPS, walks } from './cups.js?v=6';
-import { Tube, AROUND } from './tube.js?v=6';
+import { Scene3D } from './scene3d.js?v=7';
+import { SHAPE, ORDER, toYZ } from './joints.js?v=7';
+import { snd } from './sound.js?v=7';
+import { CUPS, CAPS, walks } from './cups.js?v=7';
+import { Tube, AROUND } from './tube.js?v=7';
 
 // Sharpness, the same rule the game uses
 const sharp = {
@@ -42,7 +42,7 @@ const marks = () => { ped.querySelectorAll('i,span').forEach(e => e.remove()); c
 // every dab flips it. It only works if nothing cancels the touch. Other phones get a plain short vibration when the rod goes in
 const tick1 = $('tick'), clicks = 'switch' in HTMLInputElement.prototype; if (!clicks && !/tick/.test(location.hash)) tick1.hidden = true;
 const grab = (el, down, move, up) => {
-  let id = null; el.addEventListener('pointerdown', e => { if (id !== null || mode !== 'play') return; id = e.pointerId; try { el.setPointerCapture(id); } catch { } if (e.target !== tick1) e.preventDefault(); down(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  let id = null; el.addEventListener('pointerdown', e => { if (mode !== 'play') return; if (id !== null) { let held = false; try { held = id !== e.pointerId && el.hasPointerCapture(id); } catch { } if (held) return; } id = e.pointerId; try { el.setPointerCapture(id); } catch { } if (e.target !== tick1) e.preventDefault(); down(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { if (e.pointerId === id && (n !== 'lostpointercapture' || e.target === el)) { id = null; up(e); } });
 };
 let pd = null, off = 0; const pv = e => { const r = ped.getBoundingClientRect(); return (r.bottom - FH / 2 - e.clientY) / (r.height - FH) * FULL; };
@@ -205,7 +205,8 @@ function finishFree() {
   verdict = [has ? `Score ${n}.` : `${r.inches.toFixed(1)}" of weld.`, w]; put(...verdict); $('view').hidden = true; $('stage').classList.add('look'); $('more').hidden = true; views('free'); V.inspect(true); fit(); V.view('whole'); see('whole');
 }
 $('fin').onclick = () => { trig.set(false); if (!m.everOn) { $('setup').onclick(); return; } m.done = true; };
-grab($('trig'), () => { snd.start(); if (!trig.on && amps < 20) return tell('Slide the heat up first'); trig.set(!trig.on); if (trig.on) run = 0; }, () => { }, () => { });
+let trigAt = -1e9; const pull = () => { const n = performance.now(); if (n - trigAt < 300) return; trigAt = n; try { snd.start(); } catch { } if (!trig.on && amps < 20) return tell('Slide the heat up first'); trig.set(!trig.on); if (trig.on) run = 0; };      // one press, one change, however many events the phone sends for it
+let felt = false; grab($('trig'), () => { felt = true; pull(); }, () => { }, () => { }); $('trig').addEventListener('touchstart', () => { if (mode !== 'play') return; felt = true; pull(); }); $('trig').addEventListener('click', () => { if (!felt && mode === 'play') pull(); felt = false; });      // a click on its own (keyboard, or a press the phone never reported) still counts
 /* ---------- another pass on the same joint ---------- */
 const AIM = () => SHAPE[m.joint].aims, aimBox = on => { $('aim').hidden = !on; $('views').hidden = on; $('more').setAttribute('aria-pressed', on); };
 $('more').onclick = () => { if (!$('aim').hidden) { aimBox(false); return put(...verdict); } cutOff(); const t = V.d.toes(), n = V.d.layers.length + 1; aimBox(true); put(`Pass ${n}.`, 'Where do you want to lay it?'); document.querySelectorAll('#aim button').forEach(b => { if (b.dataset.s === 'w') { b.textContent = mc.way === 'walk' && canWalk(m.joint) ? 'Walk it' : 'Weave it'; return; } const s = +b.dataset.s; b.textContent = AIM()[s + 1]; b.hidden = !AIM()[s + 1]; b.disabled = s !== 0 && Math.abs(t[s < 0 ? 0 : 1]) > .25; }); };
@@ -251,13 +252,13 @@ function hud(raw, now, ms, drew) {
   if (m.on && raw < .5) { W.n++; W.t += raw; W.b[0]++; W.b[1] += raw; if (W.b[1] > .5) { W.low = Math.min(W.low, W.b[0] / W.b[1]); W.b = [0, 0]; } }
   if (!drew) { F.length = 0; if (now - hudT > 400) { hudT = now; if (W.t > 1) show(Math.round(W.n / W.t) + ' FPS', `while welding, low ${Math.round(Math.min(W.low, W.n / W.t))}, sharp ${Math.round(sharp.q * 100)}%`, W.n / W.t < 40); } return; }
   F.push([now, raw, ms]); while (F.length && now - F[0][0] > 2000) F.shift(); if (now - hudT < 400 || F.length < 5) return; hudT = now; const fps = F.length / F.reduce((a, q) => a + q[1], 0), worst = 1 / Math.max(...F.map(q => q[1])), cpu = F.reduce((a, q) => a + q[2], 0) / F.length;
-  show(Math.round(fps) + ' FPS', `low ${Math.round(worst)}, sharp ${Math.round(V.q * 100)}%, cpu ${cpu.toFixed(0)} ms`, fps < 40);
+  show(Math.round(fps) + ' FPS', `low ${Math.round(worst)}, sharp ${Math.round(V.q * 100)}%, cpu ${cpu.toFixed(0)} ms, weld ${tickMs.toFixed(1)}`, fps < 40);
 }
-let last = performance.now(), acc = 0, drew = true;
+let last = performance.now(), acc = 0, drew = true, tickMs = 3;
 function frame(now) {
   const raw = (now - last) / 1000; last = now; const t0 = performance.now(); if (mode === 'idle' || mode === 'done' && !$('start').hidden) return;
   const still = mode === 'done' && V.rest > 1, q = still ? 1 : drew ? sharp.step(raw, now) : sharp.q; if (q !== V.q) { V.q = q; V.ratio(); if (still) V.rest = 1; }      // full sharpness once the finished weld sits still. Resizing wipes the canvas, so it has to draw once more
-  acc += mode === 'done' && m.offT > 6 ? 0 : Math.min(.05, Math.max(0, raw)); let n = 0; while (acc >= 1 / 60 - 1e-4 && n++ < 3) { tick(1 / 60); acc -= 1 / 60; } if (n >= 3) acc = 0;
+  const most = tickMs < 4 ? 8 : tickMs < 7 ? 5 : 3; acc += mode === 'done' && m.offT > 6 ? 0 : Math.min(most / 60, Math.max(0, raw)); let n = 0; const c0 = performance.now(); while (acc >= 1 / 60 - 1e-4 && n < most) { n++; tick(1 / 60); acc -= 1 / 60; } if (n) tickMs += ((performance.now() - c0) / n - tickMs) * .1; if (n >= most) acc = 0;      // a slow picture still runs at real speed as long as the math is quick
   drew = V.draw(Math.min(.05, Math.max(.001, raw)), now / 1000, mode === 'done'); if (drew && mode === 'done' && !$('saw').hidden) dims(); if (now - rt > 100) { rt = now; read(); } if (m.pulse && mode !== 'done') el[0].className = !m.on ? '' : m.pulse.pps > 30 || m.peak ? 'pk' : 'ok'; snd.tick(m, mode !== 'done'); hud(raw, now, performance.now() - t0, drew);
 }
 addEventListener('pointerup', () => snd.wake()); document.addEventListener('visibilitychange', () => { document.hidden ? snd.sleep() : snd.wake(); last = performance.now(); acc = 0; sharp.reset(last); F.length = 0; if (V) V.rest = 0; });

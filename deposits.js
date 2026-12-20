@@ -1,14 +1,16 @@
 // Carries the weld model and its freeze record (bead.js, the same file the game uses) over to the graphics chip.
 const soft = v => v / Math.pow(1 + (v / .095) ** 4, .25);         // melt depth levels off before it gets through the plate
-import { SHAPE } from './joints.js?v=6';
-import { gradeTube, WALL } from './tube.js?v=6';
+import { SHAPE } from './joints.js?v=7';
+import { gradeTube, WALL } from './tube.js?v=7';
+import { Holes } from './holes.js?v=7';
+const m_holes = d => { const n = d.holes.seen; d.holes.step(); return d.holes.seen !== n; };      // just dropped out: redraw around it
 const cl = q => Math.max(0, Math.min(1, q)), off = (v, lo, hi, s) => v < lo ? (lo - v) / s : v > hi ? (v - hi) / s : 0;
 const tally = r => { let s = 20 * r.sSize + 22 * r.sDimes + 16 * r.sProf + 12 * r.sRoot + 14 * r.sColor + 11 * r.crater + 5 * r.sTung - 12 * r.dips; s *= .62 + .38 * Math.min(r.sSize, r.sDimes, r.sProf, r.sRoot, r.sColor, .4 + .6 * r.crater); s *= r.part > .94 ? 1 : r.part; if (r.hole) s = Math.min(s * .5, 35); else if (r.crater < .5 || r.sRoot < .5) s = Math.min(s, 60); return Math.max(0, Math.round(s)); };
 export class Deposits {
-  constructor(m) { this.m = m; this.bead = m.bead = new window.TIG.Bead(m); this.b = new Float32Array(m.NX * m.NY * 4); this.layers = [{ pre: null, pk: null, aim: 0 }]; this.all(); this.box = this.pack(); this.all(); }
+  constructor(m) { this.m = m; this.bead = m.bead = new window.TIG.Bead(m); this.b = new Float32Array(m.NX * m.NY * 4); this.holes = new Holes(m, SHAPE[m.joint || 'free']); this.layers = [{ pre: null, pk: null, aim: 0 }]; this.all(); this.box = this.pack(); this.all(); }
   get a() { return this.bead.R; }                       // along x across: [deposit count, pulse count and strength, fused, surface height]
   all() { this.m.box = [0, 0, this.m.FX, this.m.FY]; }
-  step(dt) { this.bead.step(dt); if (this.m.tube) this.m.carry(this); }
+  step(dt) { if (m_holes(this)) this.all(); this.bead.step(dt); if (this.m.tube) this.m.carry(this); }
   finish() {                                            // weld's done: clean up the pulse lines, melt the corners off a hole, send the whole thing once
     this.layers[this.layers.length - 1].pk = this.m.pk.slice(); this.bead.polish(); this.all(); if (this.layers.length < 2) this.drop(); const { FX, FY, gone, hole } = this.m; if (!hole) return; const G = 6, t = new Uint16Array(FX * FY), c = this.cut = new Uint8Array(FX * FY), n2 = (2 * G + 1) ** 2 / 2;
     for (let j = 0; j < FY; j++) for (let i = G, s = 0; i < FX; i++) { const k = j * FX + i; if (i === G) { s = 0; for (let x = 0; x <= 2 * G; x++) s += gone[k - G + x] === 1; } else s += (i + G < FX && gone[k + G] === 1) - (gone[k - G - 1] === 1); t[k] = s; }
@@ -19,7 +21,7 @@ export class Deposits {
     const m = this.m, { T, h, NX, NY, dirtMap, DF, DC, FX, FY } = m, B = m.box, b = this.b, bead = this.bead, r = DC / DF; m.box = null;
     for (let k = 0; k < NX * NY; k++) { const o = k * 4; b[o] = T[k]; b[o + 1] = bead.shade(k); b[o + 3] = h[k] - 1632; }       // heat grid: [temperature, color, dirt, stored heat]
     if (m.dips) for (let j = 0, k = 0; j < NY; j++) for (let i = 0; i < NX; i++, k++) b[k * 4 + 2] = dirtMap[Math.min(FY - 1, (j + .5) * r | 0) * FX + Math.min(FX - 1, (i + .5) * r | 0)];
-    if (!B) return null; const q = [Math.max(0, B[0]), Math.max(0, B[1]), Math.min(FX, B[2]), Math.min(FY, B[3])]; if (q[2] <= q[0] || q[3] <= q[1]) return null; bead.pack(q); this.even(q); return q;
+    if (!B) return null; const q = [Math.max(0, B[0]), Math.max(0, B[1]), Math.min(FX, B[2]), Math.min(FY, B[3])]; if (q[2] <= q[0] || q[3] <= q[1]) return null; bead.pack(q); this.even(q); if (this.holes.l.length) this.holes.heal(this.a, bead.hl, q); return q;
   }
   /* ---------- passes ---------- */
   toes() {                                              // how far the weld reaches up the wall (negative) and out on the plate (positive), middle value
@@ -75,7 +77,7 @@ export class Deposits {
   even(q) {
     const m = this.m, { FX, FY, zr, gone } = m, bead = this.bead, { ph, hl, R, dt } = bead, cut = this.cut, K = [15, 6, 1], G = 3, i0 = Math.max(0, q[0] - G), i1 = Math.min(FX, q[2] + G), j0 = Math.max(0, q[1] - G), j1 = Math.min(FY, q[3] + G), w = i1 - i0, t = this.t && this.t.length >= w * FY ? this.t : (this.t = new Float32Array(w * FY)), ok = k => ph[k] >= 0 && !gone[k];
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const k = j * FX + i, z = zr[j] + hl[k]; let s = z * 20, n = 20; if (ok(k)) for (let x = 1; x <= G; x++) { if (i - x < 0 || i + x >= FX || !ok(k - x) || !ok(k + x)) break; s += (hl[k - x] + hl[k + x] + 2 * zr[j]) * K[x - 1]; n += 2 * K[x - 1]; } t[j * w + i - i0] = s / n; }
-    for (let j = q[1]; j < q[3]; j++) for (let i = q[0]; i < q[2]; i++) { const k = j * FX + i; if (gone[k] || cut) R[k * 4 + 2] = gone[k] === 2 ? -2 : (cut ? cut[k] : 1) ? -3 : gone[k] ? 1 : R[k * 4 + 2]; if (!ok(k)) continue; const c = j * w + i - i0; let s = t[c] * 20, n = 20; for (let y = 1; y <= G; y++) { if (j - y < j0 || j + y >= j1 || !ok(k - y * FX) || !ok(k + y * FX)) break; s += (t[c - y * w] + t[c + y * w]) * K[y - 1]; n += 2 * K[y - 1]; } R[k * 4 + 3] = s / n; }
+    for (let j = q[1]; j < q[3]; j++) for (let i = q[0]; i < q[2]; i++) { const k = j * FX + i; if (gone[k] || cut) R[k * 4 + 2] = gone[k] === 2 ? -2 : gone[k] ? 1 : R[k * 4 + 2]; if (!ok(k)) continue; const c = j * w + i - i0; let s = t[c] * 20, n = 20; for (let y = 1; y <= G; y++) { if (j - y < j0 || j + y >= j1 || !ok(k - y * FX) || !ok(k + y * FX)) break; s += (t[c - y * w] + t[c + y * w]) * K[y - 1]; n += 2 * K[y - 1]; } R[k * 4 + 3] = s / n; }
     // With several pulses to a ring the very edge melts and freezes on every one. That reads as a smooth wetted toe, not crumbs, so ripples fade out there.
     if (bead.rip > 0) for (let j = q[1]; j < q[3]; j++) for (let i = q[0]; i < q[2]; i++) { const k = j * FX + i; if (ph[k] < 0) continue; const e = Math.max(0, Math.min(1, (dt[k] - 2) / 6)); if (e < 1) { const o = k * 4 + 1, f = Math.floor(R[o]); R[o] = f + (R[o] - f) * e * e * (3 - 2 * e); } }
   }

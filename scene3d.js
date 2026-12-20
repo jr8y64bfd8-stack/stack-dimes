@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Deposits } from './deposits.js?v=6';
-import { SHAPE, toYZ, inside } from './joints.js?v=6';
-import { Shop } from './shop.js?v=6';
-import { AROUND } from './tube.js?v=6';
-import { positioner } from './posit.js?v=6';
-import { CUPS, stick } from './cups.js?v=6';
+import { Deposits } from './deposits.js?v=7';
+import { SHAPE, toYZ, inside } from './joints.js?v=7';
+import { Shop } from './shop.js?v=7';
+import { AROUND } from './tube.js?v=7';
+import { positioner } from './posit.js?v=7';
+import { GLSL as HOLE, MAXH } from './holes.js?v=7';
+import { CUPS, stick } from './cups.js?v=7';
 
 let XM = 1.75;                                                    // middle of the part, along the weld
 const S2 = Math.SQRT1_2, lin = (r, g, b) => new THREE.Color(r, g, b);
@@ -31,7 +32,8 @@ varying vec2 vP;
 #else
 varying vec3 vH;
 #endif
- uniform vec2 uBs, uCS; uniform vec3 uBk; uniform vec4 uSeam; uniform float uUm, uDF, uI, uTime, uSurge, uYC, uPu, uRip, uHz, uR; uniform vec4 uOld; vec3 bT=vec3(-1.,0.,0.), bO=vec3(0.,1.,0.), bA=vec3(0.,0.,1.);      // along, out and across, in the world
+ uniform vec2 uBs, uCS; uniform vec3 uBk; uniform vec4 uSeam; uniform float uUm, uDF, uI, uTime, uSurge, uYC, uPu, uRip, uHz, uR, uLip, uFlt; uniform vec4 uOld; vec3 bT=vec3(-1.,0.,0.), bO=vec3(0.,1.,0.), bA=vec3(0.,0.,1.);      // along, out and across, in the world
+${HOLE}
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float nw(vec2 p,float P){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mod(i.x,P),b=mod(i.x+1.,P); return mix(mix(h1(vec2(a,i.y)),h1(vec2(b,i.y)),f.x),mix(h1(vec2(a,i.y+1.)),h1(vec2(b,i.y+1.)),f.x),f.y); }      // the same, but it meets itself going around a tube
@@ -66,16 +68,19 @@ const BODY = `
 #endif
   bT=vec3(-bO.y,bO.x,0.); bA=vec3(0.,0.,1.); }       // leg = inches from an inside corner, sd = from the seam, back = a side the arc never saw
 #ifdef STRIP
-  vec2 p=vP, ph=p; float top=1.;
+  vec2 p=vP, ph=p; float top=1., hd=9., hk=0.;
+#ifndef BACK
+  if(uHn>0){ hd=hole(p); if(hd<0.) discard; hk=1.-smoothstep(.018,.080,hd); }
+#endif
 #else
-  vec2 p=vec2(uBs.x*.5-vWp.x,vH.x), ph=p; if(uR>0.){ p.x=vG.x; leg=9.; sd=abs(vH.x); } float top=clamp(vH.z,0.,1.); if(vH.z<-.5) jHole=1.;                                     // tucked between the plates. You only ever see it through a hole
+  vec2 p=vec2(uBs.x*.5-vWp.x,vH.x), ph=p; if(uR>0.){ p.x=vG.x; leg=9.; sd=abs(vH.x); } float top=clamp(vH.z,0.,1.); if(vH.z<-.5) jHole=1.; if(uHn>0&&abs(vH.y)<.5&&hole(p)<0.) discard;                                     // tucked between the plates. You only ever see it through a hole
   if(abs(vH.y)<.5){ if(top>.5&&abs(p.y)<uUm-.013) discard; if(uUm<.01&&top>.5){ ivec2 q=ivec2(vec2(p.x,p.y+uYC)/uDF),e=textureSize(uA,0)-1; if(max(max(texelFetch(uA,clamp(q+ivec2(2,0),ivec2(0),e),0).r,texelFetch(uA,clamp(q-ivec2(2,0),ivec2(0),e),0).r),max(texelFetch(uA,clamp(q+ivec2(0,2),ivec2(0),e),0).r,texelFetch(uA,clamp(q-ivec2(0,2),ivec2(0),e),0).r))>=0.) discard; } }                                                                   // the detailed strip covers this part, and only this part
   else { back=1.; float sg=sign(vH.y), r=vH.x; ph.y=sg*(.018+length(vec2(uBk.x,r*uBk.y)));                                     // heat soaks through the plate, so it shows up wider and cooler
-    if(abs(vH.y)<1.5&&(abs(r)<.4||uUm<.01)&&texelFetch(uA,clamp(ivec2(vec2(p.x,sg*r*uBk.z+uYC)/uDF),ivec2(0),textureSize(uA,0)-1),0).b<-2.5) jHole=1.; }
+    if(uHn>0&&abs(vH.y)<1.5&&hole(vec2(p.x,sg*r*uBk.z))<0.) discard; }
 #endif
   jT=grid(uB,vec2(p.x,ph.y+uYC)/uBs); float T=jT.r-240.*back, F=0., tt=jT.g, crease=0., fine=0., sh2=0.; vec3 N=Ng;
 #ifdef BACK
-  jT.g=jT.g*.80+75.; jT.a=-400.; tt=jT.g;
+  jT.a=-400.; if(uLip<.5) jT.g=jT.g*.80+75.; else jT.g=max(jT.g,250.)+70.*smoothstep(.1,.6,leg)+150.*smoothstep(.45,1.,leg); tt=jT.g; float deep=leg; if(uLip>.5) leg=sd=9.;
 #endif
   // mill finish: fine lines along the plate, a little cross scratch
   vec3 side=uR>0.?bA:cap>.5?vec3(0.,1.,0.):(abs(Ng.z)<1e-3?vec3(0.,0.,1.):normalize(vec3(0.,abs(Ng.z),Ng.z>0.?-Ng.y:Ng.y))); float along=uR>0.?2.*cos(p.x/uR):p.x, acr=dot(vWp,side)+40.; float st=ns(vec2(along*2.6,acr*170.))*.5+ns(vec2(along*5.+7.,acr*430.))*.5; st=mix(st,.5,clamp(px*120.,0.,.9)); float scr=ns(vec2(along*60.+acr*14.,acr*5.));
@@ -86,12 +91,12 @@ const BODY = `
   { float over=jT.a, aT=max(fwidth(over),.5); liq=clamp((over+30.)/(aT*1.2)+.5,0.,1.);
     ivec2 sz=textureSize(uA,0)-1, k0=ivec2(floor(vec2(p.x,p.y+uYC)/uDF)); float any=max(max(texelFetch(uA,clamp(k0+ivec2(2,2),ivec2(0),sz),0).b,texelFetch(uA,clamp(k0+ivec2(-2,2),ivec2(0),sz),0).b),max(texelFetch(uA,clamp(k0+ivec2(2,-2),ivec2(0),sz),0).b,texelFetch(uA,clamp(k0-ivec2(2),ivec2(0),sz),0).b)); bF=0.;
 #ifdef BACK
-    any=1.;
+    any=uLip<.5?1.:-9.;
 #endif
-    if(any>0.||texelFetch(uA,clamp(k0,ivec2(0),sz),0).b<-.5) bead(p); jHole=1.-smoothstep(-.75,-.45,bF);
+    if(any>0.||any>-5.&&texelFetch(uA,clamp(k0,ivec2(0),sz),0).b<-.5) bead(p); jHole=1.-smoothstep(-.75,-.45,bF);
     float aF=clamp(fwidth(bF),.02,.5); F=smoothstep(.5-aF,.5+aF,bF);
 #ifdef BACK
-    F=1.; jHole=0.;
+    F=1.; jHole=0.; if(uLip>.5){ bF=0.; float q=ns(vec2(vG.y*6.,deep*2.))*.7+ns(vec2(vG.y*15.+4.,deep*5.))*.3; N=normalize(Ng+(q-.5)*.06*normalize(cross(Ng,vec3(.3,.5,.8)))); col=heat(tt+(q-.5)*70.)*(.92+.14*q); roughnessFactor=.24+.06*q+.10*deep; metalnessFactor=.94; jAO=1.-.62*smoothstep(.30,1.,deep); }
 #endif
     if(bF>.02&&liq<1.){ bool od=bPh<uOld.x; float uP=od?uOld.y:uPu, uR=od?uOld.z:uRip, uH=od?uOld.w:uHz;                // same rules as the flat game, see view.js
       float gm=length(bG); vec2 G=bG*min(1.,46./max(gm,1e-3)); float fp=min(gm,46.)*px, f=fract(bPh), am=bAm, slv=1.-.95*step(.5,uP)*(uP<1.5?smoothstep(75.,170.,gm):smoothstep(38.,90.,gm)), keep=clamp(1.25-fp*2.6,0.,1.)*slv, id=floor(bPh);
@@ -111,6 +116,9 @@ const BODY = `
       sh2=(smoothstep(.16,.0,f)*.25+pow(f,2.6)*.95)*min(am,1.)*keep; jFin=fine*F;
       float tb=jT.g+((uR>0.?nw(p*vec2(1.6,3.6)+3.,10.):ns(p*vec2(1.5,3.6)+3.))-.5)*130.*(1.-.4*pul)+(f-.45)*(92.+46.*coin)*slv*min(am,1.)*smoothstep(260.,420.,jT.g)+(h1(vec2(id,2.))-.5)*44.*(1.-.75*pul)+fine*16.; col=mix(col,heat(tb)*1.06,F); roughnessFactor=mix(roughnessFactor,SATIN,F); metalnessFactor=mix(metalnessFactor,.94,F);
       float edge=F*(1.-F)*4.; jAO=(1.-crease*F)*(1.-.46*sh2*F)*(1.-.50*edge); }
+#ifndef BACK
+    if(hk>0.){ float q=ns(p*40.+3.)*.7+ns(p*95.)*.3; vec2 gh=(bF>.02?bZg:vec2(0.))*.6-hDir*2.*lipUp(hd)*hd/(.050*.050)+(q-.5)*.05; float ht=max(tt,250.*smoothstep(.35,1.,hk)); N=normalize(mix(N,toW(vec3(-gh.x,-gh.y,1.)),hk)); col=mix(col,heat(ht+(q-.5)*60.)*(.92+.14*q),hk*.92); roughnessFactor=mix(roughnessFactor,.25+.06*q,hk); metalnessFactor=mix(metalnessFactor,.94,hk); F=max(F,hk); jAO=mix(jAO,1.,hk); crease*=1.-hk; sh2*=1.-hk; jRid*=1.-hk; jFin*=1.-hk; }      // pulled back smooth around the hole
+#endif
     vec2 pa=p-uArcP.xy; float ra=length(pa)+1e-4; vec2 wob=vec2(ns(p*46.+uTime*vec2(3.1,1.9)),ns(p*46.+9.-uTime*vec2(2.3,3.3)))-.5; vec2 gl=bZg+wob*(.07+uSurge*.34)+pa/ra*sin(ra*150.-uTime*26.)*exp(-ra*9.)*(.04+uSurge*.30)*uI; pudN=toW(vec3(-gl.x,-gl.y,1.));
     jAO*=1.-.5*exp(-pow(((over+30.)/aT+1.6)/1.3,2.))*(1.-liq);
   }
@@ -141,9 +149,9 @@ function metal(U, kind) {                                       // strip = the d
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .8, roughness: .4 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vWn; attribute vec2 aG; varying vec2 vG; ${back ? 'attribute vec2 aP; varying vec2 vP;' : strip ? 'varying vec2 vP;' : 'attribute vec3 aH; varying vec3 vH;'} uniform highp sampler2D uA; uniform float uDF, uYC, uUm, uSh, uR; uniform vec2 uCS, uBs;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vWn; attribute vec2 aG; varying vec2 vG; ${back ? 'attribute vec2 aP; varying vec2 vP;' : strip ? 'varying vec2 vP;' : 'attribute vec3 aH; varying vec3 vH;'} uniform highp sampler2D uA; uniform float uDF, uYC, uUm, uSh, uR, uLip; uniform vec2 uCS, uBs; ${strip && !back ? HOLE : ''}
       float zAt(vec2 q){ ivec2 sz=textureSize(uA,0); vec2 k=vec2(q.x,q.y+uYC)/uDF-.5, f=fract(k); ivec2 c=ivec2(floor(k)); float s=0.; for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec4 t=texelFetch(uA,clamp(c+ivec2(i,j),ivec2(0),sz-1),0); s+=t.a*(i==0?1.-f.x:f.x)*(j==0?1.-f.y:f.y); } return s; }`)
-      .replace('#include <begin_vertex>', back ? 'vG=vec2(9.); vP=aP;\n#include <begin_vertex>' : strip ? `vP=position.xy; vG=aG; float zz=zAt(vP), uu=vP.y; if(uSh>0.&&abs(uu)>.12&&zz<0.) uu=sign(uu)*(abs(uu)+zz*uSh); vec3 transformed=vec3(uBs.x*.5-vP.x,zz*uCS.x-uu*uCS.y,zz*uCS.y+uu*uCS.x); if(uR>0.) transformed=vec3(-sin(vP.x/uR)*(uR+zz),cos(vP.x/uR)*(uR+zz),uu); if(abs(vP.y)>uUm-.001||uR<=0.&&abs(vP.x-uBs.x*.5)>uBs.x*.5-.001) transformed-=normal*.005;` : 'vG=aG; vH=aH;\n#include <begin_vertex>')
+      .replace('#include <begin_vertex>', back ? 'vG=uLip>.5?aG:vec2(9.); vP=aP;\n#include <begin_vertex>' : strip ? `vP=position.xy; vG=aG; float zz=zAt(vP), uu=vP.y; if(uHn>0) zz+=lipUp(hole(vP)); if(uSh>0.&&abs(uu)>.12&&zz<0.) uu=sign(uu)*(abs(uu)+zz*uSh); vec3 transformed=vec3(uBs.x*.5-vP.x,zz*uCS.x-uu*uCS.y,zz*uCS.y+uu*uCS.x); if(uR>0.) transformed=vec3(-sin(vP.x/uR)*(uR+zz),cos(vP.x/uR)*(uR+zz),uu); if(abs(vP.y)>uUm-.001||uR<=0.&&abs(vP.x-uBs.x*.5)>uBs.x*.5-.001) transformed-=normal*.005;` : 'vG=aG; vH=aH;\n#include <begin_vertex>')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz; vWn=normalize(mat3(modelMatrix)*normal);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;' + HEAD)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BODY).replace('#include <opaque_fragment>', TAIL); s.fragmentShader = flat(s.fragmentShader);
@@ -352,6 +360,11 @@ export class Scene3D {
     this.strip.geometry.setDrawRange(((g ? 2 * n : 0) + i) * this.col, Math.min(n, Math.ceil(half * 160)) * this.col);
   }
   roll(to, T) { this.spin = { a: SP, b: to, k: 0, T: this.calm ? 0 : T }; this.rest = 0; }
+  // burn-through: hand the outlines to the metal and build the rolled rim
+  rims() {
+    const H = this.d.holes, U = this.U, n = H.l.length; U.uHn.value = n; H.l.forEach((h, i) => U.uHo.value[i].set(h.x, h.u, h.r, h.s)); if (!n) { this.lip.visible = false; return; } if (!H.fresh) return; H.fresh = false;
+    const spin = SP, T = this.S.tube || 0; if (T) SP = 0; const { P, C, G, X } = H.mesh(W, U.uLb.value); SP = spin; if (T) for (let i = 1; i < P.length; i += 3) P[i] += T; const g = new THREE.BufferGeometry(); g.setIndex(X); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aP', new THREE.BufferAttribute(C, 2)); g.setAttribute('aG', new THREE.BufferAttribute(G, 2)); g.computeVertexNormals(); this.lip.geometry.dispose(); this.lip.geometry = g; this.lip.visible = true;
+  }
   mid(out = new THREE.Vector3()) { const m = this.m; return m.J ? W(m.x, 0, .03, out) : W(XM + (m.x - XM) * (this.near ?? .2), (m.y - m.YC) * (this.near ?? .2), .03, out); }      // what the camera rides with
   // soapstone: the layout drawn on the plate. lines are in model inches
   chalk(lines, num) {
@@ -378,16 +391,17 @@ export class Scene3D {
     }
     if (this.jt) { this.saw(null); this.root.visible = false; for (const [t, a] of [[this.ta, d.a], [this.tb, d.b]]) { t.image.data = a; t.needsUpdate = true; } this.shape(SHAPE[m.joint || 'free']); if (this.tl) { this.tl.on.clear(); this.tl.c = 0; this.strip.geometry.setDrawRange(0, 0); } this.seat(); this.chalk(null); this.pt.copy(this.mid()); return; }
     this.ta = tex(d.a, m.FX, m.FY); this.tb = tex(d.b, m.NX, m.NY, 1); this.tp = new THREE.DataTexture(new Float32Array(m.FY * 8 * 4), m.FY, 8, THREE.RGBAFormat, THREE.FloatType); this.tp.needsUpdate = true;
-    const V = v => ({ value: v }), V4 = () => V(new THREE.Vector4()), U = this.U = { uA: V(this.ta), uB: V(this.tb), uCube: V(this.ct.texture), uCubeP: V(new THREE.Vector3()), uArcP: V(new THREE.Vector3()), uEye: V(new THREE.Vector3(-9, 0, 0)), uBs: V(new THREE.Vector2(m.L, m.W)), uDF: V(m.DF), uPu: V(0), uRip: V(0), uHz: V(10), uOld: V(new THREE.Vector4(-1, 0, 0, 10)), uI: V(0), uTime: V(0), uSurge: V(0), uR: V(0), uYC: V(m.YC), uPf: V(this.tp), uN: V(1), uMiss: V(0),
+    const V = v => ({ value: v }), V4 = () => V(new THREE.Vector4()), U = this.U = { uA: V(this.ta), uB: V(this.tb), uCube: V(this.ct.texture), uCubeP: V(new THREE.Vector3()), uArcP: V(new THREE.Vector3()), uEye: V(new THREE.Vector3(-9, 0, 0)), uBs: V(new THREE.Vector2(m.L, m.W)), uDF: V(m.DF), uPu: V(0), uRip: V(0), uHz: V(10), uOld: V(new THREE.Vector4(-1, 0, 0, 10)), uI: V(0), uTime: V(0), uSurge: V(0), uR: V(0), uLip: V(0), uFlt: V(0), uHn: V(0), uLb: V(.015), uHo: V(Array.from({ length: MAXH }, () => new THREE.Vector4())), uYC: V(m.YC), uPf: V(this.tp), uN: V(1), uMiss: V(0),
       uCS: V(CS), uUm: V(.335), uSh: V(0), uBk: V(new THREE.Vector3()), uSeam: V4(), uB0: V4(), uB1: V4(), uBa: V4(), uRb: V4(), uFl: V(0) };
     const none = new THREE.BufferGeometry(), strip = this.strip = new THREE.Mesh(none, metal(U, 'strip')); strip.frustumCulled = false; strip.receiveShadow = true; strip.material.side = THREE.DoubleSide;
     this.uUp = V(.335); const steel = new THREE.Mesh(none, metal({ ...U, uUm: this.uUp }, 'plate')); steel.castShadow = steel.receiveShadow = true; steel.frustumCulled = false; this.root = new THREE.Mesh(none, metal(this.U2 = { ...U, uA: V(this.tc = tex(new Float32Array(d.a.length), m.FX, m.FY)), uPu: V(0), uRip: V(0), uHz: V(10), uOld: V(new THREE.Vector4(-1, 0, 0, 10)) }, 'back')); this.root.frustumCulled = false; this.root.visible = false; this.root.receiveShadow = true;
-    this.jt = [strip, steel, this.root]; strip.renderOrder = -3; steel.renderOrder = this.root.renderOrder = -2; steel.layers.enable(1); s.add(...this.jt);
+    this.lip = new THREE.Mesh(none, metal({ ...U, uLip: V(1) }, 'back')); this.lip.frustumCulled = false; this.lip.visible = false; this.lip.receiveShadow = true; this.lip.renderOrder = -2; this.lip.material.side = THREE.DoubleSide;
+    this.jt = [strip, steel, this.root, this.lip]; strip.renderOrder = -3; steel.renderOrder = this.root.renderOrder = -2; steel.layers.enable(1); s.add(...this.jt);
     this.face = new THREE.Mesh(none, face(U)); this.face.visible = false; this.face.receiveShadow = true; this.face.frustumCulled = false; this.face.renderOrder = -1; s.add(this.face); this.plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 9); this.shape(SHAPE[m.joint || 'free']); this.pt.copy(this.mid());
   }
   shape(S) {                                                    // put a different joint on the bench
     const tb = !!S.tube; BR = S.tube || 0; SP = tb ? this.m.X0 : 0; this.spin = null; if (this.S === S) { if (tb) this.turn(); return; } this.S = S; const m = this.m, U = this.U, c = S.cs, F3 = (a, n) => new THREE.Float32BufferAttribute(a, n), H = m.L / 2; CS.set(...c); OUT.set(0, c[0], c[1]);
-    U.uUm.value = S.um; this.uUp.value = S.tile ? 0 : tb ? S.um - .04 : S.um; U.uSh.value = S.shear; U.uBk.value.set(...S.bk); U.uSeam.value.set(...S.seam); const [p, q] = S.boxes; U.uB0.value.set(...p.c, ...p.h); U.uB1.value.set(...q.c, ...q.h); U.uBa.value.set(...p.a, ...q.a); U.uFl.value = m.J ? m.J.zb(0) : 0; U.uR.value = BR;
+    U.uUm.value = S.um; this.uUp.value = S.tile ? 0 : tb ? S.um - .04 : S.um; U.uSh.value = S.shear; U.uBk.value.set(...S.bk); U.uSeam.value.set(...S.seam); const [p, q] = S.boxes; U.uB0.value.set(...p.c, ...p.h); U.uB1.value.set(...q.c, ...q.h); U.uBa.value.set(...p.a, ...q.a); U.uFl.value = m.J ? m.J.zb(0) : 0; U.uR.value = BR; U.uFlt.value = S.flat ? 1 : 0; U.uLb.value = .010 + .07 * (S.flat || .12);
     for (const q of [this.bench, this.thin]) { q.position.y = S.floor; q.scale.y = tb ? 2.75 : 1; } this.seat(); if (tb) this.prep(); if (this.pos) this.pos.fixed.visible = this.pos.rot.visible = tb; this.jt[1].castShadow = !tb; if (tb) { this.tubes(); this.turn(); return; } for (const q of this.jt) { q.position.y = 0; q.rotation.z = 0; }
     { const P = [], N = [], G = [], X = [], nx = S.tile ? Math.round(m.L / S.du) : 280, du = S.du || .0124; let at = 0;                                // the detailed strip: every flat gets its own rows, so its edges stay crisp
       for (const [u0, u1, n, ao, sm = ao] of S.segs) { const k = Math.ceil((u1 - u0) / du - .01), L = (a, f) => a[0] + (a[1] - a[0]) * f; for (let i = 0; i <= nx; i++) for (let j = 0; j <= k; j++) { P.push(m.L * i / nx, u0 + (u1 - u0) * j / k, 0); N.push(0, ...n); G.push(L(ao, j / k), L(sm, j / k)); } if (S.tile) this.tl = { k, nx, n: Math.round(S.tile / du), on: new Set(), c: 0, X: new Uint32Array(nx * k * 6) }; else for (let i = 0; i < nx; i++) for (let j = 0; j < k; j++) { const a = at + i * (k + 1) + j, b = a + k + 1; X.push(a, a + 1, b, a + 1, b + 1, b); } at += (nx + 1) * (k + 1); }
@@ -410,8 +424,9 @@ export class Scene3D {
     const d = this.d, m = this.m, R = this.r, gl = R.getContext(), B = d.pack(), px = (k, v) => R.state.pixelStorei ? R.state.pixelStorei(k, v) : gl.pixelStorei(k, v);
     const put = (t, a, W, x, y, w, h) => {
       const q = R.properties.get(t).__webglTexture; if (!q) { t.needsUpdate = true; return; } R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, q);
-      px(gl.UNPACK_FLIP_Y_WEBGL, false); px(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); px(gl.UNPACK_ALIGNMENT, 4); px(gl.UNPACK_ROW_LENGTH, W); px(gl.UNPACK_SKIP_PIXELS, x); px(gl.UNPACK_SKIP_ROWS, y);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.FLOAT, a); px(gl.UNPACK_ROW_LENGTH, 0); px(gl.UNPACK_SKIP_PIXELS, 0); px(gl.UNPACK_SKIP_ROWS, 0);
+      px(gl.UNPACK_FLIP_Y_WEBGL, false); px(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); px(gl.UNPACK_ALIGNMENT, 4); px(gl.UNPACK_ROW_LENGTH, 0); px(gl.UNPACK_SKIP_PIXELS, 0); px(gl.UNPACK_SKIP_ROWS, 0);
+      let s = a; if (w !== W) { const n = w * h * 4; if (!this.tray || this.tray.length < n) this.tray = new Float32Array(n * 1.3 | 0); s = this.tray; for (let j = 0; j < h; j++) { const o = ((y + j) * W + x) * 4; s.set(a.subarray(o, o + w * 4), j * w * 4); } s = s.subarray(0, n); } else s = a.subarray(y * W * 4, (y + h) * W * 4);      // pack the changed patch tight first. Safari ships everything up to the last row otherwise
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.FLOAT, s);
     };
     if (B) put(this.ta, d.a, m.FX, B[0], B[1], B[2] - B[0], B[3] - B[1]); put(this.tb, d.b, m.NX, 0, 0, m.NX, m.NY);
     const U = this.U, q = m.bead; U.uPu.value = q.pm; U.uRip.value = q.rip; U.uHz.value = q.hz || 10; if (q.old) U.uOld.value.set(...q.old); else U.uOld.value.set(-1, 0, 0, 10);
@@ -488,7 +503,7 @@ export class Scene3D {
     this.rest = live || mvd > 2e-5 || this.sh > 0 ? 0 : this.rest + 1; if (this.rest > 2) {                                          // the shop keeps going, but it only needs a calm 22 pictures a second
       if (!this.shop.seen || time - (this.sAt || 0) < .044) return false; this.sAt = time; R.info.reset(); R.render(this.s, this.cam); this.calls = R.info.render.calls; return false;
     }
-    if (live) { this.tiles(); this.upload(); } R.info.reset();
+    if (live) { this.tiles(); this.upload(); this.rims(); } R.info.reset();
     /* shadows and the mirror take turns, so no single frame pays for all of it */
     const f = this.frame++, K = this.key.shadow, A = this.arc.shadow, first = this.fresh > 0; if (first) this.fresh--;
     if (live) { if (first) K.needsUpdate = A.needsUpdate = true; else if (on) { if (f % 2 === 0) A.needsUpdate = true; else if (f % 8 === 1) K.needsUpdate = true; } else if (f % 2 === 0) K.needsUpdate = true; R.shadowMap.needsUpdate = K.needsUpdate || A.needsUpdate; if (R.shadowMap.needsUpdate) { for (const q of this.tor.userData.far) q.castShadow = K.needsUpdate; if (BR) for (const q of this.pos.far) q.castShadow = K.needsUpdate; } }
