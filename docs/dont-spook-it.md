@@ -21,6 +21,8 @@ Updated 2026-12-20
 
 - First-round clover now uses a separate visible 94px target, waits for a hold, drifts more slowly and allows more finger error. Challenge canvas covers the full viewport; carrot path and mosquito/food hit areas are more forgiving.
 
+- Enhanced ambient glow: stronger sky highlights, themed screen-space light rays, brighter directional sunlight and additive GPU particle halo shader. No full-scene bloom or true volumetric lighting; device validation pending.
+
 ## Automated checks
 - Dependency-free smoke test checks JavaScript parsing, five steady-win and excessive-motion-loss paths, table detection/calibration, seven soundtracks, theme colors, and preference migration. Real Safari/WebGL, touch hardware, and audio still need device testing.
 
