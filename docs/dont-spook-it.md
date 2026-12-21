@@ -9,7 +9,7 @@ Updated 2026-12-20
 - **Goal:** a real App Store app for iPhone and Apple Watch. Not tied to welding
 
 ## In it now
-- Look around (look.js) pans from the title by drag or device orientation. Watch the edges for red eyes. Sensor permission is optional.
+- Look around (look.js) pans from the title by drag or device orientation. Linger at either edge for blinking eyes in shadowed brush. The body stays hidden. Sensor permission is optional.
 - Night mode (night-model.js, night-ui.js, night.css, arena.js) uses three waves, first with Bramble or a chosen friend. Friendship from Your woods improves health and damage. Each beast earns a team point to spend on individual upgrades. Stored separately as spook-night-v1. No permanent injuries.
 - Owner confirmed the first-play clover fix on iPhone.
 - Five thumb rounds, one per animal: clover (Bramble the rabbit), breath (Ember the fox), carrot (Biscuit the fawn), skeeters (Bandit the raccoon), acorn (Hazel the squirrel). After round 5 they come back in random order and get harder

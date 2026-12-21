@@ -19,22 +19,54 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
   const dragHint='Drag to explore the trees';
 
   function watcher(side){
-    const dark=0x100e1c,fur=0x1d1627;
-    const body=new Blocks().ball(0,7,-2,7,7,5,dark).box(-5,9,0,10,7,6,fur)
-      .box(-4,8,1,8,2,5,dark).box(-2,9,6,4,2,2,dark);
-    for(const x of [-5,2])body.box(x,16,1,3,2,3,dark).box(x<0?x:x+1,18,1,2,2,2,dark);
+    // Shade is part of the grove before anything looks back. Only the eyes
+    // emerge, behind the foreground foliage and the visiting animals.
+    const grove=new THREE.Group();
+    grove.position.set(side*5.2,1.38,.7);
+    grove.rotation.y=-side*.75;
+    group.add(grove);
+    const shade=new THREE.Mesh(new THREE.PlaneGeometry(5.6,4.6),new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,
+      vertexShader:`varying vec2 vUv;
+        void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 vUv;
+        void main(){
+          vec2 p=2.*vUv-1.;
+          float d=length(p)+.045*sin(13.*p.x+4.*p.y)*sin(9.*p.y);
+          float a=1.-smoothstep(.19,.98,d);
+          gl_FragColor=vec4(.029,.032,.087,a*.98);
+        }`
+    }));
+    shade.position.z=.35;
+    grove.add(shade);
+    const brush=new Blocks();
+    for(const sign of [-1,1]){
+      const near=sign===side;
+      const x=sign<0?(near?-11:-15):(near?6:10);
+      brush.box(x,-14,2,5,46,5,0x241c32)
+        .box(x+1,-14,7,2,43,1,0x37293c)
+        .box(x+(sign<0?4:-3),near?4:8,4,4,3,3,0x281e35);
+      for(let i=0;i<9;i++){
+        const u=sign*((near?3:5)+(i*7)%13);
+        brush.ball(u,-10+(near?3:0)+i%3,7,3,3,2,i%2?0x172034:0x243749);
+        brush.ball(u,(near?6:10)+(i*3)%7,6,4,3,3,i%2?0x17192c:0x232e42);
+      }
+    }
+    brush.ball(-side*2,-8,8,5,3,2,0x15192d)
+      .ball(side*6,2,8,3,2,2,0x17192c)
+      .ball(-side*8,-4,8,4,3,2,0x172034);
+    const foliage=brush.mesh(.10,new THREE.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false}));
+    foliage.castShadow=false;
+    grove.add(foliage);
     const mat=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false,fog:false,transparent:true});
-    const shape=body.mesh(.105,mat,{jit:0});
-    const eyes=new Blocks().box(-4,12,6,3,1,1,0xff1729).box(1,12,6,3,1,1,0xff1729)
-      .put(-4,13,6,0xff1729).put(3,13,6,0xff1729).put(-3,12,7,0xffab72).put(2,12,7,0xffab72)
-      .mesh(.105,mat,{jit:0});
-    shape.add(eyes);
-    shape.castShadow=eyes.castShadow=false;
-    shape.visible=false;
-    shape.position.set(side*5.2,0,.7);
-    shape.rotation.y=-side*.75;
-    group.add(shape);
-    shadows.push({shape,eyes,side});
+    const eyes=new Blocks().box(-5,0,0,3,1,1,0xff1025).box(2,0,0,3,1,1,0xff1025)
+      .put(-5,1,0,0xb20721).put(4,1,0,0xb20721).put(-4,0,1,0xff7651).put(3,0,1,0xff7651)
+      .mesh(.051,mat,{jit:0});
+    eyes.position.set(-side*.085,0,.47);
+    eyes.renderOrder=1;
+    eyes.castShadow=eyes.visible=false;
+    grove.add(eyes);
+    shadows.push({eyes,side});
   }
 
   function pan(dx,dy){
@@ -112,6 +144,7 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
   function stop(){
     if(!active)return;
     active=false;
+    $('atmosphere').style.opacity='';
     removeEventListener('deviceorientation',orient);
     removeEventListener('keydown',keys);
     releaseObject(group,true);
@@ -136,13 +169,12 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
       if(animal.m!==mood)animal.mood(mood);
       animal.update(dt);
     }
-    for(const {shape,eyes,side} of shadows){
+    $('atmosphere').style.opacity=String(1-clamp(Math.abs(yaw)*1.8,0,1));
+    for(const {eyes,side} of shadows){
       const opacity=clamp((explored-2)*1.5,0,1)*clamp((yaw*side-.38)*5,0,1);
-      shape.visible=opacity>0;
-      if(!shape.visible)continue;
-      shape.material.opacity=opacity;
-      shape.position.y=calm?0:Math.sin(elapsed*1.7)*.035;
-      eyes.visible=calm||(elapsed+side*.85)%4.3>.13;
+      eyes.visible=opacity>0&&(calm||(elapsed+side*.85)%4.3>.13);
+      eyes.material.opacity=opacity;
+      eyes.position.y=calm?0:Math.sin(elapsed*1.7)*.018;
     }
   }
   $('lookBack').onclick=stop;
