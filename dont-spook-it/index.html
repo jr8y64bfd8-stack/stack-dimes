@@ -22,13 +22,16 @@ button{font:700 19px/1 var(--pix);color:inherit;border:0;cursor:pointer;touch-ac
 button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 [hidden]{display:none!important}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#atmosphere{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 42% 34%,var(--halo, #ffd39155),transparent 48%),radial-gradient(ellipse at 50% 48%,transparent 52%,#15132a45 100%);mix-blend-mode:screen}
+#volumePanel{position:fixed;z-index:20;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);left:50%;transform:translateX(-50%);width:min(300px,85vw);padding:14px;background:#211a31f5;border:1px solid #fff1d677;border-radius:9px;color:#fff1d6;box-shadow:0 6px 24px #0006}
+#volumePanel label{display:flex;justify-content:space-between;margin-bottom:10px}#volumePanel input{width:100%;accent-color:#eab77b;touch-action:pan-x}#vol{min-width:44px}
 #dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,transparent 35%,#1b0d26e6 100%)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="A blocky woods at sunset with a stump in front of you"></canvas>
-<div id="dread"></div>
+<div id="atmosphere" aria-hidden="true"></div><div id="dread"></div>
 
 <style>
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 0;display:grid;gap:10px;pointer-events:none;text-align:center;justify-items:center}
@@ -62,7 +65,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
   <p id="far"></p>
 </div>
 <canvas id="pad" hidden aria-hidden="true"></canvas>
-<div id="tips"><button id="mus"><svg viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h5v6H5V2H4v5H0V5h2z"/></svg><span>Dusk Woods</span></button><button id="world" aria-label="Change forest theme">World: Dusk</button><button id="snd" aria-pressed="true">Sound on</button><button id="quit" hidden>Quit</button></div>
+<div id="tips"><button id="mus"><svg viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h5v6H5V2H4v5H0V5h2z"/></svg><span>Dusk Woods</span></button><button id="world" aria-label="Change forest theme">World: Dusk</button><button id="vol" aria-label="Music volume" aria-expanded="false">♪ 70%</button><button id="snd" aria-pressed="true">Sound on</button><button id="quit" hidden>Quit</button></div><div id="volumePanel" hidden><label for="musicVolume">Music volume <output id="volumeValue">70%</output></label><input id="musicVolume" type="range" min="0" max="100" step="1" value="70"></div>
 
 <style>
 .card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;
@@ -289,7 +292,7 @@ class Blocks{
 }
 /* A speckled tile so every block face shows chunky pixels */
 function speckle(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),d=x.createImageData(64,64);
-  for(let i=0;i<4096;i++){const v=224+Math.round(hash(i%64,i>>6,3)*3)*10;d.data.set([v,v,v,255],i*4)}x.putImageData(d,0,0);
+  for(let i=0;i<4096;i++){const x=i%64,y=i>>6;const v=190+Math.round(hash(x>>1,y>>1,3)*5)*12+Math.round(hash(x,y,7)*5);d.data.set([v,v,v,255],i*4)}x.putImageData(d,0,0);
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.colorSpace=THREE.SRGBColorSpace;return t}
 
 /* ---------- The woods ---------- */
@@ -298,10 +301,10 @@ gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.toneMappin
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(46,1,.1,90);
 const HAZE=0xd98a86;scene.fog=new THREE.Fog(HAZE,9,31);
 let skyTexture=null;
-function paintSky(stops){const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);stops.forEach(s=>g.addColorStop(...s));x.fillStyle=g;x.fillRect(0,0,4,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(skyTexture)skyTexture.dispose();skyTexture=t;scene.background=t}
+function paintSky(stops){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);stops.forEach(s=>g.addColorStop(...s));x.fillStyle=g;x.fillRect(0,0,512,512);const glow=x.createRadialGradient(215,174,4,215,174,190);glow.addColorStop(0,worldIndex===0||worldIndex===2?'#fff4c9ee':'#dceaff88');glow.addColorStop(.2,worldIndex===0||worldIndex===2?'#ffd58b99':'#c5d9ff44');glow.addColorStop(1,'#ffffff00');x.fillStyle=glow;x.fillRect(0,0,512,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(skyTexture)skyTexture.dispose();skyTexture=t;scene.background=t}
 scene.add(new THREE.HemisphereLight(0xb9a5ff,0x4a6b57,1.55));
-const sun=new THREE.DirectionalLight(0xffc08a,3.4);sun.position.set(-9,11,-8);sun.target.position.set(0,0,-3);sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:40});sun.shadow.bias=-.0012;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffc08a,3.4);sun.position.set(-7,5,-12);sun.target.position.set(0,0,-3);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:40});sun.shadow.bias=-.0012;sun.shadow.normalBias=.03;sun.shadow.radius=2;scene.add(sun,sun.target);
 const front=new THREE.DirectionalLight(0xffd9c0,.95);front.position.set(3,5,9);scene.add(front);
 
 const tile=speckle(),land=new THREE.MeshLambertMaterial({vertexColors:true,map:tile}),furMat=new THREE.MeshLambertMaterial({vertexColors:true});
@@ -327,6 +330,7 @@ const BIOME_SWATCHES=[
  [[0x3f776d,0x548f83,0x37685f,0x78a99a],[0x696b82,0x565a70,0x424b63],[0x75569c,0x9e79c4,0x547f91,0x80b1b6,0x8862a8,0xb287cb],[0x35666d,0x569ba0,0x3b7b71,0x61a49a,0x76549a,0xa675be],[0x51445e,0x3d344e],[0x777eab],[0x77b0a0,0x4a8b87,0xc7eae2,0xe1a0da]],
  [[0x304c60,0x3d6372,0x294455,0x507787],[0x64667e,0x55576f,0x42485d],[0x435977,0x6b819d,0x536b87,0x8498ad,0x504b76,0x72729e],[0x274859,0x426b79,0x315c6a,0x537e86,0x495577,0x6c7797],[0x47465e,0x36364e],[0x77859e],[0x6f9ca3,0x426d7a,0xd6e9f2,0x9cafd6]]
 ];
+BIOME_SWATCHES[0]=[COLOR_GROUPS[0],COLOR_GROUPS[1],[0xb777a8,0xd498bc,0xe8b0c9,0xf1c6d6,0x885b91,0xaa79a7],COLOR_GROUPS[3],COLOR_GROUPS[4],COLOR_GROUPS[5],COLOR_GROUPS[6]];
 const WORLD_MAPS=BIOME_SWATCHES.map(swatches=>{const m=new Map();if(swatches)COLOR_GROUPS.forEach((group,i)=>group.forEach((c,j)=>m.set(c,swatches[i][j])));return m});
 function worldColor(i,c){return WORLD_MAPS[i].get(c)??c}
 function normalizeMusicChoice(saved,legacy,count){if(saved==='auto'||saved==='off')return saved;if(saved!==null&&saved!==''&&Number.isInteger(Number(saved))&&Number(saved)>=0&&Number(saved)<count)return String(Number(saved));if(legacy!==null&&legacy!==''){const n=Number(legacy);if(n===6)return'off';if(Number.isInteger(n)&&n>=0&&n<6)return String(n)}return'auto'}
@@ -345,7 +349,7 @@ function decorateWorld(i){if(worldDecor)releaseObject(worldDecor);const g=new Bl
    if(i===3){for(let a=0;a<3;a++){const dx=a*4-4,dz=Math.round(hash(k,a)*5)-2,n=4+Math.floor(hash(k,a,9)*5),r=a===1?3:2;g.box(x+dx,y,z+dz,2,n,2,0xc2b5c8);g.box(x+dx-r,y+n,z+dz-r,r*2+2,2,r*2+2,[0x6c8db3,0xa57dbb,0x559b92][(k+a)%3]);for(let q=0;q<3;q++)glow.put(x+dx-r+q*2,y+n+2,z+dz+(q%2),0xc9ffd9)}}
    if(i===4){for(let a=0;a<3;a++){const dx=a*3-3,dz=Math.round(hash(k,a)*5)-2,n=2+Math.floor(hash(k,a,8)*4);g.box(x+dx,y,z+dz,1,n,1,0x82a7b6);glow.put(x+dx,y+n,z+dz,0xd8efff)}}
  });worldDecor=new THREE.Group();if(g.m.size){const m=g.mesh(v,furMat,{jit:.025});m.castShadow=false;worldDecor.add(m)}if(glow.m.size){const m=glow.mesh(v,decorGlowMat,{jit:0});m.castShadow=m.receiveShadow=false;worldDecor.add(m)}scene.add(worldDecor)}
-function setWorld(i){worldIndex=(i+WORLDS.length)%WORLDS.length;const w=WORLDS[worldIndex];paintSky(w.sky);scene.fog.color.setHex(w.fog);sun.color.setHex(w.sun);sun.intensity=w.power;front.color.setHex(w.front);const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(w.hemi);hemi.groundColor.setHex(w.ground);hemi.intensity=w.fill}gl.toneMappingExposure=w.exposure;land.color.setHex(0xffffff);recolorWorld(worldIndex);decorateWorld(worldIndex);flies.material.color.setHex(w.particle);$('world').textContent='World: '+w.name;$('world').setAttribute('aria-label','World: '+w.name+'. Tap for the next forest.');try{localStorage.setItem('spook-world',worldIndex)}catch{}applyMusicChoice()}
+function setWorld(i){worldIndex=(i+WORLDS.length)%WORLDS.length;const w=WORLDS[worldIndex];paintSky(w.sky);$('atmosphere').style.setProperty('--halo',['#ffd18b44','#d7eaff22','#ffc17c44','#c7a2ff22','#9bbdff22'][worldIndex]);sun.position.set(-7,worldIndex===0||worldIndex===2?5:9,-12);front.intensity=worldIndex===0||worldIndex===2?.55:.8;scene.fog.color.setHex(w.fog);sun.color.setHex(w.sun);sun.intensity=w.power;front.color.setHex(w.front);const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(w.hemi);hemi.groundColor.setHex(w.ground);hemi.intensity=w.fill}gl.toneMappingExposure=w.exposure;land.color.setHex(0xffffff);recolorWorld(worldIndex);decorateWorld(worldIndex);flies.material.color.setHex(w.particle);$('world').textContent='World: '+w.name;$('world').setAttribute('aria-label','World: '+w.name+'. Tap for the next forest.');try{localStorage.setItem('spook-world',worldIndex)}catch{}applyMusicChoice()}
 
 const S=.5,high=(x,z)=>{ /* ground height in blocks: flat clearing, rising into the trees */
   const d=Math.max(Math.abs(x)-5.5-(z<-14?2:0),0)*.42+Math.max(-z-19,0)*.3;return Math.round(d+Math.sin(x*.5+z*.3)*.35*Math.min(1,d))};
@@ -482,7 +486,8 @@ class Critter{
 }
 
 /* ---------- Sound, made from scratch ---------- */
-let ac=null,out=null,loud=true,hush=null,music=null,tunes=true,tr=0,mood='',musicMode='auto';
+let ac=null,out=null,loud=true,hush=null,music=null,tunes=true,tr=0,mood='',musicMode='auto',musicVolume=70,musicGain=null;
+try{const v=localStorage.getItem('spook-volume');if(v!==null&&Number.isFinite(Number(v)))musicVolume=clamp(Number(v),0,100)}catch{}
 try{musicMode=normalizeMusicChoice(localStorage.getItem('spook-music-v2'),localStorage.getItem('spook-track'),TRACKS.length);loud=localStorage.getItem('spook-sound')!=='off'}catch{}
 function syncMusicChoice(){tunes=musicMode!=='off';tr=chosenTrack(musicMode,worldIndex)}
 syncMusicChoice();
@@ -490,7 +495,7 @@ function applyMusicChoice(){const before=tr,was=tunes;syncMusicChoice();if(music
 function wake(){if(ac){if(ac.state!=='running'){try{ac.resume()?.catch(()=>{})}catch{}}return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createGain();out.gain.value=loud?.8:0;const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-8;limiter.knee.value=12;limiter.ratio.value=3;limiter.attack.value=.012;limiter.release.value=.24;out.connect(limiter).connect(ac.destination);
   const n=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;wake.noise=n;
   const loop=(f,q,g,type='bandpass')=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),v=ac.createGain();s.buffer=n;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;v.gain.value=g;s.connect(b).connect(v).connect(out);s.start();return v};
-  loop(380,.6,.024,'lowpass');hush=loop(3600,.7,0);music=new Music(ac,out);if(tunes&&tr)music.set(tr)}
+  loop(380,.6,.024,'lowpass');hush=loop(3600,.7,0);musicGain=ac.createGain();musicGain.gain.value=(musicVolume/100)**2;musicGain.connect(out);music=new Music(ac,musicGain);if(tunes&&tr)music.set(tr)}
 /* Music drops to almost nothing when its ears go up, stops dead when it bolts, then drifts back */
 const MUSIC_LEVEL={off:0,lost:0,hush:.05,low:.55,full:.68};
 const swell=()=>{if(!music)return;const a=phase==='play'&&(round.mood==='alert'||round.mood==='climb'),m=!tunes?'off':phase==='lost'?'lost':a?'hush':phase==='play'||phase==='settle'?'low':'full';if(m===mood)return;mood=m;music.to(MUSIC_LEVEL[m],{off:.3,lost:.25,hush:.45,low:2.2,full:3}[m]);if(m==='lost')setTimeout(()=>{if(mood==='lost'&&tunes)music.to(MUSIC_LEVEL.low,5)},1800)};
@@ -651,7 +656,7 @@ function drawPad(dt,al){const c=$('pad'),d=Math.min(2,devicePixelRatio||1)*quali
 /* Level 0-4 is one rabbit and one challenge each. After that they come back at random, harder every time */
 const jumpAt=l=>l<5?l*.6:Math.min(6,2.4+(l-4)*.45),hardAt=l=>l<5?1:Math.min(1.7,1+(l-4)*.09);
 
-const playing=e=>(phase==='feed'||mode==='thumb'&&(phase==='play'||phase==='settle'))&&!e.target.closest?.('button'),fingers='ontouchstart'in window,mine=e=>[...e.changedTouches].find(t=>t.identifier===touch.id);
+const playing=e=>(phase==='feed'||mode==='thumb'&&(phase==='play'||phase==='settle'))&&!e.target.closest?.('button,#volumePanel'),fingers='ontouchstart'in window,mine=e=>[...e.changedTouches].find(t=>t.identifier===touch.id);
 /* Fingers use touch events and cancel the phone's own press-and-hold (text loupe, menus), which would otherwise cut the touch off */
 addEventListener('touchstart',e=>{if(!playing(e)||touch.down)return;e.preventDefault();const t=e.changedTouches[0];touch.id=t.identifier;press(t.clientX,t.clientY)},{passive:false});
 addEventListener('touchmove',e=>{if(!playing(e)||!touch.down)return;const t=mine(e);if(t){e.preventDefault();drag(t.clientX,t.clientY)}},{passive:false});
@@ -707,6 +712,8 @@ function hudText(){if(phase==='settle'){tell(mode==='thumb'?game.name:'Get comfo
 $('goHand').onclick=()=>begin('hand');$('goThumb').onclick=()=>begin('thumb');$('again').onclick=()=>{wake();play(mode==='thumb'?playNext:undefined)};document.querySelector('#start .den').onclick=e=>{const b=e.target.closest('button');if(b){wake();removeEventListener('devicemotion',onMove);mode='thumb';play(+b.dataset.lv)}};$('home').onclick=()=>title();$('quit').onclick=()=>phase==='feed'?feast.finish():title();
 const sndText=()=>{$('snd').textContent=loud?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',loud)};sndText();
 const musText=()=>{const n=tunes?(musicMode==='auto'?'Auto · ':'')+TRACKS[tr].name:'Music off';$('mus').lastChild.textContent=n;$('mus').setAttribute('aria-label',(tunes?'Music: '+n:'Music is off')+'. Tap for the next music option')};musText();
+function updateVolume(){const v=Math.round(musicVolume);$('musicVolume').value=v;$('volumeValue').textContent=v+'%';$('vol').textContent='♪ '+v+'%';if(musicGain)musicGain.gain.setTargetAtTime((v/100)**2,ac.currentTime,.04)}
+updateVolume();$('vol').onclick=()=>{const p=$('volumePanel');p.hidden=!p.hidden;$('vol').setAttribute('aria-expanded',String(!p.hidden));wake()};$('musicVolume').oninput=e=>{musicVolume=Number(e.target.value);updateVolume();try{localStorage.setItem('spook-volume',musicVolume)}catch{}};
 const musicOptions=['auto',...TRACKS.map((_,i)=>String(i)),'off'];
 $('mus').onclick=()=>{musicMode=musicOptions[(musicOptions.indexOf(musicMode)+1)%musicOptions.length];try{localStorage.setItem('spook-music-v2',musicMode)}catch{}applyMusicChoice();wake()};
 /* Phones only allow sound after a touch, so the first tap anywhere starts it */
