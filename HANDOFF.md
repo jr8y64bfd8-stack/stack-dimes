@@ -58,6 +58,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-21 Codex replaced three-wave combat with feeding and one hold-and-release standoff per night. Test favorite snacks, To camp, GO timing and saved strength on iPhone.
 - 2026-12-21 Codex hid Look around watchers behind shaded trees and brush. Check both edges on iPhone for blinking red eyes without a visible body.
 - 2026-12-21 Codex added optional Look around and Night watch with friendship bonuses and upgrades. Clover confirmed on iPhone. Test turning, drag, red eyes, dodge, upgrade saves and returning to Play on iPhone.
 - 2026-12-21 Codex made the clover draw immediately on Play and resize, with a backup until first hold. Smoke and 390/320 first-paint checks passed. Confirm a fresh Safari launch shows Hold here before touching.

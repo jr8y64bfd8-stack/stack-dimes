@@ -3,7 +3,7 @@ function createArena({THREE:T,Critter,COATS,releaseObject,calm}){
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-4,4,6,-6,.1,60);
   scene.fog=new T.FogExp2(0x62568b,.029);
   let friend,beast,eyes,horns,particles,shadows,clock,moonlight,aspect;
-  const pose=new T.Object3D(),bits=[],timers={};
+  const pose=new T.Object3D(),bits=[];
   const sin=Math.sin,pi=Math.PI;
   function fit(){
     aspect=innerWidth/innerHeight;
@@ -102,7 +102,7 @@ function createArena({THREE:T,Critter,COATS,releaseObject,calm}){
         detail(horns,bone,s*.31,.54,.11,.05,.11,.06,0);
       }
     }
-    bits.length=0;particles.count=0;for(const key in timers)timers[key]=0;
+    bits.length=0;particles.count=0;
     tick(0,{wave:1,phase:'ready',events:[]});
   }
   function spray(x,burst,color){
@@ -114,26 +114,27 @@ function createArena({THREE:T,Critter,COATS,releaseObject,calm}){
   function tick(dt,m,events=m.events){
     if(!friend)return;
     if(aspect!==innerWidth/innerHeight)fit();clock+=dt;
-    for(const key in timers)timers[key]=Math.max(0,timers[key]-dt);
     for(const event of events){
-      timers[event]=event==='special'?.48:.34;
-      if(event==='burst')spray(1.42,true);
+      if(event==='burst')spray(1.0,true);
       if(event==='hit'||event==='special')spray(.72,false,event==='hit'?0xffce76:0x75ffff);
-      if(event==='hurt')spray(-.68,false,0xff6142);
     }
-    const pulse=k=>sin(pi*(timers[k]||0)/(k==='special'?.48:.34));
-    const strike=Math.max(pulse('hit'),pulse('special')),evade=pulse('dodge'),hurt=pulse('hurt');
-    const lunge=Math.max(hurt,pulse('evade')),motion=calm?.25:1;
-    friend.p.set(-1.48+motion*(strike*1.05-evade*.42-hurt*.18),motion*(strike*.39+evade*.82),0);
-    beast.p.set(1.4+motion*(strike*.14-lunge*.96),motion*lunge*.3,0);
-    beast.root.visible=shadows[1].visible=!['won','between'].includes(m.phase);
-    beast.root.scale.setScalar(1.38+m.wave*.16);horns.visible=m.wave>=3;
+    const motion=calm?.25:1;
+    const approach=m.phase==='hold'?Math.min(1,m.elapsed/m.delay):
+      ['signal','rush'].includes(m.phase)?1:0;
+    const spring=m.phase==='rush'?Math.min(1,m.elapsed/.26):0;
+    const retreat=m.phase==='burst'?Math.max(0,1-m.elapsed/.46):0;
+    const leap=spring+retreat;
+    const stride=Math.abs(sin(approach*4*pi))*.1;
+    friend.p.set(-1.45+motion*leap*1.64,motion*sin(leap*pi)*.6,0);
+    beast.p.set(1.58-motion*approach*.59,motion*stride,0);
+    beast.root.visible=shadows[1].visible=!['won','burst'].includes(m.phase);
+    beast.root.scale.setScalar(1.38+m.wave*.1);horns.visible=m.wave>=4;
     eyes.color.setHex(m.warning?0xff441a:0xff102f);
     moonlight.color.setHex(m.warning?0xff223a:0x74ebff);
     moonlight.intensity=m.warning?65:30+sin(clock*2)*3;
     friend.update(dt);beast.update(dt);
-    friend.hull.rotation.x=motion*(strike*.32-hurt*.42-evade*.4);
-    beast.hull.rotation.x=motion*(lunge*.34-strike*.28);
+    friend.hull.rotation.x=motion*(leap*.32-approach*.13);
+    beast.hull.rotation.x=-motion*approach*.14;
     beast.head.rotation.x+=m.warning?-.16:.08;
     beast.head.rotation.y=.06;
     beast.hull.scale.y*=m.warning?.77:1;

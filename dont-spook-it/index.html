@@ -963,6 +963,7 @@ const feast={id:'feed',
     else if(!this.eat&&!this.done){this.idle+=dt;if(this.idle>9)this.finish()}
     const e=this.eat;if(e){near=1;const k=ease(dt,.05);e.t.x+=(mx-e.t.x)*k;e.t.y+=(my+16-e.t.y)*k;e.k+=dt;if(e.k>(e.bite?.24:.2)){e.k=0;e.bite++;rabbit.chew=.3;crunch();burst(mx,my+14,e.t.f.c,5);
         if(e.bite>=4){e.t.gone=true;this.eat=null;this.ate++;const c=round.coat,yes=fav(c)===e.t.f;
+          awardFood(c,yes);
           if(yes){if(!favs.includes(c)){favs.push(c);try{localStorage.setItem('spook-favs2',JSON.stringify(favs))}catch{}}this.msg='yes';this.done=2.1;rabbit.binky=1;hearts(14);pop();voice(COATS[c].kind);[698,880,1047,1397].forEach((f,i)=>note(tuned(f),.35,.15,'triangle',i*.08))}
           else{this.msg='ok';hearts(3);pop();note(tuned(523),.2,.1,'triangle');note(tuned(698),.2,.1,'triangle',.09);if(this.ate>=3){this.msg='full';this.done=1.6}}}}}
     rabbit.lean=near?{turn:side*.5,head:.12+near*.12}:null;
@@ -989,17 +990,36 @@ function palPanel(){const i=woods.sel,p=daily(i),c=COATS[i],best=p.love>=LOVE,f=
   $('pname').value=c.name;$('pkind').textContent=`${c.what[0].toUpperCase()+c.what.slice(1)} · ${best?'Best friends!':'Friendship'}`;$('phearts').innerHTML=heartRow(p.love);$('phearts').setAttribute('aria-label',`${Math.floor(p.love/10)} of 5 hearts`);
   $('pfood').innerHTML=EATS[i].map(k=>`<button data-food="${k}" aria-label="Give ${FOOD[k].n}" ${p.snacks>=SNACK_DAY?'disabled':''}><img src="${ART[FOOD[k].a].toDataURL()}" alt=""></button>`).join('');
   $('pnote').textContent=p.snacks>=SNACK_DAY&&p.pets>=PET_DAY?`${c.name} is full and sleepy. Come back tomorrow for more hearts.`:p.snacks>=SNACK_DAY?`${c.name} is full for today. Pets still count.`:p.pets>=PET_DAY?`${c.name} has had lots of pets today. Snacks still count.`:f?`Stroke ${c.name} with your finger. Favorite snack: ${fav(i).n}.`:`Stroke ${c.name} with your finger, or try a snack. Find its favorite.`}
-function enterWoods(){wake();phase='woods';woods.sel=-1;herd(true);if(rabbit){releaseObject(rabbit.root,true);rabbit=null}friends.forEach((f,k)=>{f.idx=k;f.turnIn=1+Math.random()*3;f.mood('graze')});
+let nightVisit=false;
+function enterWoods(fromNight=false){
+  nightVisit=fromNight;
+  $('pdone').textContent=fromNight?'To camp':'All friends';
+  $('pdone').setAttribute('aria-label',fromNight?'Return to night camp':'Back to all friends');
+  wake();phase='woods';woods.sel=-1;herd(true);if(rabbit){releaseObject(rabbit.root,true);rabbit=null}friends.forEach((f,k)=>{f.idx=k;f.turnIn=1+Math.random()*3;f.mood('graze')});
   for(const s of['start','over'])$(s).hidden=true;$('hud').hidden=padHide(true);$('woods').hidden=false;$('pal').hidden=true;$('quit').hidden=false;$('quit').textContent='Back';$('world').hidden=false;
   $('whint').textContent=won?'Tap a friend to visit':'Nobody lives here yet. Win an animal and it moves in.';snack.visible=true}
-function pick(i){woods.sel=i;const f=friends[i];f.hops=null;f.ondone=null;f.mood('snug');f.wantYaw=Math.atan2(woods.eye.x-f.p.x,woods.eye.z-f.p.z);$('pal').hidden=false;$('whint').textContent='';palPanel();voice(COATS[i].kind)}
-function unpick(){const f=friends[woods.sel];if(f){f.lean=null;f.mood('graze')}woods.sel=-1;$('pal').hidden=true;$('whint').textContent='Tap a friend to visit'}
+function pick(i){woods.sel=i;if(nightVisit)night.select(i);const f=friends[i];f.hops=null;f.ondone=null;f.mood('snug');f.wantYaw=Math.atan2(woods.eye.x-f.p.x,woods.eye.z-f.p.z);$('pal').hidden=false;$('whint').textContent='';palPanel();voice(COATS[i].kind)}
+function unpick(){
+  if(nightVisit){
+    nightVisit=false;
+    night.select(woods.sel);
+    leaveWoods();
+    $('goNight').click();
+    return;
+  }
+  const f=friends[woods.sel];if(f){f.lean=null;f.mood('graze')}woods.sel=-1;$('pal').hidden=true;$('whint').textContent='Tap a friend to visit'}
 function leaveWoods(){cam.near=.1;cam.updateProjectionMatrix();$('woods').hidden=true;$('quit').textContent='Quit';title()}
 function screenOf(f){const v=tmp.copy(f.p).setY(f.p.y+.35*f.K.size).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
+function awardFood(i,yes){
+  const gain=night.feed(i,yes);
+  toast(COATS[i].name+(gain?'  +'+gain+' strength':' · Full strength'));
+}
 function give(k){const i=woods.sel,f=friends[i],p=daily(i);if(!f||p.snacks>=SNACK_DAY||woods.eatT>0)return;p.snacks++;const yes=fav(i).id===k;woods.eatT=1.1;f.chew=1;
   for(let n=0;n<3;n++)setTimeout(crunch,n*280);if(yes){p.love=Math.min(LOVE,p.love+6);if(!favs.includes(i)){favs.push(i);try{localStorage.setItem('spook-favs2',JSON.stringify(favs))}catch{}toast(`${COATS[i].name} loves ${fav(i).n}!`)}
     setTimeout(()=>{f.binky=1;voice(COATS[i].kind);heartsAt(f.p,10)},700)}else{p.love=Math.min(LOVE,p.love+2);setTimeout(()=>heartsAt(f.p,3),600);pop(.5)}
-  savePals();palPanel();if(p.love>=LOVE)setTimeout(()=>toast(`${COATS[i].name} is your best friend!`),900)}
+  awardFood(i,yes);savePals();palPanel();
+  if(nightVisit)$('pnote').textContent='Strength '+night.strength+' · '+(night.ready?'Ready for tonight!':p.snacks>=SNACK_DAY?'Win a daytime round for another snack.':'Try another snack.');
+  if(p.love>=LOVE)setTimeout(()=>toast(`${COATS[i].name} is your best friend!`),900)}
 function woodsTick(dt){woods.eatT=Math.max(0,woods.eatT-dt);woods.petT=Math.max(0,woods.petT-dt);
   for(const f of friends){const me=f.idx===woods.sel;
     if(me){f.wantYaw=Math.atan2(woods.eye.x-f.p.x,woods.eye.z-f.p.z);f.lean=woods.petT>0?{turn:0,head:.18}:null;if(f.m!=='snug'&&!f.hops)f.mood('snug')}
@@ -1129,6 +1149,7 @@ $('snd').onclick=()=>{loud=!loud;toast(loud?'Sound effects on':'Sound effects of
 function pauseVisit(){
   if($('paused').open)return;
   if(['play','settle','feed','night'].includes(phase)){
+    if(phase==='night')nightUI.cancel();
     lift(true);
     closeAudioPanel();
     releaseWake();
@@ -1209,7 +1230,12 @@ $('goNight').onclick=()=>{
   wake();
   arena??=createArena(forestEnv);
   nightUI??=createNightUI({model:night,COATS,$,getWon:()=>won,
-    hearts:i=>clamp((Number(pal(i).love)||0)/10,0,5),
+    onFeed:i=>{
+      leaveNight();
+      if(!won){begin('thumb');return}
+      enterWoods(true);pick(i);
+      if(daily(i).snacks>=SNACK_DAY)$('pnote').textContent='Full for today. Win another round in Play to feed again.';
+    },
     onStart:()=>{stageFriend();stayAwake();nightBeat=0},
     onExit:leaveNight,onPause:pauseVisit});
   phase='night';
@@ -1225,10 +1251,8 @@ function tickNight(dt){
   nightUI.tick();
   for(const event of night.events){
     switch(event){
-      case 'hit':note(135,.09,.16,'triangle',0,47);break;
-      case 'hurt':puff(340,.19,.35);note(90,.23,.28,'sine',0,31);break;
+      case 'signal':note(784,.35,.2,'sine');note(1175,.28,.14,'sine',.06);break;
       case 'special':note(230,.26,.13,'triangle',0,720);break;
-      case 'evade':puff(2500,.15,.1);break;
       case 'burst':puff(680,.36,.32);note(130,.38,.22,'triangle',0,34);break;
       case 'won':case 'lost':
         releaseWake();
@@ -1239,8 +1263,8 @@ function tickNight(dt){
   night.events.length=0;
   nightBeat-=dt;
   if(nightBeat<=0){
-    nightBeat=night.warning?.34:1.4;
-    if(night.phase==='fight')note(68,.21,.18,'sine',0,39);
+    nightBeat=night.phase==='hold'?.7:1.4;
+    if(night.phase==='hold')note(68,.21,.18,'sine',0,39);
     if(music&&tunes&&musicVolume>0&&loud&&!audioPaused&&ac.state==='running')music.pump();
   }
 }

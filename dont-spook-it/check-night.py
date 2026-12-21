@@ -43,31 +43,42 @@ with sync_playwright() as pw:
     assert not page.evaluate('__spook.explorer.active')
     page.set_viewport_size(dict(width=320,height=568))
     click('goNight')
+    assert page.is_hidden('#nStart')
+    click('nBack')
+    page.evaluate('__spook.setWon(1)')
+    click('goNight')
+    click('nFeed')
+    assert page.evaluate('__spook.s.phase')=='woods'
+    page.evaluate("document.querySelector('[data-food=clover]').click()")
+    assert page.evaluate('__spook.night.strength')==2
+    click('pdone')
+    assert page.evaluate('__spook.s.phase')=='night'
     page.evaluate('__spook.tick(.02)')
     snap('menu')
     click('nStart')
-    page.evaluate('for(let i=0;i<37;i++)__spook.tick(.05)')
+    pad=page.locator('#nHold').bounding_box()
+    page.mouse.move(pad['x']+40,pad['y']+32)
+    page.mouse.down()
+    page.evaluate('for(let i=0;i<22;i++)__spook.tick(.05)')
     snap('fight320')
-    page.set_viewport_size(dict(width=390,height=844))
-    page.evaluate('__spook.tick(.03)')
-    snap('fight')
     click('nPause')
     assert page.is_visible('#paused')
+    page.mouse.up()
     click('resume')
-    click('nDodge')
-    click('nSpecial')
-    assert page.evaluate('__spook.night.cooldown>0 && __spook.night.dodgeTime>0')
-    page.evaluate("""for(let i=0;i<1200;i++){
-        const n=__spook.night;
-        if(n.warning)n.dodge();
-        n.special();
-        __spook.tick(.05);
-        if(n.phase==='won')break;
-    }""")
+    assert page.evaluate('__spook.night.phase')=='wait'
+    page.set_viewport_size(dict(width=390,height=844))
+    page.evaluate('__spook.tick(.03)')
+    pad=page.locator('#nHold').bounding_box()
+    page.mouse.move(pad['x']+40,pad['y']+32)
+    page.mouse.down()
+    page.evaluate("for(let i=0;i<65&&__spook.night.phase==='hold';i++)__spook.tick(.05)")
+    assert page.evaluate('__spook.night.phase')=='signal'
+    snap('fight')
+    page.mouse.up()
+    page.evaluate('for(let i=0;i<35;i++)__spook.tick(.05)')
     assert page.evaluate('__spook.night.phase')=='won'
     click('nNext')
-    page.evaluate("document.querySelector('[data-stat=strength]').click()")
-    assert page.evaluate('__spook.night.stats.strength')==1
+    assert page.is_hidden('#nStart')
     click('nBack')
     assert page.evaluate('__spook.s.phase')=='title'
     print('Night and exploration passed',errors)

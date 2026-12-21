@@ -10,7 +10,7 @@ Updated 2026-12-20
 
 ## In it now
 - Look around (look.js) pans from the title by drag or device orientation. Linger at either edge for blinking eyes in shadowed brush. The body stays hidden. Sensor permission is optional.
-- Night mode (night-model.js, night-ui.js, night.css, arena.js) uses three waves, first with Bramble or a chosen friend. Friendship from Your woods improves health and damage. Each beast earns a team point to spend on individual upgrades. Stored separately as spook-night-v1. No permanent injuries.
+- Stand together replaces Night mode’s three-wave fights. Feed a daytime friend for permanent strength (+1 per snack, +2 favorite), hold during the approach, lift on GO. Five nights per friend. See dont-spook-it/GAME_DESIGN.md for legacy credit and timing.
 - Owner confirmed the first-play clover fix on iPhone.
 - Five thumb rounds, one per animal: clover (Bramble the rabbit), breath (Ember the fox), carrot (Biscuit the fawn), skeeters (Bandit the raccoon), acorn (Hazel the squirrel). After round 5 they come back in random order and get harder
 - About 25 to 30 seconds a round
