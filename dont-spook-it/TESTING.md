@@ -1,0 +1,3 @@
+# Regression plan
+From this folder run node smoke-test.mjs and, with Python Playwright and Chromium, python browser-test.py and python audio-test.py. The browser test serves localhost and simulates touch. The audio test renders PCM.
+On small and large iPhones play all rounds and feed each animal. Try two simultaneous fingers, slide off target, background mid-hold and mid-feed, answer a call, resume and retry. Deny then allow motion in a fresh session. Check mute, both sliders, favorites and forest across relaunch. Measure 10 minutes in Snow and Dusk with Instruments, targeting 16.7 ms per frame at 60 Hz. Check memory after 20 world changes.

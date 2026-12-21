@@ -1,9 +1,10 @@
 # Don't Spook It status
 
+Development branch adds resumable pause, effects volume and layered scenery. See ../dont-spook-it/ROADMAP.md and TESTING.md for remaining validation.
 Updated 2026-12-20
 
 - **Play it:** https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/
-- **Code:** `dont-spook-it/index.html`, game in one file (three.js from a CDN). Regression checks: `node dont-spook-it/smoke-test.mjs`
+- **Code:** `dont-spook-it/index.html`, game in one file (local Three.js modules). Regression checks: `node dont-spook-it/smoke-test.mjs`
 - **What it is:** a blocky hold-still game. A shy animal creeps up to you. Go easy when its head is down, freeze when its ears go up
 - **Goal:** a real App Store app for iPhone and Apple Watch. Not tied to welding
 

@@ -1,0 +1,1 @@
+Read ../HANDOFF.md, ../docs/dont-spook-it.md and ROADMAP.md. Work only on this game. Preserve old save keys, local modules, thumb fallback and original art and music. Run TESTING.md and log results. Main deploys Pages. Use feature branches until publication is authorized. Never sign, spend or submit without approval.

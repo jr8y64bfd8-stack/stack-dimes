@@ -55,6 +55,8 @@ Script tags use `?v=8` to bust the phone's cache. Bump the number on every push 
 
 ## Log
 
+- 2026-12-21 Codex updated Don’t Spook It on a feature branch. See dont-spook-it/CHANGELOG.md and TESTING.md. Check pause, motion and audio on iPhone before release.
+
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
 - 2026-12-20 ChatGPT: Stack Dimes test 8 adds pause, control swapping, Weld log, detailed results, scoring and touch fixes. Ten model tests and Chromium checks passed. Check multitouch, app switching, letters, burn-through and exhaust on iPhone Safari.
