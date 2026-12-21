@@ -215,10 +215,10 @@ h2{font-size:clamp(32px,9vw,42px)}
   </div>
 </section>
 
-<script src="night-model.js?v=growth1"></script>
+<script src="night-model.js?v=care2"></script>
 <script src="arena.js?v=growth1"></script>
 <script src="look.js?v=drag1"></script>
-<script src="night-ui.js?v=growth1"></script>
+<script src="night-ui.js?v=care2"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
@@ -995,25 +995,35 @@ const FOOD={clover:{a:'clover',s:5,n:'clover',c:'#7fd08a'},carrot:{a:'carrot',s:
 const EATS=[['clover','carrot','apple','berry'],['berry','fish','apple','carrot'],['apple','clover','acorn','berry'],['fish','berry','apple','acorn'],['acorn','berry','apple','carrot']],fav=i=>FOOD[EATS[i][0]];
 let favs=[];try{const a=JSON.parse(localStorage.getItem('spook-favs2'));if(Array.isArray(a))favs=[...new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<COATS.length))]}catch{}
 const feast={id:'feed',
-  start(){this.t=0;this.idle=0;this.held=-1;this.eat=null;this.ate=0;this.done=0;this.msg='';this.tray=EATS[round.coat].map((k,i)=>({f:FOOD[k],i,gone:false,x:0,y:0}));const r=[...this.tray];for(let i=r.length;i--;){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}this.tray=r;this.home(1)},
+  start(){this.t=0;this.idle=0;this.held=-1;this.eat=null;this.meal=night.meal(round.coat);this.done=0;this.msg='';this.tray=EATS[round.coat].map((k,i)=>({f:FOOD[k],i,gone:false,x:0,y:0}));const r=[...this.tray];for(let i=r.length;i--;){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}this.tray=r;this.home(1)},
   slot(i){const a=area(),n=this.tray.length,w=Math.min(a.w*.235,104);return[a.cx+(i-(n-1)/2)*w,a.h*.835]},
   home(k){this.tray.forEach((t,i)=>{if(i===this.held)return;const[x,y]=this.slot(i);t.x+=(x-t.x)*k;t.y+=(y-t.y)*k})},
   mouth(){const v=rabbit.nose.getWorldPosition(tmp).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight+8]},
   press(x,y){if(this.eat||this.done)return;this.idle=0;let b=-1,d=70;this.tray.forEach((t,i)=>{if(t.gone)return;const e=Math.hypot(t.x-x,t.y-y);if(e<d){d=e;b=i}});this.held=b;this.ox=b<0?0:this.tray[b].x-x;this.oy=b<0?0:this.tray[b].y-y;this.from=[x,y]},
   lift(){const t=this.tray[this.held];if(!t)return;/* a plain tap sends it over too */if(Math.hypot(touch.x-this.from[0],touch.y-this.from[1])<10)this.give(t);this.held=-1},
-  give(t){this.held=-1;this.eat={t,bite:0,k:0,fly:true};this.msg=''},
+  give(t){if(this.meal.full||this.eat||t.gone)return;this.held=-1;this.eat={t,bite:0,k:0,fly:true};this.msg=''},
   step(dt){this.t+=dt;this.home(ease(dt,.09));const[mx,my]=this.mouth();let near=0,side=0;
     const h=this.tray[this.held];if(h&&touch.down){h.x=touch.x+this.ox;h.y=touch.y+this.oy;const d=Math.hypot(h.x-mx,h.y-my);near=clamp(1-(d-60)/220);side=clamp((h.x-mx)/170,-1,1);if(d<62)this.give(h)}
     else if(!this.eat&&!this.done){this.idle+=dt;if(this.idle>9)this.finish()}
     const e=this.eat;if(e){near=1;const k=ease(dt,.05);e.t.x+=(mx-e.t.x)*k;e.t.y+=(my+16-e.t.y)*k;e.k+=dt;if(e.k>(e.bite?.24:.2)){e.k=0;e.bite++;rabbit.chew=.3;crunch();burst(mx,my+14,e.t.f.c,5);
-        if(e.bite>=4){e.t.gone=true;this.eat=null;this.ate++;const c=round.coat,yes=fav(c)===e.t.f;
-          awardFood(c,yes);
-          if(yes){if(!favs.includes(c)){favs.push(c);try{localStorage.setItem('spook-favs2',JSON.stringify(favs))}catch{}}this.msg='yes';this.done=2.1;rabbit.binky=1;hearts(14);pop();voice(COATS[c].kind);[698,880,1047,1397].forEach((f,i)=>note(tuned(f),.35,.15,'triangle',i*.08))}
-          else{this.msg='ok';hearts(3);pop();note(tuned(523),.2,.1,'triangle');note(tuned(698),.2,.1,'triangle',.09);if(this.ate>=3){this.msg='full';this.done=1.6}}}}}
+        if(e.bite>=4){e.t.gone=true;this.eat=null;this.idle=0;const c=round.coat,yes=fav(c)===e.t.f;
+          awardFood(c,this.meal.take(yes));
+          if(yes){if(!favs.includes(c)){favs.push(c);try{localStorage.setItem('spook-favs2',JSON.stringify(favs))}catch{}}this.msg='yes';rabbit.binky=1;hearts(14);pop();voice(COATS[c].kind);[698,880,1047,1397].forEach((f,i)=>note(tuned(f),.35,.15,'triangle',i*.08))}
+          else{this.msg='ok';hearts(3);pop();note(tuned(523),.2,.1,'triangle');note(tuned(698),.2,.1,'triangle',.09);}
+          if(this.meal.full)this.done=1.6;
+        }
+      }
+    }
     rabbit.lean=near?{turn:side*.5,head:.12+near*.12}:null;
     if(this.done>0){this.done-=dt;if(this.done<=0)this.finish()}},
   finish(){if(phase==='feed'){rabbit.lean=null;card(true)}},
-  words(){const n=COATS[round.coat].name,f=fav(round.coat).n;return this.msg==='yes'?['Its favorite!',`${n} goes wild for ${f}`]:this.msg==='full'?['All full',`Still don't know ${n}'s favorite`]:this.msg==='ok'?['Yum. Try another','Not its favorite, though']:[`Feed ${n}`,favs.includes(round.coat)?`${n} loves ${f}`:'Drag a snack to its mouth. Find its favorite.']},
+  words(){
+    const i=round.coat,n=COATS[i].name,f=fav(i).n;
+    if(this.meal.full)return ['All full',favs.includes(i)?n+' loves '+f:'Try a different snack next time.'];
+    if(this.msg==='yes')return ['Its favorite!',n+' loves '+f+'. Try another snack.'];
+    if(this.msg==='ok')return ['Yum. Try another','Not its favorite, though'];
+    return ['Feed '+n,favs.includes(i)?n+' loves '+f:'Drag a snack to its mouth. Find its favorite.'];
+  },
   draw(){const a=area(),n=this.tray.length,w=Math.min(a.w*.235,104),x0=a.cx-n*w/2;if(!this.done){for(let x=x0;x<x0+n*w;x+=10){ink.fillStyle=hash(Math.round(x/10),4)>.5?'#8a5c69e6':'#774d5ce6';ink.fillRect(x,a.h*.835+30,10.5,14)}}
     this.tray.forEach((t,i)=>{if(t.gone)return;const e=this.eat&&this.eat.t===t?this.eat:null,A=ART[t.f.a],s=t.f.s*(i===this.held?1.2:1);if(this.done&&!e)return;if(!e){stamp(A,t.x,t.y+(i===this.held?0:Math.sin(this.t*3+i)*3),s);return}
       ink.save();ink.beginPath();const H=A.height*s,k=e.bite/4;ink.rect(t.x-60,t.y-H/2+H*k,120,H*(1-k)+2);ink.clip();stamp(A,t.x,t.y,s);ink.restore()})}};
@@ -1032,7 +1042,7 @@ function wander(f){const R=Math.random;for(let k=0;k<8;k++){const x=(R()-.5)*4.6
 function heartRow(love){let h='';for(let k=0;k<5;k++){const fill=clamp(love/10-k);h+=`<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z" fill="#3a2a46"/><clipPath id="hc${k}"><rect width="${7*fill}" height="6"/></clipPath><path clip-path="url(#hc${k})" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z" fill="#ff7a9a"/></svg>`}return h}
 function palPanel(){const i=woods.sel,p=daily(i),c=COATS[i],best=p.love>=LOVE,f=favs.includes(i);
   const g=night.growth(i);
-  $('growth').textContent=g.label+' · Strength '+g.strength+(g.next?' · Next at '+g.next:'');
+  $('growth').textContent=g.label+' · Strength '+g.strength+(g.needs?' · '+g.needs:'');
   $('pname').value=c.name;$('pkind').textContent=`${c.what[0].toUpperCase()+c.what.slice(1)} · ${best?'Best friends!':'Friendship'}`;$('phearts').innerHTML=heartRow(p.love);$('phearts').setAttribute('aria-label',`${Math.floor(p.love/10)} of 5 hearts`);
   $('pfood').innerHTML=EATS[i].map(k=>`<button data-food="${k}" aria-label="Give ${FOOD[k].n}" ${p.snacks>=SNACK_DAY?'disabled':''}><img src="${ART[FOOD[k].a].toDataURL()}" alt=""></button>`).join('');
   $('pnote').textContent=p.snacks>=SNACK_DAY&&p.pets>=PET_DAY?`${c.name} is full and sleepy. Come back tomorrow for more hearts.`:p.snacks>=SNACK_DAY?`${c.name} is full for today. Pets still count.`:p.pets>=PET_DAY?`${c.name} has had lots of pets today. Snacks still count.`:f?`Stroke ${c.name} with your finger. Favorite snack: ${fav(i).n}.`:`Stroke ${c.name} with your finger, or try a snack. Find its favorite.`}
@@ -1056,24 +1066,26 @@ function unpick(){
   const f=friends[woods.sel];if(f){f.lean=null;f.mood('graze')}woods.sel=-1;$('pal').hidden=true;$('whint').textContent='Tap a friend to visit'}
 function leaveWoods(){cam.near=.1;cam.updateProjectionMatrix();$('woods').hidden=true;$('quit').textContent='Quit';title()}
 function screenOf(f){const v=tmp.copy(f.p).setY(f.p.y+.35*f.K.size).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
-function awardFood(i,yes){
-  const before=night.growth(i).stage;
-  const gain=night.feed(i,yes);
+function awardFood(i,gain){
   const growth=night.growth(i);
   const friend=phase==='feed'?rabbit:friends[i];
+  const before=friend.stage;
   friend.grow(i,true);
   if(growth.stage>before){
     friend.perk=.7;
-    toast(COATS[i].name+' · '+growth.label+'!  +'+gain+' strength');
+    toast(COATS[i].name+' · '+growth.label+'!'+(gain?'  +'+gain+' strength':''));
     return;
   }
-  toast(COATS[i].name+(gain?'  +'+gain+' strength':' · Full strength'));
+  if(gain!==null){
+    const message=gain?'+'+gain+' strength':night.team[i].food>=20?'Full strength':'Daily strength limit reached';
+    toast(COATS[i].name+' · '+message);
+  }
 }
 function give(k){const i=woods.sel,f=friends[i],p=daily(i);if(!f||p.snacks>=SNACK_DAY||woods.eatT>0)return;p.snacks++;const yes=fav(i).id===k;woods.eatT=1.1;f.chew=1;
   for(let n=0;n<3;n++)setTimeout(crunch,n*280);if(yes){p.love=Math.min(LOVE,p.love+6);if(!favs.includes(i)){favs.push(i);try{localStorage.setItem('spook-favs2',JSON.stringify(favs))}catch{}toast(`${COATS[i].name} loves ${fav(i).n}!`)}
     setTimeout(()=>{f.binky=1;voice(COATS[i].kind);heartsAt(f.p,10)},700)}else{p.love=Math.min(LOVE,p.love+2);setTimeout(()=>heartsAt(f.p,3),600);pop(.5)}
-  awardFood(i,yes);savePals();palPanel();
-  if(nightVisit)$('pnote').textContent='Strength '+night.strength+' · '+(night.ready?'Ready for tonight!':p.snacks>=SNACK_DAY?'Win a daytime round for another snack.':'Try another snack.');
+  awardFood(i,night.feed(i,yes));savePals();palPanel();
+  if(nightVisit)$('pnote').textContent='Strength '+night.strength+' · '+(night.ready?'Ready for tonight!':!night.remaining(i)?'More strength tomorrow.':p.snacks>=SNACK_DAY?'Win a daytime round for another snack.':'Try another snack.');
   if(p.love>=LOVE)setTimeout(()=>toast(`${COATS[i].name} is your best friend!`),900)}
 function woodsTick(dt){woods.eatT=Math.max(0,woods.eatT-dt);woods.petT=Math.max(0,woods.petT-dt);
   for(const f of friends){const me=f.idx===woods.sel;
@@ -1086,7 +1098,7 @@ function woodsTick(dt){woods.eatT=Math.max(0,woods.eatT-dt);woods.petT=Math.max(
     const room=f.stage>=3?(f.K.wide?.85:.44):0;
     tmp.set(f.p.x*.55,f.p.y+(2+extra)*s,f.p.z+(3.1+extra*(f.K.wide?2.4:1)+room)*s);
     woods.eye.lerp(tmp,k);
-    tmp.set(f.p.x,f.p.y+(.02+extra+room*.14)*s,f.p.z);
+    tmp.set(f.p.x,f.p.y+(.02+extra+room*.14-(innerHeight<650?.18:0))*s,f.p.z);
     woods.look.lerp(tmp,k)}
   else{woods.eye.lerp(tmp.set(Math.sin(time*.07)*.4,3.3,6.8),k);woods.look.lerp(tmp.set(0,.35,-3),k)}cam.position.copy(woods.eye);cam.lookAt(woods.look);
   /* while visiting, cut away anything between you and your friend (lanterns, bushes) */const near=f?Math.max(.1,woods.eye.distanceTo(woods.look)-1.48*f.root.scale.y):.1;if(Math.abs(cam.near-near)>.02){cam.near=near;cam.updateProjectionMatrix()}}
@@ -1094,7 +1106,7 @@ const inWoodsScene=e=>phase==='woods'&&!e.target.closest?.('button,input,#pal,#v
 addEventListener('pointerdown',e=>{if(!inWoodsScene(e))return;woods.down=true;woods.lastX=e.clientX;woods.lastY=e.clientY;woods.moved=0;woods.id=e.pointerId});
 addEventListener('pointermove',e=>{if(phase!=='woods'||!woods.down||e.pointerId!==woods.id)return;const d=Math.hypot(e.clientX-woods.lastX,e.clientY-woods.lastY);woods.lastX=e.clientX;woods.lastY=e.clientY;woods.moved+=d;
   const f=friends[woods.sel];if(!f)return;const[x,y]=screenOf(f);if(Math.hypot(e.clientX-x,e.clientY-y)>Math.min(innerWidth*.32,150))return;
-  woods.petT=.5;woods.stroke+=d;if(woods.stroke>260){woods.stroke=0;const p=daily(woods.sel);heartsAt(f.p,2);puff(180,.18,.18,.7);if(p.pets<PET_DAY){p.pets++;p.love=Math.min(LOVE,p.love+1);savePals();palPanel();if(p.love>=LOVE&&p.pets<PET_DAY+1)toast(`${COATS[woods.sel].name} is your best friend!`)}}});
+  woods.petT=.5;woods.stroke+=d;if(woods.stroke>260){woods.stroke=0;const p=daily(woods.sel);heartsAt(f.p,2);puff(180,.18,.18,.7);if(p.pets<PET_DAY){p.pets++;p.love=Math.min(LOVE,p.love+1);awardFood(woods.sel,null);savePals();palPanel();if(p.love>=LOVE&&p.pets<PET_DAY+1)toast(`${COATS[woods.sel].name} is your best friend!`)}}});
 addEventListener('pointerup',e=>{if(phase!=='woods'||!woods.down||e.pointerId!==woods.id)return;woods.down=false;if(woods.moved>12)return;
   let best=-1,bd=Math.min(innerWidth*.16,80);friends.forEach((f,k)=>{const[x,y]=screenOf(f),d=Math.hypot(e.clientX-x,e.clientY-y);if(d<bd){bd=d;best=k}});if(best>=0&&best!==woods.sel)pick(best);else if(best<0&&woods.sel>=0&&e.clientY<innerHeight*.55)unpick()});
 /* Draw whichever challenge is on */
@@ -1270,7 +1282,7 @@ function react(ev){if(ev==='graze'){rabbit.mood('graze');rabbit.wantYaw=(Math.ra
 const forestEnv={THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$,gl};
 const explorer=createLook(forestEnv);
 $('goLook').onclick=()=>{closeAudioPanel();explorer.start()};
-const night=new NightModel();
+const night=new NightModel({day:today,love:i=>pal(i).love});
 let arena,preview=-1,nightUI,nightBeat=0;
 function stageFriend(){
   if(preview===night.coat)return;
@@ -1295,7 +1307,8 @@ $('goNight').onclick=()=>{
       leaveNight();
       if(!won){begin('thumb');return}
       enterWoods(true);pick(i);
-      if(daily(i).snacks>=SNACK_DAY)$('pnote').textContent='Full for today. Win another round in Play to feed again.';
+      if(!night.remaining(i))$('pnote').textContent='More strength tomorrow. You can still earn hearts.';
+      else if(daily(i).snacks>=SNACK_DAY)$('pnote').textContent='Full for today. Win another round in Play to feed again.';
     },
     onStart:()=>{stageFriend();stayAwake();nightBeat=0},
     onExit:leaveNight,onPause:pauseVisit});

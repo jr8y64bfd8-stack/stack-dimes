@@ -44,7 +44,8 @@ function createNightUI({model:m,COATS,$,getWon,onStart,onExit,onPause,onFeed}){
     $('nNeed').textContent=m.ready?'Ready to defend the woods':'Needs '+(m.required-m.strength)+' more strength';
     $('nIntro').textContent=!getWon()?'Win a daytime round and feed your new friend to get started.':
       m.ready?'Hold while the beast approaches. Lift your thumb when you see GO!':
-      'Snacks give +1 strength. A favorite gives +2. Feed after Play or in Your woods.';
+      !m.remaining(i)?'Daily strength limit reached. More tomorrow.':
+      'Regular +1, favorite +2. Up to '+m.remaining(i)+' more strength today.';
     $('nStart').hidden=!m.ready||!getWon();
     $('nFeed').textContent=getWon()?'Feed '+name():'Play the first round';
     $('nFeed').classList.toggle('go',$('nStart').hidden);

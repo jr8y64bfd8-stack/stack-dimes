@@ -63,8 +63,8 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelector('[data-food=clover]').click()")
     assert page.evaluate('__spook.night.strength')==2
     assert page.evaluate("document.querySelector('#toast.on').getBoundingClientRect().bottom < document.querySelector('#pal').getBoundingClientRect().top")
-    assert page.evaluate('__spook.friends[0].stage')==1
-    assert 'Growing' in page.inner_text('#growth')
+    assert page.evaluate('__spook.friends[0].stage')==0
+    assert 'Needs 1 more heart' in page.inner_text('#growth')
     click('pdone')
     assert page.evaluate('__spook.s.phase')=='night'
     page.evaluate('__spook.tick(.02)')
@@ -95,13 +95,45 @@ with sync_playwright() as pw:
     assert page.is_hidden('#nStart')
     click('nBack')
     assert page.evaluate('__spook.s.phase')=='title'
+    # Trigger a win after settling to exercise the real snack animations.
+    assert page.evaluate('''() => {
+      const g=__spook;
+      g.setMode('thumb');g.play(1);
+      g.touch.touched=true;
+      for(let i=0;i<32;i++)g.tick(.05);
+      g.round.events.push('won');
+      g.tick(.05);
+      g.rabbit.hops=null;g.rabbit.mood('snug');
+      const snacks=g.feast.tray.slice().sort((a,b)=>Number(b.f===g.fav(1))-Number(a.f===g.fav(1)));
+      const totals=[];
+      for(const snack of snacks){
+        g.feast.give(snack);
+        for(let i=0;i<28;i++)g.tick(.05);
+        totals.push(g.night.growth(1).strength);
+      }
+      if(!g.feast.meal.full||snacks[3].gone)throw Error('Meal limit');
+      g.title();
+      return totals;
+    }''')==[2,3,4,4]
+    # Use the real friendship save for both stage checks and rendered hearts.
+    page.evaluate('''localStorage.setItem("spook-pals",JSON.stringify(
+        Array.from({length:5},()=>({love:50,pets:0,snacks:0,day:""}))))''')
+    page.reload()
+    page.wait_for_function('!!window.__spook',timeout=60000)
+    page.evaluate('__spook.hold(true)')
     page.evaluate('''() => {
       const g=__spook;
       g.setWon(5);
       g.enterWoods();
+      let day=0;
+      g.night.day=()=>String(day);
+      if(g.night.growth(1).strength!==4)throw Error("Meal save");
       for(let i=0;i<5;i++){
         const f=g.friends[i],initial=f.root.scale.y;
-        for(let j=0;j<5;j++){g.night.feed(i,true); f.grow(i,true)}
+        for(let j=0;j<5;j++){
+          day++;
+          g.night.feed(i,true);g.night.feed(i,true);f.grow(i,true);
+        }
         if(f.stage!==4||!f.mark||f.sizeGoal.y<=initial)throw Error('Growth '+i)
       }
       g.pick(2);

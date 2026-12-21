@@ -10,7 +10,7 @@ Updated 2026-12-20
 
 ## In it now
 - Growth messages appear above the friend panel. The camera leaves extra space for Guardian and Legendary animals.
-- Feeding changes appearance from Young through Growing, Mature, Guardian and Legendary at 1, 3, 6 and 10 strength. Your woods shows the next growth milestone.
+- Each friend earns up to 4 strength a day across both feeding paths. Favorites give +2 and leave room for other snacks (three total per win). Your woods shows missing hearts and strength. Growing, Mature, Guardian and Legendary require 1/5/12/20 strength and 1/2/3/5 hearts respectively. Existing stages stay unlocked.
 - Look around (look.js) pans by drag until Use motion is tapped. Linger at either edge for blinking eyes in shadowed brush. The body stays hidden. Sensor permission is optional.
 - Stand together replaces Night mode’s three-wave fights. Feed a daytime friend for permanent strength (+1 per snack, +2 favorite), hold during the approach, lift on GO. Five nights per friend. See dont-spook-it/GAME_DESIGN.md for legacy credit and timing.
 - Owner confirmed the first-play clover fix on iPhone.

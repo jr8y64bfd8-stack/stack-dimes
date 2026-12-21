@@ -58,6 +58,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-21 Codex phase 2 balanced three-snack meals, limited daily strength to four per friend and required friendship hearts for new growth. Check old stages, favorites, petting and next-day reset on iPhone.
 - 2026-12-21 Codex phase 1 moved woods messages above the panel, made motion opt-in and widened late-stage framing. Check Safari permission, toasts and antlers on iPhone.
 - 2026-12-21 Codex added visible growth at strength 1, 3, 6 and 10 for all friends and prepared the live standoff trial. Check growth after snacks, saved stages, antler framing and release timing on iPhone.
 - 2026-12-21 Codex replaced three-wave combat with feeding and one hold-and-release standoff per night. Test favorite snacks, To camp, GO timing and saved strength on iPhone.
