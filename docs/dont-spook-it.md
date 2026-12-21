@@ -19,6 +19,8 @@ Updated 2026-12-20
 
 - Music volume button opens a saved 0–100% slider independent of effects; default 70%. Dusk now has pink blossom canopies, low-angle sunlight, sky glow and richer pixel textures. Lightweight atmosphere approximation, not full volumetric lighting or postprocessing bloom.
 
+- First-round clover now uses a separate visible 94px target, waits for a hold, drifts more slowly and allows more finger error. Challenge canvas covers the full viewport; carrot path and mosquito/food hit areas are more forgiving.
+
 ## Automated checks
 - Dependency-free smoke test checks JavaScript parsing, five steady-win and excessive-motion-loss paths, table detection/calibration, seven soundtracks, theme colors, and preference migration. Real Safari/WebGL, touch hardware, and audio still need device testing.
 
