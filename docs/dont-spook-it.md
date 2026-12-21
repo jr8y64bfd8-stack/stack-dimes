@@ -46,6 +46,7 @@ Updated 2026-12-20
 - See if it's fun before paying Apple the $99 a year
 
 ## Still to come
+- **Next update, owner asked not to forget: Night mode.** Feral, enraged blocky beasts come out at night and your tamed friends chase them off. Beaten beasts burst into blocks (red ones for a blood look). Daytime game stays exactly as is.
 - In-hand test on the play link
 - More animals past the first five
 - Real iPhone and watch apps, built on GitHub's cloud Macs
