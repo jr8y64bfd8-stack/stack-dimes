@@ -36,6 +36,7 @@ Updated 2026-12-20
 - Bottom buttons cut off their text: world, music volume and sound effects are now icon buttons (tree, speaker, paw) with a short pop-up when tapped. Round 1 clover is pixel art again. Not yet tested on iPhone
 - Worlds rebuilt as real scenes (own trees, landmarks, centerpiece, glows, drifting particles, aurora and stars), crisper beveled blocks with a glowing distance haze, and World button returns to that world's own track. Not yet tested on iPhone
 - Your woods: visit, pet, feed and rename won animals; 5-heart friendship with daily limits (spook-pals in localStorage). Not yet tested on iPhone
+- Real recorded piano (CC BY 3.0, credited), 30% slower songs with long quiet gaps, and nature sounds for each world. Not yet heard on iPhone
 
 ## Decisions
 - Blocky look, but no Minecraft names, characters, art or music
