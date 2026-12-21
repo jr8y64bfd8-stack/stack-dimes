@@ -58,6 +58,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-20 Claude: Don't Spook It bottom row was cutting off text. World, music volume and sound effects are now icon buttons (tree, speaker, paw), with a short pop-up naming the world or sound setting when tapped. Track button shows just the track name. Round 1 clover is pixel art again, with its tag above it. Smoke test passed. Owner should check the bottom row and clover on iPhone.
 - 2026-12-20 ChatGPT: Stack Dimes test 9 adds Steady hand Trials, daily medals, a live dab meter, and cooling droplets. 19 automated checks passed. Check tilt trim, green timing zone and burn-through FPS in iPhone Safari.
 - 2026-12-20 ChatGPT: Stack Dimes test 8 adds pause, control swapping, Weld log, detailed results, scoring and touch fixes. Ten model tests and Chromium checks passed. Check multitouch, app switching, letters, burn-through and exhaust on iPhone Safari.
 - 2026-12-20 ChatGPT: enhanced ambient glow with stronger sky highlights, themed screen-space light rays, warmer directional sunlight and additive GPU particle halo shader. Existing smoke checks passed; shader compilation, appearance and FPS need real iPhone verification.
