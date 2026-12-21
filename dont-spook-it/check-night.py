@@ -51,6 +51,8 @@ with sync_playwright() as pw:
     assert page.evaluate('__spook.s.phase')=='woods'
     page.evaluate("document.querySelector('[data-food=clover]').click()")
     assert page.evaluate('__spook.night.strength')==2
+    assert page.evaluate('__spook.friends[0].stage')==1
+    assert 'Growing' in page.inner_text('#growth')
     click('pdone')
     assert page.evaluate('__spook.s.phase')=='night'
     page.evaluate('__spook.tick(.02)')
@@ -81,6 +83,27 @@ with sync_playwright() as pw:
     assert page.is_hidden('#nStart')
     click('nBack')
     assert page.evaluate('__spook.s.phase')=='title'
+    page.evaluate('''() => {
+      const g=__spook;
+      g.setWon(5);
+      g.enterWoods();
+      for(let i=0;i<5;i++){
+        const f=g.friends[i],initial=f.root.scale.y;
+        for(let j=0;j<5;j++){g.night.feed(i,true); f.grow(i,true)}
+        if(f.stage!==4||!f.mark||f.sizeGoal.y<=initial)throw Error('Growth '+i)
+      }
+      g.pick(2);
+      for(let i=0;i<80;i++)g.tick(.05)
+    }''')
+    snap('stag')
+    assert 'Legendary' in page.inner_text('#growth')
+    click('pdone')
+    click('quit')
+    click('goNight')
+    page.locator("[data-friend]").nth(2).evaluate("b=>b.click()")
+    click('nStart')
+    page.evaluate('for(let i=0;i<12;i++)__spook.tick(.05)')
+    snap('guardian')
     print('Night and exploration passed',errors)
     assert not errors,errors
     browser.close()

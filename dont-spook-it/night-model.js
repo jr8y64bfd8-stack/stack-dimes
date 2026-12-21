@@ -32,6 +32,13 @@ class NightModel {
     this.wave=Math.min(5,this.pet.wins+1);
     this.required=[1,3,5,8,12][this.wave-1];
   }
+  growth(i){
+    const pet=this.team[i],strength=pet.food+pet.bonus;
+    const thresholds=[0,1,3,6,10];
+    const stage=thresholds.filter(n=>strength>=n).length-1;
+    const label=['Young','Growing','Mature','Guardian','Legendary'][stage];
+    return {stage,label,strength,next:thresholds[stage+1]};
+  }
   get strength(){return this.pet.food+this.pet.bonus}
   get ready(){return this.strength>=this.required}
   get warning(){return this.phase==='signal'}

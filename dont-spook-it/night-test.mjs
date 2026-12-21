@@ -46,3 +46,13 @@ m.feed(0,false);
 assert.equal(new Night().strength,6);
 assert.equal(store.get('spook-night-v1'),before);
 console.log('Five friends, five nights, timing, cancellation, feeding, saves and legacy credit passed.');
+store.clear();
+for(let i=0;i<5;i++){
+  const pet=new Night();
+  for(let strength=0;strength<=12;strength++){
+    const expected=[1,3,6,10].filter(n=>strength>=n).length;
+    assert.equal(new Night().growth(i).stage,expected);
+    pet.feed(i,false);
+  }
+}
+console.log('Growth thresholds and persistence passed.');

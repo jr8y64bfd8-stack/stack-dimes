@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="night.css">
+<link rel="stylesheet" href="night.css?v=growth1">
 </head>
 <body>
 <canvas id="view" aria-label="A blocky woods at sunset with a stump in front of you"></canvas>
@@ -71,7 +71,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 #woods{position:fixed;inset:0;pointer-events:none;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 0}#woods p{margin:0;text-shadow:0 2px #2b1b34,0 0 12px #2b1b34}#wtitle{font:700 30px/1.1 var(--pix)}#whint{margin-top:6px!important;font-size:16px}
 #pal{pointer-events:auto;position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);max-width:420px;margin:0 auto;padding:12px 14px;background:#211a31f0;border:1px solid #fff1d64d;border-radius:8px;display:grid;gap:7px;text-align:left}
 .prow{display:flex;gap:8px}#pname{flex:1;min-width:0;height:44px;padding:0 10px;font:700 22px/1 var(--pix);color:#fff1d6;background:#2b1b34;border:1px solid #fff1d633;border-radius:5px}#pname:focus-visible{outline:3px solid #ffd45e}
-#pdone{height:44px;padding:0 12px;background:#2b1b34;border:1px solid #fff1d64d;border-radius:5px;font-size:15px}#pkind,#pnote{font-size:14px;line-height:1.35;color:#fff1d6d9}
+#growth{font:700 15px var(--pix);color:#ffda87}#pdone{height:44px;padding:0 12px;background:#2b1b34;border:1px solid #fff1d64d;border-radius:5px;font-size:15px}#pkind,#pnote{font-size:14px;line-height:1.35;color:#fff1d6d9}
 #phearts{display:flex;gap:6px}#phearts svg{width:28px;height:24px}
 #pfood{display:flex;gap:8px}#pfood button{flex:1;height:58px;background:#2b1b34;border:1px solid #fff1d633;border-radius:6px;display:grid;place-items:center}#pfood button:active{background:#3a2a46}#pfood button:disabled{opacity:.35}#pfood img{height:38px;image-rendering:pixelated}
 @media (max-height:600px){#pal{gap:5px;padding:9px 12px}#pfood button{height:48px}#wtitle{font-size:24px}}
@@ -197,7 +197,7 @@ h2{font-size:clamp(32px,9vw,42px)}
   <p id="wtitle">Your woods</p><p id="whint"></p>
   <div id="pal" hidden>
     <div class="prow"><input id="pname" maxlength="14" autocomplete="off" autocapitalize="words" aria-label="Name"><button id="pdone" aria-label="Back to all friends">All friends</button></div>
-    <small id="pkind"></small><div id="phearts" role="img"></div>
+    <small id="pkind"></small><small id="growth" aria-live="polite"></small><div id="phearts" role="img"></div>
     <div id="pfood"></div><small id="pnote"></small>
   </div>
 </section>
@@ -214,10 +214,10 @@ h2{font-size:clamp(32px,9vw,42px)}
   </div>
 </section>
 
-<script src="night-model.js"></script>
-<script src="arena.js"></script>
+<script src="night-model.js?v=growth1"></script>
+<script src="arena.js?v=growth1"></script>
 <script src="look.js"></script>
-<script src="night-ui.js"></script>
+<script src="night-ui.js?v=growth1"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
@@ -691,12 +691,55 @@ class Critter{
       this.ears=[-1,1].map(s=>{const e=grp(s*1.7,3.6,.4,this.head);put(B().box(-1,0,0,2,2,1,fur).put(s<0?-1:0,2,0,dark).put(s<0?-1:0,3,0,dark),e);bx(.9,1.2,.25,0xf2b8a0,0,.9,1.05,e);return e});
       this.fore=[-1.5,1.5].map(x=>leg(x,5,1.8,B().box(-1,-2,-1,1,3,2,fur).box(0,-2,-1,1,3,2,(a,y)=>y<-1?dark:fur),this.body));this.hind=[-2,2].map(x=>leg(x,0,-.6,B().box(-1,0,-1,2,1,4,dark),this.hull))}
     this.p=new THREE.Vector3();this.yaw=this.wantYaw=this.gaze=0;this.pose={pitch:0,rise:0,neck:0,head:0,ear:-.25,fold:0};this.want={...this.pose};this.hops=null;this.clock=Math.random()*9;this.blink=2;this.sq=0;this.lt=this.lh=0;this.perk=this.chew=this.binky=0;this.mood('graze')}
+  // Only owned animals grow. Attach markings to the animated head, never
+  // to shared coat data (the wild fox and the night beast use it too).
+  grow(index,animate=false){
+    const {stage}=night.growth(index);
+    if(this.stage===stage)return;
+    this.stage=stage;
+    const {kind,pale}=COATS[index],t=stage/4;
+    const scale=this.K.size*(.93+.30*t);
+    this.sizeGoal=new THREE.Vector3(scale*(1+t*(kind==='raccoon'?.22:.06)),scale,scale);
+    if(!animate||calm)this.root.scale.copy(this.sizeGoal);
+    if(kind==='rabbit'){
+      for(const ear of this.ears)ear.scale.set(1+.12*t,1+.24*t,1);
+      for(const paw of this.hind)paw.scale.set(1+.32*t,1,1+.18*t);
+    }
+    if(kind==='fox')this.tail.scale.set(1+.52*t,1+.48*t,1+.06*t);
+    if(kind==='squirrel')this.tail.scale.set(1+.55*t,1+.24*t,1+.25*t);
+    if(kind==='raccoon')this.tail.scale.set(1+.3*t,1+.3*t,1);
+    if(this.mark)releaseObject(this.mark,true);
+    const detail=new Blocks();
+    for(const side of [-1,1]){
+      const x=n=>side>0?n:-n-1;
+      if(kind==='fawn'&&stage){
+        const horn=0xc08854,tip=stage===4?0xffdf89:0xffe2b2;
+        detail.box(x(1),3,1,1,2,1,horn).put(x(1),5,1,tip);
+        if(stage>=2)detail.put(x(2),5,1,horn).box(x(3),5,1,1,2,1,horn).put(x(3),7,1,tip);
+        if(stage>=3)detail.box(x(1),5,1,1,2,1,horn).put(x(1),7,1,tip);
+        if(stage===4)detail.put(x(4),6,1,horn).box(x(5),6,1,1,3,1,horn).put(x(5),9,1,tip);
+      }
+      if(stage>=2&&kind==='fox')detail.put(x(3),1,2,pale).put(x(3),0,1,pale);
+      if(stage>=2&&kind==='raccoon')detail.put(x(3),2,3,0x211b32).put(x(3),1,3,0x211b32);
+      if(stage>=3){
+        const z=kind==='squirrel'?2:3;
+        detail.put(x(0),3,z,stage===4?0xffdf87:pale);
+        if(stage===4)detail.put(x(0),4,z-1,0xffba51);
+      }
+    }
+    if(detail.m.size){
+      const mat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:stage===4?0x67320b:0});
+      this.mark=detail.mesh(.07,mat,{jit:0,oz:.003});
+      this.mark.castShadow=false;
+      this.head.add(this.mark);
+    }
+  }
   mood(m){this.m=m;Object.assign(this.want,{pitch:0,rise:0,neck:0,head:0,ear:0,fold:0},this.K.pose[m])}
   /* Everyone gets there in their own way: hop, trot, bound, waddle or scurry */
   go(points,how){const G=this.K.gait,o=how==='leap'?{len:9,time:.5,lift:.55,gap:.06}:how==='bolt'?(G.walk?{len:.95,time:.095,lift:.1,gap:0,walk:1.1}:{len:1.7,time:.17,lift:.42,gap:.01}):G,steps=[];let a=this.p.clone();
     for(const q of points){const d=Math.hypot(q.x-a.x,q.z-a.z),n=Math.max(1,Math.round(d/o.len));for(let i=1;i<=n;i++)steps.push([a.clone().lerp(q,(i-1)/n),a.clone().lerp(q,i/n)]);a=q}
     this.hops={steps,i:0,t:0,...o}}
-  update(dt){this.clock+=dt;const k=ease(dt,this.m==='alert'?.05:.11),q=this.pose,w=this.want,K=this.K;for(const n in q)q[n]+=(w[n]-q[n])*k;
+  update(dt){if(this.sizeGoal)this.root.scale.lerp(this.sizeGoal,ease(dt,.32));this.clock+=dt;const k=ease(dt,this.m==='alert'?.05:.11),q=this.pose,w=this.want,K=this.K;for(const n in q)q[n]+=(w[n]-q[n])*k;
     let air=0,stretch=0,walk=0,roll=0,big=0;
     if(this.hops){const h=this.hops,s=h.steps[h.i];h.t+=dt;const f=clamp(h.t/h.time);air=Math.sin(f*Math.PI);big=clamp(h.lift/.36);this.p.lerpVectors(s[0],s[1],h.walk?f:f*f*(3-2*f));
       const up=Math.max(0,s[1].y-s[0].y);this.p.y=lerp(s[0].y,s[1].y,clamp(f*1.5))+air*(h.lift+up*.5);this.wantYaw=Math.atan2(s[1].x-s[0].x,s[1].z-s[0].z);stretch=Math.cos(f*Math.PI)*big;
@@ -836,7 +879,7 @@ const feet=()=>Math.max(0,Math.round(Math.hypot(rabbit.p.x-STUMP[0],rabbit.p.z-S
 /* Friends you've already won hang out at home */
 function herd(show){friends.forEach(f=>releaseObject(f.root,true));friends=[];if(!show)return;
   const spots=[[-.62,-1.9,.35],[.98,-2.4,-.4],[-2.05,-5.9,.5],[.22,-5,0],[2.1,-5.6,-.5]];
-  for(let i=0;i<won;i++){const r=new Critter(COATS[i]);r.p.set(spots[i][0],0,spots[i][1]);r.yaw=r.wantYaw=spots[i][2];r.friend=true;r.turnIn=2+Math.random()*4;scene.add(r.root);friends.push(r)}}
+  for(let i=0;i<won;i++){const r=new Critter(COATS[i]);r.grow(i);r.p.set(spots[i][0],0,spots[i][1]);r.yaw=r.wantYaw=spots[i][2];r.friend=true;r.turnIn=2+Math.random()*4;scene.add(r.root);friends.push(r)}}
 function cast(coat){if(rabbit)releaseObject(rabbit.root,true);rabbit=new Critter(COATS[coat]);rabbit.kind=COATS[coat].kind;scene.add(rabbit.root);
   rabbit.onland=(big=1)=>{if(phase!=='play'&&phase!=='lost')return;footfall(clamp(1.2-feet()/40,.25,1)*(.45+.55*big));const p=rabbit.p.clone();for(let i=0;i<Math.round(3*big);i++)toss(p,new THREE.Vector3((Math.random()-.5)*1.2,1.1+Math.random(),(Math.random()-.5)*1.2),[0x6fb97c,0x8a6a58][i%2],.6,.5,5)}}
 const PIX={rabbit:['.11..11.','.11..11.','.11..11.','.11..11.','.111111.','11211211','11111111','11133111','.111111.'],
@@ -987,6 +1030,8 @@ function heartsAt(p,n){for(let k=0;k<n;k++)toss(tmp.set(p.x+(Math.random()-.5)*.
 function wander(f){const R=Math.random;for(let k=0;k<8;k++){const x=(R()-.5)*4.6,z=-.6-R()*6.4,d=Math.hypot(x-f.p.x,z-f.p.z);if(d>.6&&d<2.4&&!friends.some(o=>o!==f&&Math.hypot(o.p.x-x,o.p.z-z)<.8)){f.mood('hop');f.go([new THREE.Vector3(x,0,z)]);f.ondone=()=>{f.ondone=null;f.mood('graze')};return}}}
 function heartRow(love){let h='';for(let k=0;k<5;k++){const fill=clamp(love/10-k);h+=`<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z" fill="#3a2a46"/><clipPath id="hc${k}"><rect width="${7*fill}" height="6"/></clipPath><path clip-path="url(#hc${k})" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z" fill="#ff7a9a"/></svg>`}return h}
 function palPanel(){const i=woods.sel,p=daily(i),c=COATS[i],best=p.love>=LOVE,f=favs.includes(i);
+  const g=night.growth(i);
+  $('growth').textContent=g.label+' · Strength '+g.strength+(g.next?' · Next at '+g.next:'');
   $('pname').value=c.name;$('pkind').textContent=`${c.what[0].toUpperCase()+c.what.slice(1)} · ${best?'Best friends!':'Friendship'}`;$('phearts').innerHTML=heartRow(p.love);$('phearts').setAttribute('aria-label',`${Math.floor(p.love/10)} of 5 hearts`);
   $('pfood').innerHTML=EATS[i].map(k=>`<button data-food="${k}" aria-label="Give ${FOOD[k].n}" ${p.snacks>=SNACK_DAY?'disabled':''}><img src="${ART[FOOD[k].a].toDataURL()}" alt=""></button>`).join('');
   $('pnote').textContent=p.snacks>=SNACK_DAY&&p.pets>=PET_DAY?`${c.name} is full and sleepy. Come back tomorrow for more hearts.`:p.snacks>=SNACK_DAY?`${c.name} is full for today. Pets still count.`:p.pets>=PET_DAY?`${c.name} has had lots of pets today. Snacks still count.`:f?`Stroke ${c.name} with your finger. Favorite snack: ${fav(i).n}.`:`Stroke ${c.name} with your finger, or try a snack. Find its favorite.`}
@@ -1011,7 +1056,16 @@ function unpick(){
 function leaveWoods(){cam.near=.1;cam.updateProjectionMatrix();$('woods').hidden=true;$('quit').textContent='Quit';title()}
 function screenOf(f){const v=tmp.copy(f.p).setY(f.p.y+.35*f.K.size).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
 function awardFood(i,yes){
+  const before=night.growth(i).stage;
   const gain=night.feed(i,yes);
+  const growth=night.growth(i);
+  const friend=phase==='feed'?rabbit:friends[i];
+  friend.grow(i,true);
+  if(growth.stage>before){
+    friend.perk=.7;
+    toast(COATS[i].name+' · '+growth.label+'!  +'+gain+' strength');
+    return;
+  }
   toast(COATS[i].name+(gain?'  +'+gain+' strength':' · Full strength'));
 }
 function give(k){const i=woods.sel,f=friends[i],p=daily(i);if(!f||p.snacks>=SNACK_DAY||woods.eatT>0)return;p.snacks++;const yes=fav(i).id===k;woods.eatT=1.1;f.chew=1;
@@ -1026,9 +1080,9 @@ function woodsTick(dt){woods.eatT=Math.max(0,woods.eatT-dt);woods.petT=Math.max(
     else if(!f.hops){f.turnIn-=dt;if(f.turnIn<0){const r=Math.random();if(r<.55)wander(f);else f.mood(r<.75?'alert':'graze');f.turnIn=2.5+Math.random()*4}}
     f.update(dt,time);if(me&&woods.petT>0)f.eyes.scale.y=.25}
   /* camera drifts to whoever you're visiting */
-  const f=friends[woods.sel],k=ease(dt,.45);if(f){const s=f.K.size;tmp.set(f.p.x*.55,f.p.y+2*s,f.p.z+3.1*s);woods.eye.lerp(tmp,k);tmp.set(f.p.x,f.p.y+.02*s,f.p.z);woods.look.lerp(tmp,k)}
+  const f=friends[woods.sel],k=ease(dt,.45);if(f){const s=f.K.size,extra=f.stage*(f.K.wide?.16:.055);tmp.set(f.p.x*.55,f.p.y+(2+extra)*s,f.p.z+(3.1+extra*(f.K.wide?2.4:1))*s);woods.eye.lerp(tmp,k);tmp.set(f.p.x,f.p.y+(.02+extra)*s,f.p.z);woods.look.lerp(tmp,k)}
   else{woods.eye.lerp(tmp.set(Math.sin(time*.07)*.4,3.3,6.8),k);woods.look.lerp(tmp.set(0,.35,-3),k)}cam.position.copy(woods.eye);cam.lookAt(woods.look);
-  /* while visiting, cut away anything between you and your friend (lanterns, bushes) */const near=f?Math.max(.1,woods.eye.distanceTo(woods.look)-1.3*f.K.size):.1;if(Math.abs(cam.near-near)>.02){cam.near=near;cam.updateProjectionMatrix()}}
+  /* while visiting, cut away anything between you and your friend (lanterns, bushes) */const near=f?Math.max(.1,woods.eye.distanceTo(woods.look)-1.48*f.root.scale.y):.1;if(Math.abs(cam.near-near)>.02){cam.near=near;cam.updateProjectionMatrix()}}
 const inWoodsScene=e=>phase==='woods'&&!e.target.closest?.('button,input,#pal,#volumePanel');
 addEventListener('pointerdown',e=>{if(!inWoodsScene(e))return;woods.down=true;woods.lastX=e.clientX;woods.lastY=e.clientY;woods.moved=0;woods.id=e.pointerId});
 addEventListener('pointermove',e=>{if(phase!=='woods'||!woods.down||e.pointerId!==woods.id)return;const d=Math.hypot(e.clientX-woods.lastX,e.clientY-woods.lastY);woods.lastX=e.clientX;woods.lastY=e.clientY;woods.moved+=d;
@@ -1097,7 +1151,7 @@ let fresh=false;
 function end(ok){if(!ok)$('pause').hidden=true;$('cloverTarget').hidden=true;touch.down=false;touch.id=null;if(!ok){phase='lost';$('hud').hidden=$('quit').hidden=padHide(true);const lostRound=round;setTimeout(()=>{if(phase==='lost'&&round===lostRound)card(false)},950);return}
   const thumbs=mode==='thumb';fresh=won<=round.coat&&(!thumbs||nowLv<5);if(fresh){won=round.coat+1;try{localStorage.setItem(KEY,won)}catch{}}
   if(thumbs&&nowLv>=level){level=nowLv+1;try{localStorage.setItem('spook-level',level)}catch{}}
-  phase='feed';$('quit').hidden=false;snack.visible=false;feast.start();padHide(false);$('nerves').hidden=true;$('nlab').textContent=thumbs?`Round ${nowLv+1} won`:'It climbed on';$('quit').textContent='Skip';said=''}
+  phase='feed';rabbit.grow(round.coat,true);$('quit').hidden=false;snack.visible=false;feast.start();padHide(false);$('nerves').hidden=true;$('nlab').textContent=thumbs?`Round ${nowLv+1} won`:'It climbed on';$('quit').textContent='Skip';said=''}
 function card(ok){$('pause').hidden=true;phase=ok?'won':'lost';releaseWake();$('hud').hidden=$('quit').hidden=padHide(true);den();const c=COATS[round.coat],thumbs=mode==='thumb',ft=feet(),up=thumbs?(ok?nowLv+1:nowLv):0,next=thumbs&&up<5?GAMES[up].name:'',like=favs.includes(round.coat)?` Favorite snack: ${fav(round.coat).n}.`:'';
   $('ohead').textContent=ok?(fresh?`${c.name} moved in.`:'Good visit.'):ft<7?'So close.':'Spooked it.';
   $('otext').textContent=ok?(fresh&&won>=COATS.length?`That's all five.${like} ${thumbs?'From here they come back in any order, and it only gets harder.':'The whole woods trusts you.'}`:fresh?`The ${c.what} lives in your woods now.${like} The next one is jumpier.`:`${c.name} came back to say hi.${like}${thumbs&&nowLv>=5?" They're getting jumpier.":''}`)

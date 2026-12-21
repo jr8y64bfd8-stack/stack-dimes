@@ -7,3 +7,6 @@ Look around opens an optional title panorama. Turn the phone or drag. Linger tow
 Stand together replaces the three-wave defense. A daytime friend gains one permanent strength per snack or two for a favorite, up to 20. Both post-win feeding and Your woods count. Petting remains a friendship activity. Each friend has five nights requiring 1, 3, 5, 8 and 12 strength. Hold while the beast approaches, then lift on the green GO signal. The release window starts at 1.4 seconds and grows by 0.2 seconds per extra strength, up to 2.4 seconds. Missing the signal costs nothing. The fifth night can be repeated.
 
 New saves use spook-trail-v2. Prior spent upgrades plus unspent points give each animal up to five bonus strength. Existing favorite discoveries or recent saved snack counts give initial food credit. Old saves do not record lifetime meals. Leave spook-night-v1 untouched.
+
+## Visible growth
+Strength determines appearance, including credit from earlier trials. Young starts at 0, Growing at 1, Mature at 3, Guardian at 6 and Legendary at 10. No separate growth counter. Ears and paws, tail fullness, antler branches, mask and body width distinguish species. High stages add pale then warm luminous markings. Growth applies to owned friends in Your woods, on the title screen, at feeding and in Night mode. Wild encounters keep their original framing and movement.

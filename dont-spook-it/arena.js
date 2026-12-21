@@ -84,7 +84,9 @@ function createArena({THREE:T,Critter,COATS,releaseObject,calm}){
     if(!friend){scenery();fit();clock=0}
     else releaseObject(friend.root,true);
     friend=new Critter(COATS[index]);friend.mood('alert');friend.yaw=friend.wantYaw=1.27;
-    friend.root.scale.multiplyScalar(2.15/friend.K.top);scene.add(friend.root);
+    friend.grow(index);
+    friend.sizeGoal.multiplyScalar(Math.min(1.55,2.05/friend.K.top));
+    friend.root.scale.copy(friend.sizeGoal);scene.add(friend.root);
     if(!beast){
       beast=new Critter({...COATS[1],fur:0x423350,dark:0x201d36,pale:0x896577});
       beast.mood('bolt');beast.yaw=beast.wantYaw=-.85;scene.add(beast.root);

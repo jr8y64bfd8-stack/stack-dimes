@@ -38,8 +38,8 @@ function createNightUI({model:m,COATS,$,getWon,onStart,onExit,onPause,onFeed}){
     $('nMenu').hidden=false;
     $('nResult').hidden=$('nFight').hidden=true;
     root.querySelectorAll('[data-friend]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.friend===i)));
-    $('nName').textContent=name()+' · Night '+m.wave+' of 5';
-    $('nPower').textContent='Strength '+m.strength+' · Need '+m.required;
+    $('nName').textContent=name()+' · '+m.growth(i).label;
+    $('nPower').textContent='Night '+m.wave+' of 5 · Strength '+m.strength+' / '+m.required;
     $('nPips').innerHTML=Array.from({length:m.required},(_,j)=>j<m.strength?'<i class="full"></i>':'<i></i>').join('');
     $('nNeed').textContent=m.ready?'Ready to defend the woods':'Needs '+(m.required-m.strength)+' more strength';
     $('nIntro').textContent=!getWon()?'Win a daytime round and feed your new friend to get started.':
