@@ -34,6 +34,7 @@ Updated 2026-12-20
 - Music should sound softer, but on the right track: made about 8 to 9 dB quieter and mellower, not yet heard
 - Expanded five worlds and added Auto music and Moonlit Brook; owner still needs to check visuals, music, motion permissions, controls, feeding, and FPS on iPhone
 - Bottom buttons cut off their text: world, music volume and sound effects are now icon buttons (tree, speaker, paw) with a short pop-up when tapped. Round 1 clover is pixel art again. Not yet tested on iPhone
+- Worlds rebuilt as real scenes (own trees, landmarks, centerpiece, glows, drifting particles, aurora and stars), crisper beveled blocks with a glowing distance haze, and World button returns to that world's own track. Not yet tested on iPhone
 
 ## Decisions
 - Blocky look, but no Minecraft names, characters, art or music
