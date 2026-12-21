@@ -55,7 +55,15 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 #tips button:active{background:#2b1b34}
 #mus{display:flex;align-items:center;gap:7px}#mus svg{width:14px;height:16px;fill:#ffd45e;flex:none}
 @media (max-width:360px){#tips{gap:5px}#tips button{font-size:12px;padding:0 6px}}
-#pad{position:fixed;left:0;width:100%;pointer-events:none}
+#pad{position:fixed;left:0;width:100%;pointer-events:none;z-index:3}
+#cloverTarget{position:fixed;z-index:4;pointer-events:none;transform:translate(-50%,-50%);width:94px;height:94px;border:3px solid #fff1d6;border-radius:50%;background:#244f40e8;box-shadow:0 0 0 6px #142d3977,0 0 22px #b6ff9970;display:grid;place-items:center}
+#cloverTarget span{font-size:53px;line-height:1;color:#b9f6a0}
+#cloverTarget small{position:absolute;top:100%;margin-top:8px;white-space:nowrap;background:#211a31ee;padding:4px 9px;border-radius:5px;font:700 15px/1.2 var(--txt)}
+#cloverTarget[data-state="freeze"]{border-color:#ffd45e;background:#645025ee}
+#cloverTarget[data-state="held"]{border-color:#a5f5a0}
+#tips{z-index:6}#hud{z-index:5}
+#tips button{flex-shrink:1}#vol,#snd,#quit{flex-shrink:0}
+
 #view,#pad,#hud{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 </style>
 <div id="hud" hidden>
@@ -64,7 +72,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
   <p id="say" aria-live="polite"></p>
   <p id="far"></p>
 </div>
-<canvas id="pad" hidden aria-hidden="true"></canvas>
+<canvas id="pad" hidden aria-hidden="true"></canvas><div id="cloverTarget" hidden aria-hidden="true"><span>☘</span><small>Hold here</small></div>
 <div id="tips"><button id="mus"><svg viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h5v6H5V2H4v5H0V5h2z"/></svg><span>Dusk Woods</span></button><button id="world" aria-label="Change forest theme">World: Dusk</button><button id="vol" aria-label="Music volume" aria-expanded="false">♪ 70%</button><button id="snd" aria-pressed="true">Sound on</button><button id="quit" hidden>Quit</button></div><div id="volumePanel" hidden><label for="musicVolume">Music volume <output id="volumeValue">70%</output></label><input id="musicVolume" type="range" min="0" max="100" step="1" value="70"></div>
 
 <style>
@@ -532,7 +540,7 @@ $('nerves').innerHTML='<i></i>'.repeat(10);const pips=[...$('nerves').children];
 /* ---------- Thumb challenges: one per rabbit. Same rule every time: gentle when its head is down, dead still when its ears are up ---------- */
 const touch={down:false,touched:false,x:0,y:0,px:0,py:0,vx:0,vy:0,speed:0,dx:0,dy:0,gone:0,id:null};
 const area=()=>{const w=innerWidth,h=innerHeight;return{w,h,cx:w/2,cy:h*.755,rw:Math.min(w/2-14,230),rh:clamp(h*.105,44,100)}};
-function press(x,y){Object.assign(touch,{down:true,touched:true,x,y,px:x,py:y,vx:0,vy:0,dx:0,dy:0,speed:0,gone:0});(phase==='feed'?feast:game)?.press?.(x,y)}
+function press(x,y){if(mode==='thumb'&&phase==='settle'&&game?.id==='clover'&&Math.hypot(x-game.lx,y-game.ly)>65)return;Object.assign(touch,{down:true,touched:true,x,y,px:x,py:y,vx:0,vy:0,dx:0,dy:0,speed:0,gone:0});(phase==='feed'?feast:game)?.press?.(x,y)}
 function drag(x,y){if(touch.down){touch.x=x;touch.y=y}}
 function lift(cancel=false){if(!touch.down){touch.id=null;return}touch.down=false;touch.id=null;if(cancel){if(phase==='feed')feast.held=-1;return}(phase==='feed'?feast:game)?.lift?.()}
 function feel(dt){const t=touch,k=ease(dt,.06);t.dx=t.down?t.x-t.px:0;t.dy=t.down?t.y-t.py:0;t.px=t.x;t.py=t.y;if(t.down){t.vx+=(t.dx/dt-t.vx)*k;t.vy+=(t.dy/dt-t.vy)*k;t.gone=0}else{t.vx=t.vy=0;t.gone+=dt}t.speed=Math.hypot(t.vx,t.vy)}
@@ -553,12 +561,12 @@ const blob=(cx,cy,r,col,cell=6,hollow=0)=>{ink.fillStyle=col;for(let x=-r;x<r;x+
 const puffs=[];const burst=(x,y,col,n=9)=>{for(let i=0;i<n;i++)puffs.push({x,y,vx:(Math.random()-.5)*260,vy:(Math.random()-.8)*240,t:.5,col})};
 
 const GAMES=[
-{id:'clover',name:'Follow the clover',tag:'Clover',how:'Keep your thumb on it while it drifts. When it stops, you stop.',calm:'Head down. Follow along.',freeze:'Ears up. Freeze!',why:'You moved while its ears were up.',heal:1,
+{id:'clover',name:'Follow the clover',tag:'Clover',how:'Hold the glowing clover. Follow slowly when it moves; freeze when the ears go up.',calm:'Head down. Follow along.',freeze:'Ears up. Freeze!',why:'You moved while its ears were up.',heal:1,
   spot(){const a=area();return[a.cx+Math.sin(this.ph*.9)*Math.min(a.w*.27,150),a.cy+Math.sin(this.ph*1.7+1)*a.h*.04]},
-  start(){this.ph=0;this.sp=0;this.m=1;[this.lx,this.ly]=this.spot()},
-  step(dt,al,q){const want=al?0:1.2*(1+(q-1)*.4);this.sp+=(want-this.sp)*ease(dt,want?.2:.07);this.ph+=this.sp*dt;const[a,b]=this.spot(),u=(a-this.lx)/dt,v=(b-this.ly)/dt;this.lx=a;this.ly=b;
-    const off=touch.down?Math.hypot(touch.x-a,touch.y-b):99;this.lost=off>30;const m=touch.down?.6+Math.hypot(touch.vx-u,touch.vy-v)/(42*Math.sqrt(q))+Math.max(0,off-21)/(11*Math.sqrt(q)):touch.gone<.2?1:6;return this.m+=(m-this.m)*ease(dt,.08)},
-  draw(){if(this.lost)blob(this.lx,this.ly,58,'#ff7a5966',6,44);stamp(ART.clover,this.lx,this.ly,8)}},
+  start(){this.ph=0;this.sp=0;this.m=1;this.lost=false;[this.lx,this.ly]=this.spot()},
+  step(dt,al,q){const want=al||phase==='settle'?0:.78*(1+(q-1)*.4);this.sp+=(want-this.sp)*ease(dt,want?.2:.07);this.ph+=this.sp*dt;const[a,b]=this.spot(),u=(a-this.lx)/dt,v=(b-this.ly)/dt;this.lx=a;this.ly=b;
+    const off=touch.down?Math.hypot(touch.x-a,touch.y-b):99;this.lost=off>55;const m=touch.down?.6+Math.max(0,Math.hypot(touch.vx-u,touch.vy-v)-14)/(58*Math.sqrt(q))+Math.max(0,off-45)/(20*Math.sqrt(q)):touch.gone<.65?1:3.5;return this.m+=(m-this.m)*ease(dt,.08)},
+  draw(){}},
 
 {id:'breath',name:'Breathe easy',tag:'Breath',how:'Hold to breathe in, let go to breathe out. Ears up: hold it in.',calm:'Head down. Breathe easy.',freeze:'Hold your breath!',why:'You let your breath go while its ears were up.',heal:.35,
   start(){this.L=.45;this.full=this.low=this.al=this.gulp=0;this.flip=1;this.was=false;this.m=.55;this.sore=0},
@@ -576,7 +584,7 @@ const GAMES=[
   mid(u){const a=area(),w=clamp(u/.14)*clamp((1-u)/.14),f=this.f;return a.cy+(Math.sin(u*6.28*f[0]+f[1])*.62+Math.sin(u*6.28*f[2]+f[3])*.22)*a.rh*.78*w},
   span(){const a=area();return[a.cx-a.rw+18,a.cx+a.rw-18]},
   start(){this.dir=1;this.lane();this.x=this.span()[0];this.y=this.mid(0);this.pace=.2;this.m=.55;this.al=0;this.hurt=0;this.best=0},
-  step(dt,al,q){const[x0,x1]=this.span(),hw=this.hw=Math.max(16,23/q);this.al=al?this.al+dt:0;this.hurt=Math.max(0,this.hurt-dt);
+  step(dt,al,q){const[x0,x1]=this.span(),hw=this.hw=Math.max(22,31/q);this.al=al?this.al+dt:0;this.hurt=Math.max(0,this.hurt-dt);
     this.x=clamp(this.x+touch.dx,x0,x1);this.y+=touch.dy;const u=(this.x-x0)/(x1-x0),c=this.mid(u),go=this.dir>0?u:1-u;
     if(Math.abs(this.y-c)>hw){this.y=c+Math.sign(this.y-c)*hw*.82;if(!this.hurt)slip(.3,'The carrot hit the thorns.');this.hurt=.35}
     const ran=Math.max(0,go-this.best);this.best=Math.max(this.best,go);if(al)this.pace=.2;else this.pace+=(ran/dt-this.pace)*ease(dt,.9);
@@ -596,7 +604,7 @@ const GAMES=[
     if(!al){this.next-=dt;if(this.next<0&&this.list.length<5+(q>1.3)){this.add(q);this.next=Math.random()<.22?.18:(.66+Math.random()*.5)/q}}
     for(const b of this.list){b.p+=dt/b.dur*(al?.1:1);if(al&&b.p>.66)b.p-=dt*.5}
     const n=this.list.length;this.list=this.list.filter(b=>b.p<1);if(this.list.length<n){this.bit=.4;slip(.36,'A mosquito got you.')}return .55},
-  press(x,y){if(phase!=='play'&&phase!=='settle')return;let hit=null,best=50;for(const b of this.list){const[a,c]=this.at(b),d=Math.hypot(a-x,c-y);if(d<best){best=d;hit=b}}
+  press(x,y){if(phase!=='play'&&phase!=='settle')return;let hit=null,best=65;for(const b of this.list){const[a,c]=this.at(b),d=Math.hypot(a-x,c-y);if(d<best){best=d;hit=b}}
     if(hit){this.list.splice(this.list.indexOf(hit),1);const[a,c]=this.at(hit);burst(a,c,'#e9e4ff');puff(1900,.09,.45,1.2)}
     if(this.al>.14)slip(.5,this.why);else if(!hit&&touch.touched)slip(.09,'Too much wild swatting.')},
   draw(){const a=area();stamp(ART.hand,a.cx,a.cy+14,7,0,1);if(this.bit)blob(a.cx,a.cy+14,52,'#ff7a5988');for(const b of this.list){const[x,y]=this.at(b);stamp(Math.sin(time*60+b.w)>0?ART.bug1:ART.bug2,x,y,6)}}},
@@ -631,7 +639,7 @@ const feast={id:'feed',
   slot(i){const a=area(),n=this.tray.length,w=Math.min(a.w*.235,104);return[a.cx+(i-(n-1)/2)*w,a.h*.835]},
   home(k){this.tray.forEach((t,i)=>{if(i===this.held)return;const[x,y]=this.slot(i);t.x+=(x-t.x)*k;t.y+=(y-t.y)*k})},
   mouth(){const v=rabbit.nose.getWorldPosition(tmp).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight+8]},
-  press(x,y){if(this.eat||this.done)return;this.idle=0;let b=-1,d=58;this.tray.forEach((t,i)=>{if(t.gone)return;const e=Math.hypot(t.x-x,t.y-y);if(e<d){d=e;b=i}});this.held=b;this.ox=b<0?0:this.tray[b].x-x;this.oy=b<0?0:this.tray[b].y-y;this.from=[x,y]},
+  press(x,y){if(this.eat||this.done)return;this.idle=0;let b=-1,d=70;this.tray.forEach((t,i)=>{if(t.gone)return;const e=Math.hypot(t.x-x,t.y-y);if(e<d){d=e;b=i}});this.held=b;this.ox=b<0?0:this.tray[b].x-x;this.oy=b<0?0:this.tray[b].y-y;this.from=[x,y]},
   lift(){const t=this.tray[this.held];if(!t)return;/* a plain tap sends it over too */if(Math.hypot(touch.x-this.from[0],touch.y-this.from[1])<10)this.give(t);this.held=-1},
   give(t){this.held=-1;this.eat={t,bite:0,k:0,fly:true};this.msg=''},
   step(dt){this.t+=dt;this.home(ease(dt,.09));const[mx,my]=this.mouth();let near=0,side=0;
@@ -650,7 +658,8 @@ const feast={id:'feed',
       ink.save();ink.beginPath();const H=A.height*s,k=e.bite/4;ink.rect(t.x-60,t.y-H/2+H*k,120,H*(1-k)+2);ink.clip();stamp(A,t.x,t.y,s);ink.restore()})}};
 function hearts(n){for(let i=0;i<n;i++)toss(tmp.set((Math.random()-.5)*1.1,STUMP[1]+1+Math.random()*.5,STUMP[2]+.1),new THREE.Vector3((Math.random()-.5)*1.1,1.2+Math.random()*.7,.15),[0xff7a9a,0xff9b7a,0xfff1d6][i%3],1.1,1.4,-.1)}
 /* Draw whichever challenge is on */
-function drawPad(dt,al){const c=$('pad'),d=Math.min(2,devicePixelRatio||1)*quality,h=innerHeight,w=innerWidth;padY=Math.floor(h*.56);const H=h-padY;if(c.width!==Math.round(w*d)||c.height!==Math.round(H*d)){c.width=Math.round(w*d);c.height=Math.round(H*d);c.style.top=padY+'px';c.style.height=H+'px'}
+function syncClover(al=false){const e=$('cloverTarget'),active=mode==='thumb'&&['settle','play'].includes(phase)&&game?.id==='clover';e.hidden=!active;if(!active)return;e.style.left=game.lx+'px';e.style.top=game.ly+'px';e.dataset.state=al?'freeze':touch.down&&!game.lost?'held':'ready';e.lastElementChild.textContent=al?'Freeze!':!touch.down?'Hold here':game.lost?'Slide back':'Follow slowly'}
+function drawPad(dt,al){const c=$('pad'),d=Math.min(2,devicePixelRatio||1)*quality,h=innerHeight,w=innerWidth;padY=0;const H=h;if(c.width!==Math.round(w*d)||c.height!==Math.round(H*d)){c.width=Math.round(w*d);c.height=Math.round(H*d);c.style.top=padY+'px';c.style.height=H+'px'}
   ink.setTransform(d,0,0,d,0,0);ink.clearRect(0,0,w,H);ink.translate(0,-padY);ink.imageSmoothingEnabled=false;(phase==='feed'?feast:game)?.draw(time,al);
   for(const p of puffs){p.t-=dt;p.vy+=700*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ink.globalAlpha=clamp(p.t*3);ink.fillStyle=p.col;ink.fillRect(p.x-4,p.y-4,8,8)}ink.globalAlpha=1;for(let i=puffs.length;i--;)if(puffs[i].t<=0)puffs.splice(i,1)}
 /* Level 0-4 is one rabbit and one challenge each. After that they come back at random, harder every time */
@@ -658,10 +667,10 @@ const jumpAt=l=>l<5?l*.6:Math.min(6,2.4+(l-4)*.45),hardAt=l=>l<5?1:Math.min(1.7,
 
 const playing=e=>(phase==='feed'||mode==='thumb'&&(phase==='play'||phase==='settle'))&&!e.target.closest?.('button,#volumePanel'),fingers='ontouchstart'in window,mine=e=>[...e.changedTouches].find(t=>t.identifier===touch.id);
 /* Fingers use touch events and cancel the phone's own press-and-hold (text loupe, menus), which would otherwise cut the touch off */
-addEventListener('touchstart',e=>{if(!playing(e)||touch.down)return;e.preventDefault();const t=e.changedTouches[0];touch.id=t.identifier;press(t.clientX,t.clientY)},{passive:false});
+addEventListener('touchstart',e=>{if(!playing(e)||touch.down)return;e.preventDefault();const t=e.changedTouches[0];press(t.clientX,t.clientY);if(touch.down)touch.id=t.identifier},{passive:false});
 addEventListener('touchmove',e=>{if(!playing(e)||!touch.down)return;const t=mine(e);if(t){e.preventDefault();drag(t.clientX,t.clientY)}},{passive:false});
 for(const n of['touchend','touchcancel'])addEventListener(n,e=>{if(touch.down&&(mine(e)||!e.touches.length))lift(n==='touchcancel')},{passive:true});
-addEventListener('pointerdown',e=>{if(!playing(e)||touch.down||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0)||(fingers&&e.pointerType==='touch'))return;touch.id=e.pointerId;press(e.clientX,e.clientY)});
+addEventListener('pointerdown',e=>{if(!playing(e)||touch.down||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0)||(fingers&&e.pointerType==='touch'))return;press(e.clientX,e.clientY);if(touch.down)touch.id=e.pointerId});
 addEventListener('pointermove',e=>{if(!(fingers&&e.pointerType==='touch')&&e.pointerId===touch.id)drag(e.clientX,e.clientY)});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(!(fingers&&e.pointerType==='touch')&&e.pointerId===touch.id)lift(n==='pointercancel')});addEventListener('contextmenu',e=>e.preventDefault());
 
@@ -677,7 +686,7 @@ function releaseWake(){wakeGeneration++;const old=lock;lock=null;if(old&&!old.re
 
 /* ---------- Screens ---------- */
 const show=id=>{for(const s of['start','over'])$(s).hidden=s!==id;$('hud').hidden=$('quit').hidden=!!id;$('world').hidden=!id;$('pad').hidden=!!id||mode!=='thumb'};
-function title(){phase='title';round=null;touch.down=false;touch.id=null;releaseWake();removeEventListener('devicemotion',onMove);clearScare();if(rabbit){releaseObject(rabbit.root,true);rabbit=null}herd(true);if(!won){cast(0);rabbit.p.set(-.5,0,-2.9);rabbit.yaw=rabbit.wantYaw=.12;rabbit.mood('alert');rabbit.turnIn=5}
+function title(){phase='title';$('cloverTarget').hidden=true;round=null;touch.down=false;touch.id=null;releaseWake();removeEventListener('devicemotion',onMove);clearScare();if(rabbit){releaseObject(rabbit.root,true);rabbit=null}herd(true);if(!won){cast(0);rabbit.p.set(-.5,0,-2.9);rabbit.yaw=rabbit.wantYaw=.12;rabbit.mood('alert');rabbit.turnIn=5}
   snack.visible=true;den();show('start');$('goHand').hidden=!canMove;$('goThumb').className=canMove?'go alt':'go';$('goThumb').textContent=level?`Play round ${level+1}`:canMove?'Use your thumb':'Play with your thumb';
   $('note').textContent=framed?'Testing? Tap any animal to jump to its round.':canMove?'In your hand is the real game. Turn your sound up.':''}
 async function begin(m){wake();if(m==='hand'){$('note').textContent='Checking for motion...';const r=await listen();
@@ -690,7 +699,7 @@ function play(lv=level,force=-1){nowLv=mode==='hand'?Math.min(won,COATS.length-1
   phase='settle';settle=mode==='thumb'?1.5:2.8;hand.learn=[];clearScare();dolly=0;snack.visible=true;Object.assign(touch,{down:false,touched:false,gone:0,speed:0,vx:0,vy:0,dx:0,dy:0,id:null});puffs.length=0;jolted=0;game?.start(round.q);twitch=0;show(null);$('nerves').hidden=false;$('quit').textContent='Quit';$('nlab').textContent=mode==='thumb'?`Round ${lv+1}: its nerves`:'Its nerves';said='';hudText();rabbit.turnIn=0;stayAwake()}
 let fresh=false;
 /* Won: bank it right away, then it's feeding time. Lost: straight to the card */
-function end(ok){touch.down=false;touch.id=null;if(!ok){phase='lost';$('hud').hidden=$('quit').hidden=$('pad').hidden=true;const lostRound=round;setTimeout(()=>{if(phase==='lost'&&round===lostRound)card(false)},950);return}
+function end(ok){$('cloverTarget').hidden=true;touch.down=false;touch.id=null;if(!ok){phase='lost';$('hud').hidden=$('quit').hidden=$('pad').hidden=true;const lostRound=round;setTimeout(()=>{if(phase==='lost'&&round===lostRound)card(false)},950);return}
   const thumbs=mode==='thumb';fresh=won<=round.coat&&(!thumbs||nowLv<5);if(fresh){won=round.coat+1;try{localStorage.setItem(KEY,won)}catch{}}
   if(thumbs&&nowLv>=level){level=nowLv+1;try{localStorage.setItem('spook-level',level)}catch{}}
   phase='feed';snack.visible=false;feast.start();$('pad').hidden=false;$('nerves').hidden=true;$('nlab').textContent=thumbs?`Round ${nowLv+1} won`:'It climbed on';$('quit').textContent='Skip';said=''}
@@ -743,7 +752,7 @@ function react(ev){if(ev==='graze'){rabbit.mood('graze');rabbit.wantYaw=(Math.ra
     for(let i=0;i<22;i++)toss(tmp.copy(rabbit.p).setY(rabbit.p.y+.3),new THREE.Vector3((Math.random()-.5)*4,2+Math.random()*2.4,(Math.random()-.5)*4),[0xe8694f,0xf2a24b,0x6fb97c][i%3],1,1.1,6)}}
 function tick(dt){time+=dt;let move=1;
   const on=mode==='thumb'&&(phase==='play'||phase==='settle'),al=phase==='play'&&round.mood==='alert';let tm=1;if(on){feel(dt);tm=game.step(dt,al,round.q)}twitch=Math.max(0,twitch-dt);jolted*=Math.exp(-dt/.3);
-  if(phase==='settle'){if(mode==='hand')hand.learn.push(hand.raw);if(mode==='hand'||touch.touched)settle-=dt;if(settle<=0){if(mode==='hand')hand.settle();phase='play'}}
+  if(phase==='settle'){if(mode==='hand')hand.learn.push(hand.raw);if(mode==='hand'||(game?.id==='clover'?touch.down:touch.touched))settle-=dt;if(settle<=0){if(mode==='hand')hand.settle();phase='play'}}
   if(phase==='play'){move=mode==='hand'?hand.move:round.mood==='climb'?1:tm;round.step(dt,move,mode==='hand'?hand.table:!!game.stall);
     if(round.scareIn&&round.mood==='alert'){round.scareIn-=dt;if(round.scareIn<=0){round.scareIn=0;bump(round.kind)}}
     while(round&&round.events.length)react(round.events.shift())}
@@ -756,7 +765,7 @@ function tick(dt){time+=dt;let move=1;
   if(rabbit){if(phase==='title'){rabbit.turnIn-=dt;if(rabbit.turnIn<0){rabbit.mood(rabbit.m==='graze'?'alert':'graze');rabbit.turnIn=rabbit.m==='graze'?1.8:5}}rabbit.update(dt,time)}
   for(const f of friends){f.turnIn-=dt;if(f.turnIn<0){const up=f.m==='graze';f.mood(up?'alert':'graze');f.turnIn=up?1.4:2.5+Math.random()*4}f.update(dt,time)}
   if(phase==='won'||phase==='feed'){if(rabbit.m==='snug'&&Math.random()<dt*(phase==='won'?4:1.2))toss(tmp.set((Math.random()-.5)*.9,STUMP[1]+.9+Math.random()*.4,STUMP[2]+.2),new THREE.Vector3((Math.random()-.5)*.5,1.1,.1),[0xff7a9a,0xff9b7a,0xfff1d6][Math.floor(Math.random()*3)],1.1,1.5,-.2)}
-  runScare(dt);if(phase==='feed'){feel(dt);if(rabbit.m==='snug'&&!rabbit.hops)feast.step(dt)}if(on||phase==='feed')drawPad(dt,al);
+  runScare(dt);if(phase==='feed'){feel(dt);if(rabbit.m==='snug'&&!rabbit.hops)feast.step(dt)}syncClover(al);if(on||phase==='feed')drawPad(dt,al);
   for(let i=0;i<FLY;i++){const t=calm?0:time,a=i*2.4,s=Math.sin(t*(.9+hash(i,3))+i*3);if(worldIndex===1){const y=3.8-((t*.38+hash(i,2)*3.8)%3.8);fo.position.set((hash(i,1)-.5)*11+Math.sin(t*.5+i)*.4,y,-1-hash(i,4)*10);fo.scale.setScalar(.7+hash(i,5)*.55)}else{fo.position.set(Math.sin(a+t*.11)*(1.6+hash(i,1)*5.5),.5+hash(i,2)*2.1+Math.sin(t*.7+i)*.25,-1.5-hash(i,4)*9+Math.cos(a+t*.13));fo.scale.setScalar(Math.max(0,s)*(1-.6*n))}fo.updateMatrix();flies.setMatrixAt(i,fo.matrix)}flies.instanceMatrix.needsUpdate=true;
   for(let i=0;i<BIT;i++){const b=bit[i];if(b.life>0){b.life-=dt;b.v.y-=b.g*dt;b.p.addScaledVector(b.v,dt);if(b.g>0&&b.p.y<.04){b.p.y=.04;b.v.set(0,0,0)}b.r+=dt*5;fo.position.copy(b.p);fo.rotation.set(b.r,b.r*.7,0);fo.scale.setScalar(b.s*clamp(b.life/b.max*2))}else fo.scale.setScalar(0);fo.updateMatrix();bits.setMatrixAt(i,fo.matrix);fo.rotation.set(0,0,0)}bits.instanceMatrix.needsUpdate=true;
   /* Camera: your own fidgeting shakes it, and it leans in when the rabbit trusts you */
