@@ -51,13 +51,14 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 ## Next up
 
 - Stack Dimes: bike frame job (coped tube), then roll cage (coped, out of position), unlocks, one full audit, then weaving and walking the cup on tube, vertical, horizontal, overhead, aluminum on AC
-- Don't Spook It: more animals past the first five, more round ideas (two clovers with two thumbs, catch a falling feather, pet a sleeping fox), then the iPhone app
+- Don't Spook It: daily visitor with a streak and rare animals (owl, hedgehog, bear cub, golden versions), photo mode, more animals past the first five, more round ideas (two clovers with two thumbs, catch a falling feather, pet a sleeping fox), then the iPhone app
 - App Store: see `docs/app-store-setup.md`. Capacitor wrapper, built and signed on GitHub's cloud Macs, no Mac needed
 
 ## Log
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-20 Claude: Don't Spook It gets Your woods. The start screen's friends counter is now a button. In the woods, won animals wander the current world; tap one to visit, stroke it with a finger to pet, tap a snack to feed, and type to rename. Friendship is 5 hearts (pet +1 up to 10 a day, snack +2 or +6 for the favorite, 3 snacks a day). Saved in localStorage key spook-pals; names replace the defaults everywhere. While visiting, the camera's near plane cuts away scenery in front of the animal. Smoke test and a scripted visit, pet, feed and rename passed. Owner should try petting and feeding on iPhone.
 - 2026-12-20 Claude: Don't Spook It worlds now differ in more than color. Each has its own trees (blossom, snowy pines, autumn oaks with bare ones, giant mushrooms, silver birches), landmarks in camera view (lanterns; snowman, frozen pond, ice crystals; carved pumpkins, hay, barn; fairy ring; crystals, glowing brook), a centerpiece behind the bush (moon gate frames the moon in Moonlight), drifting petals, leaves, spores or sparkles, northern lights in Snow and stars at night. Glows are one unfogged point draw plus a soft horizon haze. Blocks got a beveled 8px texture, stronger corner shading and more distance haze. Tapping World switches music back to that world's track. Smoke test passed. Mushroom world is about 91k triangles, so check FPS on iPhone.
 - 2026-12-20 Claude: Don't Spook It bottom row was cutting off text. World, music volume and sound effects are now icon buttons (tree, speaker, paw), with a short pop-up naming the world or sound setting when tapped. Track button shows just the track name. Round 1 clover is pixel art again, with its tag above it. Smoke test passed. Owner should check the bottom row and clover on iPhone.
 - 2026-12-20 ChatGPT: Stack Dimes test 9 adds Steady hand Trials, daily medals, a live dab meter, and cooling droplets. 19 automated checks passed. Check tilt trim, green timing zone and burn-through FPS in iPhone Safari.
