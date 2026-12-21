@@ -1,0 +1,19 @@
+{
+  "name": "dont-spook-it-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "iPhone app package for Don't Spook It. The game itself lives in ../dont-spook-it",
+  "scripts": {
+    "web": "node build-web.mjs",
+    "sync": "npm run web && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.2.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.0",
+    "@capacitor/preferences": "9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

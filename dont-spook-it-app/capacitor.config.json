@@ -1,0 +1,7 @@
+{
+  "appId": "com.dontspookit.game",
+  "appName": "Don't Spook It",
+  "webDir": "www",
+  "backgroundColor": "#1a1230",
+  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false }
+}

@@ -1,0 +1,59 @@
+# Builds the iPhone app on a GitHub Mac and opens it in a simulated iPhone.
+# No Apple account, no signing, nothing gets uploaded to Apple.
+name: Don't Spook It iPhone test build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['dont-spook-it/**', 'dont-spook-it-app/**', '.github/workflows/dont-spook-it-ios.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dont-spook-it-ios
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: dont-spook-it-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Game rules
+        working-directory: dont-spook-it
+        run: |
+          node smoke-test.mjs
+          node night-test.mjs
+          if [ -f hunt-test.mjs ]; then node hunt-test.mjs; fi
+      - name: Put the game in the app
+        run: |
+          npm ci
+          DEMO=1 npm run sync
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Open it on a simulated iPhone
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];p=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];print(p[-1]['udid'])")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p shots
+          (xcrun simctl launch --console-pty "$ID" com.dontspookit.game > shots/console.txt 2>&1 &)
+          sleep 25; xcrun simctl io "$ID" screenshot shots/1-title.png
+          sleep 20; xcrun simctl io "$ID" screenshot shots/2-first-round.png
+          sleep 25; xcrun simctl io "$ID" screenshot shots/3-later.png
+          tail -60 shots/console.txt
+          if grep -iE "JS Eval error|SyntaxError|ReferenceError|TypeError" shots/console.txt; then echo "::error::The game logged an error"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screens
+          path: dont-spook-it-app/shots
+          retention-days: 14
