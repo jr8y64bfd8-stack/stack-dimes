@@ -56,6 +56,7 @@ Script tags use `?v=7` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-20 ChatGPT: added independent saved music volume slider, original pink blossom canopy, lower warm sunlight, sky glow and richer pixel textures; existing smoke checks passed. Owner needs to verify volume, mobile layout, visual quality and FPS in Safari; no full bloom or volumetric shader yet.
 - 2026-12-20 ChatGPT: second Don't Spook It polish: distinct biome ground/canopies, decorations and snowfall, Auto soundtracks and seventh original track Moonlit Brook, collection/UI polish, touch/wake-lock/GPU cleanup, and regression smoke test. Scripted checks passed; owner still needs to test worlds, music, touch/feeding, hand motion and FPS on iPhone.
 - 2026-12-20 ChatGPT: polished Don't Spook It with five selectable forest palettes (Dusk, Snow, Autumn, Mushroom, Moonlight) and a sixth original ambient track, Mosslight; no Minecraft assets or music used. Owner needs to test world switching, all music tracks, and gameplay on iPhone.
 - 2026-12-20 Claude: moved all four games into this repo, wrote this handoff and docs/. No game code changed
