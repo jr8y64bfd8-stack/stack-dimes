@@ -12,11 +12,11 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
     errors = []
-    page.on('pageerror',lambda e: errors.append(str(e)))
-    page.on('console',lambda m: print(m.text[:400]) if m.type=='error' else None)
+    page.on('pageerror',lambda e: (print(str(e),flush=True), errors.append(str(e))))
+    page.on('console',lambda m: errors.append(m.text[:400]) if m.type=='error' else None)
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     assert not errors, errors
-    page.wait_for_function('!!window.__spook',timeout=10000)
+    page.wait_for_function('!!window.__spook',timeout=60000)
     # Isolate DOM input from software rasterization on CI.
     page.evaluate('__spook.hold(true)')
     for w,h in [(320,568),(430,932),(390,844)]:
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
             const pixel=c.getContext('2d').getImageData(
                 g.lx*c.width/innerWidth,g.ly*c.height/innerHeight,1,1).data;
             return pixel[3]>200 && pixel[1]>pixel[0];
-        }""",timeout=10000)
+        }""",timeout=60000)
     page.tap('#pause')
     page.evaluate('__spook.hold(false)')
     state = page.evaluate('__spook.s')

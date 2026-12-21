@@ -4,3 +4,8 @@ On small and large iPhones play all rounds and feed each animal. Try two simulta
 
 ## Branch verification
 Node smoke passed five wins, five losses, calibration, palettes and 122 bars. Chromium rendered all forests in a separate graphics sweep. Dusk and Moonlight were visually inspected. The first full-render tap timed out under software rendering. The isolated browser test passed pause, resume, simulated audio interruption, home and saved Snow reload with drawing held during input. Snow title sampled 30 draws and 59,046 triangles. No device FPS measurement. Audio test passed two-second stereo samples at 22,050 Hz for mute, effects and seven tracks. No listening test.
+
+## Night and exploration
+Run node night-test.mjs for combat, save validation and upgrade caps. Test Look around from a new Safari tab. Verify no prompt on Play. Allow orientation, turn both ways, linger at an edge and center. Repeat with permission denied and drag. Leave, switch apps and return. Try Hold your phone still separately.
+In Night mode try a fresh profile and a profile with all five friends. Confirm warning timing, dodge, special cooldown, pause during warning, app switching, retreat, all three waves, upgrade and reload. Check favorite food, friendship, names and first clover after returning to daytime. Check sound levels and frame pacing on physical hardware.
+Run python check-night.py for the integrated title, watcher, arena, pause, win and upgrade flow. Set SPOOK_CAPTURE_DIR to an existing folder to save the screenshots.

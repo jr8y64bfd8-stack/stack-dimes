@@ -1,0 +1,72 @@
+"""Run with Python Playwright and Chromium installed."""
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+from threading import Thread
+from functools import partial
+from playwright.sync_api import sync_playwright
+import shutil
+import os
+
+server = ThreadingHTTPServer(('127.0.0.1',0), partial(SimpleHTTPRequestHandler, directory=str(Path(__file__).parent.resolve())))
+Thread(target=server.serve_forever,daemon=True).start()
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--enable-unsafe-swiftshader'])
+    page = browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
+    errors = []
+    page.on('pageerror',lambda e: (print(str(e),flush=True), errors.append(str(e))))
+    page.on('console',lambda m: errors.append(m.text[:400]) if m.type=='error' else None)
+    page.goto(f'http://127.0.0.1:{server.server_port}/')
+    assert not errors, errors
+    page.wait_for_function('!!window.__spook',timeout=60000)
+    # Isolate DOM input from software rasterization on CI.
+    page.evaluate('__spook.hold(true)')
+    for w,h in [(320,568),(430,932),(390,844)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        assert page.locator('#goThumb').evaluate('(b)=>b.getBoundingClientRect().bottom<=innerHeight')
+    # Render deterministic moments without depending on GPU frame rate.
+    def snap(name):
+        page.evaluate('__spook.draw()')
+        if folder := os.getenv('SPOOK_CAPTURE_DIR'):
+            page.screenshot(path=Path(folder)/(name+'.png'))
+    def click(id):
+        page.evaluate('(id)=>document.getElementById(id).click()',id)
+    snap('start')
+    click('goLook')
+    for i in range(6): page.keyboard.press('ArrowRight')
+    page.evaluate('for(let i=0;i<65;i++)__spook.tick(.05)')
+    snap('eyes')
+    click('lookBack')
+    assert not page.evaluate('__spook.explorer.active')
+    page.set_viewport_size(dict(width=320,height=568))
+    click('goNight')
+    page.evaluate('__spook.tick(.02)')
+    snap('menu')
+    click('nStart')
+    page.evaluate('for(let i=0;i<37;i++)__spook.tick(.05)')
+    snap('fight320')
+    page.set_viewport_size(dict(width=390,height=844))
+    page.evaluate('__spook.tick(.03)')
+    snap('fight')
+    click('nPause')
+    assert page.is_visible('#paused')
+    click('resume')
+    click('nDodge')
+    click('nSpecial')
+    assert page.evaluate('__spook.night.cooldown>0 && __spook.night.dodgeTime>0')
+    page.evaluate("""for(let i=0;i<1200;i++){
+        const n=__spook.night;
+        if(n.warning)n.dodge();
+        n.special();
+        __spook.tick(.05);
+        if(n.phase==='won')break;
+    }""")
+    assert page.evaluate('__spook.night.phase')=='won'
+    click('nNext')
+    page.evaluate("document.querySelector('[data-stat=strength]').click()")
+    assert page.evaluate('__spook.night.stats.strength')==1
+    click('nBack')
+    assert page.evaluate('__spook.s.phase')=='title'
+    print('Night and exploration passed',errors)
+    assert not errors,errors
+    browser.close()
+server.shutdown()

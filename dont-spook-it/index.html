@@ -29,6 +29,8 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 #dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,transparent 35%,#1b0d26e6 100%)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="night.css">
 </head>
 <body>
 <canvas id="view" aria-label="A blocky woods at sunset with a stump in front of you"></canvas>
@@ -125,6 +127,12 @@ h1 svg{display:block;width:min(76vw,34dvh,310px);max-width:100%;margin:auto;filt
 h2{font-size:clamp(32px,9vw,42px)}
 .card p{margin:12px auto 0;max-width:22em;font:600 15px/1.36 var(--txt);text-wrap:balance;text-shadow:0 2px 3px #160e21,0 0 9px #160e21}
 .acts{display:grid;gap:11px}
+#explore{display:flex;gap:8px}
+#explore button{min-height:44px;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:clamp(14px,4vw,17px);border-radius:9px;border:1px solid #ffeabc61;background:#193440f5;box-shadow:inset 0 -4px #120c2444}
+#explore svg{width:17px;fill:#a2eed8}
+#explore #goNight{background:#362751f7}
+#goNight svg{fill:#ffd584}
+@media(max-height:670px){#start .acts{gap:6px}#start #pitch{display:none}#start #note:empty{display:none}}
 .go{min-height:54px;padding:10px 14px;background:#ff976a;color:var(--ink);border-radius:10px;box-shadow:inset 0 2px #fff4,inset 0 -5px #0002,0 4px #2b1b34;transition:transform .1s ease-out}
 .go.alt{background:var(--cream)}
 .go:active{transform:translateY(4px);box-shadow:inset 0 -3px #0002,0 1px #2b1b34}
@@ -178,6 +186,10 @@ h2{font-size:clamp(32px,9vw,42px)}
   <div class="acts">
     <button class="go" id="goThumb">Play</button>
     <button class="go alt" id="goHand">Hold your phone still</button>
+    <div id="explore">
+      <button id="goLook"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M0 5h2V3h2V1h8v2h2v2h2v2h-2v2h-2v2H4V9H2V7H0z"/><path fill="#193440" d="M5 3h6v6H5z"/><path d="M6 4h2v2H6z"/></svg>Look around</button>
+      <button id="goNight"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1h4v2H7v5h2v2h4V8h2v4h-2v2H5v-2H3v-2H1V5h2V3h3zM12 1h1v2h2v1h-2v2h-1V4h-2V3h2z"/></svg>Night mode</button>
+    </div>
     <small id="note" role="status"></small>
   </div>
 </section>
@@ -202,6 +214,10 @@ h2{font-size:clamp(32px,9vw,42px)}
   </div>
 </section>
 
+<script src="night-model.js"></script>
+<script src="arena.js"></script>
+<script src="look.js"></script>
+<script src="night-ui.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
@@ -779,7 +795,7 @@ class Amb{
 
 /* Music drops to almost nothing when its ears go up, stops dead when it bolts, then drifts back */
 const MUSIC_LEVEL={off:0,lost:0,hush:.05,low:.55,full:.68};
-const swell=()=>{if(!music)return;const a=phase==='play'&&(round.mood==='alert'||round.mood==='climb'),m=!tunes?'off':phase==='lost'?'lost':a?'hush':phase==='play'||phase==='settle'?'low':'full';if(m===mood)return;mood=m;music.to(MUSIC_LEVEL[m],{off:.3,lost:.25,hush:.45,low:2.2,full:3}[m]);if(m==='lost')music.level.gain.setTargetAtTime(MUSIC_LEVEL.low,ac.currentTime+1.8,5/3)};
+const swell=()=>{if(!music)return;const a=phase==='play'&&(round.mood==='alert'||round.mood==='climb'),m=!tunes?'off':phase==='night'?'hush':phase==='lost'?'lost':a?'hush':phase==='play'||phase==='settle'?'low':'full';if(m===mood)return;mood=m;music.to(MUSIC_LEVEL[m],{off:.3,lost:.25,hush:.45,low:2.2,full:3}[m]);if(m==='lost')music.level.gain.setTargetAtTime(MUSIC_LEVEL.low,ac.currentTime+1.8,5/3)};
 const effectsOn=()=>loud&&effectsVolume>0&&!audioPaused&&ac?.state==='running';
 function puff(f,len,g,q=1,at=0){if(!effectsOn())return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),v=ac.createGain(),t=ac.currentTime+at;s.buffer=wake.noise;b.type='bandpass';b.frequency.value=f;b.Q.value=q;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.003);v.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(b).connect(v).connect(effectsGain);s.start(t,Math.random());s.stop(t+len)}
 /* Soft crunchy grass underfoot, a pop when something good happens, and a voice for each animal */
@@ -1040,16 +1056,16 @@ async function listen(){const D=window.DeviceMotionEvent;if(!D)return'none';
   removeEventListener('devicemotion',onMove);hand=new Hand();lastM=performance.now();addEventListener('devicemotion',onMove);
   for(let i=0;i<14&&!hand.seen;i++)await new Promise(r=>setTimeout(r,100));return hand.seen?'ok':'none'}
 let wakeGeneration=0;
-async function stayAwake(){if(document.hidden||(lock&&!lock.released)||!navigator.wakeLock?.request)return;const token=++wakeGeneration;try{const next=await navigator.wakeLock.request('screen');if(token!==wakeGeneration||document.hidden||!['settle','play','feed'].includes(phase)){next.release().catch(()=>{});return}lock=next}catch{}}
+async function stayAwake(){if(document.hidden||(lock&&!lock.released)||!navigator.wakeLock?.request)return;const token=++wakeGeneration;try{const next=await navigator.wakeLock.request('screen');if(token!==wakeGeneration||document.hidden||!['settle','play','feed','night'].includes(phase)){next.release().catch(()=>{});return}lock=next}catch{}}
 function releaseWake(){wakeGeneration++;const old=lock;lock=null;if(old&&!old.released)old.release().catch(()=>{})}
 
 /* ---------- Screens ---------- */
 const show=id=>{for(const s of['start','over'])$(s).hidden=s!==id;$('quit').hidden=true;$('hud').hidden=$('pause').hidden=!!id;$('world').hidden=!id;padHide(!!id||mode!=='thumb')};
 function title(){closeAudioPanel();phase='title';$('woods').hidden=true;$('quit').textContent='Quit';$('cloverTarget').hidden=true;round=null;touch.down=false;touch.id=null;releaseWake();removeEventListener('devicemotion',onMove);clearScare();if(rabbit){releaseObject(rabbit.root,true);rabbit=null}herd(true);if(!won){cast(0);rabbit.p.set(-.5,0,-2.9);rabbit.yaw=rabbit.wantYaw=.12;rabbit.mood('alert');rabbit.turnIn=5}
   snack.visible=true;den();show('start');$('goHand').hidden=!canMove;$('goThumb').textContent=level?`Play round ${level+1}`:'Play';
-  $('note').textContent=framed?'Testing? Tap any animal to jump to its round.':canMove?'The second one is a bonus mode that uses motion.':''}
+  $('note').textContent=framed?'Testing? Tap any animal to jump to its round.':''}
 async function begin(m){wake();if(m==='hand'){$('note').textContent='Checking for motion...';const r=await listen();
-    if(phase!=='title'||document.hidden||r!=='ok'){removeEventListener('devicemotion',onMove);if(phase!=='title'||document.hidden)return;$('note').textContent=r==='denied'?'Motion denied. Try thumb controls.':"This device isn't sending any motion. Use your thumb instead.";return}}
+    if(phase!=='title'||explorer.active||document.hidden||r!=='ok'){removeEventListener('devicemotion',onMove);if(phase!=='title'||explorer.active||document.hidden)return;$('note').textContent=r==='denied'?'Motion denied. Try thumb controls.':"This device isn't sending any motion. Use your thumb instead.";return}}
   mode=m;play()}
 let nowLv=0,lastG=-1;
 function play(lv=level,force=-1){closeAudioPanel();nowLv=mode==='hand'?Math.min(won,COATS.length-1):lv;const pick=()=>{let k=lastG;while(k===lastG)k=Math.floor(Math.random()*GAMES.length);return k};
@@ -1112,7 +1128,7 @@ $('snd').onclick=()=>{loud=!loud;toast(loud?'Sound effects on':'Sound effects of
 
 function pauseVisit(){
   if($('paused').open)return;
-  if(['play','settle','feed'].includes(phase)){
+  if(['play','settle','feed','night'].includes(phase)){
     lift(true);
     closeAudioPanel();
     releaseWake();
@@ -1128,9 +1144,9 @@ function continueVisit(home=false){
   if(document.hidden)return;
   if($('paused').open){
     $('paused').close();
-    if(home)title();
+    if(home){if(phase==='night')leaveNight();else title()}
     else{
-      if(mode==='hand')addEventListener('devicemotion',onMove);
+      if(mode==='hand'&&phase!=='night')addEventListener('devicemotion',onMove);
       stayAwake();
     }
   }
@@ -1168,7 +1184,69 @@ function react(ev){if(ev==='graze'){rabbit.mood('graze');rabbit.wantYaw=(Math.ra
   if(ev==='won'){end(true);voice(rabbit.kind);[523,698,880,1047,1397].forEach((f,i)=>note(tuned(f),.5,.16,'triangle',i*.11))}
   if(ev==='gone'){rabbit.mood('bolt');rabbit.ondone=null;const side=rabbit.p.x>0?1:-1;rabbit.go([new THREE.Vector3(side*2.2,0,rabbit.p.z-2.5),new THREE.Vector3(BUSH[0]+(side>0?3.6:0),0,BUSH[1]-.8)],'bolt');shake=1;puff(2600,.5,.8,.5);note(330,.3,.2,'sawtooth',0,110);end(false);
     for(let i=0;i<22;i++)toss(tmp.copy(rabbit.p).setY(rabbit.p.y+.3),new THREE.Vector3((Math.random()-.5)*4,2+Math.random()*2.4,(Math.random()-.5)*4),[0xe8694f,0xf2a24b,0x6fb97c][i%3],1,1.1,6)}}
-function tick(dt){time+=dt;worldFx(dt);let move=1;
+/* Title exploration and optional night encounters share the existing renderer. */
+const forestEnv={THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$,gl};
+const explorer=createLook(forestEnv);
+$('goLook').onclick=()=>{closeAudioPanel();explorer.start()};
+const night=new NightModel();
+let arena,preview=-1,nightUI,nightBeat=0;
+function stageFriend(){
+  if(preview===night.coat)return;
+  if(preview>=0)arena.stop();
+  arena.start(night.coat);
+  preview=night.coat;
+}
+function leaveNight(){
+  nightUI.close();
+  arena.stop();
+  preview=-1;
+  $('tips').hidden=$('atmosphere').hidden=false;
+  title();
+  swell();
+}
+$('goNight').onclick=()=>{
+  closeAudioPanel();
+  wake();
+  arena??=createArena(forestEnv);
+  nightUI??=createNightUI({model:night,COATS,$,getWon:()=>won,
+    hearts:i=>clamp((Number(pal(i).love)||0)/10,0,5),
+    onStart:()=>{stageFriend();stayAwake();nightBeat=0},
+    onExit:leaveNight,onPause:pauseVisit});
+  phase='night';
+  $('start').hidden=$('tips').hidden=$('atmosphere').hidden=true;
+  nightUI.open();
+  stageFriend();
+  swell();
+};
+function tickNight(dt){
+  stageFriend();
+  night.step(dt);
+  arena.tick(dt,night);
+  nightUI.tick();
+  for(const event of night.events){
+    switch(event){
+      case 'hit':note(135,.09,.16,'triangle',0,47);break;
+      case 'hurt':puff(340,.19,.35);note(90,.23,.28,'sine',0,31);break;
+      case 'special':note(230,.26,.13,'triangle',0,720);break;
+      case 'evade':puff(2500,.15,.1);break;
+      case 'burst':puff(680,.36,.32);note(130,.38,.22,'triangle',0,34);break;
+      case 'won':case 'lost':
+        releaseWake();
+        (event==='won'?[294,370,440,587]:[220,165,147]).forEach((f,i)=>note(f,.55,.12,'sine',i*.16));
+        break;
+    }
+  }
+  night.events.length=0;
+  nightBeat-=dt;
+  if(nightBeat<=0){
+    nightBeat=night.warning?.34:1.4;
+    if(night.phase==='fight')note(68,.21,.18,'sine',0,39);
+    if(music&&tunes&&musicVolume>0&&loud&&!audioPaused&&ac.state==='running')music.pump();
+  }
+}
+function tick(dt){
+  if(phase==='night'){tickNight(dt);return}
+  time+=dt;worldFx(dt);let move=1;
   const on=mode==='thumb'&&(phase==='play'||phase==='settle'),al=phase==='play'&&round.mood==='alert';let tm=1;if(on){feel(dt);tm=game.step(dt,al,round.q)}twitch=Math.max(0,twitch-dt);jolted*=Math.exp(-dt/.3);
   if(phase==='settle'){if(mode==='hand')hand.learn.push(hand.raw);if(mode==='hand'||(game?.id==='clover'?touch.down:touch.touched))settle-=dt;if(settle<=0){if(mode==='hand')hand.settle();phase='play'}}
   if(phase==='play'){move=mode==='hand'?hand.move:round.mood==='climb'?1:tm;round.step(dt,move,mode==='hand'?hand.table:!!game.stall);
@@ -1190,17 +1268,22 @@ function tick(dt){time+=dt;worldFx(dt);let move=1;
   dolly+=((phase==='won'||phase==='feed'?1:phase==='title'||phase==='lost'?0:clamp(round?round.at/round.stops:0)*.35)-dolly)*ease(dt,.7);
   const j=calm?0:(fuss.value*.05+shake*.09);eye.set(lerp(0,.35,dolly>.5?dolly:0)+(calm?0:Math.sin(time*.23)*.06),lerp(2.25,2.05,dolly),lerp(6.3,4.95,dolly));eye.x+=Math.sin(time*47)*j;eye.y+=Math.cos(time*53)*j;cam.position.copy(eye);
   rise+=((mode==='hand'&&phase!=='title'?.62:0)-rise)*ease(dt,.4);look.set(0,lerp(phase==='title'?1.25:1.18,1.42,dolly)+rise*lerp(1,.45,dolly),lerp(-1.6,.6,dolly));cam.lookAt(look);if(phase==='woods'){cam.position.copy(woods.eye);cam.lookAt(woods.look)}
+  if(explorer.active)explorer.tick(dt);
   uiT-=dt;if(uiT<0){uiT=.06;if(music){swell();if(tunes&&musicVolume>0&&loud&&!audioPaused&&ac.state==='running')music.pump();if(amb&&loud&&effectsVolume>0&&!audioPaused&&ac.state==='running')amb.pump(worldIndex)}if(live||phase==='settle'||phase==='feed'){hudText();const on=Math.ceil(n*10-.05);pips.forEach((p,i)=>p.className=i<on?(n>.75?'max':n>.4?'hot':'on'):'')}$('dread').style.opacity=live||phase==='lost'?clamp(n*.95+(round.mood==='alert'?.14:0)):0}}
 function size(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),r=w/h;gl.setDrawingBufferSize(w,h,Math.min(2,devicePixelRatio||1)*quality);cam.aspect=r;cam.fov=r<.8?clamp(46*(.46/r)**.35,40,56):38;cam.updateProjectionMatrix()}
 /* Drops sharpness if a phone struggles, and puts it back when it recovers */
 let quality=1,slow=0,fast=0,prev=0,held=false;
+function renderView(){
+  if(phase==='night')gl.render(arena.scene,arena.cam);
+  else gl.render(scene,cam);
+}
 function frame(now){if(document.hidden||$('paused').open)return;const raw=(now-prev)/1000;prev=now;if(raw>0&&raw<.5){fps=lerp(fps,1/raw,.05);if(fps<42){slow+=raw;fast=0}else if(fps>56){fast+=raw;slow=0}else{fast=slow=0}
     if(slow>2&&quality>.6){quality=Math.max(.6,quality-.15);slow=0;size()}else if(fast>8&&quality<1){quality=Math.min(1,quality+.15);fast=0;size()}}
-  if(!held){tick(clamp(raw||.016,.001,.05));gl.render(scene,cam)}}
+  if(!held){tick(clamp(raw||.016,.001,.05));renderView()}}
 $('world').onclick=()=>{musicMode='auto';try{localStorage.setItem('spook-music-v2','auto')}catch{}setWorld(worldIndex+1);toast('World: '+WORLDS[worldIndex].name+' · '+TRACKS[tr].name)};
 addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();setWorld(worldIndex);title();gl.setAnimationLoop(frame);
 /* Hooks for testing */
-window.__spook={hold:v=>held=v,tick,draw:()=>gl.render(scene,cam),get s(){return{phase,mood:round?.mood,at:round?.at,nerve:round?.nerve,won,fps,calls:gl.info.render.calls,tris:gl.info.render.triangles}},get round(){return round},touch,press,drag,lift,GAMES,feast,fav,get game(){return game},get hand(){return hand},begin,play,title,setWon(n){won=n;level=n;den()},setMode(m){mode=m},bump,get rabbit(){return rabbit},get music(){return music},get audio(){return ac?.state},get world(){return WORLDS[worldIndex].name},setWorld,get musicMode(){return musicMode},woods,enterWoods,pick,give,get friends(){return friends},Amb,wakeNow:()=>wake()};
+window.__spook={night,explorer,hold:v=>held=v,tick,draw:()=>renderView(),get s(){return{phase,mood:round?.mood,at:round?.at,nerve:round?.nerve,won,fps,calls:gl.info.render.calls,tris:gl.info.render.triangles}},get round(){return round},touch,press,drag,lift,GAMES,feast,fav,get game(){return game},get hand(){return hand},begin,play,title,setWon(n){won=n;level=n;den()},setMode(m){mode=m},bump,get rabbit(){return rabbit},get music(){return music},get audio(){return ac?.state},get world(){return WORLDS[worldIndex].name},setWorld,get musicMode(){return musicMode},woods,enterWoods,pick,give,get friends(){return friends},Amb,wakeNow:()=>wake()};
 }
 </script>
 </body>
