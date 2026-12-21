@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 #say.freeze{color:#ffd45e;font-size:38px}
 #far{max-width:19em;font:600 17px/1.25 var(--pix);text-shadow:0 2px #2b1b34;margin:0}
 #tips{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);justify-content:flex-end;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;gap:8px}
-#tips button{height:44px;padding:0 12px;white-space:nowrap;background:#2b1b34b3;font-size:16px}
+#tips button{height:44px;padding:0 10px;white-space:nowrap;background:#2b1b34b3;font-size:14px}
 #tips button:active{background:#2b1b34}
 #mus{display:flex;align-items:center;gap:7px}#mus svg{width:14px;height:16px;fill:#ffd45e;flex:none}
 @media (max-width:360px){#tips{gap:6px}#tips button{font-size:14px;padding:0 9px}}
@@ -54,7 +54,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
   <p id="far"></p>
 </div>
 <canvas id="pad" hidden aria-hidden="true"></canvas>
-<div id="tips"><button id="mus"><svg viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h5v6H5V2H4v5H0V5h2z"/></svg><span>Dusk Woods</span></button><button id="snd" aria-pressed="true">Sound on</button><button id="quit" hidden>Quit</button></div>
+<div id="tips"><button id="mus"><svg viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h5v6H5V2H4v5H0V5h2z"/></svg><span>Dusk Woods</span></button><button id="world" aria-label="Change forest theme">World: Dusk</button><button id="snd" aria-pressed="true">Sound on</button><button id="quit" hidden>Quit</button></div>
 
 <style>
 .card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;
@@ -195,6 +195,10 @@ const TRACKS=[
  {name:'Lantern',key:-2,lead:'glow',left:'glow',wet:.9,pad:1.3,gain:.86,tunes:[
   {beat:.96,bars:[[4,39,[55,58,62],[[0,77],[2.5,74]]],[4,44,[51,55,60],[[1,72],[2,75]]],[4,36,[51,58,62],[[0,79],[3,77]]],[4,41,[51,56,60],[[1,72]]],[4,46,[53,56,60],[[0,74],[1.5,75],[2,79]]],[4,39,[55,58,62],[[0,82],[2,77]]],[4,44,[51,55,60],[[.5,79],[2.5,75]]],[6,39,[46,55,62],[[0,70],[2,74]]]]},
   {beat:1.05,bars:[[4,44,[51,58,60],[[0,79]]],[4,43,[50,53,58],[[1,77],[2.5,74]]],[4,41,[48,56,63],[[0,72],[2,75]]],[4,46,[53,56,62],[[1,77]]],[4,36,[51,55,62],[[0,79],[1.5,82]]],[4,41,[51,56,60],[[0,80],[3,75]]],[6,39,[55,58,65],[[1,74],[3,70]]]]}]}
+ ,{name:'Mosslight',key:0,lead:'felt',left:'glow',wet:1.35,pad:1.8,gain:.82,tunes:[
+  {beat:1.18,bars:[[4,43,[55,62,67],[[0,74],[3,71]]],[4,0,[55,62,67],[[1.5,79]]],[4,38,[53,60,65],[[0,72],[2.5,74]]],[4,0,[53,60,65],[[2,77]]],
+    [4,41,[53,60,67],[[0,76],[3,72]]],[4,0,[53,60,67],[[1.5,79]]],[4,36,[52,59,64],[[0,71],[2.5,74]]],[6,0,[52,59,64],[[1,76]]]]},
+  {beat:1.32,bars:[[4,43,[55,62,67],[[0,79]]],[4,0,[55,62,67],[[2,74]]],[4,38,[53,60,65],[[0,76]]],[4,0,[53,60,65],[[1.5,72]]],[4,41,[53,60,67],[[0,74],[3,79]]],[4,0,[53,60,67],[[2,76]]],[4,36,[52,59,64],[[0,71]]],[6,0,[52,59,64],[[2,74]]]]}]}
 ];
 /* Four instruments. h = overtones as [multiple, loudness, how much faster it fades]; ring = seconds */
 const VOICES={
@@ -281,15 +285,24 @@ const gl=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreferenc
 gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.18;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(46,1,.1,90);
 const HAZE=0xd98a86;scene.fog=new THREE.Fog(HAZE,9,31);
-{const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
- [[0,'#232052'],[.3,'#5a3a78'],[.47,'#b9607f'],[.56,'#f09a7c'],[.62,'#ffc592'],[1,'#d98a86']].forEach(s=>g.addColorStop(...s));x.fillStyle=g;x.fillRect(0,0,4,256);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;scene.background=t}
+let skyTexture=null;
+function paintSky(stops){const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);stops.forEach(s=>g.addColorStop(...s));x.fillStyle=g;x.fillRect(0,0,4,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(skyTexture)skyTexture.dispose();skyTexture=t;scene.background=t}
 scene.add(new THREE.HemisphereLight(0xb9a5ff,0x4a6b57,1.55));
 const sun=new THREE.DirectionalLight(0xffc08a,3.4);sun.position.set(-9,11,-8);sun.target.position.set(0,0,-3);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:40});sun.shadow.bias=-.0012;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
 const front=new THREE.DirectionalLight(0xffd9c0,.95);front.position.set(3,5,9);scene.add(front);
 
 const tile=speckle(),land=new THREE.MeshLambertMaterial({vertexColors:true,map:tile}),furMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const WORLDS=[
+ {name:'Dusk',fog:0xd98a86,sky:[[0,'#232052'],[.3,'#5a3a78'],[.47,'#b9607f'],[.56,'#f09a7c'],[.62,'#ffc592'],[1,'#d98a86']],hemi:0xb9a5ff,ground:0x4a6b57,sun:0xffc08a,front:0xffd9c0,tint:0xffffff},
+ {name:'Snow',fog:0x9ab9c8,sky:[[0,'#101c3b'],[.32,'#354d78'],[.58,'#8baac4'],[.72,'#d5e7ed'],[1,'#9ab9c8']],hemi:0xc8ddff,ground:0x536a7c,sun:0xd4e6ff,front:0xc4d9f2,tint:0xe3efff},
+ {name:'Autumn',fog:0xb87863,sky:[[0,'#35254e'],[.3,'#78405c'],[.52,'#d16d56'],[.68,'#ffc078'],[1,'#b87863']],hemi:0xffd0a0,ground:0x68503f,sun:0xffad65,front:0xffd4a0,tint:0xffe0c8},
+ {name:'Mushroom',fog:0x667b8b,sky:[[0,'#111b3a'],[.3,'#35365f'],[.55,'#69758d'],[.72,'#b58b9e'],[1,'#667b8b']],hemi:0xb9c5ff,ground:0x354f55,sun:0x9ab7d8,front:0xc3b6ef,tint:0xd7e4df},
+ {name:'Moonlight',fog:0x505b7d,sky:[[0,'#090f2c'],[.35,'#1d315b'],[.58,'#53658b'],[.76,'#a0a9c0'],[1,'#505b7d']],hemi:0xaebcff,ground:0x26374e,sun:0xa9c4ff,front:0xb8caff,tint:0xcfdcff}
+];
+let worldIndex=0;try{worldIndex=clamp(+localStorage.getItem('spook-world')||0,0,WORLDS.length-1)}catch{}
+function setWorld(i){worldIndex=(i+WORLDS.length)%WORLDS.length;const w=WORLDS[worldIndex];paintSky(w.sky);scene.fog.color.setHex(w.fog);sun.color.setHex(w.sun);front.color.setHex(w.front);const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(w.hemi);hemi.groundColor.setHex(w.ground)}land.color.setHex(w.tint);$('world').textContent='World: '+w.name;try{localStorage.setItem('spook-world',worldIndex)}catch{}}
+
 const S=.5,high=(x,z)=>{ /* ground height in blocks: flat clearing, rising into the trees */
   const d=Math.max(Math.abs(x)-5.5-(z<-14?2:0),0)*.42+Math.max(-z-19,0)*.3;return Math.round(d+Math.sin(x*.5+z*.3)*.35*Math.min(1,d))};
 {const g=new Blocks(),G=[0x3f8d6c,0x4a9a70,0x3a8066,0x5aa873];
@@ -698,7 +711,8 @@ let quality=1,slow=0,fast=0,prev=0,held=false;
 function frame(now){const raw=(now-prev)/1000;prev=now;if(raw>0&&raw<.5){fps=lerp(fps,1/raw,.05);if(fps<42){slow+=raw;fast=0}else if(fps>56){fast+=raw;slow=0}
     if(slow>2&&quality>.6){quality-=.15;slow=0;size()}else if(fast>8&&quality<1){quality=Math.min(1,quality+.15);fast=0;size()}}
   if(!held){tick(clamp(raw||.016,.001,.05));gl.render(scene,cam)}}
-addEventListener('resize',size);size();title();gl.setAnimationLoop(frame);
+$('world').onclick=()=>setWorld(worldIndex+1);
+addEventListener('resize',size);size();setWorld(worldIndex);title();gl.setAnimationLoop(frame);
 /* Hooks for testing */
 window.__spook={hold:v=>held=v,tick,draw:()=>gl.render(scene,cam),get s(){return{phase,mood:round?.mood,at:round?.at,nerve:round?.nerve,won,fps,calls:gl.info.render.calls,tris:gl.info.render.triangles}},get round(){return round},touch,press,drag,lift,GAMES,feast,fav,get game(){return game},get hand(){return hand},begin,play,title,setWon(n){won=n;level=n;den()},setMode(m){mode=m},bump,get rabbit(){return rabbit},get music(){return music},get audio(){return ac?.state}};
 }
