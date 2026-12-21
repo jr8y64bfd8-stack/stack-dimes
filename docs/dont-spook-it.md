@@ -11,7 +11,8 @@ Updated 2026-12-20
 - Five thumb rounds, one per animal: clover (Bramble the rabbit), breath (Ember the fox), carrot (Biscuit the fawn), skeeters (Bandit the raccoon), acorn (Hazel the squirrel). After round 5 they come back in random order and get harder
 - About 25 to 30 seconds a round
 - Feeding after a win. Favorites: rabbit clover, fox strawberries, fawn apples, raccoon fish, squirrel acorns
-- Five original music tracks, made live in code, on one button (Dusk Woods, First Snow, Under the Roots, Paper Boats, Lantern, then off). Music hushes when the ears go up
+- Six original music tracks, made live in code, on one button (Dusk Woods, First Snow, Under the Roots, Paper Boats, Lantern, Mosslight, then off). Mosslight adds a slower, sparse felt-piano and soft-pad sound. Music hushes when the ears go up
+- Five selectable forest palettes: Dusk, Snow, Autumn, Mushroom, and Moonlight. The choice persists on the device and changes the sky, fog, and lighting while keeping the block-built forest.
 - Hold-it-in-your-hand mode is built but never tried. It needed its own web link for motion sensors, which it now has
 
 ## Owner feedback so far
@@ -20,6 +21,7 @@ Updated 2026-12-20
 - Acorn got harder to keep centered and ran off to one side: fixed, not yet tested
 - Wanted different animals and music to cycle through: done
 - Music should sound softer, but on the right track: made about 8 to 9 dB quieter and mellower, not yet heard
+- Added five selectable forest palettes and a sixth original ambient track; owner still needs to listen and check each world on iPhone
 
 ## Decisions
 - Blocky look, but no Minecraft names, characters, art or music
