@@ -928,16 +928,19 @@ const GAMES=[
     const words=al?'Freeze!':!touch.down?'Hold here':this.lost?'Slide back':'Follow slowly';ink.font='700 16px "Pixelify Sans","Trebuchet MS",sans-serif';const w=Math.ceil(ink.measureText(words).width)+20,ty=y-74;
     ink.fillStyle='#211a31ee';ink.fillRect(x-w/2,ty-14,w,28);ink.fillStyle=al?'#ffd45e':'#fff1d6';ink.textAlign='center';ink.textBaseline='middle';ink.fillText(words,x,ty+1);ink.textAlign='start';ink.textBaseline='alphabetic'}},
 
-{id:'breath',name:'Breathe easy',tag:'Breath',how:'Hold to breathe in, let go to breathe out. Ears up: hold it in.',calm:'Head down. Breathe easy.',freeze:'Hold your breath!',why:'You let your breath go while its ears were up.',heal:.35,
+{id:'breath',name:'Breathe easy',tag:'Breath',how:'Hold to breathe in, let go to breathe out. When its ears go up, keep holding.',calm:'Head down. Breathe easy.',freeze:'Hold your breath!',why:'You let your breath go while its ears were up.',heal:.35,
   start(){this.L=.45;this.full=this.low=this.al=this.gulp=0;this.flip=1;this.was=false;this.m=.55;this.sore=0},
   step(dt,al,q){const h=touch.down;this.al=al?this.al+dt:0;this.flip+=dt;this.sore=Math.max(0,this.sore-dt);let m=.55;
     if(h!==this.was){if(h)this.gulp=.75;if(this.flip<.2&&!al)m=4;this.flip=0;this.was=h;if(!al)puff(h?900:600,.45,.07,.6)}
     if(!touch.touched)return m;
-    if(al){if(h)this.gulp-=dt;if(h&&this.gulp>0&&this.L<.97)this.L=Math.min(1,this.L+dt/.9);else this.L-=dt/(h?5:1.6);if(!h&&this.al>.6)m=4.2;if(this.L<.05){this.L=.4;this.sore=.5;slip(.5,'You ran out of breath. Fill up before the ears go up.')}this.full=this.low=0}
-    else{this.L+=h?dt/1.2*q:-dt/1.45*q;if(this.L>=1){this.L=1;this.full+=dt;if(this.full>.4){this.L=.5;this.full=-.6;this.sore=.5;slip(.34,'You held in too much and coughed.')}}else if(this.L<=.05){this.L=.05;this.low+=dt;if(this.low>.4){this.L=.4;this.low=-.4;this.sore=.5;slip(.34,'You ran out of breath.')}}else{this.full=Math.min(0,this.full+dt);this.low=Math.min(0,this.low+dt)}}
+    if(al){if(h)this.gulp-=dt;if(h&&this.gulp>0&&this.L<.97)this.L=Math.min(1,this.L+dt/.9);else this.L-=dt/(h?7:2);if(!h&&this.al>.85)m=4.2;if(this.L<.05){this.L=.4;this.sore=.5;slip(.3,'You ran out of breath. Fill up before the ears go up.')}this.full=this.low=0}
+    else{const k=q**1.35;this.L+=h?dt/1.7*k:-dt/1.95*k;if(this.L>=1){this.L=1;this.full+=dt;if(this.full>.85/k){this.L=.6;this.full=-.6;this.sore=.5;slip(.2*q,'You held in too much and coughed.')}}else if(this.L<=.05){this.L=.05;this.low+=dt;if(this.low>.85/k){this.L=.4;this.low=-.4;this.sore=.5;slip(.2*q,'You ran out of breath.')}}else{this.full=Math.min(0,this.full+dt);this.low=Math.min(0,this.low+dt)}}
     return this.m+=(m-this.m)*ease(dt,.05)},
   draw(t,al){const a=area(),R=a.rh*.98,r=lerp(.2,.96,this.L)*R;blob(a.cx,a.cy,R+9,'#2b1b34b0');blob(a.cx,a.cy,R+9,this.L>.88?'#ff7a59':'#fff1d655',6,R+2);
-    blob(a.cx,a.cy,r,this.sore>0||this.L<.2||(this.L>.95&&!al)||(al&&!touch.down)?'#ff7a59':al&&!(this.gulp>0&&this.L<.97)?'#ffd45e':'#8fd6e8');blob(a.cx,a.cy,r*.62,'#ffffff2e')}},
+    blob(a.cx,a.cy,r,this.sore>0||this.L<.2||(this.L>.95&&!al)||(al&&!touch.down)?'#ff7a59':al&&!(this.gulp>0&&this.L<.97)?'#ffd45e':'#8fd6e8');blob(a.cx,a.cy,r*.62,'#ffffff2e');
+    /* says what to do next, a moment before you need to do it */
+    const h=touch.down,words=al?(h?'Hold it...':'Press and hold!'):!touch.touched?'Hold to breathe in':h?(this.L>.72?'Let go':'Breathe in...'):this.L<.42?'Hold':'Breathe out...',now=words==='Let go'||words==='Hold'||words==='Press and hold!';
+    ink.font='700 18px "Pixelify Sans","Trebuchet MS",sans-serif';const w=Math.ceil(ink.measureText(words).width)+22,ty=a.cy-R-30;ink.fillStyle=now?'#ffd45e':'#211a31ee';ink.fillRect(Math.round(a.cx-w/2),ty-15,w,30);ink.fillStyle=now?'#2b1b34':'#fff1d6';ink.textAlign='center';ink.textBaseline='middle';ink.fillText(words,a.cx,ty+1);ink.textAlign='start';ink.textBaseline='alphabetic'}},
 
 {id:'carrot',name:'Slide the carrot',tag:'Carrot',how:'Drag it along the path, nice and slow. Ears up: stop. Mind the thorns.',calm:'Slide it slow',freeze:'Ears up. Stop!',why:'The carrot moved while its ears were up.',heal:.35,
   lane(){const r=Math.random;this.f=[.8+r()*.45,r()*6.28,1.7+r()*.8,r()*6.28];this.seed=r()*99;this.pic=null},
