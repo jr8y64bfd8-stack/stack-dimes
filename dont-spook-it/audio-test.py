@@ -19,7 +19,7 @@ def section(start, end):
 fixture = html.split('<script')[0] + """
 <script>
 window.AudioContext = class extends OfflineAudioContext {
-    constructor(){ super(2, 48000 * 3, 48000) }
+    constructor(){ super(2, 22050 * 2, 22050) }
     get state(){ return 'running' }
 };
 let worldIndex=0, phase='title';
@@ -27,7 +27,7 @@ const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)
 """ + section('const TRACKS=', '</script>') + section(
     'const WORLDS=[', '/* ---------- Biome scene'
 ) + section('/* ---------- Sound,', '/* ---------- State') + section(
-    'const sndText=', '$(' + "'snd').onclick="
+    'const sndText=', "$('snd').onclick="
 ) + '</script>'
 
 with sync_playwright() as pw:
@@ -48,6 +48,7 @@ with sync_playwright() as pw:
         page.reload()
         assert page.input_value('#musicVolume') == str(music)
         assert page.input_value('#effectsVolume') == str(effects)
+        assert page.evaluate('musicMode') == str(track)
         peak = page.evaluate("""async ()=>{
             wake();
             swell();

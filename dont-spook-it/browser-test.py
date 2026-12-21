@@ -17,14 +17,18 @@ with sync_playwright() as pw:
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     assert not errors, errors
     page.wait_for_function('!!window.__spook',timeout=10000)
+    # Isolate DOM input from software rasterization on CI.
+    page.evaluate('__spook.hold(true)')
     for w,h in [(320,568),(430,932),(390,844)]:
         page.set_viewport_size(dict(width=w,height=h))
         assert page.locator('#goThumb').evaluate('(b)=>b.getBoundingClientRect().bottom<=innerHeight')
     page.tap('#goThumb')
     page.tap('#pause')
+    page.evaluate('__spook.hold(false)')
     state = page.evaluate('__spook.s')
     page.wait_for_timeout(300)
     assert page.evaluate('__spook.s')==state
+    page.evaluate('__spook.hold(true)')
     page.tap('#resume')
     assert page.evaluate('__spook.s.phase')=='settle'
     page.evaluate("window.dispatchEvent(new Event('audiointerruption'))")
