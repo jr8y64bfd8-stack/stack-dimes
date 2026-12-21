@@ -1,0 +1,2 @@
+# A quiet approach
+The animal sets the tempo. Act while it grazes, freeze at raised ears and earn a chance to feed it. Preserve direct round selection, five animal-specific thumb challenges, optional hand steadiness and harder shuffled repeats. Keep scares brief and readable without sound. Favorite snacks reward curiosity without streaks or timers. Original voxel silhouettes, seasonal light, sparse instrumentation and ambient wildlife should leave the animal easy to read.

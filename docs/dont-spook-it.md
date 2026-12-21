@@ -1,9 +1,10 @@
 # Don't Spook It status
 
+Development branch adds resumable pause, effects volume and layered scenery. See ../dont-spook-it/ROADMAP.md and TESTING.md for remaining validation.
 Updated 2026-12-20
 
 - **Play it:** https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/
-- **Code:** `dont-spook-it/index.html`, game in one file (three.js from a CDN). Regression checks: `node dont-spook-it/smoke-test.mjs`
+- **Code:** `dont-spook-it/index.html`, game in one file (local Three.js modules). Regression checks: `node dont-spook-it/smoke-test.mjs`
 - **What it is:** a blocky hold-still game. A shy animal creeps up to you. Go easy when its head is down, freeze when its ears go up
 - **Goal:** a real App Store app for iPhone and Apple Watch. Not tied to welding
 
@@ -22,6 +23,8 @@ Updated 2026-12-20
 - First-round clover now uses a separate visible 94px target, waits for a hold, drifts more slowly and allows more finger error. Challenge canvas covers the full viewport; carrot path and mosquito/food hit areas are more forgiving.
 
 - Enhanced ambient glow: stronger sky highlights, themed screen-space light rays, brighter directional sunlight and additive GPU particle halo shader. No full-scene bloom or true volumetric lighting; device validation pending.
+
+- Pause button and pause screen, Audio panel with music and sound-effect sliders, mountains, pixel title (merged from Codex, Dec 21)
 
 ## Automated checks
 - Dependency-free smoke test checks JavaScript parsing, five steady-win and excessive-motion-loss paths, table detection/calibration, seven soundtracks, theme colors, and preference migration. Real Safari/WebGL, touch hardware, and audio still need device testing.

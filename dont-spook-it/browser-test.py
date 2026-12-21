@@ -1,0 +1,45 @@
+"""Run with Python Playwright and Chromium installed."""
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+from threading import Thread
+from functools import partial
+from playwright.sync_api import sync_playwright
+import shutil
+
+server = ThreadingHTTPServer(('127.0.0.1',0), partial(SimpleHTTPRequestHandler, directory=str(Path(__file__).parent.resolve())))
+Thread(target=server.serve_forever,daemon=True).start()
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--enable-unsafe-swiftshader'])
+    page = browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
+    errors = []
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.on('console',lambda m: print(m.text[:400]) if m.type=='error' else None)
+    page.goto(f'http://127.0.0.1:{server.server_port}/')
+    assert not errors, errors
+    page.wait_for_function('!!window.__spook',timeout=10000)
+    # Isolate DOM input from software rasterization on CI.
+    page.evaluate('__spook.hold(true)')
+    for w,h in [(320,568),(430,932),(390,844)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        assert page.locator('#goThumb').evaluate('(b)=>b.getBoundingClientRect().bottom<=innerHeight')
+    page.tap('#goThumb')
+    page.tap('#pause')
+    page.evaluate('__spook.hold(false)')
+    state = page.evaluate('__spook.s')
+    page.wait_for_timeout(300)
+    assert page.evaluate('__spook.s')==state
+    page.evaluate('__spook.hold(true)')
+    page.tap('#resume')
+    assert page.evaluate('__spook.s.phase')=='settle'
+    page.evaluate("window.dispatchEvent(new Event('audiointerruption'))")
+    page.tap('#pauseHome')
+    assert page.evaluate('__spook.s.phase')=='title'
+    page.tap('#world')
+    world = page.evaluate('__spook.world')
+    page.reload()
+    page.wait_for_function('!!window.__spook')
+    assert page.evaluate('__spook.world')==world
+    assert not errors, errors
+    print('Passed',world,page.evaluate('__spook.s'))
+    browser.close()
+server.shutdown()
