@@ -8,10 +8,10 @@ JOINTS.tube = { name: 'Exhaust', kind: 'butt', note: '2" stainless tube, 16 gaug
 const roll = (a, w, h, to, from, n) => { for (let j = 0, k = 0; j < h; j++, k += w) a.copyWithin(k + to, k + from, k + from + n); };
 
 export class Tube extends Weld {
-  constructor() { super('tube', 'tube'); this.kind = 'free'; this.tube = true; this.X0 = .5; this.X1 = this.X0 + AROUND + .1875; this.far = this.X0; this.again = false; this.nh = Math.round(AROUND / this.DC); this.ns = Math.round(AROUND / this.DF); this.tacks = []; }
+  constructor() { super('tube', 'tube'); this.kind = 'free'; this.tube = true; this.X0 = .5; this.X1 = this.X0 + AROUND + .1875; this.weldFar = this.far = this.X0; this.again = false; this.nh = Math.round(AROUND / this.DC); this.ns = Math.round(AROUND / this.DF); this.tacks = []; }
   step() {
     if (!this.done) { if (this.x < this.far - 1 && this.vt < 0) this.vt = 0; if (this.x > this.X1 + .10 && this.vt > 0) this.vt = 0; }
-    super.step(); if (this.x > this.far) this.far = this.x; this.tie();
+    super.step(); if (this.on && this.pw >= .085) this.weldFar = Math.max(this.weldFar, this.x); if (this.x > this.far) this.far = this.x; this.tie();
   }
   tie() {                                                       // the two ends are the same steel. Whichever copy the torch is on is the real one
     const { NX, NY, nh } = this, n = NX - nh; for (const a of [this.h, this.T, this.ox, this.hot, this.pk, this.melt]) this.same(a, NX, NY, nh, n);
@@ -38,7 +38,7 @@ export function gradeTube(d, tally) {                            // the whole wa
   const m = d.m, b = d.bead, { FX, FY, NX, NY, DF, DC, pk, ox, H, J } = m, n0 = b.old ? b.old[0] : -1, mid = FY >> 1, jc = NY >> 1, w = [], pr = [], hue = []; let all = 0, got = 0, root = 0, gap = 0, run = 0;
   for (let s = 0; s < AROUND; s += 1 / 64) { const x = m.at360((m.X0 + s) % AROUND), i = Math.min(FX - 1, x / DF | 0), ci = Math.min(NX - 1, x / DC | 0); let c = 0; for (let j = 12; j < FY - 12; j++) if (b.ph[j * FX + i] > n0) c++; all++; if (c < 5) { run++; gap = Math.max(gap, run); continue; } run = 0; got++; w.push(c * DF); pr.push(H[mid * FX + i]); if (Math.max(pk[jc * NX + ci], pk[(jc - 1) * NX + ci]) > TL + J.hotRoot) root++; if (all % 3 === 0) hue.push(Math.max(ox[jc * NX + ci], ox[(jc - 3) * NX + ci] * .9)); }
   const W1 = w.slice(14, -14), mw = mean(W1), sw = sd(W1), dabs = m.dabs, g = []; for (let i = 1; i < dabs.length; i++) g.push(dabs[i] - dabs[i - 1]); const gs = g.slice(1, -1), mg = mean(gs), cv = gs.length > 3 && mg > .004 ? sd(gs) / mg : 1, so = hue.slice().sort((p, q) => p - q), hot = so.length ? so[so.length >> 1] : 0, sp = b.spd.slice(2, -2), bare = !dabs.length && m.path > .25;
-  const r = { tube: true, part: got / Math.max(1, all), gap: gap / 64, tie: m.far - m.X0 - AROUND, mw, sw, n: dabs.length, mg, cv, prof: mean(pr.slice(14, -14)), root: root / Math.max(1, got), hot, gray: hue.filter(q => q > 740).length / Math.max(1, hue.length), dips: m.dips, sticks: m.sticks, taper: m.taper, offAmps: m.offAmps, cracks: m.cracks || 0, hole: !!m.hole, bare, ipm: mean(sp) * 60 };
+  const r = { tube: true, part: got / Math.max(1, all), gap: gap / 64, tie: m.weldFar - m.X0 - AROUND, mw, sw, n: dabs.length, mg, cv, prof: mean(pr.slice(14, -14)), root: root / Math.max(1, got), hot, gray: hue.filter(q => q > 740).length / Math.max(1, hue.length), dips: m.dips, sticks: m.sticks, taper: m.taper, offAmps: m.offAmps, cracks: m.cracks || 0, hole: !!m.hole, bare, ipm: mean(sp) * 60 };
   const [s0, s1] = J.spec.size, [p0, p1] = J.spec.prof; r.sSize = mw ? cl(1 - off(mw, s0, s1, .06) - Math.max(0, sw / mw - .10) * 4) : 0; r.sProf = cl(1 - off(r.prof, bare ? -.02 : p0, p1, .030)); r.sRoot = cl((r.root - .45) / .45); r.sColor = cl(1 - off(hot, 0, 640, 220) - r.gray * .4);
   r.sDimes = bare ? (sp.length < 6 ? 0 : cl(1 - Math.max(0, sd(sp) / Math.max(.001, mean(sp)) - .18) * 2)) : dabs.length < 12 ? 0 : cl(1 - Math.max(0, cv - .13) * 1.9 - off(mg, .045, .135, .07)); r.crater = r.hole ? 0 : m.offAmps < 25 || m.taper > .8 ? 1 : cl(m.taper / .8) * .6; r.sTung = cl(1 - m.dips * .6 - m.sticks * .2);
   r.total = tally(r); r.tied = r.part > .985 && r.tie > .04; if (!r.tied && !r.hole) r.total = Math.min(r.total, 60); r.pass = r.tied && !r.hole && !r.cracks && r.total >= 75; return r;

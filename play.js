@@ -1,9 +1,10 @@
+import { logbook } from './logbook.js?v=8';
 // 3D test page: controls, machine settings, frame counter and flow. The weld is sim.js and bead.js, the same files the game uses.
-import { Scene3D } from './scene3d.js?v=7';
-import { SHAPE, ORDER, toYZ } from './joints.js?v=7';
-import { snd } from './sound.js?v=7';
-import { CUPS, CAPS, walks } from './cups.js?v=7';
-import { Tube, AROUND } from './tube.js?v=7';
+import { Scene3D } from './scene3d.js?v=8';
+import { SHAPE, ORDER, toYZ } from './joints.js?v=8';
+import { snd } from './sound.js?v=8';
+import { CUPS, CAPS, walks } from './cups.js?v=8';
+import { Tube, AROUND } from './tube.js?v=8';
 
 // Sharpness, the same rule the game uses
 const sharp = {
@@ -41,16 +42,43 @@ const marks = () => { ped.querySelectorAll('i,span').forEach(e => e.remove()); c
 // The iPhone clicks when a real finger flips a switch, and that is the only buzz it gives a web page. So there is an invisible switch lying on the Filler button:
 // every dab flips it. It only works if nothing cancels the touch. Other phones get a plain short vibration when the rod goes in
 const tick1 = $('tick'), clicks = 'switch' in HTMLInputElement.prototype; if (!clicks && !/tick/.test(location.hash)) tick1.hidden = true;
+const pauseBox = $('paused'), playing = () => mode === 'play' && !pauseBox.open && !document.hidden;
+const releases = [];
 const grab = (el, down, move, up) => {
-  let id = null; el.addEventListener('pointerdown', e => { if (mode !== 'play') return; if (id !== null) { let held = false; try { held = id !== e.pointerId && el.hasPointerCapture(id); } catch { } if (held) return; } id = e.pointerId; try { el.setPointerCapture(id); } catch { } if (e.target !== tick1) e.preventDefault(); down(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
-  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { if (e.pointerId === id && (n !== 'lostpointercapture' || e.target === el)) { id = null; up(e); } });
+  let id = null;
+  const release = e => {
+    if (id === null || (e && e.pointerId !== id)) return;
+    const old = id;
+    id = null;
+    try { if (el.hasPointerCapture(old)) el.releasePointerCapture(old); } catch {}
+    up(e);
+  };
+  releases.push(release);
+  el.addEventListener('pointerdown', e => {
+    if (!playing() || id !== null || e.button !== 0) return;
+    id = e.pointerId;
+    try { el.setPointerCapture(id); } catch {}
+    if (e.target !== tick1) e.preventDefault();
+    down(e);
+  });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  // Window also receives releases outside the deck if capture failed.
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, release, true);
+  el.addEventListener('lostpointercapture', e => { if (e.target === el) release(e); });
 };
 let pd = null, off = 0; const pv = e => { const r = ped.getBoundingClientRect(); return (r.bottom - FH / 2 - e.clientY) / (r.height - FH) * FULL; };
 grab(pad, e => { if (tilt.on) return tilt.zero(); pd = [e.clientX, e.clientY]; torch(0, 0); }, e => { if (!tilt.on) torch(e.clientX - pd[0], e.clientY - pd[1]); }, () => { if (!tilt.on) torch(0, 0); });
 grab(ped, e => { const v = pv(e); off = Math.abs(v - amps) < 24 ? amps - v : 0; setAmps(v + off); }, e => setAmps(pv(e) + off), () => { });
-grab(dabB, () => { m.dab = true; dabB.classList.add('down'); }, () => { }, () => { m.dab = false; dabB.classList.remove('down'); });
+// Preserve a quick tap even if both events land between simulation frames.
+let dabPending = false, fingerDown = false;
+grab(dabB, () => { dabPending = fingerDown = m.dab = true; dabB.classList.add('down'); }, () => { }, e => {
+  fingerDown = false;
+  if (e?.type !== 'pointerup') dabPending = false;
+  m.dab = !!keys.space;
+  dabB.classList.remove('down');
+});
 for (const n of ['contextmenu', 'selectstart', 'dblclick']) deck.addEventListener(n, e => e.preventDefault()); deck.addEventListener('touchstart', e => { if (e.target !== tick1) e.preventDefault(); }, { passive: false });
-const keys = {}, kb = (e, d) => { const k = e.key === ' ' ? 'space' : e.key.toLowerCase(); if (mode !== 'play' || !['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'w', 's', 'space'].includes(k)) return; e.preventDefault(); keys[k] = d; if (k === 'space') m.dab = d; if (k.startsWith('arrow')) torch(((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0)) * 45, ((keys.arrowdown ? 1 : 0) - (keys.arrowup ? 1 : 0)) * (m.kind === 'weave' ? 46 : 28)); }; addEventListener('keydown', e => kb(e, true)); addEventListener('keyup', e => kb(e, false));
+const keys = {}, kb = (e, d) => { const k = e.key === ' ' ? 'space' : e.key.toLowerCase(); if (!playing() || (d && (e.metaKey || e.ctrlKey || e.altKey)) || !['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'w', 's', 'space'].includes(k)) return; e.preventDefault(); if (d && e.repeat) return; keys[k] = d; if (k === 'space' && !m.noRod) { m.dab = d || fingerDown; if (d) dabPending = true; } if (k.startsWith('arrow')) torch(((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0)) * 45, ((keys.arrowdown ? 1 : 0) - (keys.arrowup ? 1 : 0)) * (m.kind === 'weave' ? 46 : 28)); }; addEventListener('keydown', e => kb(e, true)); addEventListener('keyup', e => kb(e, false));
 const steer = () => { if (tilt.on) return; if (free()) { const q = Math.hypot(tx, ty), p = Math.max(0, q - 7) / 60, v = m.on ? Math.min(12, 7.5 * Math.pow(p, 1.25)) : Math.min(60, 42 * Math.pow(p, 1.2)); return drive(q ? -tx / q * v : 0, q ? ty / q * v : 0); } const f = -tx, a = Math.max(0, Math.abs(f) - 6) / 60, v = Math.min(12, 6.6 * Math.pow(a, 1.3)); if (m.kind === 'weave') { const w = Math.min(7, 3.8 * Math.pow(a, 1.2)); m.vt = (f < 0 ? -Math.min(4, w) : w) / 60; m.yt = ty / 46 * m.J.swing; m.zt = NEUTRAL; if (m.walk) m.walk.step = .07 * (1 + Math.max(-.7, Math.min(1.1, (f < 0 ? f + 6 : Math.max(0, f - 6)) / 60))); return; } m.vt = (f < 0 ? -Math.min(4, v) : v) / 60; m.zt = Math.max(0, Math.min(.30, NEUTRAL - Math.sign(ty) * Math.max(0, Math.abs(ty) - 5) * .0017)); };   // sideways = travel, the way the torch moves on screen
 
 /* ---------- tilt: the phone does one job at a time, so it can't run away from you ----------
@@ -104,7 +132,7 @@ function coachTube() {
   if (m.done) return say(''); if (PW > J.max * .9) return say('About to blow through. Back off!', true); if (m.gap < .032) return say('Too tight. You’re about to dip it', true); if (m.x > m.X1 - .03) return say('Tied in. Ease the heat down to zero'); if (m.gap > .175) return say('Long arc. Pull the stick down', true); if (PW > J.max * .80) return say('Puddle’s wide. Ease the heat off', true);
   const going = m.dabs.length || bare && m.path > .2; if (PW < .085) return say(going ? 'Puddle’s dying. Slow down or add amps' : 'Hold it there. Let the puddle wet out', !!going);
   if (left < .02) return say('That’s your start. Run over it a little'); if (left < .45) return say('Here comes your start. Weld right over it'); if (!bare && !m.dabs.length) return say('Puddle’s ready. Tap Filler, then push the stick left'); if (bare && m.path < .1 && m.vt < .004) return say('Puddle’s ready. No rod, push the stick left');
-  if (!bare && m.t - m.lastDab > 2.1) return say('Needs filler. Tap it in'); if (m.vt > 8.5 / 60) return say('Too fast', true); if (m.vt < .004 && m.t - moved > 2) return say('Keep it moving'); const tk = m.tacks[0] - m.x; say(tk > 0 && tk < .22 ? 'Tack coming up. Weld right over it' : '');
+  if (!bare && m.t - m.lastDab > 2.1) return say('Needs filler. Tap it in'); if (m.vt > 8.5 / 60) return say('Too fast', true); if (m.vt < .004 && m.t - moved > 2) return say('Keep it moving'); const tk = m.tacks.find(x => x > m.x) - m.x; say(tk > 0 && tk < .22 ? 'Tack coming up. Weld right over it' : '');
 }
 /* ---------- a little coaching ---------- */
 let sayT = 0; const tell = t => { if (mode !== 'play') return; $('say').textContent = t; $('say').className = 'warn'; sayT = performance.now() + 1100; }, say = (t, w) => { t = ST(t); const n = performance.now(); if (n - sayT < 600 || $('say').textContent === t) return; sayT = n; $('say').textContent = t; $('say').className = w ? 'warn' : ''; };
@@ -172,8 +200,60 @@ function style(way) {
   m.walk = way === 'walk' ? { step: .07, swing: sw } : null; m.ask = heat(m.joint, !wv ? 1 : n ? ['tee', 'lap', 'corner'].includes(m.joint) ? (sw > .10 ? 1.2 : 1.15) : 1 : m.joint === 'lap' ? 1.1 : 1);
 }
 let lastWay = 'line'; const labels = () => { const way = lastWay, t = way === 'free' ? ['Push any way', '', ''] : tilt.on ? way === 'line' ? ['Ball on the ring', 'level', ''] : ['Rock', 'Rock', ''] : way === 'walk' ? ['Rock', 'Rock', 'Step'] : way === 'weave' ? ['Swing', 'Swing', 'Travel'] : ['Long arc', 'Tight arc', 'Travel']; ['pU', 'pD', 'pF'].forEach((k, i) => { $(k).textContent = t[i]; }); pad.classList.toggle('wv', way !== 'line'); $('dabT').textContent = way === 'line' ? 'tap to add' : way === 'free' ? 'tap or hold' : 'hold to feed'; if (tilt.on && way === 'free') $('pU').textContent = 'Roll the ball'; };
+// Freeze simulation time and audio together. Leave the pedal and arc switch
+// latched so taking a break doesn't terminate the pass or add a restart.
+function clearInputs() {
+  for (const release of releases) release();
+  for (const k in keys) delete keys[k];
+  fingerDown = dabPending = false;
+  if (mode === 'play') m.dab = false;
+  torch(0, 0);
+  pd = null;
+  felt = false;
+  trigAt = -1e9;
+}
+function resetClock() {
+  last = performance.now();
+  acc = 0;
+  sharp.reset(last);
+  F.length = 0;
+  if (V) V.rest = 0;
+}
+function pause() {
+  if (pauseBox.open || (mode !== 'play' && mode !== 'watch')) return;
+  clearInputs();
+  snd.sleep();
+  $('pauseHint').textContent = mode === 'watch' ? 'The demo will pick up here.'
+    : m.on ? 'Arc live at ' + Math.round(m.amps) + ' A. Be ready to travel when you resume.'
+    : 'Your settings and torch position are saved for this pass.';
+  $('swapHands').hidden = mode !== 'play';
+  pauseBox.showModal();
+}
+$('swapHands').onclick = () => {
+  const left = deck.classList.toggle('lefty');
+  store.set('hand', left ? 'Left' : 'Right');
+  $('swapHands').textContent = 'Move heat to the ' + (left ? 'left' : 'right');
+};
+$('pause').onclick = pause;
+pauseBox.oncancel = e => e.preventDefault();
+$('resume').onclick = () => {
+  pauseBox.close();
+  resetClock();
+  snd.wake();
+};
+$('leave').onclick = () => $('setup').onclick();
+addEventListener('blur', pause);
+addEventListener('pagehide', pause);
+const report = logbook(store, ORDER, PLAN, mc.best);
+let demoPart = false;
 function ready(kind, aim, way) {                                 // aim: undefined = a new part, otherwise another pass on this one
-  const more = aim !== undefined; cutOff(); $('start').hidden = true; mode = kind; W.n = W.t = 0; W.low = 999; W.b = [0, 0]; if (!way) way = more ? 'line' : mc.job === 'free' ? 'free' : mc.job === 'job' ? 'line' : WAY(); if (!more) { m = way === 'free' ? new Weld('free') : mc.job === 'job' ? new Tube() : new Weld(way === 'line' ? 'line' : 'weave', mc.joint); lines = []; segs = []; gaps = []; run = 0; if (way === 'free') chalk(kind === 'watch' && mc.plan === 'blank' ? 'word' : mc.plan); } m.gasR = CUPS[mc.cup].gas; V.kit(CUPS[mc.cup], mc.cap); style(way);
+  clearInputs();
+  if (pauseBox.open) pauseBox.close();
+  $('pause').hidden = false;
+  resetClock();
+  const more = aim !== undefined;
+  if (!more) demoPart = kind === 'watch';
+  aimBox(false); cutOff(); $('start').hidden = true; mode = kind; W.n = W.t = 0; W.low = 999; W.b = [0, 0]; if (!way) way = more ? 'line' : mc.job === 'free' ? 'free' : mc.job === 'job' ? 'line' : WAY(); if (!more) { m = way === 'free' ? new Weld('free') : mc.job === 'job' ? new Tube() : new Weld(way === 'line' ? 'line' : 'weave', mc.joint); lines = []; segs = []; gaps = []; run = 0; if (way === 'free') chalk(kind === 'watch' && mc.plan === 'blank' ? 'word' : mc.plan); } m.gasR = CUPS[mc.cup].gas; V.kit(CUPS[mc.cup], mc.cap); style(way);
   m.pulse = pulseOf(); m.noRod = mc.fill === 'None'; FULL = mc.pulse ? mc.weld : m.tube ? 100 : m.ask > 130 || way === 'free' ? 200 : 150; swung = fed = nrev = 0; wire(kind === 'play' && mc.steer === 'Tilt'); lastWay = way; labels(); ped.setAttribute('aria-valuemax', FULL); dabB.hidden = m.noRod; $('trig').hidden = way !== 'free'; $('col').hidden = m.noRod && way !== 'free'; deck.classList.toggle('free', way === 'free'); $('fin').hidden = way !== 'free' || kind !== 'play'; trig.on = true; trig.set(false); trig.a = 0; pws = moved = 0; $('rA').lastChild.textContent = m.pulse ? `pulse ${hzT(mc.hz)} Hz` : 'amps'; V.flash = mc.flash || 'Soft';
   if (more) V.next(aim); else { V.inspect(false); V.load(m); if (m.tube) m.tackUp(V.d); if (way === 'free') V.chalk(kind === 'watch' && mc.plan === 'blank' ? null : lines, true); V.reset(); if (way === 'free') V.d.gaps = gaps; } $('view').hidden = false; $('stage').classList.remove('look'); $('trip').hidden = !m.tube; $('say').textContent = ''; $('bar').hidden = true; deck.hidden = kind !== 'play'; $('read').hidden = false; fit(); if (kind === 'play') { marks(); setAmps(way === 'free' ? (m.pulse ? FULL : m.ask) : 0); torch(0, 0); }
 }
@@ -188,25 +268,31 @@ function why(r) {                                                // the one thin
 }
 const put = (b, t) => { $('res').innerHTML = ''; const e = document.createElement('b'); e.textContent = b + ' '; $('res').append(e, t); }; let verdict = ['', ''];
 function finish() {
+  clearInputs();
+  $('pause').hidden = true;
+  $('bar').scrollTop = 0;
   V.o.enabled = true; $('fin').hidden = $('trip').hidden = true; if (free()) return finishFree(); if (m.tube) return finishJob();
   V.d.finish(); const r = V.d.grade(), n = V.d.layers.length, no = n > 1 ? `Pass ${n}. ` : ''; mode = 'done'; deck.hidden = true; $('read').hidden = true; $('bar').hidden = false; $('say').textContent = ''; const w = why(r), s = V.d.slice((X0 + X1) / 2), low = m.joint === 'vee' && s.low < -.010 && !m.hole && r.part > .5 ? `Groove’s still ${thou(-s.low)} low. Run another pass.` : ''; verdict = [no + (m.hole ? 'Blew through.' : `Score ${r.total}.`), w ? w + (low && r.sRoot > .9 && w.length < 60 ? ' ' + low : '') : low ? (n < 2 ? 'Root’s in. ' : '') + low : n > 1 || m.joint === 'vee' ? (m.J.kind === 'fillet' ? `Legs are up to ${legs(s)}.` : `Face is ${frac(s.face)} wide, ${m.joint === 'corner' ? `throat ${frac(s.throat)}` : proud(s)}.`) : 'Nothing to pick on.']; put(...verdict);
+  report(r, m.joint, demoPart, n > 1);
   $('view').hidden = true; $('stage').classList.add('look'); $('more').hidden = !!m.hole || n > 5; views(''); V.inspect(true); fit(); V.view('whole'); see('whole');
 }
 const views = k => { const on = (v, t) => { document.querySelector(`#views [data-v=${v}]`).textContent = t; }; document.querySelector('#views [data-v=cut]').hidden = !!k; on('end', k === 'tube' ? 'Tie-in' : k ? 'Top' : 'End'); on('back', k === 'tube' ? 'Spin' : 'Back'); on('under', k === 'tube' ? 'Inside' : 'Under'); $('views').classList.toggle('five', !!k); };
 function finishJob() {
   V.d.finish(); const r = V.d.grade(), pc = v => Math.min(99, Math.round(v * 100)) + '%', mine = mode === 'play'; mode = 'done'; deck.hidden = true; $('read').hidden = true; $('bar').hidden = false; $('say').textContent = '';
   const l = [[r.sRoot, `Only got full pen on ${pc(r.root)} of it. More heat or slower.`], [r.sDimes, r.bare ? 'Travel speed jumped around. Hold one steady speed.' : r.n < 12 ? 'Not enough filler. Dab about once a second.' : 'Dabs were uneven. Pick a beat and hold it.'], [r.sSize, r.mw > .235 ? 'It ran wide. A little less heat, or keep it moving.' : r.mw < .15 ? 'It ran skinny. A little more heat, or slow down.' : 'Width wandered. Hold the same speed all the way around.'], [r.sProf, r.prof > .05 ? 'Too much rod for tube this thin. Dab lighter.' : 'Ran hollow. Feed it a little more.'], [r.sColor, CUPS[mc.cup].gas < .5 ? 'Grayed it out. A bigger cup covers more.' : 'Cooked it. Move faster or ease the heat off.'], [r.sTung, 'You dipped the tungsten.']].sort((a, b) => a[0] - b[0])[0];
-  const w = r.hole ? 'Blew a hole in it. Tube this thin won’t take much, so keep it moving.' : r.part < .985 ? `You made it ${pc(Math.min(r.part, (m.far - m.X0) / AROUND))} of the way around.` : !r.tied ? 'It didn’t tie in. Run about 3/16 past where you started.' : r.cracks ? 'Crater crack. It’d leak right there. Ease the heat down over a second.' : l[0] < .93 ? l[1] : 'Full pen all the way around.';
+  const w = r.hole ? 'Blew a hole in it. Tube this thin won’t take much, so keep it moving.' : r.part <= .985 ? `You made it ${pc(Math.min(r.part, (m.weldFar - m.X0) / AROUND))} of the way around.` : !r.tied ? 'It didn’t tie in. Run about 3/16 past where you started.' : r.cracks ? 'Crater crack. It’d leak right there. Ease the heat down over a second.' : r.crater < .9 ? "Ease off over a second to fill the crater." : l[0] < .93 ? l[1] : r.root < 1 ? `Full pen on ${pc(r.root)} of the weld.` : "Full pen along the weld.";
+  report(r, mc.task, demoPart, false, mc.best[mc.task]);
   if (mine && r.pass && !(mc.best[mc.task] >= r.total)) { mc.best[mc.task] = r.total; dial(); } verdict = [r.pass ? `Passed, score ${r.total}.` : `Sent back, score ${r.total}.`, w]; put(...verdict); $('view').hidden = true; $('stage').classList.add('look'); $('more').hidden = true; views('tube'); V.inspect(true); fit(); const v = r.hole ? 'bead' : 'back'; V.view(v); see(v);
 }
 function finishFree() {
   V.d.finish(); const r = V.d.trace(lines), n = r.total, has = segs.length && mc.plan !== 'blank', pc = v => Math.round(v * 100) + '%'; mode = 'done'; deck.hidden = true; $('read').hidden = true; $('bar').hidden = false; $('say').textContent = ''; if (r.cov > .9 || !has) V.chalk(null);
-  const w = r.holes ? `Blew through ${r.holes > 1 ? r.holes + ' times' : 'once'}. Corners soak up heat, so ease it down or keep moving.` : r.inches < .3 ? 'Barely got started on that one.' : !has ? (r.cracks ? 'Nice. A crater or two cracked, so let it taper before you move.' : 'Looks good from here.') : r.cov < .9 ? `You got ${pc(r.cov)} of the chalk. Start each stroke right on the line and run it to the end.` : r.off > .10 ? 'Wandered off the chalk some. Slow down in the corners.' : r.sDimes < .75 ? 'Right on the line. Now even out the dabs.' : r.sColor < .8 ? 'Right on the line. It ran hot, so ease off or let it cool between strokes.' : r.dips ? 'Right on the line. Watch the tungsten.' : 'Right on the line.';
+  const w = r.holes ? `Blew through ${r.holes > 1 ? r.holes + ' times' : 'once'}. Corners soak up heat, so ease it down or keep moving.` : r.inches < .3 ? 'Barely got started on that one.' : !has ? (r.cracks ? 'Nice. A crater or two cracked, so let it taper before you move.' : 'Looks good from here.') : r.cov < .9 ? `You got ${pc(r.cov)} of the chalk. Start each stroke right on the line and run it to the end.` : r.off > .10 ? 'Wandered off the chalk some. Slow down in the corners.' : !m.noRod && r.sDimes < .75 ? 'Right on the line. Now even out the dabs.' : r.sColor < .8 ? 'Right on the line. It ran hot, so ease off or let it cool between strokes.' : r.dips ? 'Right on the line. Watch the tungsten.' : 'Right on the line.';
+  report(r, mc.plan, demoPart, false);
   verdict = [has ? `Score ${n}.` : `${r.inches.toFixed(1)}" of weld.`, w]; put(...verdict); $('view').hidden = true; $('stage').classList.add('look'); $('more').hidden = true; views('free'); V.inspect(true); fit(); V.view('whole'); see('whole');
 }
 $('fin').onclick = () => { trig.set(false); if (!m.everOn) { $('setup').onclick(); return; } m.done = true; };
 let trigAt = -1e9; const pull = () => { const n = performance.now(); if (n - trigAt < 300) return; trigAt = n; try { snd.start(); } catch { } if (!trig.on && amps < 20) return tell('Slide the heat up first'); trig.set(!trig.on); if (trig.on) run = 0; };      // one press, one change, however many events the phone sends for it
-let felt = false; grab($('trig'), () => { felt = true; pull(); }, () => { }, () => { }); $('trig').addEventListener('touchstart', () => { if (mode !== 'play') return; felt = true; pull(); }); $('trig').addEventListener('click', () => { if (!felt && mode === 'play') pull(); felt = false; });      // a click on its own (keyboard, or a press the phone never reported) still counts
+let felt = false; grab($('trig'), () => { felt = true; pull(); }, () => { }, () => { }); $('trig').addEventListener('touchstart', () => { if (!playing()) return; felt = true; pull(); }); $('trig').addEventListener('click', e => { if ((!felt || e.detail === 0) && playing()) pull(); felt = false; });      // a click on its own (keyboard, or a press the phone never reported) still counts
 /* ---------- another pass on the same joint ---------- */
 const AIM = () => SHAPE[m.joint].aims, aimBox = on => { $('aim').hidden = !on; $('views').hidden = on; $('more').setAttribute('aria-pressed', on); };
 $('more').onclick = () => { if (!$('aim').hidden) { aimBox(false); return put(...verdict); } cutOff(); const t = V.d.toes(), n = V.d.layers.length + 1; aimBox(true); put(`Pass ${n}.`, 'Where do you want to lay it?'); document.querySelectorAll('#aim button').forEach(b => { if (b.dataset.s === 'w') { b.textContent = mc.way === 'walk' && canWalk(m.joint) ? 'Walk it' : 'Weave it'; return; } const s = +b.dataset.s; b.textContent = AIM()[s + 1]; b.hidden = !AIM()[s + 1]; b.disabled = s !== 0 && Math.abs(t[s < 0 ? 0 : 1]) > .25; }); };
@@ -234,16 +320,32 @@ function dims() {                                               // leg sizes dra
 const see = n => document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === n)); document.querySelectorAll('#views button').forEach(b => { b.onclick = () => { if (b.dataset.v === 'cut') cutOn(); else { cutOff(); V.view(b.dataset.v); } see(b.dataset.v); }; });
 { const c = $('gl'), on = new Set(); let t = null; c.addEventListener('pointerdown', e => { on.add(e.pointerId); t = mode === 'done' && on.size === 1 ? [e.clientX, e.clientY, performance.now()] : null; }); c.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - t[0], e.clientY - t[1]) > 9) { t = null; if ($('saw').hidden) see(''); $('stage').classList.add('seen'); } });
   for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, e => { on.delete(e.pointerId); if (n === 'pointerup' && t && performance.now() - t[2] < 350) { const r = c.getBoundingClientRect(); if (V.pick(e.clientX - r.left, e.clientY - r.top) && $('saw').hidden) see(''); } t = null; }); }
-$('go').onclick = $('again').onclick = () => { snd.start(); if (mc.steer === 'Tilt' && performance.now() - tilt.at > 400) tilt.start().then(ok => { if (ok) return; noTilt(NOPE); wire(false); labels(); if (mode === 'play') tell('No motion from the phone. Use the stick'); }); begin('play'); }; $('watch').onclick = () => { snd.start(); begin('watch'); }; $('back').onclick = () => { $('start').hidden = true; V.rest = 0; }; $('setup').onclick = () => { const has = mode === 'done'; $('back').hidden = !has; $('go').textContent = has ? 'Start a new part' : 'Weld it yourself'; $('back').textContent = `Back to this ${SHAPE[m.joint || 'free'].noun}`; $('start').hidden = false; $('go').focus({ preventScroll: true }); }; $('view').onclick = () => V.reset();
+$('go').onclick = $('again').onclick = () => { snd.start(); if (mc.steer === 'Tilt' && performance.now() - tilt.at > 400) tilt.start().then(ok => { if (ok) return; noTilt(NOPE); wire(false); labels(); if (mode === 'play') tell('No motion from the phone. Use the stick'); }); begin('play'); }; $('watch').onclick = () => { snd.start(); begin('watch'); }; $('back').onclick = () => { $('start').hidden = true; V.rest = 0; }; $('setup').onclick = () => {
+  const has = mode === 'done';
+  if (!has) {
+    clearInputs();
+    mode = 'idle';
+    $('pause').hidden = deck.hidden = $('fin').hidden = $('read').hidden = $('trip').hidden = true;
+    trig.set(false);
+    snd.tick(m, false);
+    if (pauseBox.open) pauseBox.close();
+  }
+  $('back').hidden = !has; $('go').textContent = has ? 'Start a new part' : 'Weld it yourself'; $('back').textContent = `Back to this ${SHAPE[m.joint || 'free'].noun}`; $('start').hidden = false; $('go').focus({ preventScroll: true }); }; $('view').onclick = () => V.reset();
 const fit = () => { const r = $('stage').getBoundingClientRect(); if (r.width && V) V.size(r.width, r.height); };
 function tick(dt) {                                             // fixed 1/60 s of game time
+  if (pauseBox.open || mode === 'idle') return;
   if (mode === 'watch') { bot.drive(m, dt); if (m.noRod) m.dab = false; } else if (mode === 'play') { if (tilt.on && !m.done && !P.auto) tilt.steer(dt); V.o.enabled = !(tilt.on && m.on); if (keys.w) setAmps(Math.max(10, amps) + 75 * dt); if (keys.s) setAmps(amps - 75 * dt); if (free()) trig.step(dt); else m.at = amps; if (!m.done && !P.auto) steer(); }
-  m.step(); m.step(); m.surface(dt); V.d.step(dt); if (free()) run += Math.hypot(m.v, m.vy) * dt; pws += (m.pw - pws) * Math.min(1, dt * 4); if (m.v > .01) moved = m.t; if (m.rod > .8 || !m.dabs.length) fed = m.t; if (m.bead.rv.length !== nrev) { nrev = m.bead.rv.length; swung = m.t; } if (m.noRod ? m.path < .05 : !m.dabs.length) swung = m.t;
+  const quickTap = dabPending && !m.dab;
+  if (quickTap) m.dab = true;
+  m.step(); m.step();
+  if (quickTap) m.dab = false;
+  dabPending = false;
+  m.surface(dt); V.d.step(dt); if (free()) run += Math.hypot(m.v, m.vy) * dt; pws += (m.pw - pws) * Math.min(1, dt * 4); if (m.v > .01) moved = m.t; if (m.rod > .8 || !m.dabs.length) fed = m.t; if (m.bead.rv.length !== nrev) { nrev = m.bead.rv.length; swung = m.t; } if (m.noRod ? m.path < .05 : !m.dabs.length) swung = m.t;
   for (const e of m.events) { if (e.n === 'blow') { if (free()) { trig.set(false); trig.a = 0; tell('Blew through. Move over and keep going'); } else { setAmps(0); if (m.tube) { m.done = true; tell('Blew through'); } } } if (free()) { if (e.n === 'strike' || e.n === 'restart') gaps.push([]); if (e.n === 'dab' && gaps.length) gaps[gaps.length - 1].push(run); } let n = e.n; if (n === 'dip') { if (CUPS[mc.cup].glass && m.gasR > .34) { m.gasR = .34; V.crack(); n = 'glass'; tell('Dipped it and cracked the glass'); } else tell('Dipped the tungsten'); } if (n === 'dab' && !clicks && mode === 'play') try { navigator.vibrate?.(12); } catch { } snd.ev(n, m); } m.events.length = 0;
   if (mode === 'play') coach(); if (mode !== 'done' && m.everOn && !m.on && (free() ? (m.done ? m.offT > .9 : mode === 'watch' && bot.over && m.offT > 1.4) : m.offT > (m.done ? 2 : m.tube && m.x < m.X1 - .2 ? 9 : 2.7))) { m.done = true; finish(); }
 }
 const el = ['rA', 'rV', 'rG', 'rP'].map($); let rt = 0;
-function read() { if (m.tube) { const t = Math.max(0, Math.min(1, (m.far - m.X0) / AROUND)), p = Math.round(t * 100) + '%'; if ($('trip').textContent !== p) { $('trip').firstChild.textContent = p; $('trip').style.setProperty('--t', t * 360 + 'deg'); } } const set = (e, t, bad) => { t = String(t).replace(/"/g, ''); if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.className = bad ? 'bad' : m.on ? 'ok' : ''; }, go = m.on && (m.dabs.length || m.noRod && m.path > .2), pu = m.pulse; set(el[0], pu ? `${Math.round(m.at)}/${Math.round(m.at * pu.base / pu.peak)}` : Math.round(m.amps)); const ipm = (free() ? Math.hypot(m.v, m.vy) : m.v) * 60; set(el[1], ipm.toFixed(1), go && ipm > (m.kind === 'weave' ? 4.6 : free() ? 11 : 7.5)); set(el[2], fr(m.gap), m.on && (m.gap > .16 || m.gap < .035)); set(el[3], fr(m.pw), go && (m.pw > (m.tube ? m.J.max : m.J ? m.J.blow : .37) * .78 || m.pw < .085)); }
+function read() { if (m.tube) { const t = Math.max(0, Math.min(1, (m.weldFar - m.X0) / AROUND)), p = Math.round(t * 100) + '%'; if ($('trip').textContent !== p) { $('trip').firstChild.textContent = p; $('trip').style.setProperty('--t', t * 360 + 'deg'); } } const set = (e, t, bad) => { t = String(t).replace(/"/g, ''); if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.className = bad ? 'bad' : m.on ? 'ok' : ''; }, go = m.on && (m.dabs.length || m.noRod && m.path > .2), pu = m.pulse; set(el[0], pu ? `${Math.round(m.at)}/${Math.round(m.at * pu.base / pu.peak)}` : Math.round(m.amps)); const ipm = (free() ? Math.hypot(m.v, m.vy) : m.v) * 60; set(el[1], ipm.toFixed(1), go && ipm > (m.kind === 'weave' ? 4.6 : free() ? 11 : 7.5)); set(el[2], fr(m.gap), m.on && (m.gap > .16 || m.gap < .035)); set(el[3], fr(m.pw), go && (m.pw > (m.tube ? m.J.max : m.J ? m.J.blow : .37) * .78 || m.pw < .085)); }
 
 /* ---------- frame counter ---------- */
 const F = [], W = { n: 0, t: 0, low: 999, b: [0, 0] }; let hudT = 0;      // W = the whole weld: frames, seconds, slowest half second
@@ -256,12 +358,20 @@ function hud(raw, now, ms, drew) {
 }
 let last = performance.now(), acc = 0, drew = true, tickMs = 3;
 function frame(now) {
-  const raw = (now - last) / 1000; last = now; const t0 = performance.now(); if (mode === 'idle' || mode === 'done' && !$('start').hidden) return;
+  const raw = (now - last) / 1000; last = now; const t0 = performance.now(); if (document.hidden || pauseBox.open || mode === 'idle' || !$('start').hidden) return;
   const still = mode === 'done' && V.rest > 1, q = still ? 1 : drew ? sharp.step(raw, now) : sharp.q; if (q !== V.q) { V.q = q; V.ratio(); if (still) V.rest = 1; }      // full sharpness once the finished weld sits still. Resizing wipes the canvas, so it has to draw once more
   const most = tickMs < 4 ? 8 : tickMs < 7 ? 5 : 3; acc += mode === 'done' && m.offT > 6 ? 0 : Math.min(most / 60, Math.max(0, raw)); let n = 0; const c0 = performance.now(); while (acc >= 1 / 60 - 1e-4 && n < most) { n++; tick(1 / 60); acc -= 1 / 60; } if (n) tickMs += ((performance.now() - c0) / n - tickMs) * .1; if (n >= most) acc = 0;      // a slow picture still runs at real speed as long as the math is quick
   drew = V.draw(Math.min(.05, Math.max(.001, raw)), now / 1000, mode === 'done'); if (drew && mode === 'done' && !$('saw').hidden) dims(); if (now - rt > 100) { rt = now; read(); } if (m.pulse && mode !== 'done') el[0].className = !m.on ? '' : m.pulse.pps > 30 || m.peak ? 'pk' : 'ok'; snd.tick(m, mode !== 'done'); hud(raw, now, performance.now() - t0, drew);
 }
-addEventListener('pointerup', () => snd.wake()); document.addEventListener('visibilitychange', () => { document.hidden ? snd.sleep() : snd.wake(); last = performance.now(); acc = 0; sharp.reset(last); F.length = 0; if (V) V.rest = 0; });
+addEventListener('pointerup', () => { if (!pauseBox.open) snd.wake(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pause(); snd.sleep(); }
+  else if (!pauseBox.open) snd.wake();
+  resetClock();
+});
+new ResizeObserver(() => {
+  if (mode === 'play' && ped.clientHeight > FH) { marks(); setAmps(amps); }
+}).observe(ped);
 const P = window.__t3 = { free: { get lines() { return lines; } }, snd, tilt, wire, SHAPE, ORDER, get V() { return V; }, get m() { return m; }, get mode() { return mode; }, get bot() { return bot; }, begin, ready, finish, read, dims, mc, dial, tick, setAmps, torch, sharp, frame, auto: false };
 dial(); hush();
 try {

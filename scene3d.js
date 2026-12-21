@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Deposits } from './deposits.js?v=7';
-import { SHAPE, toYZ, inside } from './joints.js?v=7';
-import { Shop } from './shop.js?v=7';
-import { AROUND } from './tube.js?v=7';
-import { positioner } from './posit.js?v=7';
-import { GLSL as HOLE, MAXH } from './holes.js?v=7';
-import { CUPS, stick } from './cups.js?v=7';
+import { Deposits } from './deposits.js?v=8';
+import { SHAPE, toYZ, inside } from './joints.js?v=8';
+import { Shop } from './shop.js?v=8';
+import { AROUND } from './tube.js?v=8';
+import { positioner } from './posit.js?v=8';
+import { GLSL as HOLE, MAXH } from './holes.js?v=8';
+import { CUPS, stick } from './cups.js?v=8';
 
 let XM = 1.75;                                                    // middle of the part, along the weld
 const S2 = Math.SQRT1_2, lin = (r, g, b) => new THREE.Color(r, g, b);

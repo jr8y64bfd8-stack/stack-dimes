@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stack Dimes test</title>
+<title>Stack Dimes</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stack Dimes">
@@ -48,7 +48,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid #ffd9a8;outline-
   #read div::after{content:"";position:absolute;left:1px;bottom:3px;width:7px;height:7px;border-radius:50%;background:#3a1512;box-shadow:inset 0 1px 1px #000,0 0 0 1px #000}
   #read .ok::after{background:#4be36a;box-shadow:0 0 6px #35d458,0 0 0 1px #000}#read .bad::after{background:#ff5a2e;box-shadow:0 0 8px #ff4a1c,0 0 0 1px #000}#read .pk::after{background:#ffe9b0;box-shadow:0 0 9px #ffd37a,0 0 0 1px #000}
   </style>
-  <div id="stage"><canvas id="gl" aria-label="3D view of a joint being TIG welded. Drag to look around, pinch to zoom."></canvas><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 .8L8 4L0 7.2z" style="fill:#ffd9a8;stroke:none"/></marker></defs></svg><svg id="dims" aria-hidden="true"></svg><div id="hud" aria-hidden="true"><b id="fps">--</b><span id="sub">starting</span></div><button id="view" class="key" type="button">Reset view</button><button id="fin" class="key" type="button" hidden>Done</button><div id="trip" role="img" aria-label="How far around you are" hidden><span>0%</span></div><div id="say" role="status"></div><div id="tip">Drag to go around it, pinch to zoom, tap a spot to get close</div></div>
+  <div id="stage"><canvas id="gl" aria-label="3D view of a joint being TIG welded. Drag to look around, pinch to zoom."></canvas><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 .8L8 4L0 7.2z" style="fill:#ffd9a8;stroke:none"/></marker></defs></svg><svg id="dims" aria-hidden="true"></svg><div id="hud" aria-hidden="true"><b id="fps">--</b><span id="sub">starting</span></div><button id="pause" class="key" type="button" aria-label="Pause" hidden></button><button id="view" class="key" type="button">Reset view</button><button id="fin" class="key" type="button" hidden>Done</button><div id="trip" role="img" aria-label="How far around you are" hidden><span>0%</span></div><div id="say" role="status"></div><div id="tip">Drag to go around it, pinch to zoom, tap a spot to get close</div></div>
   <div id="read" class="face"><div id="rA"><b class="led">0</b>amps</div><div id="rV"><b class="led">0.0</b>in/min</div><div id="rG"><b class="led">3/32</b>arc length</div><div id="rP"><b class="led">0</b>puddle</div></div>
   <style>
   #deck{padding:8px 16px 14px 24px;display:flex;gap:12px;height:clamp(236px,37vh,316px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -95,7 +95,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid #ffd9a8;outline-
     <div id="pad" class="well" tabindex="0" role="application" aria-label="Torch stick"><span id="pU">Long arc</span><span id="pD">Tight arc</span><span id="pF">Travel</span><div id="nub"></div></div>
   </div>
 
-  <div id="bar" class="face" hidden><p id="res"></p><div id="saw" hidden><span>Stop</span><input id="cutx" type="range" step="any" aria-label="Move the saw cut along the weld"><span>Start</span></div><div id="aim" role="group" aria-label="Where to lay the next pass" hidden><button class="key" type="button" data-s="-1">Upright toe</button><button class="key" type="button" data-s="0">Middle</button><button class="key" type="button" data-s="1">Plate toe</button><button class="key" type="button" data-s="w">Weave it</button></div><div id="views" role="group" aria-label="Look at the weld"><button class="key" type="button" data-v="whole" aria-pressed="false">Whole</button><button class="key" type="button" data-v="bead" aria-pressed="false">Bead</button><button class="key" type="button" data-v="cut" aria-pressed="false">Cut</button><button class="key" type="button" data-v="end" aria-pressed="false">End</button><button class="key" type="button" data-v="back" aria-pressed="false">Back</button><button class="key" type="button" data-v="under" aria-pressed="false">Under</button></div><button class="key" id="more" type="button" aria-pressed="false">Next pass</button><button class="key" id="again" type="button">New part</button><button class="key" id="setup" type="button">Setup</button></div>
+  <div id="bar" class="face" hidden><p id="res" role="status"></p><button id="report" type="button"></button><div id="saw" hidden><span>Stop</span><input id="cutx" type="range" step="any" aria-label="Move the saw cut along the weld"><span>Start</span></div><div id="aim" role="group" aria-label="Where to lay the next pass" hidden><button class="key" type="button" data-s="-1">Upright toe</button><button class="key" type="button" data-s="0">Middle</button><button class="key" type="button" data-s="1">Plate toe</button><button class="key" type="button" data-s="w">Weave it</button></div><div id="views" role="group" aria-label="Look at the weld"><button class="key" type="button" data-v="whole" aria-pressed="false">Whole</button><button class="key" type="button" data-v="bead" aria-pressed="false">Bead</button><button class="key" type="button" data-v="cut" aria-pressed="false">Cut</button><button class="key" type="button" data-v="end" aria-pressed="false">End</button><button class="key" type="button" data-v="back" aria-pressed="false">Back</button><button class="key" type="button" data-v="under" aria-pressed="false">Under</button></div><button class="key" id="more" type="button" aria-pressed="false">Next pass</button><button class="key" id="again" type="button">New part</button><button class="key" id="setup" type="button">Setup</button></div>
   <style>
   #start{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;background:#0d0d0e url(start.jpg) 38% 0/cover}#start::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,8,9,.10) 30%,rgba(8,8,9,.80) 62%,#0b0b0c 88%)}
   #start{overflow-y:auto}#start>div{position:relative;margin-top:auto;padding:56px 20px 18px;background:linear-gradient(transparent,rgba(8,8,9,.62) 92px,rgba(8,8,9,.86) 190px)}#start h1{margin:0;font-size:40px;line-height:1;font-weight:700;text-shadow:0 2px 12px #000}#start p{margin:10px 0 0;font-size:17px;line-height:1.35;color:#e2e0d8}#start .go{margin-top:0}#gw{display:grid;grid-template-columns:2.05fr 1fr;gap:15px;margin-top:20px;padding:0 5px 4px 5px}#start #gw .key{margin:0;min-height:56px;font-size:17px;padding:0 3px}#start .key{display:block;width:100%;min-height:52px;margin-top:16px;font-size:18px}#start button:disabled{opacity:.55}
@@ -108,15 +108,104 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid #ffd9a8;outline-
   #warn div{border-radius:10px;padding:20px 18px 18px;box-shadow:0 0 0 2px #47494b,0 18px 40px #000}#warn h2{margin:0;font-size:25px;color:#ffc23d;display:flex;align-items:center;gap:10px}#warn h2 svg{width:32px;height:32px;flex:none}#warn p{margin:12px 0 0;color:var(--ink);font-size:17px;line-height:1.35}#warn .go{font-size:20px}#warn .key{display:block;width:100%;min-height:52px;margin-top:14px;font-size:18px}
   #kit{position:absolute;inset:0;z-index:20;overflow-y:auto;display:flex;padding:14px;background:rgba(8,8,9,.90)}#kit>div{margin:auto;width:100%;border-radius:10px;padding:16px 14px;box-shadow:0 0 0 2px #47494b,0 18px 40px #000}#kit h2{margin:0;font-size:24px;line-height:1}#kit h3{margin:14px 0 8px;font-size:16px;line-height:1;font-weight:600;color:#dcdad2}
   #kP{display:block;width:100%;height:112px;margin-top:12px;border-radius:6px;background:#262829;box-shadow:inset 0 0 0 1px #000,0 1px 0 rgba(255,255,255,.13);object-fit:cover}#kN{margin:8px 0 0;min-height:2.6em;font-size:16px;line-height:1.3;color:#dcdad2}#kC,#kB{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#kC{margin-top:10px}#kit .key{padding:6px 5px;font-size:16px;line-height:1.1;min-height:48px}#kC img{display:block;width:100%;height:58px;margin:0 0 5px;border-radius:4px;background:#262829;object-fit:cover}#kit [aria-pressed=true]{background:linear-gradient(#a6621c,#7c4410);color:#fff}#kit .go{min-height:52px;font-size:20px;margin-top:16px}@media(max-width:370px){#kit .key{font-size:15px;padding:5px 2px}#kP{height:92px}}
+  /* Keep the name and sound switch clear of scrolling setup controls. */
+  #start{overflow:hidden}
+  #start h1,#start.tight h1{position:relative;flex:none;padding:14px 64px 15px 18px;font-size:33px;letter-spacing:.025em;text-transform:uppercase;background:linear-gradient(#090b0ee8,transparent)}
+  #start h1 span{color:#ffb45b}
+  #start>div,#start.tight>div{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:26px 16px 0;background:linear-gradient(transparent,#090a0bed 46px,#090a0b 150px)}
+  #start #jn{margin:0;color:#fff;text-shadow:0 1px 4px #000;line-height:1.28}
+  #start #gw,#start.tight #gw{position:sticky;bottom:0;z-index:1;padding:16px 5px 17px;margin-top:4px;background:linear-gradient(transparent,#090a0b 12px)}
+  #start #mc .tg b{font-size:clamp(14px,4vw,17px);white-space:normal;line-height:1.15}
+  #start #mc .tg .key{padding:4px 2px;font-size:15px;line-height:1.2}
+  #start #mc .st span{white-space:normal}
+  #start #mc .st b{padding-inline:2px;margin-inline:4px;font-size:clamp(13px,4vw,17px)}
+  #start [aria-pressed=true],#bar [aria-pressed=true],#kit [aria-pressed=true]{outline:2px solid #ffc075;outline-offset:-2px}
+  #app button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  #start #jl [aria-pressed=true] small{color:#fff2db}
+  #warn{overflow-y:auto;display:flex;align-items:flex-start}
+  #warn>div{margin:auto}
+  #paused{width:min(340px,92%);padding:20px;border:1px solid #636567;background:#202225 var(--coat) 0 0/110px;color:var(--ink);border-radius:10px;box-shadow:0 18px 40px #000}
+  #paused::backdrop{background:#080809da}
+  #pauseTitle{font-size:25px}
+  #pauseHint{margin:5px 0 18px}
+  #paused .key{margin-top:14px;width:100%;min-height:48px}
+  #pause{position:absolute;top:10px;right:62px;width:44px;height:44px;display:grid;place-items:center}
+  #pause::before{content:"";width:6px;height:18px;border-inline:5px solid currentColor}
+  #stage{container-type:inline-size}
+  #view{right:114px;width:88px;padding:0 4px;font-size:15px;line-height:1.1}
+  #hud{max-width:calc(100% - 220px);font-size:12px;white-space:normal}
+  #stage.look #hud{max-width:calc(100% - 76px)}
+  #hud b{font-size:16px}
+  #read{container-type:inline-size}
+  #read #rA b{font-size:min(18px,4.25cqi);padding-inline:4px}
+  #read #rA b::before{right:4px}
+  #read .bad b{color:#ff9362;text-shadow:0 0 7px #ff622750}
+  #bar #res b{color:#ffc075}
+  #bar{max-height:calc(100% - 170px);overflow-y:auto;overscroll-behavior:contain}
+  @container (max-width:370px){
+    #hud{padding:6px}
+    #hud b{font-size:13px}
+    #stage:not(.look) #sub{display:none}
+    #say,#tip{font-size:14px;bottom:6px;padding:5px 8px}
+  }
+  @container (max-width:295px){#stage:not(.look) #hud{display:none}}
+  @media(max-width:385px){
+    #start>div,#start.tight>div{padding-inline:11px}
+    #start #gw .key{font-size:15px}
+    #go{font-size:19px}
+    #bar{padding-inline:10px}
+    #bar #views .key{font-size:14px}
+    #pu{gap:7px}
+    #start #mc .st{grid-template-columns:38px 1fr 38px}
+    #start #mc .st .key{width:38px}
+  }
+  @media(max-height:520px){
+    #start #gw,#start.tight #gw{position:static}
+  }
+  @media(max-width:350px){
+    #deck,#deck.lefty{padding-inline:10px;gap:10px}
+    #start h1,#start.tight h1{font-size:29px}
+  }
+  /* On a short screen keep the pedal and stick at full height beside the weld. */
+  @media(orientation:landscape) and (max-height:520px) and (min-width:560px){
+    #app:has(#deck:not([hidden]),#bar:not([hidden])){--panel:clamp(310px,43vw,390px);max-width:1000px;display:grid;grid-template-columns:1fr var(--panel);grid-template-rows:auto minmax(0,1fr)}
+    #stage{grid-area:1/1/3/2}
+    #app:has(#start[hidden]) #snd{right:calc(var(--panel,0px) + 10px)}
+    #read{grid-area:1/2;padding:8px 9px;gap:7px}
+    #read div{font-size:12px}
+    #read b{font-size:14px;padding-inline:4px}
+    #deck,#deck.lefty{grid-area:2/2;height:auto;min-height:0;padding:8px 10px 13px;gap:10px}
+    #col{width:88px}#pedal{width:68px}#deck.tilt #pad{width:110px}
+    #dab .push{font-size:22px}#dab small{font-size:13px}
+    #bar{grid-area:1/2/3/3;align-content:start;align-content:safe center;max-height:100%;padding-inline:11px}
+    #bar #views{grid-template-columns:repeat(3,1fr)}
+    #bar #aim .key{font-size:14px}
+    #stage:not(.look) #sub{display:none}
+    #say,#tip{font-size:15px;padding:6px 10px;bottom:7px}
+  }
   </style>
+  <dialog id="paused" aria-labelledby="pauseTitle" aria-describedby="pauseHint"><strong id="pauseTitle">Paused</strong><p id="pauseHint"></p><button id="resume" type="button" class="go">Resume</button><button id="swapHands" type="button" class="key">Swap control sides</button><button id="leave" type="button" class="key">Exit to setup</button></dialog>
   <button class="key" id="snd" type="button" data-v="Low" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor"/><path class="s1" d="M16 9a4.200 4.200 0 0 1 0 6"/><path class="s2" d="M18.500 6a8.400 8.400 0 0 1 0 12"/><path class="s0" d="M16 9.200l5.600 5.600M21.600 9.200L16 14.800"/></svg></button>
-  <section id="start"><div><h1>3D test 7</h1><p id="jn"></p>
+  <style>
+  #start #records{width:auto;margin:0;position:absolute;top:10px;right:62px;z-index:1;padding:0 10px;min-height:44px;font-size:16px}
+  #start h1,#start.tight h1{font-size:clamp(20px,6.7vw,33px);padding-right:150px;white-space:nowrap;min-height:62px}
+  #report{grid-column:1/-1;text-align:left;min-height:44px;margin:-5px 0;padding:0 10px;background:#111416;border:1px solid #44484b;border-radius:6px;color:#ffd093;font-weight:700}
+  #book{width:min(370px,94%);max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:18px 18px 0;border:1px solid #65676a;border-radius:12px;color:#f6f3ea;background:#1e2022}
+  #book::backdrop{background:#08090bd9}
+  #book h2{margin:0;color:#ffc075}#book p{margin:6px 0 14px}
+  #entries div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #383b3e}
+  #entries span{flex:1}#entries meter{width:32%;height:16px}
+  #book form{position:sticky;bottom:0;padding:12px 0 16px;background:#1e2022}
+  #bookClose{width:100%;min-height:48px}
+  </style>
+  <dialog id="book" aria-labelledby="bookTitle"><h2 id="bookTitle"></h2><p id="bookNote"></p><div id="entries"></div><form method="dialog"><button class="key" id="bookClose" type="button">Done</button></form></dialog>
+  <section id="start"><button class="key" type="button" id="records">Weld log</button><h1>Stack <span>Dimes</span></h1><div><p id="jn"></p>
   <div id="jb" role="group" aria-label="What to weld"><button class="key" type="button" data-j="joint" aria-pressed="true">Joints</button><button class="key" type="button" data-j="free" aria-pressed="false">Free weld</button><button class="key" type="button" data-j="job" aria-pressed="false">Jobs</button></div>
   <div id="jl" role="group" aria-label="Job" hidden><button class="key" type="button" data-t="exhaust" aria-pressed="true"><svg viewBox="0 0 44 26" aria-hidden="true"><path d="M2 8H20V20H2ZM24 8H36V20H24ZM37 5H41V23H37Z"/><path class="w" d="M20 7Q22 4.500 24 7V21Q22 23.500 20 21Z"/></svg>Exhaust<small>Ready to weld</small></button><button class="key" type="button" disabled><svg viewBox="0 0 44 26" aria-hidden="true"><path class="l" d="M8 18L16 7H31L24 18H8M16 7L24 18M30 4L36 18M24 18L31 7"/></svg>Bike frame<small>Coming</small></button><button class="key" type="button" disabled><svg viewBox="0 0 44 26" aria-hidden="true"><path class="l" d="M6 23V10L13 3H31L38 10V23M6 10H38M13 3L38 23"/></svg>Roll cage<small>Coming</small></button></div>
   <div id="fp" role="group" aria-label="Layout" hidden><button class="key" type="button" data-p="blank" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path d="M6 3H38V23H6Z"/></svg>Blank</button><button class="key" type="button" data-p="circle" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="l" d="M22 3.500A9.500 9.500 0 1 1 21.900 3.500Z"/></svg>Circle</button><button class="key" type="button" data-p="square" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="l" d="M12.500 3.500H31.500V22.500H12.500Z"/></svg>Square</button><button class="key" type="button" data-p="heart" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="l" d="M22 22.500C9 14 11.500 4 17 4Q20.500 4 22 8Q23.500 4 27 4C32.500 4 35 14 22 22.500Z"/></svg>Heart</button><button class="key" type="button" data-p="star" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="l" d="M22 2.500L24.700 9.600L32.300 10L26.400 14.700L28.400 22L22 17.900L15.600 22L17.600 14.700L11.700 10L19.300 9.600Z"/></svg>Star</button><button class="key" type="button" data-p="word" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="l" d="M4 21L10 5L16 21M6 15.500H14M21 5V21H25Q31 20 28.500 13.500Q31 6 25 5ZM41 8Q34 1 34 13T41 18"/></svg>Word</button></div><input id="word" class="led" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Word to weld, up to 6 letters" placeholder="TIG" hidden>
   <div id="jt" role="group" aria-label="Joint"><button class="key" type="button" data-j="butt" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="w" d="M13 12Q22 5 31 12L26 19H18Z"/><path d="M1 12H21V19H1ZM23 12H43V19H23Z"/></svg>Butt</button><button class="key" type="button" data-j="vee" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="w" d="M12 8Q22 2 32 8L23 20H21Z"/><path d="M1 8H13L21 18V20H1ZM43 8H31L23 18V20H43Z"/></svg>V-groove</button><button class="key" type="button" data-j="tee" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="w" d="M25 9L36 19H25Z"/><path d="M3 19H41V25H3ZM19 1H25V19H19Z"/></svg>T joint</button><button class="key" type="button" data-j="lap" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="w" d="M27 10L37 17H27Z"/><path d="M11 17H43V23H11ZM1 10H27V17H1Z"/></svg>Lap</button><button class="key" type="button" data-j="corner" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="w" d="M15.500 8.500Q22 1 28.500 8.500L22 14Z"/><path d="M22 13L17.500 8.500L3 21L7 25.500ZM22 13L26.500 8.500L41 21L37 25.500Z"/></svg>Corner</button><button class="key" type="button" data-j="edge" aria-pressed="false"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="w" d="M14.500 8Q22 1 29.500 8Q22 13 14.500 8Z"/><path d="M15 8H21.500V25H15ZM22.500 8H29V25H22.500Z"/></svg>Edge</button></div>
   <div id="mc"><div class="tg"><button class="key" id="wy" type="button">Torch<b>Stringer</b></button><button class="key" id="pl" type="button" aria-pressed="false">Pulse<b>Off</b></button><button class="key" id="fl" type="button">Filler<b>Rod</b></button><button class="key" id="fx" type="button" hidden>Flash<b>Soft</b></button></div><div class="tg two"><button class="key" id="cp" type="button">Cup and back cap<b>#16 gas lens, long cap</b></button><button class="key" id="sh" type="button">Shop<b>Busy</b></button><button class="key" id="tl" type="button" hidden>Steer<b>Stick</b></button></div>
-  <div id="pu" hidden><div class="st" data-k="weld"><button class="key" type="button" aria-label="Peak amps down">&minus;</button><span><b class="led">0</b>peak amps</span><button class="key" type="button" aria-label="Peak amps up">+</button></div><div class="st" data-k="hz"><button class="key" type="button" aria-label="Pulses a second down">&minus;</button><span><b class="led">0</b>Hz</span><button class="key" type="button" aria-label="Pulses a second up">+</button></div><div class="st" data-k="pon"><button class="key" type="button" aria-label="Time on down">&minus;</button><span><b class="led">0</b>% time on</span><button class="key" type="button" aria-label="Time on up">+</button></div><div class="st" data-k="pamp"><button class="key" type="button" aria-label="Background down">&minus;</button><span><b class="led">0</b>% background</span><button class="key" type="button" aria-label="Background up">+</button></div></div><p id="avg" hidden></p></div>
+  <div id="pu" hidden><div class="st" data-k="weld"><button class="key" type="button" aria-label="Peak amps down">&minus;</button><span><b class="led">0</b>peak amps</span><button class="key" type="button" aria-label="Peak amps up">+</button></div><div class="st" data-k="hz"><button class="key" type="button" aria-label="Pulses a second down">&minus;</button><span><b class="led">0</b>Hz</span><button class="key" type="button" aria-label="Pulses a second up">+</button></div><div class="st" data-k="pon"><button class="key" type="button" aria-label="Time on down">&minus;</button><span><b class="led">0</b>% time on</span><button class="key" type="button" aria-label="Time on up">+</button></div><div class="st" data-k="pamp"><button class="key" type="button" aria-label="Background down">&minus;</button><span><b class="led">0</b>Base %</span><button class="key" type="button" aria-label="Background up">+</button></div></div><p id="avg" hidden></p></div>
   <button class="key" id="back" type="button" hidden>Back to this weld</button><div id="gw"><button class="go" id="go" type="button" disabled>Loading 3D</button><button class="key" id="watch" type="button" disabled>Watch it run</button></div></div></section>
   <div id="kit" role="dialog" aria-modal="true" aria-labelledby="kitH" hidden><div class="face"><h2 id="kitH">Your torch</h2><img id="kP" alt="Your torch with the cup and back cap you picked"><p id="kN" role="status"></p><div id="kC" role="group" aria-label="Cup"></div><h3>Back cap</h3><div id="kB" role="group" aria-label="Back cap"></div><button class="go" id="kD" type="button">Done</button></div></div>
   <div id="warn" role="alertdialog" aria-modal="true" aria-labelledby="warnH" aria-describedby="warnP" hidden><div class="face"><h2 id="warnH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500L23 21.500H1Z" fill="#ffc23d"/><path d="M12 9v6M12 17.600v1.800" stroke="#1a1505" stroke-width="2.200" stroke-linecap="round"/></svg>Flashing light</h2>
@@ -124,9 +213,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid #ffd9a8;outline-
     <button class="go" id="wSoft" type="button">Soft glow</button><button class="key" id="wReal" type="button">Real flash</button></div></div>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
-<script src="look.js?v=7"></script>
-<script src="sim.js?v=7"></script><script src="fast.js?v=7"></script>
-<script src="bead.js?v=7"></script><script src="fastb.js?v=7"></script>
-<script type="module" src="play.js?v=7"></script>
+<script src="look.js?v=8"></script>
+<script src="sim.js?v=8"></script><script src="fast.js?v=8"></script>
+<script src="bead.js?v=8"></script><script src="fastb.js?v=8"></script>
+<script type="module" src="play.js?v=8"></script>
 </body>
 </html>

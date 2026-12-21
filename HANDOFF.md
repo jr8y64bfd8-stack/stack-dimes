@@ -8,7 +8,7 @@ Written 2026-12-20 when the work moved over from Claude. Each game's full status
 
 | Game | Folder | Play link | Where it stands |
 |---|---|---|---|
-| Stack Dimes (TIG welding) | repo root | https://jr8y64bfd8-stack.github.io/stack-dimes/ | Main project. 3D test 7. First one going to the App Store |
+| Stack Dimes (TIG welding) | repo root | https://jr8y64bfd8-stack.github.io/stack-dimes/ | Main project. 3D test 8. First one going to the App Store |
 | Don't Spook It (hold-still) | `dont-spook-it/` | https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/ | Playable test, all in one file. Second App Store app, iPhone then Apple Watch |
 | Stackday (daily stacking) | `stackday/` | https://jr8y64bfd8-stack.github.io/stack-dimes/stackday/ | Early web game, one file. Parked |
 | Will It Clear? (arcade) | `will-it-clear-arcade/` | https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/ | Claude's copy from Dec 1. The live version is on chatgpt.site and in the separate willitclear repo, which may be newer |
@@ -19,6 +19,7 @@ Written 2026-12-20 when the work moved over from Claude. Each game's full status
 
 - `index.html` page and UI, loads `play.js`
 - `play.js` controls, machine settings, frame counter, game flow
+- `logbook.js` per-device records and inspection report. Run `node --test tests/weld.mjs` for model regressions
 - `sim.js` the TIG puddle model (heat, melt, filler). No drawing, testable alone
 - `fast.js`, `fastb.js` the same math as `sim.js` and `bead.js`, split into small loops because Safari runs one giant function about 8 to 10x slower. Numbers must stay identical to `sim.js`
 - `bead.js` record of the frozen bead (ripples, height, heat tint)
@@ -31,7 +32,7 @@ Written 2026-12-20 when the work moved over from Claude. Each game's full status
 - `shop.js` blurred shop background. `sound.js` all sounds made live, no audio files. `look.js` machine-face textures
 - Images: `bench.jpg crew.jpg hall.jpg shop.jpg start.jpg walk.webp icon.png`
 
-Script tags use `?v=7` to bust the phone's cache. Bump the number on every push that changes code.
+Script tags use `?v=8` to bust the phone's cache. Bump the number on every push that changes code.
 
 ## Rules that stay
 
@@ -42,7 +43,7 @@ Script tags use `?v=7` to bust the phone's cache. Bump the number on every push 
 
 ## Waiting on the owner to test
 
-- Stack Dimes test 7: free-weld letters were 8 FPS and the arc wouldn't start (fixed). Burn-through rebuilt as a see-through rolled rim
+- Stack Dimes test 8: verify pause/resume during arc, swapped controls, Weld log, exhaust tie-in and FPS. From test 7, free-weld letters were 8 FPS and the arc wouldn't start (fixed). Burn-through rebuilt as a see-through rolled rim
 - Don't Spook It: acorn round drifting to one side (fixed), music made about 8 to 9 dB softer and mellower
 - Don't Spook It hold-it-in-your-hand mode has never been tried. It needed its own web link for motion sensors, which it now has. iPhone needs a tap to grant motion access
 
@@ -56,6 +57,7 @@ Script tags use `?v=7` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-20 ChatGPT: Stack Dimes test 8 adds pause, control swapping, Weld log, detailed results, scoring and touch fixes. Ten model tests and Chromium checks passed. Check multitouch, app switching, letters, burn-through and exhaust on iPhone Safari.
 - 2026-12-20 ChatGPT: enhanced ambient glow with stronger sky highlights, themed screen-space light rays, warmer directional sunlight and additive GPU particle halo shader. Existing smoke checks passed; shader compilation, appearance and FPS need real iPhone verification.
 - 2026-12-20 ChatGPT: owner reported missing first-round thumb target. Added explicit DOM clover target with hold/freeze cues, slower drift, larger tolerance, full-screen challenge canvas, wider carrot path and larger mosquito/food hit areas. Existing smoke checks passed; verify visibility and touch controls on iPhone.
 - 2026-12-20 ChatGPT: added independent saved music volume slider, original pink blossom canopy, lower warm sunlight, sky glow and richer pixel textures; existing smoke checks passed. Owner needs to verify volume, mobile layout, visual quality and FPS in Safari; no full bloom or volumetric shader yet.
