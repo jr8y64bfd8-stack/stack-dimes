@@ -22,7 +22,18 @@ with sync_playwright() as pw:
     for w,h in [(320,568),(430,932),(390,844)]:
         page.set_viewport_size(dict(width=w,height=h))
         assert page.locator('#goThumb').evaluate('(b)=>b.getBoundingClientRect().bottom<=innerHeight')
+    # Check first paint before the animation loop has a chance to draw.
     page.tap('#goThumb')
+    for w,h in [(390,844),(320,568),(390,844)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.wait_for_function("""() => {
+            const c=document.querySelector('#pad'), g=__spook.game;
+            const r=document.querySelector('#cloverTarget').getBoundingClientRect();
+            if (!r.width || Math.abs(r.x+r.width/2-innerWidth/2)>1) return false;
+            const pixel=c.getContext('2d').getImageData(
+                g.lx*c.width/innerWidth,g.ly*c.height/innerHeight,1,1).data;
+            return pixel[3]>200 && pixel[1]>pixel[0];
+        }""",timeout=10000)
     page.tap('#pause')
     page.evaluate('__spook.hold(false)')
     state = page.evaluate('__spook.s')

@@ -20,7 +20,7 @@ Updated 2026-12-20
 
 - Music volume button opens a saved 0–100% slider independent of effects; default 70%. Dusk now has pink blossom canopies, low-angle sunlight, sky glow and richer pixel textures. Lightweight atmosphere approximation, not full volumetric lighting or postprocessing bloom.
 
-- First-round clover now uses a separate visible 94px target, waits for a hold, drifts more slowly and allows more finger error. Challenge canvas covers the full viewport; carrot path and mosquito/food hit areas are more forgiving.
+- The first clover draws synchronously on Play and resize. A stationary SVG sits beneath the canvas until first hold. The pad resolution stays stable when WebGL quality changes. Verify on iPhone Safari after a cold launch.
 
 - Enhanced ambient glow: stronger sky highlights, themed screen-space light rays, brighter directional sunlight and additive GPU particle halo shader. No full-scene bloom or true volumetric lighting; device validation pending.
 
