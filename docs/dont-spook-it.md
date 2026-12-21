@@ -9,8 +9,9 @@ Updated 2026-12-20
 - **Goal:** a real App Store app for iPhone and Apple Watch. Not tied to welding
 
 ## In it now
+- Growth messages appear above the friend panel. The camera leaves extra space for Guardian and Legendary animals.
 - Feeding changes appearance from Young through Growing, Mature, Guardian and Legendary at 1, 3, 6 and 10 strength. Your woods shows the next growth milestone.
-- Look around (look.js) pans from the title by drag or device orientation. Linger at either edge for blinking eyes in shadowed brush. The body stays hidden. Sensor permission is optional.
+- Look around (look.js) pans by drag until Use motion is tapped. Linger at either edge for blinking eyes in shadowed brush. The body stays hidden. Sensor permission is optional.
 - Stand together replaces Night mode’s three-wave fights. Feed a daytime friend for permanent strength (+1 per snack, +2 favorite), hold during the approach, lift on GO. Five nights per friend. See dont-spook-it/GAME_DESIGN.md for legacy credit and timing.
 - Owner confirmed the first-play clover fix on iPhone.
 - Five thumb rounds, one per animal: clover (Bramble the rabbit), breath (Ember the fox), carrot (Biscuit the fawn), skeeters (Bandit the raccoon), acorn (Hazel the squirrel). After round 5 they come back in random order and get harder

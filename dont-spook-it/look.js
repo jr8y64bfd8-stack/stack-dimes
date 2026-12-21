@@ -8,6 +8,7 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
   overlay.innerHTML=`
     <div style="display:flex;justify-content:space-between;padding:calc(var(--top) + 14px) calc(var(--right) + 14px) 0 calc(var(--left) + 14px)">
       <button class="go alt" id="lookBack">Back</button>
+      <button class="go alt" id="lookMotion" style="padding:5px 8px;font-size:15px" aria-pressed="false">Use motion</button>
       <button class="go alt" id="lookCenter">Center</button>
     </div>
     <div id="lookHint" role="status" style="position:absolute;bottom:calc(var(--bot) + 18px);left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:8px 15px;border-radius:12px;background:#211a31e6;font:600 17px/1.3 var(--pix);text-align:center"></div>`;
@@ -93,14 +94,30 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
     if(!previous&&elapsed<4)hint.textContent='Turn your phone or drag to look';
     previous={x,y};
   }
-  async function sensors(id){
-    const D=window.DeviceOrientationEvent;
-    if(!D||!isSecureContext)return;
-    try{
-      if(D.requestPermission&&await D.requestPermission()!=='granted')return;
-      if(active&&session===id)addEventListener('deviceorientation',orient);
-    }catch{/* Permission unavailable. Drag controls remain active. */}
-  }
+  const motion=$('lookMotion');
+  motion.onclick=async()=>{
+    const id=session,D=window.DeviceOrientationEvent;
+    if(motion.getAttribute('aria-pressed')==='true'){
+      removeEventListener('deviceorientation',orient);
+      previous=null;
+      motion.setAttribute('aria-pressed','false');
+      motion.textContent='Use motion';
+      elapsed=0;
+      hint.textContent=dragHint;
+      return;
+    }
+    motion.disabled=true;
+    let allowed=false;
+    try{allowed=!D.requestPermission||await D.requestPermission()==='granted'}catch{}
+    if(!active||id!==session)return;
+    motion.disabled=false;
+    elapsed=0;
+    if(!allowed){hint.textContent='Motion unavailable. Drag to look.';return}
+    addEventListener('deviceorientation',orient);
+    motion.setAttribute('aria-pressed','true');
+    motion.textContent='Drag only';
+    hint.textContent='Turn your phone or drag to look';
+  };
   overlay.onpointerdown=e=>{
     if(drag||e.target.closest('button')||e.button!==0)return;
     overlay.setPointerCapture(e.pointerId);
@@ -126,7 +143,11 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
     yaw=pitch=elapsed=explored=0;
     origin=document.activeElement;
     hint.textContent=dragHint;
-    sensors(++session);
+    session++;
+    motion.hidden=!window.DeviceOrientationEvent||!isSecureContext;
+    motion.disabled=false;
+    motion.textContent='Use motion';
+    motion.setAttribute('aria-pressed','false');
     $('start').hidden=$('tips').hidden=true;
     overlay.hidden=false;
     $('lookBack').focus({preventScroll:true});

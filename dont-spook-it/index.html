@@ -82,7 +82,8 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 #cloverTarget[data-state="freeze"]{border-color:#ffd45e;background:#645025ee}
 #cloverTarget[data-state="held"]{border-color:#a5f5a0}
 #tips{z-index:6}#hud{z-index:5}
-#toast{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 64px);background:#211a31f0;border:1px solid #fff1d64d;border-radius:5px;padding:7px 11px;font:700 15px/1.2 var(--txt);opacity:0;transition:opacity .2s;pointer-events:none}#toast.on{opacity:1}
+#toast{position:fixed;z-index:15;max-width:calc(100vw - 28px);right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 64px);background:#211a31f0;border:1px solid #fff1d64d;border-radius:5px;padding:7px 11px;font:700 15px/1.2 var(--txt);opacity:0;transition:opacity .2s;pointer-events:none}#toast.on{opacity:1}
+body:has(#woods:not([hidden]) #pal:not([hidden])) #toast{bottom:auto;top:calc(var(--top) + 58px)}
 #view,#pad,#hud{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 </style>
 <div id="hud" hidden>
@@ -216,7 +217,7 @@ h2{font-size:clamp(32px,9vw,42px)}
 
 <script src="night-model.js?v=growth1"></script>
 <script src="arena.js?v=growth1"></script>
-<script src="look.js"></script>
+<script src="look.js?v=drag1"></script>
 <script src="night-ui.js?v=growth1"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
@@ -1080,7 +1081,13 @@ function woodsTick(dt){woods.eatT=Math.max(0,woods.eatT-dt);woods.petT=Math.max(
     else if(!f.hops){f.turnIn-=dt;if(f.turnIn<0){const r=Math.random();if(r<.55)wander(f);else f.mood(r<.75?'alert':'graze');f.turnIn=2.5+Math.random()*4}}
     f.update(dt,time);if(me&&woods.petT>0)f.eyes.scale.y=.25}
   /* camera drifts to whoever you're visiting */
-  const f=friends[woods.sel],k=ease(dt,.45);if(f){const s=f.K.size,extra=f.stage*(f.K.wide?.16:.055);tmp.set(f.p.x*.55,f.p.y+(2+extra)*s,f.p.z+(3.1+extra*(f.K.wide?2.4:1))*s);woods.eye.lerp(tmp,k);tmp.set(f.p.x,f.p.y+(.02+extra)*s,f.p.z);woods.look.lerp(tmp,k)}
+  const f=friends[woods.sel],k=ease(dt,.45);if(f){const s=f.K.size,extra=f.stage*(f.K.wide?.16:.055);
+    // Leave room for antlers and the hop after a favorite snack.
+    const room=f.stage>=3?(f.K.wide?.85:.44):0;
+    tmp.set(f.p.x*.55,f.p.y+(2+extra)*s,f.p.z+(3.1+extra*(f.K.wide?2.4:1)+room)*s);
+    woods.eye.lerp(tmp,k);
+    tmp.set(f.p.x,f.p.y+(.02+extra+room*.14)*s,f.p.z);
+    woods.look.lerp(tmp,k)}
   else{woods.eye.lerp(tmp.set(Math.sin(time*.07)*.4,3.3,6.8),k);woods.look.lerp(tmp.set(0,.35,-3),k)}cam.position.copy(woods.eye);cam.lookAt(woods.look);
   /* while visiting, cut away anything between you and your friend (lanterns, bushes) */const near=f?Math.max(.1,woods.eye.distanceTo(woods.look)-1.48*f.root.scale.y):.1;if(Math.abs(cam.near-near)>.02){cam.near=near;cam.updateProjectionMatrix()}}
 const inWoodsScene=e=>phase==='woods'&&!e.target.closest?.('button,input,#pal,#volumePanel');

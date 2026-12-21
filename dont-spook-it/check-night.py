@@ -31,7 +31,18 @@ with sync_playwright() as pw:
     def click(id):
         page.evaluate('(id)=>document.getElementById(id).click()',id)
     snap('start')
+    page.evaluate('''() => {
+      window.requests=0;
+      window.DeviceOrientationEvent={requestPermission:async()=>++window.requests===1?'denied':'granted'};
+    }''')
     click('goLook')
+    assert page.evaluate('requests')==0
+    click('lookMotion')
+    assert page.evaluate('requests')==1 and 'Drag' in page.inner_text('#lookHint')
+    click('lookMotion')
+    assert page.get_attribute('#lookMotion','aria-pressed')=='true'
+    click('lookMotion')
+    assert page.evaluate('requests')==2
     for i in range(6): page.keyboard.press('ArrowRight')
     page.evaluate('for(let i=0;i<65;i++)__spook.tick(.05)')
     snap('eyes')
@@ -51,6 +62,7 @@ with sync_playwright() as pw:
     assert page.evaluate('__spook.s.phase')=='woods'
     page.evaluate("document.querySelector('[data-food=clover]').click()")
     assert page.evaluate('__spook.night.strength')==2
+    assert page.evaluate("document.querySelector('#toast.on').getBoundingClientRect().bottom < document.querySelector('#pal').getBoundingClientRect().top")
     assert page.evaluate('__spook.friends[0].stage')==1
     assert 'Growing' in page.inner_text('#growth')
     click('pdone')
@@ -96,6 +108,10 @@ with sync_playwright() as pw:
       for(let i=0;i<80;i++)g.tick(.05)
     }''')
     snap('stag')
+    page.set_viewport_size(dict(width=320,height=568))
+    page.evaluate('for(let i=0;i<30;i++)__spook.tick(.05)')
+    snap('stag320')
+    page.set_viewport_size(dict(width=390,height=844))
     assert 'Legendary' in page.inner_text('#growth')
     click('pdone')
     click('quit')
