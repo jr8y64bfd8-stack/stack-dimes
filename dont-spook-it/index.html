@@ -176,8 +176,8 @@ h2{font-size:clamp(32px,9vw,42px)}
     <div class="den" data-den></div>
   </div>
   <div class="acts">
-    <button class="go" id="goHand">Hold it in your hand</button>
-    <button class="go alt" id="goThumb">Use your thumb</button>
+    <button class="go" id="goThumb">Play</button>
+    <button class="go alt" id="goHand">Hold your phone still</button>
     <small id="note" role="status"></small>
   </div>
 </section>
@@ -1030,8 +1030,8 @@ function releaseWake(){wakeGeneration++;const old=lock;lock=null;if(old&&!old.re
 /* ---------- Screens ---------- */
 const show=id=>{for(const s of['start','over'])$(s).hidden=s!==id;$('quit').hidden=true;$('hud').hidden=$('pause').hidden=!!id;$('world').hidden=!id;padHide(!!id||mode!=='thumb')};
 function title(){closeAudioPanel();phase='title';$('woods').hidden=true;$('quit').textContent='Quit';$('cloverTarget').hidden=true;round=null;touch.down=false;touch.id=null;releaseWake();removeEventListener('devicemotion',onMove);clearScare();if(rabbit){releaseObject(rabbit.root,true);rabbit=null}herd(true);if(!won){cast(0);rabbit.p.set(-.5,0,-2.9);rabbit.yaw=rabbit.wantYaw=.12;rabbit.mood('alert');rabbit.turnIn=5}
-  snack.visible=true;den();show('start');$('goHand').hidden=!canMove;$('goThumb').className=canMove?'go alt':'go';$('goThumb').textContent=level?`Play round ${level+1}`:canMove?'Use your thumb':'Play with your thumb';
-  $('note').textContent=framed?'Testing? Tap any animal to jump to its round.':canMove?'Choose motion or play with your thumb.':''}
+  snack.visible=true;den();show('start');$('goHand').hidden=!canMove;$('goThumb').textContent=level?`Play round ${level+1}`:'Play';
+  $('note').textContent=framed?'Testing? Tap any animal to jump to its round.':canMove?'The second one is a bonus mode that uses motion.':''}
 async function begin(m){wake();if(m==='hand'){$('note').textContent='Checking for motion...';const r=await listen();
     if(phase!=='title'||document.hidden||r!=='ok'){removeEventListener('devicemotion',onMove);if(phase!=='title'||document.hidden)return;$('note').textContent=r==='denied'?'Motion denied. Try thumb controls.':"This device isn't sending any motion. Use your thumb instead.";return}}
   mode=m;play()}
