@@ -83,3 +83,29 @@ test('Rotating the positioner with the arc off gives no tie-in credit', () => {
   assert.equal(m.weldFar, m.X0);
   assert.ok(d.grade().tie < 0);
 });
+
+test('Steady hand rewards real contacts and gap correction on a T joint', async () => {
+  const { SteadyHand } = await import('../motion.js');
+  const { Rhythm } = await import('../trials.js');
+  const m = new Weld('line', 'tee'), d = new Deposits(m);
+  const bot = new Bot({ joint:'tee', amps:m.J.amps, jitter:.12 });
+  const hand = new SteadyHand(), rhythm = new Rhythm(), dt = 1/60;
+  let trim = 0;
+  m.gasR = .56;
+  for (let i=0; i<5400; i++) {
+    bot.drive(m, dt);
+    if (m.on && i%12 === 0) {
+      const error = .10-m.gap;
+      if (Math.abs(error) > .012) trim = Math.max(-.03, Math.min(.03, trim + Math.sign(error)*.012));
+    }
+    m.zt = .102 + trim;
+    hand.step(m, dt);
+    m.step(); m.step(); m.surface(dt); d.step(dt);
+    rhythm.sample(m);
+    for (const e of m.events) if (e.n === 'dab') rhythm.mark(m.dabs.at(-1));
+    m.events.length = 0;
+    if (m.everOn && !m.on && m.offT>2.7) break;
+  }
+  d.finish();
+  assert.equal(rhythm.medal(d.grade()),3);
+});

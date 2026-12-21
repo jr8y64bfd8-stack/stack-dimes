@@ -1,8 +1,8 @@
 // Carries the weld model and its freeze record (bead.js, the same file the game uses) over to the graphics chip.
 const soft = v => v / Math.pow(1 + (v / .095) ** 4, .25);         // melt depth levels off before it gets through the plate
-import { SHAPE } from './joints.js?v=8';
-import { gradeTube, WALL } from './tube.js?v=8';
-import { Holes } from './holes.js?v=8';
+import { SHAPE } from './joints.js?v=9';
+import { gradeTube, WALL } from './tube.js?v=9';
+import { Holes } from './holes.js?v=9';
 const m_holes = d => { const n = d.holes.seen; d.holes.step(); return d.holes.seen !== n; };      // just dropped out: redraw around it
 const cl = q => Math.max(0, Math.min(1, q)), off = (v, lo, hi, s) => v < lo ? (lo - v) / s : v > hi ? (v - hi) / s : 0;
 const tally = r => { let s = 20 * r.sSize + 22 * r.sDimes + 16 * r.sProf + 12 * r.sRoot + 14 * r.sColor + 11 * r.crater + 5 * r.sTung - 12 * r.dips; s *= .62 + .38 * Math.min(r.sSize, r.sDimes, r.sProf, r.sRoot, r.sColor, .4 + .6 * r.crater); s *= r.part > .94 ? 1 : r.part; if (r.hole) s = Math.min(s * .5, 35); else if (r.crater < .5 || r.sRoot < .5) s = Math.min(s, 60); return Math.max(0, Math.round(s)); };

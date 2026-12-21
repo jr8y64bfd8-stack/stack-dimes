@@ -1,10 +1,12 @@
-import { logbook } from './logbook.js?v=8';
+import { SteadyHand } from './motion.js?v=9';
+import { Rhythm, medals, record, daily } from './trials.js?v=9';
+import { logbook } from './logbook.js?v=9';
 // 3D test page: controls, machine settings, frame counter and flow. The weld is sim.js and bead.js, the same files the game uses.
-import { Scene3D } from './scene3d.js?v=8';
-import { SHAPE, ORDER, toYZ } from './joints.js?v=8';
-import { snd } from './sound.js?v=8';
-import { CUPS, CAPS, walks } from './cups.js?v=8';
-import { Tube, AROUND } from './tube.js?v=8';
+import { Scene3D } from './scene3d.js?v=9';
+import { SHAPE, ORDER, toYZ } from './joints.js?v=9';
+import { snd } from './sound.js?v=9';
+import { CUPS, CAPS, walks } from './cups.js?v=9';
+import { Tube, AROUND } from './tube.js?v=9';
 
 // Sharpness, the same rule the game uses
 const sharp = {
@@ -90,7 +92,7 @@ const R2 = Math.PI / 180, tilt = {
     if (e.beta == null || e.gamma == null) return; const b = e.beta * R2, g = e.gamma * R2, dx = Math.cos(b) * Math.sin(g), dy = -Math.sin(b), dz = -Math.cos(b) * Math.cos(g), a = (screen.orientation ? screen.orientation.angle : window.orientation || 0) * R2, x = dx * Math.cos(a) - dy * Math.sin(a), y = dx * Math.sin(a) + dy * Math.cos(a);      // down, as seen on the screen
     tilt.raw = [Math.asin(Math.max(-1, Math.min(1, x))) / R2, Math.atan2(-y, -dz) / R2]; tilt.at = performance.now();
   },
-  zero() { if (this.raw) this.lv = [...this.raw]; },
+  zero() { if (this.raw) { this.lv = [...this.raw]; hand.level = this.raw[1]; hand.trim = 0; } },
   async start() {                                               // has to run straight from a tap: the iPhone asks for permission
     if (!('DeviceOrientationEvent' in window)) return false; try { if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return false; } catch { return false; }
     removeEventListener('deviceorientation', this.hear); addEventListener('deviceorientation', this.hear); this.at = 0; for (let i = 0; i < 30 && !this.at; i++) await new Promise(r => setTimeout(r, 50)); return !!this.at;
@@ -129,7 +131,7 @@ const JOBS = { exhaust: { joint: 'tube', name: 'Exhaust', what: '2" stainless ex
 function coachTube() {
   const pu = m.pulse, PW = pu ? pws : m.pw, J = m.J, bare = m.noRod, left = m.X0 + AROUND - m.x;
   if (!m.everOn) return say(pu ? 'Slide the heat all the way up to strike' : `Slide the heat up to ${m.ask} A to strike`); if (!m.on) return say(m.done ? '' : m.x > m.X1 - .2 ? 'Hold still. Gas is covering the crater' : m.offT > .7 ? 'You’re not around yet. Heat back up and keep going' : '');
-  if (m.done) return say(''); if (PW > J.max * .9) return say('About to blow through. Back off!', true); if (m.gap < .032) return say('Too tight. You’re about to dip it', true); if (m.x > m.X1 - .03) return say('Tied in. Ease the heat down to zero'); if (m.gap > .175) return say('Long arc. Pull the stick down', true); if (PW > J.max * .80) return say('Puddle’s wide. Ease the heat off', true);
+  if (m.done) return say(''); if (PW > J.max * .9) return say('About to blow through. Back off!', true); if (m.gap < .032) return say('Too tight. You’re about to dip it', true); if (m.x > m.X1 - .03) return say('Tied in. Ease the heat down to zero'); if (m.gap > .175) return say(trial && tilt.on ? 'Long arc. Tip down slightly' : 'Long arc. Pull the stick down', true); if (PW > J.max * .80) return say('Puddle’s wide. Ease the heat off', true);
   const going = m.dabs.length || bare && m.path > .2; if (PW < .085) return say(going ? 'Puddle’s dying. Slow down or add amps' : 'Hold it there. Let the puddle wet out', !!going);
   if (left < .02) return say('That’s your start. Run over it a little'); if (left < .45) return say('Here comes your start. Weld right over it'); if (!bare && !m.dabs.length) return say('Puddle’s ready. Tap Filler, then push the stick left'); if (bare && m.path < .1 && m.vt < .004) return say('Puddle’s ready. No rod, push the stick left');
   if (!bare && m.t - m.lastDab > 2.1) return say('Needs filler. Tap it in'); if (m.vt > 8.5 / 60) return say('Too fast', true); if (m.vt < .004 && m.t - moved > 2) return say('Keep it moving'); const tk = m.tacks.find(x => x > m.x) - m.x; say(tk > 0 && tk < .22 ? 'Tack coming up. Weld right over it' : '');
@@ -141,9 +143,10 @@ function coach() {
   if (free()) return coachFree(); if (m.tube) return coachTube();
   const pu = m.pulse, PW = pu ? pws : m.pw, bare = m.noRod, near = X1 - m.x;
   const no = V.d.layers.length, pre = no > 1 ? `Pass ${no}. ` : ''; if (!m.everOn) return say(pre + (pu ? 'Slide the heat all the way up to strike' : `Slide the heat up to ${m.ask} A to strike`)); if (!m.on) return say('Hold still. Gas is covering the crater');
+  if (trial && m.dabs.length === 1 && m.t - m.lastDab < .02) sayT = 0;
   if (m.kind === 'weave') return coachWeave(PW, bare, near);
   if (PW > m.J.blow * .88) return say('About to blow through. Back off!', true); if (m.gap < .032) return say('Too tight. You’re about to dip it', true);
-  if (near < .03) return say('At the mark. Ease the heat down to zero'); if (m.gap > .175) return say('Long arc. Pull the stick down', true); if (PW > m.J.blow * .76) return say('Puddle’s wide. Ease the heat off', true);
+  if (near < .03) return say('At the mark. Ease the heat down to zero'); if (m.gap > .175) return say(trial && tilt.on ? 'Long arc. Tip down slightly' : 'Long arc. Pull the stick down', true); if (PW > m.J.blow * .76) return say('Puddle’s wide. Ease the heat off', true);
   const going = m.dabs.length || bare && m.path > .2; if (PW < .085) return say(going ? 'Puddle’s dying. Slow down or add amps' : 'Hold it there. Let the puddle wet out', !!going);
   if (bare) { if (near < .22) return say('Stop mark coming up'); if (m.vt > 8 / 60) return say('Too fast', true); if (m.vt < .004 && m.t - moved > 1.6) return say(m.path < .1 ? 'Puddle’s ready. No rod, push the stick left' : 'Keep it moving'); return say(''); }
   if (!m.dabs.length) return say(pu && pu.pps <= 3 ? 'Puddle’s ready. Tap Filler on the high pulse, push the stick left' : 'Puddle’s ready. Tap Filler, then push the stick left'); if (near < .22) return say('Stop mark coming up');
@@ -164,11 +167,50 @@ const mc = Object.assign({ joint: 'tee', way: 'line', pulse: false, weld: 200, h
 const canWalk = j => walks(TIG.JOINTS[j], CUPS[mc.cup]), WAY = () => mc.way === 'walk' && !canWalk(mc.joint) ? 'weave' : mc.way, heat = (j, k) => k === 1 ? TIG.JOINTS[j].amps : Math.round(TIG.JOINTS[j].amps * k / 5) * 5, NEED = () => mc.job === 'free' ? 110 : mc.job === 'job' ? TIG.JOINTS[JOBS[mc.task].joint].amps : heat(mc.joint, mc.joint === 'lap' && WAY() !== 'line' ? 1.1 : 1), avg = () => mc.weld * (mc.pon / 100 + mc.pamp / 100 * (1 - mc.pon / 100));
 const hzT = v => v % 1 ? v.toFixed(1) : String(v), pulseOf = () => mc.pulse ? { peak: mc.weld, base: Math.max(5, mc.weld * mc.pamp / 100), pps: mc.hz, on: mc.pon / 100 } : null;
 let swap = '';
+const hand = new SteadyHand(), book = store.get('trials', {});
+const today = () => daily(new Date(), ORDER);
+let choice = today().key, trial = null;
+function trialMenu() {
+  const active = mc.job === 'trial', d = today();
+  $('trialPanel').hidden = !active;
+  $('wy').parentElement.hidden = active;
+  for (const button of document.querySelectorAll('#jt button')) {
+    if (!active) { delete button.dataset.rank; continue; }
+    const key = button.dataset.j;
+    button.setAttribute('aria-pressed', key === choice);
+    const best = book[key];
+    button.dataset.rank = (d.key === key ? 'Today' : '') +
+      (best ? (d.key === key ? ' · ' : '') + medals[best.rank] : d.key === key ? '' : '—');
+  }
+  if (!active) return;
+  $('pu').hidden = $('avg').hidden = true;
+  const streak = book.day >= d.day - 1 ? book.streak : 0;
+  const best = book[choice];
+  $('jn').textContent = TIG.JOINTS[choice].name + ' · ' + TIG.JOINTS[choice].note +
+    (best ? ' · Best ' + best.score + ' · ×' + best.chain : '');
+  $('daily').textContent = (book.day === d.day ? 'Daily earned' : 'Daily · ' + TIG.JOINTS[d.key].name) +
+    (streak ? ' · ' + streak + 'd streak' : '');
+  $('brief').textContent = 'Counter drift ' + (mc.steer === 'Tilt' ? 'by tipping forward or back' : 'with the stick') +
+    '. Tap Filler in the green zone to chain even gaps. Finish the stringer with the score and chain below. Gold needs zero dips and 85% steady travel (0.080–0.120 in).';
+}
+function pace() {
+  const gap = trial.rhythm.distance(m);
+  const cue = !m.on ? 'Ready' : trial.rhythm.last == null ? (m.pw > .11 ? 'Dab' : 'Wait') : gap < .06 ? 'Travel' : gap <= .11 ? 'Dab' : 'Late';
+  const trim = !m.on ? 'Arc gap' : m.gap < .085 ? 'Raise' : m.gap > .115 ? 'Lower' : 'Steady';
+  const level = trim + (trial.rhythm.moving ? ' ' + trial.rhythm.hold + '%' : '');
+  if ($('level').textContent !== level) {
+    $('level').textContent = level;
+    $('level').classList.toggle('adjust', trim === 'Raise' || trim === 'Lower');
+  }
+  const label = cue + ' ×' + trial.rhythm.chain;
+  if ($('chain').textContent !== label) $('chain').textContent = label;
+  $('pace').style.setProperty('--pos', Math.max(0,Math.min(99,Math.round(gap/.15*100)))+'%');
+}
 function dial() {                                               // show the settings and keep them for next time
   store.set('mc3', mc); const on = mc.pulse; $('pl').lastChild.textContent = on ? 'On' : 'Off'; $('pl').setAttribute('aria-pressed', on); $('fl').lastChild.textContent = mc.fill; $('fx').lastChild.textContent = mc.flash === 'Real' ? 'Real' : 'Soft'; $('fx').hidden = $('pu').hidden = $('avg').hidden = !on;
   for (const [k, v] of [['weld', mc.weld], ['hz', hzT(mc.hz)], ['pon', mc.pon], ['pamp', mc.pamp]]) document.querySelector(`.st[data-k=${k}] b`).textContent = v;
   const a = Math.round(avg()), d = a - NEED(), jn = SHAPE[mc.job === 'free' ? 'free' : mc.job === 'job' ? JOBS[mc.task].joint : mc.joint].noun; $('avg').textContent = `Averages ${a} A. ${Math.abs(d) <= 10 ? `Right for this ${jn}.` : `This ${jn} wants about ${NEED()}, so it’ll run ${d > 0 ? 'hot' : 'cold'}.`}`; document.querySelectorAll('#jt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === mc.joint)); const fr0 = mc.job === 'free', jb0 = mc.job === 'job'; $('jl').hidden = !jb0; document.querySelectorAll('#jl button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === mc.task); const n = mc.best[b.dataset.t]; if (b.dataset.t) b.lastChild.textContent = n ? `Best ${n}` : 'Ready to weld'; }); $('start').classList.toggle('tight', fr0 && mc.pulse); $('jt').hidden = $('wy').hidden = fr0 || jb0; $('fp').hidden = !fr0; $('word').hidden = !fr0 || mc.plan !== 'word'; document.querySelectorAll('#jb button').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === mc.job)); document.querySelectorAll('#fp button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === mc.plan)); $('jn').textContent = jb0 ? JOBS[mc.task].what : fr0 ? PLANT[mc.plan] : TIG.JOINTS[mc.joint].note + (WAY() === 'line' ? '' : '. ' + ST(WAYT[WAY()], mc.steer === 'Tilt')); $('wy').lastChild.textContent = WAYS[WAY()]; $('avg').className = Math.abs(d) > 10 ? 'off' : ''; if (V) { V.flash = mc.flash || 'Soft'; V.shop.busy = mc.shop !== 'Quiet'; if (jb0 && V.U) V.prep(true); }
-  $('cp').lastChild.textContent = `${CUPS[mc.cup].name}, ${CAPS[mc.cap].name.toLowerCase()}`; $('tl').hidden = !canTilt; $('tl').lastChild.textContent = mc.steer; $('sh').lastChild.textContent = mc.shop; if (swap) { $('jn').textContent = swap; swap = ''; }
+  $('cp').lastChild.textContent = `${CUPS[mc.cup].name}, ${CAPS[mc.cap].name.toLowerCase()}`; $('tl').hidden = !canTilt; $('tl').lastChild.textContent = mc.steer; $('sh').lastChild.textContent = mc.shop; trialMenu(); if (swap) { $('jn').textContent = swap; swap = ''; }
 }
 const hush = () => { const b = $('snd'); snd.set(mc.sound); mc.sound = snd.level; b.dataset.v = mc.sound; b.setAttribute('aria-label', `Sound: ${mc.sound}. Tap to change`); };
 $('snd').onclick = () => { mc.sound = { Low: 'High', High: 'Off', Off: 'Low' }[mc.sound]; hush(); store.set('mc3', mc); snd.start(); if (mc.sound !== 'Off') setTimeout(() => snd.drop({ pw: .2 }), 60); };      // plays one dip so you can hear how loud it is
@@ -176,12 +218,15 @@ const beatN = () => .085 * mc.hz / (4 / 60);                     // pulses per d
 const fitAmps = () => { mc.weld = Math.max(15, Math.min(250, Math.round(NEED() / (mc.pon / 100 + mc.pamp / 100 * (1 - mc.pon / 100)) / 5) * 5)); };
 $('pl').onclick = () => { mc.pulse = !mc.pulse; if (mc.pulse) { fitAmps(); if (!mc.flash) { $('warn').hidden = false; $('wSoft').focus(); } } dial(); }; $('fl').onclick = () => { mc.fill = mc.fill === 'Rod' ? 'None' : 'Rod'; dial(); };
 $('wy').onclick = () => { const l = ['line', 'weave', ...(TIG.JOINTS[mc.joint].walk ? ['walk'] : [])]; mc.way = l[(l.indexOf(WAY()) + 1) % l.length]; if (mc.way === 'walk' && !canWalk(mc.joint)) { const c = CUPS[mc.cup]; swap = `Swapped your ${c.name} for the #10 lava. ${c.glass ? 'Glass isn’t for walking.' : 'A #6 only walks down in a groove or a corner.'} ${ST(WAYT.walk, mc.steer === 'Tilt')}`; mc.cup = 'lava'; } if (mc.pulse) fitAmps(); dial(); };
-document.querySelectorAll('#jb button').forEach(b => { b.onclick = () => { if (mc.job === b.dataset.j) return; mc.job = b.dataset.j; if (mc.pulse) fitAmps(); dial(); }; }); document.querySelectorAll('#fp button').forEach(b => { b.onclick = () => { mc.plan = b.dataset.p; dial(); if (mc.plan === 'word' && !mc.word) $('word').focus(); }; });
+document.querySelectorAll('#jb button').forEach(b => { b.onclick = () => { if (mc.job === b.dataset.j) return; const prior = mc.job, wasTrial = prior === 'trial';
+    mc.job = b.dataset.j;
+    if (mc.job === 'trial') { choice = today().key; mc.priorJob = prior; }
+    else if (mc.pulse && (!wasTrial || mc.job !== mc.priorJob)) fitAmps(); dial(); }; }); document.querySelectorAll('#fp button').forEach(b => { b.onclick = () => { mc.plan = b.dataset.p; dial(); if (mc.plan === 'word' && !mc.word) $('word').focus(); }; });
 $('word').value = mc.word; $('word').oninput = () => { const v = $('word').value.toUpperCase().replace(/[^A-Z0-9&\- ]/g, '').slice(0, 6); if (v !== $('word').value) $('word').value = v; mc.word = v; store.set('mc3', mc); }; $('word').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('word').blur(); };
-document.querySelectorAll('#jt button').forEach(b => { b.onclick = () => { if (mc.joint === b.dataset.j) return; mc.joint = b.dataset.j; if (mc.pulse) fitAmps(); dial(); }; });
+document.querySelectorAll('#jt button').forEach(b => { b.onclick = () => { if (mc.job === 'trial') { choice = b.dataset.j; dial(); return; } if (mc.joint === b.dataset.j) return; mc.joint = b.dataset.j; if (mc.pulse) fitAmps(); dial(); }; });
 $('sh').onclick = () => { mc.shop = mc.shop === 'Quiet' ? 'Busy' : 'Quiet'; dial(); };
 const noTilt = t => { tilt.on = false; mc.steer = 'Stick'; swap = t; dial(); }, NOPE = 'The phone didn’t share its motion, so you’re on the stick. Close the page, open it again and tap Allow.';
-$('tl').onclick = async () => { if (mc.steer === 'Tilt') { mc.steer = 'Stick'; return dial(); } if (!await tilt.start()) return noTilt(NOPE); mc.steer = 'Tilt'; swap = `${mc.job === 'job' ? 'Lean the phone left to travel, level to stop, right to back up.' : mc.job === 'free' ? 'Tip the phone any way and the torch rolls that way. Flat is stop.' : WAY() === 'line' ? 'Lean the phone left to travel, level to stop, right to back up.' : 'Rock the phone away and back. It moves ahead on its own.'} Turn on rotation lock first.`; dial(); };
+$('tl').onclick = async () => { if (mc.steer === 'Tilt') { mc.steer = 'Stick'; return dial(); } if (!await tilt.start()) return noTilt(NOPE); mc.steer = 'Tilt'; swap = `${mc.job === 'trial' ? 'Lean left to travel. Tip up to raise the torch or down to lower it.' : mc.job === 'job' ? 'Lean the phone left to travel, level to stop, right to back up.' : mc.job === 'free' ? 'Tip the phone any way and the torch rolls that way. Flat is stop.' : WAY() === 'line' ? 'Lean the phone left to travel, level to stop, right to back up.' : 'Rock the phone away and back. It moves ahead on its own.'} Turn on rotation lock first.`; dial(); };
 const wire = on => { tilt.on = on; tilt.lv = null; tilt.x = tilt.y = tilt.v = tilt.s = tilt.go = tilt.age = tilt.vx = tilt.vy = 0; V.o.enabled = true; V.o._pointers.length = 0; V.o._pointerPositions = {}; V.o.state = -1; deck.classList.toggle('tilt', on); pad.setAttribute('aria-label', on ? 'Tilt. Tap to make how you are holding the phone the new middle' : 'Torch stick'); };
 /* ---------- the torch: cups and back caps, with pictures taken by the same 3D view ---------- */
 const pics = {}, kitText = t => { $('kN').textContent = t || CUPS[mc.cup].note; };
@@ -253,12 +298,18 @@ function ready(kind, aim, way) {                                 // aim: undefin
   resetClock();
   const more = aim !== undefined;
   if (!more) demoPart = kind === 'watch';
-  aimBox(false); cutOff(); $('start').hidden = true; mode = kind; W.n = W.t = 0; W.low = 999; W.b = [0, 0]; if (!way) way = more ? 'line' : mc.job === 'free' ? 'free' : mc.job === 'job' ? 'line' : WAY(); if (!more) { m = way === 'free' ? new Weld('free') : mc.job === 'job' ? new Tube() : new Weld(way === 'line' ? 'line' : 'weave', mc.joint); lines = []; segs = []; gaps = []; run = 0; if (way === 'free') chalk(kind === 'watch' && mc.plan === 'blank' ? 'word' : mc.plan); } m.gasR = CUPS[mc.cup].gas; V.kit(CUPS[mc.cup], mc.cap); style(way);
-  m.pulse = pulseOf(); m.noRod = mc.fill === 'None'; FULL = mc.pulse ? mc.weld : m.tube ? 100 : m.ask > 130 || way === 'free' ? 200 : 150; swung = fed = nrev = 0; wire(kind === 'play' && mc.steer === 'Tilt'); lastWay = way; labels(); ped.setAttribute('aria-valuemax', FULL); dabB.hidden = m.noRod; $('trig').hidden = way !== 'free'; $('col').hidden = m.noRod && way !== 'free'; deck.classList.toggle('free', way === 'free'); $('fin').hidden = way !== 'free' || kind !== 'play'; trig.on = true; trig.set(false); trig.a = 0; pws = moved = 0; $('rA').lastChild.textContent = m.pulse ? `pulse ${hzT(mc.hz)} Hz` : 'amps'; V.flash = mc.flash || 'Soft';
+  trial = !more && mc.job === 'trial' ? { rhythm:new Rhythm(), day:today(), trim:0, nextTrim:0 } : null;
+  hand.reset();
+  $('trialResult').hidden = true;
+  $('pace').hidden = !trial;
+  $('hud').hidden = !!trial;
+  if (trial) way = 'line';
+  aimBox(false); cutOff(); $('start').hidden = true; mode = kind; W.n = W.t = 0; W.low = 999; W.b = [0, 0]; if (!way) way = more ? 'line' : mc.job === 'free' ? 'free' : mc.job === 'job' ? 'line' : WAY(); if (!more) { m = way === 'free' ? new Weld('free') : mc.job === 'job' ? new Tube() : new Weld(way === 'line' ? 'line' : 'weave', trial ? choice : mc.joint); lines = []; segs = []; gaps = []; run = 0; if (way === 'free') chalk(kind === 'watch' && mc.plan === 'blank' ? 'word' : mc.plan); } m.gasR = CUPS[mc.cup].gas; V.kit(CUPS[mc.cup], mc.cap); style(way);
+  m.pulse = trial ? null : pulseOf(); m.noRod = !trial && mc.fill === 'None'; FULL = m.pulse ? mc.weld : m.tube ? 100 : m.ask > 130 || way === 'free' ? 200 : 150; swung = fed = nrev = 0; wire(kind === 'play' && mc.steer === 'Tilt'); lastWay = way; labels(); ped.setAttribute('aria-valuemax', FULL); dabB.hidden = m.noRod; $('trig').hidden = way !== 'free'; $('col').hidden = m.noRod && way !== 'free'; deck.classList.toggle('free', way === 'free'); $('fin').hidden = way !== 'free' || kind !== 'play'; trig.on = true; trig.set(false); trig.a = 0; pws = moved = 0; $('rA').lastChild.textContent = m.pulse ? `pulse ${hzT(mc.hz)} Hz` : 'amps'; V.flash = mc.flash || 'Soft';
   if (more) V.next(aim); else { V.inspect(false); V.load(m); if (m.tube) m.tackUp(V.d); if (way === 'free') V.chalk(kind === 'watch' && mc.plan === 'blank' ? null : lines, true); V.reset(); if (way === 'free') V.d.gaps = gaps; } $('view').hidden = false; $('stage').classList.remove('look'); $('trip').hidden = !m.tube; $('say').textContent = ''; $('bar').hidden = true; deck.hidden = kind !== 'play'; $('read').hidden = false; fit(); if (kind === 'play') { marks(); setAmps(way === 'free' ? (m.pulse ? FULL : m.ask) : 0); torch(0, 0); }
 }
 function begin(kind) {
-  ready(kind); if (m.tube) { bot = new Bot({ lines: [[[m.X0, m.YC], [m.X1, m.YC]]], ipm: 5, pitch: m.noRod ? 9 : .085, width: .20, amps: m.ask }); return; } if (free()) { bot = new Bot({ lines, ipm: 7, pitch: .10, width: .20 }); return; } if (m.kind === 'weave') { bot = new Bot({ joint: mc.joint, amps: m.pulse ? mc.weld : m.ask, ipm: 3.2, hz: m.walk ? 1.15 : 1, jitter: .1, ...(m.noRod ? { pitch: 0 } : {}) }); return; } bot = new Bot({ joint: mc.joint, amps: m.J.amps, jitter: m.pulse && mc.hz <= 6 ? .04 : .12 }); if (m.pulse && mc.hz <= 6) { const st = Math.min(5, bot.o.ipm) / 60 / mc.hz; bot.o.pitch = (Math.max(1, Math.round(.085 / st)) - .4) * st / .55; }
+  ready(kind); if (trial) pace(); if (m.tube) { bot = new Bot({ lines: [[[m.X0, m.YC], [m.X1, m.YC]]], ipm: 5, pitch: m.noRod ? 9 : .085, width: .20, amps: m.ask }); return; } if (free()) { bot = new Bot({ lines, ipm: 7, pitch: .10, width: .20 }); return; } if (m.kind === 'weave') { bot = new Bot({ joint: mc.joint, amps: m.pulse ? mc.weld : m.ask, ipm: 3.2, hz: m.walk ? 1.15 : 1, jitter: .1, ...(m.noRod ? { pitch: 0 } : {}) }); return; } bot = new Bot({ joint: m.joint, amps: m.J.amps, jitter: m.pulse && mc.hz <= 6 ? .04 : .12 }); if (m.pulse && mc.hz <= 6) { const st = Math.min(5, bot.o.ipm) / 60 / mc.hz; bot.o.pitch = (Math.max(1, Math.round(.085 / st)) - .4) * st / .55; }
 }
 function why(r) {                                                // the one thing that cost the most points
   if (m.hole) return 'Keep moving, or ease the heat off sooner.'; if (r.part < .94) return `You made it ${Math.round(r.part * 100)}% of the way.`; const n = Math.max(1, Math.round(beatN())), slow = m.pulse && mc.hz <= 3;
@@ -272,9 +323,27 @@ function finish() {
   $('pause').hidden = true;
   $('bar').scrollTop = 0;
   V.o.enabled = true; $('fin').hidden = $('trip').hidden = true; if (free()) return finishFree(); if (m.tube) return finishJob();
-  V.d.finish(); const r = V.d.grade(), n = V.d.layers.length, no = n > 1 ? `Pass ${n}. ` : ''; mode = 'done'; deck.hidden = true; $('read').hidden = true; $('bar').hidden = false; $('say').textContent = ''; const w = why(r), s = V.d.slice((X0 + X1) / 2), low = m.joint === 'vee' && s.low < -.010 && !m.hole && r.part > .5 ? `Groove’s still ${thou(-s.low)} low. Run another pass.` : ''; verdict = [no + (m.hole ? 'Blew through.' : `Score ${r.total}.`), w ? w + (low && r.sRoot > .9 && w.length < 60 ? ' ' + low : '') : low ? (n < 2 ? 'Root’s in. ' : '') + low : n > 1 || m.joint === 'vee' ? (m.J.kind === 'fillet' ? `Legs are up to ${legs(s)}.` : `Face is ${frac(s.face)} wide, ${m.joint === 'corner' ? `throat ${frac(s.throat)}` : proud(s)}.`) : 'Nothing to pick on.']; put(...verdict);
-  report(r, m.joint, demoPart, n > 1);
-  $('view').hidden = true; $('stage').classList.add('look'); $('more').hidden = !!m.hole || n > 5; views(''); V.inspect(true); fit(); V.view('whole'); see('whole');
+  V.d.finish(); const r = V.d.grade(), n = V.d.layers.length, no = n > 1 ? `Pass ${n}. ` : ''; mode = 'done'; deck.hidden = true; $('read').hidden = true; $('bar').hidden = false; $('say').textContent = ''; const w = why(r), s = V.d.slice((X0 + X1) / 2), low = !trial && m.joint === 'vee' && s.low < -.010 && !m.hole && r.part > .5 ? `Groove’s still ${thou(-s.low)} low. Run another pass.` : ''; verdict = [no + (m.hole ? 'Blew through.' : `Score ${r.total}.`), w ? w + (low && r.sRoot > .9 && w.length < 60 ? ' ' + low : '') : low ? (n < 2 ? 'Root’s in. ' : '') + low : n > 1 || m.joint === 'vee' ? (m.J.kind === 'fillet' ? `Legs are up to ${legs(s)}.` : `Face is ${frac(s.face)} wide, ${m.joint === 'corner' ? `throat ${frac(s.throat)}` : proud(s)}.`) : 'Nothing to pick on.']; put(...verdict);
+  if (trial) {
+    $('pace').hidden = true;
+    $('hud').hidden = false;
+    const { rhythm, day } = trial;
+    const rank = demoPart ? 0 : record(book, m.joint, r, rhythm, day);
+    if (rank) store.set('trials', book);
+    if (!demoPart && !r.hole && r.part >= .94) {
+      const next = rank === 0 ? [65, 3, 'Bronze'] : rank === 1 ? [80, 6, 'Silver'] : [90, 10, 'Gold'];
+      const hint = rhythm.longest < next[1] ? 'Chain ' + next[1] + ' even gaps for ' + next[2] + '.' :
+        r.total < next[0] ? '' : r.dips ? 'Keep the tungsten clear for Gold.' :
+        rhythm.hold < 85 ? 'For Gold, keep the arc in range for 85% of travel.' : 'Gold earned. Try another joint.';
+      if (hint) { verdict[1] = hint; put(...verdict); }
+    }
+    $('trialResult').hidden = false;
+    $('trialResult').textContent = (demoPart ? 'Demo' : medals[rank]) + ' · Best chain ×' + rhythm.longest + ' · ' + rhythm.hold + '% steady' +
+      (rank && day.key === m.joint ? ' · ' + book.streak + 'd streak' : '');
+    trialMenu();
+  }
+  report(r, m.joint, demoPart, n > 1, undefined, trial?.rhythm);
+  $('view').hidden = true; $('stage').classList.add('look'); $('more').hidden = !!trial || !!m.hole || n > 5; views(''); V.inspect(true); fit(); V.view('whole'); see('whole');
 }
 const views = k => { const on = (v, t) => { document.querySelector(`#views [data-v=${v}]`).textContent = t; }; document.querySelector('#views [data-v=cut]').hidden = !!k; on('end', k === 'tube' ? 'Tie-in' : k ? 'Top' : 'End'); on('back', k === 'tube' ? 'Spin' : 'Back'); on('under', k === 'tube' ? 'Inside' : 'Under'); $('views').classList.toggle('five', !!k); };
 function finishJob() {
@@ -322,9 +391,11 @@ const see = n => document.querySelectorAll('#views button').forEach(b => b.setAt
   for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, e => { on.delete(e.pointerId); if (n === 'pointerup' && t && performance.now() - t[2] < 350) { const r = c.getBoundingClientRect(); if (V.pick(e.clientX - r.left, e.clientY - r.top) && $('saw').hidden) see(''); } t = null; }); }
 $('go').onclick = $('again').onclick = () => { snd.start(); if (mc.steer === 'Tilt' && performance.now() - tilt.at > 400) tilt.start().then(ok => { if (ok) return; noTilt(NOPE); wire(false); labels(); if (mode === 'play') tell('No motion from the phone. Use the stick'); }); begin('play'); }; $('watch').onclick = () => { snd.start(); begin('watch'); }; $('back').onclick = () => { $('start').hidden = true; V.rest = 0; }; $('setup').onclick = () => {
   const has = mode === 'done';
+  trialMenu();
   if (!has) {
     clearInputs();
     mode = 'idle';
+    $('pace').hidden = true; $('hud').hidden = false;
     $('pause').hidden = deck.hidden = $('fin').hidden = $('read').hidden = $('trip').hidden = true;
     trig.set(false);
     snd.tick(m, false);
@@ -335,17 +406,33 @@ const fit = () => { const r = $('stage').getBoundingClientRect(); if (r.width &&
 function tick(dt) {                                             // fixed 1/60 s of game time
   if (pauseBox.open || mode === 'idle') return;
   if (mode === 'watch') { bot.drive(m, dt); if (m.noRod) m.dab = false; } else if (mode === 'play') { if (tilt.on && !m.done && !P.auto) tilt.steer(dt); V.o.enabled = !(tilt.on && m.on); if (keys.w) setAmps(Math.max(10, amps) + 75 * dt); if (keys.s) setAmps(amps - 75 * dt); if (free()) trig.step(dt); else m.at = amps; if (!m.done && !P.auto) steer(); }
+  if (trial && mode !== 'done') {
+    // Teach the same small gap corrections a player makes on the stick.
+    if (mode === 'watch') {
+      if (m.on && m.t >= trial.nextTrim) {
+        const error = .1 - m.gap;
+        if (Math.abs(error) > .012) trial.trim = Math.max(-.03, Math.min(.03, trial.trim + Math.sign(error)*.012));
+        trial.nextTrim = m.t + .2;
+      }
+      m.zt = NEUTRAL + trial.trim;
+    }
+    hand.step(m, dt, tilt.on ? tilt : null);
+  }
   const quickTap = dabPending && !m.dab;
   if (quickTap) m.dab = true;
   m.step(); m.step();
+  if (trial && mode !== 'done') trial.rhythm.sample(m);
   if (quickTap) m.dab = false;
   dabPending = false;
   m.surface(dt); V.d.step(dt); if (free()) run += Math.hypot(m.v, m.vy) * dt; pws += (m.pw - pws) * Math.min(1, dt * 4); if (m.v > .01) moved = m.t; if (m.rod > .8 || !m.dabs.length) fed = m.t; if (m.bead.rv.length !== nrev) { nrev = m.bead.rv.length; swung = m.t; } if (m.noRod ? m.path < .05 : !m.dabs.length) swung = m.t;
-  for (const e of m.events) { if (e.n === 'blow') { if (free()) { trig.set(false); trig.a = 0; tell('Blew through. Move over and keep going'); } else { setAmps(0); if (m.tube) { m.done = true; tell('Blew through'); } } } if (free()) { if (e.n === 'strike' || e.n === 'restart') gaps.push([]); if (e.n === 'dab' && gaps.length) gaps[gaps.length - 1].push(run); } let n = e.n; if (n === 'dip') { if (CUPS[mc.cup].glass && m.gasR > .34) { m.gasR = .34; V.crack(); n = 'glass'; tell('Dipped it and cracked the glass'); } else tell('Dipped the tungsten'); } if (n === 'dab' && !clicks && mode === 'play') try { navigator.vibrate?.(12); } catch { } snd.ev(n, m); } m.events.length = 0;
+  for (const e of m.events) {
+    if (trial && e.n === 'dab') trial.rhythm.mark(m.dabs[m.dabs.length - 1]);
+    if (trial && ['restart','dip','stuck'].includes(e.n)) trial.rhythm.breakRun();
+    if (e.n === 'blow') { V.spill(); if (!free() && !m.tube) tell('Blew through. Ease off sooner'); if (free()) { trig.set(false); trig.a = 0; tell('Blew through. Move over and keep going'); } else { setAmps(0); if (m.tube) { m.done = true; tell('Blew through'); } } } if (free()) { if (e.n === 'strike' || e.n === 'restart') gaps.push([]); if (e.n === 'dab' && gaps.length) gaps[gaps.length - 1].push(run); } let n = e.n; if (n === 'dip') { if (CUPS[mc.cup].glass && m.gasR > .34) { m.gasR = .34; V.crack(); n = 'glass'; tell('Dipped it and cracked the glass'); } else tell('Dipped the tungsten'); } if (n === 'dab' && !clicks && mode === 'play') try { navigator.vibrate?.(12); } catch { } snd.ev(n, m); } m.events.length = 0;
   if (mode === 'play') coach(); if (mode !== 'done' && m.everOn && !m.on && (free() ? (m.done ? m.offT > .9 : mode === 'watch' && bot.over && m.offT > 1.4) : m.offT > (m.done ? 2 : m.tube && m.x < m.X1 - .2 ? 9 : 2.7))) { m.done = true; finish(); }
 }
 const el = ['rA', 'rV', 'rG', 'rP'].map($); let rt = 0;
-function read() { if (m.tube) { const t = Math.max(0, Math.min(1, (m.weldFar - m.X0) / AROUND)), p = Math.round(t * 100) + '%'; if ($('trip').textContent !== p) { $('trip').firstChild.textContent = p; $('trip').style.setProperty('--t', t * 360 + 'deg'); } } const set = (e, t, bad) => { t = String(t).replace(/"/g, ''); if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.className = bad ? 'bad' : m.on ? 'ok' : ''; }, go = m.on && (m.dabs.length || m.noRod && m.path > .2), pu = m.pulse; set(el[0], pu ? `${Math.round(m.at)}/${Math.round(m.at * pu.base / pu.peak)}` : Math.round(m.amps)); const ipm = (free() ? Math.hypot(m.v, m.vy) : m.v) * 60; set(el[1], ipm.toFixed(1), go && ipm > (m.kind === 'weave' ? 4.6 : free() ? 11 : 7.5)); set(el[2], fr(m.gap), m.on && (m.gap > .16 || m.gap < .035)); set(el[3], fr(m.pw), go && (m.pw > (m.tube ? m.J.max : m.J ? m.J.blow : .37) * .78 || m.pw < .085)); }
+function read() { if (trial && mode !== 'done') pace(); if (m.tube) { const t = Math.max(0, Math.min(1, (m.weldFar - m.X0) / AROUND)), p = Math.round(t * 100) + '%'; if ($('trip').textContent !== p) { $('trip').firstChild.textContent = p; $('trip').style.setProperty('--t', t * 360 + 'deg'); } } const set = (e, t, bad) => { t = String(t).replace(/"/g, ''); if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.className = bad ? 'bad' : m.on ? 'ok' : ''; }, go = m.on && (m.dabs.length || m.noRod && m.path > .2), pu = m.pulse; set(el[0], pu ? `${Math.round(m.at)}/${Math.round(m.at * pu.base / pu.peak)}` : Math.round(m.amps)); const ipm = (free() ? Math.hypot(m.v, m.vy) : m.v) * 60; set(el[1], ipm.toFixed(1), go && ipm > (m.kind === 'weave' ? 4.6 : free() ? 11 : 7.5)); set(el[2], fr(m.gap), m.on && (m.gap > .16 || m.gap < .035)); set(el[3], fr(m.pw), go && (m.pw > (m.tube ? m.J.max : m.J ? m.J.blow : .37) * .78 || m.pw < .085)); }
 
 /* ---------- frame counter ---------- */
 const F = [], W = { n: 0, t: 0, low: 999, b: [0, 0] }; let hudT = 0;      // W = the whole weld: frames, seconds, slowest half second
@@ -361,7 +448,7 @@ function frame(now) {
   const raw = (now - last) / 1000; last = now; const t0 = performance.now(); if (document.hidden || pauseBox.open || mode === 'idle' || !$('start').hidden) return;
   const still = mode === 'done' && V.rest > 1, q = still ? 1 : drew ? sharp.step(raw, now) : sharp.q; if (q !== V.q) { V.q = q; V.ratio(); if (still) V.rest = 1; }      // full sharpness once the finished weld sits still. Resizing wipes the canvas, so it has to draw once more
   const most = tickMs < 4 ? 8 : tickMs < 7 ? 5 : 3; acc += mode === 'done' && m.offT > 6 ? 0 : Math.min(most / 60, Math.max(0, raw)); let n = 0; const c0 = performance.now(); while (acc >= 1 / 60 - 1e-4 && n < most) { n++; tick(1 / 60); acc -= 1 / 60; } if (n) tickMs += ((performance.now() - c0) / n - tickMs) * .1; if (n >= most) acc = 0;      // a slow picture still runs at real speed as long as the math is quick
-  drew = V.draw(Math.min(.05, Math.max(.001, raw)), now / 1000, mode === 'done'); if (drew && mode === 'done' && !$('saw').hidden) dims(); if (now - rt > 100) { rt = now; read(); } if (m.pulse && mode !== 'done') el[0].className = !m.on ? '' : m.pulse.pps > 30 || m.peak ? 'pk' : 'ok'; snd.tick(m, mode !== 'done'); hud(raw, now, performance.now() - t0, drew);
+  drew = V.draw(Math.min(.05, Math.max(.001, raw)), now / 1000, mode === 'done'); if (drew && mode === 'done' && !$('saw').hidden) dims(); if (now - rt > (trial ? 50 : 100)) { rt = now; read(); } if (m.pulse && mode !== 'done') el[0].className = !m.on ? '' : m.pulse.pps > 30 || m.peak ? 'pk' : 'ok'; snd.tick(m, mode !== 'done'); hud(raw, now, performance.now() - t0, drew);
 }
 addEventListener('pointerup', () => { if (!pauseBox.open) snd.wake(); });
 document.addEventListener('visibilitychange', () => {

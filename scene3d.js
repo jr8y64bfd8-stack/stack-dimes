@@ -1,14 +1,15 @@
 // The 3D drawing: the joint, torch, rod, arc, bench and camera. Units are real inches. Joint shapes are in joints.js.
 import * as THREE from 'three';
+import { Droplets } from './droplets.js?v=9';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Deposits } from './deposits.js?v=8';
-import { SHAPE, toYZ, inside } from './joints.js?v=8';
-import { Shop } from './shop.js?v=8';
-import { AROUND } from './tube.js?v=8';
-import { positioner } from './posit.js?v=8';
-import { GLSL as HOLE, MAXH } from './holes.js?v=8';
-import { CUPS, stick } from './cups.js?v=8';
+import { Deposits } from './deposits.js?v=9';
+import { SHAPE, toYZ, inside } from './joints.js?v=9';
+import { Shop } from './shop.js?v=9';
+import { AROUND } from './tube.js?v=9';
+import { positioner } from './posit.js?v=9';
+import { GLSL as HOLE, MAXH } from './holes.js?v=9';
+import { CUPS, stick } from './cups.js?v=9';
 
 let XM = 1.75;                                                    // middle of the part, along the weld
 const S2 = Math.SQRT1_2, lin = (r, g, b) => new THREE.Color(r, g, b);
@@ -266,6 +267,7 @@ export class Scene3D {
   constructor(canvas, dir) {
     const R = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1; R.info.autoReset = false; R.localClippingEnabled = true;
     const s = this.s = new THREE.Scene(), cam = this.cam = new THREE.PerspectiveCamera(30, 1, .05, 60); this.lens = 0; this.I = 0; this.q = 1; this.frame = 0; this.flash = 'Soft'; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.drops = new Droplets(s);
     const load = (f, then) => { const t = new THREE.TextureLoader().load(dir + f, then); t.colorSpace = THREE.SRGBColorSpace; return t; };
     /* reflections of the shop: two long lights overhead, a window, the blurred shop photo on the walls */
     const room = new THREE.Scene(), box = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 20), new THREE.MeshBasicMaterial({ side: THREE.BackSide, color: lin(.10, .098, .095) })); room.add(box);
@@ -383,7 +385,14 @@ export class Scene3D {
   warm() {                                                      // build the sawed versions up front, so the first cut doesn't hitch
     const R = this.r, P = [this.plane]; for (const q of this.jt) { q.material.clippingPlanes = P; q.material.clipShadows = true; } this.face.visible = true; const a = R.compileAsync(this.s, this.cam); for (const q of this.jt) q.material.clippingPlanes = null; this.face.visible = false; return a.then(() => R.compileAsync(this.s, this.cam));
   }
+  spill() {
+    const h = this.d.holes.l.at(-1);
+    if (!h || this.calm) return;
+    const z = this.m.J ? this.m.J.zb(h.u) : 0;
+    this.drops.spill(W(h.x, h.u, z + .045), this.S, XM, h.s);
+  }
   load(m) {                                                     // new coupon
+    this.drops.clear();
     const s = this.s; this.m = m; const d = this.d = new Deposits(m); this.I = this.lens = this.hov = this.glow = 0; this.fresh = 3; this.rest = 0; this.mAt = -9; this.rf = null; this.wl = undefined;
     XM = m.L / 2; const tex = (a, w, h, f) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); if (f) { t.internalFormat = 'RGBA16F'; t.minFilter = t.magFilter = THREE.LinearFilter; } t.needsUpdate = true; return t; };
     if (this.jt && this.ta.image.width !== m.FX) {                // a different size of part gets its own textures
@@ -450,6 +459,7 @@ export class Scene3D {
     for (let n = 0; n < 9; n++) { const L = (a + b) / 2, c = Math.cos(L), s = Math.sin(L); let lo = 9; for (let i = -9; i <= 9; i++) { const t = i * .19, ct = Math.cos(t), sn = Math.sin(t), f = st * s + R * ct * c; lo = Math.min(lo, z + st * c - R * ct * s - d.z(x - f * cp + R * sn * sp, YC + u + f * sp + R * sn * cp)); } if (lo > 0) a = L; else b = L; } return (a + b) / 2;
   }
   draw(dt, time, done) {
+    this.drops.step(dt);
     if (BR) { if (!done) SP = this.m.x; else if (this.spin) { const s = this.spin; s.k = s.T ? Math.min(1, s.k + dt / s.T) : 1; const k = s.T > 9 ? s.k - Math.sin(s.k * Math.PI * 2) / (Math.PI * 2) * .35 : s.k * s.k * (3 - 2 * s.k); SP = s.a + (s.b - s.a) * k; if (s.k >= 1) this.spin = null; this.rest = 0; this.sh = Math.max(this.sh || 0, 1); } }
     const m = this.m, R = this.r, U = this.U, ez = k => 1 - Math.exp(-dt * k), v = this.v ||= [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()), q4 = this.q4 ||= new THREE.Quaternion();
     // Pulse shows up as light. Real flash follows every pulse up to 30 a second, then blurs to a shimmer. Soft glow keeps the whole picture

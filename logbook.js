@@ -30,9 +30,9 @@ export function logbook(store, joints, plans, best) {
     row('Exhaust · passed', best.exhaust ?? '—', (best.exhaust || 0) / 100);
     for (const [k, name] of Object.entries(plans)) if (k !== 'blank') row(name, scores[k] ?? '—', (scores[k] || 0) / 100);
   };
-  return (r, key, demo, repeat, previous) => {
+  return (r, key, demo, repeat, previous, rhythm) => {
     const free = r.free, blank = key === 'blank';
-    const eligible = !demo && !repeat && !blank && (r.tube ? r.pass :
+    const eligible = !rhythm && !demo && !repeat && !blank && (r.tube ? r.pass :
       free ? !r.holes && r.cov >= .9 : !r.hole && r.part >= .94);
     const old = r.tube ? previous : scores[key];
     const record = eligible && Number.isFinite(r.total) && (old == null || r.total > old);
@@ -40,11 +40,15 @@ export function logbook(store, joints, plans, best) {
       scores[key] = r.total;
       store.set('records', scores);
     }
-    const status = demo ? 'Demo' : repeat || blank ? 'Practice' : record ? 'New best ' + r.total :
+    const status = demo ? 'Demo' : rhythm ? 'Steady hand' : repeat || blank ? 'Practice' : record ? 'New best ' + r.total :
       old != null ? 'Best ' + old : r.tube ? 'Pass to set a best' : 'Finish clean to set a best';
     $('report').textContent = status + '   ·   Weld details  ›';
     $('report').onclick = () => {
       open('Weld details', status);
+      if (rhythm) {
+        row('Best chain', '×' + rhythm.longest);
+        row('Steady travel', rhythm.hold + '%', rhythm.hold / 100);
+      }
       if (free) {
         row('Travel', r.inches.toFixed(2) + ' in');
         if (!blank) { row('Chalk covered', pct(r.cov), r.cov); row('Off the line', pct(r.off)); }
