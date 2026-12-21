@@ -17,6 +17,8 @@ Updated 2026-12-20
 
 - Collection counter shows friends and favorite snacks. Improved compact controls, touch cancellation, reduced-motion camera behavior, temporary GPU resource cleanup, and wake locks.
 
+- Music volume button opens a saved 0–100% slider independent of effects; default 70%. Dusk now has pink blossom canopies, low-angle sunlight, sky glow and richer pixel textures. Lightweight atmosphere approximation, not full volumetric lighting or postprocessing bloom.
+
 ## Automated checks
 - Dependency-free smoke test checks JavaScript parsing, five steady-win and excessive-motion-loss paths, table detection/calibration, seven soundtracks, theme colors, and preference migration. Real Safari/WebGL, touch hardware, and audio still need device testing.
 
