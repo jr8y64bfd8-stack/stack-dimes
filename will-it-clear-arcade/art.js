@@ -73,29 +73,60 @@ function prop(d,kind,x,y,v){
   else if(kind==='column'){r(x,y-11,4,11,'#e6d3ff');r(x+1,y-10,1,9,'#c9b0ee');r(x-1,y-12,6,2,'#fff0ff');r(x-1,y-1,6,1,'#b48fd9');}
   else if(kind==='hydrant'){r(x,y-8,5,8,'#d84a8a');r(x-1,y-6,7,2,'#d84a8a');r(x+1,y-10,3,2,'#ff8ac6');}
 }
-function makeForeground(W,H,data){
+function makeForeground(W,H,data,beamX){
   const fg=document.createElement('canvas');fg.width=W;fg.height=H;
   const ctx=fg.getContext('2d'),d=pens(ctx,1),{r}=d,v=verges[data.place],rng=random(data.seed^0x1234),gy=H-24;
   for(let x=0;x<W;x+=3){const t=Math.floor(rng()*3);r(x,gy-6-t,3,6+t,v.a);}
   r(0,gy-3,W,1,v.b);
   for(let i=0;i<W*.2;i++)r(rng()*W,gy-6+rng()*4,1+rng()*3,1,i%3?v.b:v.c);
   if(v.prop!=='none')for(let x=10+rng()*30;x<W-6;x+=40+rng()*60)prop(d,v.prop,x,gy-2,v);
-  // Dark asphalt with neon edge lines, warm lane dashes and a wet sheen.
-  r(0,gy-2,W,2,'#3a3256');r(0,gy,W,1,v.neon);r(0,gy+1,W,2,'#2e2848');r(0,gy+3,W,15,'#221d36');
-  r(0,gy+4,W,1,'#2c2644');for(let x=-7;x<W;x+=46)r(x,gy+11,19,2,'#ffd98a');
-  for(let i=0;i<W*.08;i++)r(rng()*W,gy+5+rng()*12,2+rng()*8,1,i%2?'rgba(255,79,216,.18)':'rgba(63,241,255,.14)');
-  r(0,gy+18,W,1,v.neon);r(0,gy+19,W,1,'#171427');r(0,gy+20,W,4,'#1b1630');
-  for(let i=0;i<W*.10;i++){r(rng()*W,gy+21+rng()*3,1+rng()*4,1,'#2c2546');}
+  // Bake the steelwork, wet pavement and grit once per bridge, not per frame.
+  // Between the two edges the patches break into shorter streaks in the distance.
+  r(0,gy-3,W,3,'#393050');r(0,gy-3,W,1,'#91779b');
+  for(let x=-12;x<W;x+=32){
+    r(x,gy-4,2,4,'#160e27');r(x+2,gy-4,4,2,ink);r(x+3,gy-4,2,1,'#ffdf99');
+  }
+  r(0,gy,W,18,'#17152e');r(0,gy,W,1,v.neon);
+  r(0,gy+1,W,2,v.neon+'38');r(0,gy+3,W,5,'#2d2747');
+  r(0,gy+8,W,4,'#24203c');
+  for(let x=-8;x<W;x+=47){
+    const tint=x%2===0?v.neon:'#ffc48d',width=8+rng()*24;
+    for(let row=1;row<18;row++){
+      r(x+rng()*9-row*.25,gy+row,width*(.5+rng()*.65),1,tint+(row<5?'42':row<10?'23':'12'));
+    }
+  }
+  for(let i=0;i<W*1.2;i++){
+    const row=1+Math.floor(rng()*17);
+    r(rng()*W,gy+row,1+rng()*row*.5,1,i%3?'#100b242e':v.dust+'30');
+  }
+  for(let x=-7;x<W;x+=46){
+    d.p([[x+2,gy+10],[x+20,gy+10],[x+18,gy+13],[x,gy+13]],'#a07562');
+    r(x+1,gy+10,18,2,'#ffda91');r(x+2,gy+10,7,1,'#fff3c0');
+    r(x+13,gy+11,2,1,'#c59376');r(x+12,gy+14,5,1,'#ffe79330');
+  }
+  r(0,gy+17,W,1,v.neon+'52');r(0,gy+18,W,1,v.neon);r(0,gy+19,W,5,'#171227');
+  for(let x=-9;x<W;x+=24){
+    r(x,gy+19,23,2,'#433353');r(x+2,gy+19,18,1,v.neon+'59');
+    r(x+4,gy+21,2,3,'#30253d');r(x+18,gy+21,2,3,'#30253d');
+  }
+  if(!data.rush)bridge(d,beamX,W,gy-data.bodyHeight-data.inches*INCH,gy,data.place);
   return fg;
 }
 // Wheels turn with distance travelled: the bolt highlight walks around the hub.
 let spin=0;
 const wheel=(d,x,y)=>{
   const {r}=d;r(x-6,y-8,12,16,tire);r(x-8,y-5,16,10,tire);r(x-5,y-6,10,12,'#454454');r(x-6,y-4,12,8,'#454454');r(x-4,y-4,8,8,'#b7b4ac');r(x-2,y-5,4,10,'#b7b4ac');r(x-2,y-2,4,4,'#535161');
+  r(x-4,y-7,8,1,'#797385');r(x-5,y+5,10,2,'#140e247f');
+  r(x-3,y+2,6,2,'#59516b70');r(x-1,y-1,2,2,'#ede0be');
   const k=((Math.floor(spin)%8)+8)%8,ox=[-3,-1,1,2,1,-1,-3,-4][k],oy=[-4,-4,-3,-1,1,2,1,-2][k];
   r(x+ox,y+oy,2,2,'#ede0be');r(x-ox-1,y-oy-1,1,1,'#7a7783');
 };
-function windows(d,x,y,w,h){d.r(x,y,w,h,ink);d.r(x+2,y+2,w-4,h-4,'#659397');d.p([[x+2,y+2],[x+w*.67,y+2],[x+w*.33,y+h-3],[x+2,y+h-3]],'#a4c5c1');d.r(x+3,y+3,w-6,1,'#d3ddd0');}
+function windows(d,x,y,w,h){
+  d.r(x,y,w,h,ink);d.r(x+2,y+2,w-4,h-4,'#659397');
+  d.r(x+2,y+h-6,w-4,4,'#20183961');
+  d.p([[x+2,y+2],[x+w*.67,y+2],[x+w*.33,y+h-3],[x+2,y+h-3]],'#a4c5c1');
+  d.r(x+3,y+3,w-6,1,'#d3ddd0');d.r(x+2,y+h-3,w-4,1,'#fee0ce88');
+}
 function speedBox(d,x,y){
   const {r,p}=d,a='#8e5837',b='#bd7d44';
   r(x-11,y+1,9,2,b);r(x-16,y+5,13,2,b);r(x-10,y+9,8,2,b);
@@ -110,6 +141,13 @@ function cab(d,x,base,paint){
   r(x+2,y+4,3,25,shadow);r(x+6,y+2,13,2,shine);
   p([[x+7,y+5],[x+18,y+5],[x+24,y+14],[x+7,y+14]],ink);p([[x+9,y+6],[x+17,y+6],[x+21,y+12],[x+9,y+12]],'#88b1b2');r(x+9,y+6,7,2,'#cde4d3');
   r(x+6,y+16,18,1,shine);r(x+6,y+18,2,10,shadow);r(x+8,y+18,4,1,ink);r(x+26,y+16,8,2,shine);r(x+33,y+21,4,4,'#ffe2a2');r(x+32,y+26,5,2,'#64545c');r(x+31,y+29,9,4,chrome);r(x+5,y+30,11,3,chrome);r(x+24,y+10,4,2,ink);
+  // Recessed door, rocker shadow and polished running board.
+  r(x+21,y+17,1,10,shadow);r(x+8,y+26,13,1,shadow);
+  r(x+9,y+19,3,1,shine);r(x+8,y+27,12,1,shine);
+  r(x+9,y+11,11,1,'#20183961');r(x+13,y+7,2,4,'#ffffff68');
+  r(x+28,y+19,4,1,shadow);r(x+28,y+21,4,1,shadow);
+  r(x+34,y+21,3,2,'#fff6e2');r(x+32,y+29,7,1,'#ffffff');
+  r(x+6,y+30,9,1,'#ffffff');r(x+6,y+32,9,1,'#625775');
 }
 const paints=[['#db7750','#f3a563','#af5843'],['#ca7359','#f4a478','#a7554b'],['#bf7950','#e6a165','#96583e'],['#d9864e','#ffba69','#b86343']];
 function boxTruck(d,x,base,height,paint) {
@@ -120,6 +158,13 @@ function boxTruck(d,x,base,height,paint) {
   for(let a=boxX+9;a<boxX+bw-3;a+=9){r(a,top+8,1,bh-17,'#eac47f');r(a+1,top+8,1,bh-17,'#f7d68f');}
   r(boxX+3,top+bh-9,bw-6,3,'#bf784b');r(boxX+3,top+bh-6,bw-6,2,'#e79955');r(boxX+2,top+bh-3,bw-4,2,'#8a7265');
   for(const a of [boxX+1,boxX+bw-4]){r(a,top+2,2,bh-4,'#b09978');for(let j=top+6;j<top+bh-5;j+=10)r(a,j,1,1,'#fce3a7');}
+  // Folds catch the sky along their upper lip, with a cool shadow at the sill.
+  for(let a=boxX+9;a<boxX+bw-4;a+=9){
+    r(a,top+7,1,bh-16,'#72435c4d');r(a+1,top+7,1,5,'#fff9ce99');
+    r(a+3,top+bh-5,2,1,'#fff0bf');
+  }
+  d.p([[boxX+4,top+bh-23],[boxX+bw-5,top+bh-13],[boxX+bw-5,top+bh-9],[boxX+4,top+bh-9]],'#602f662d');
+  r(boxX+4,top+bh-11,bw-9,2,'#50275125');r(boxX+4,top+3,26,1,'#fffae1');
   speedBox(d,boxX+39,top+Math.round(bh/2)-7);
   r(x+2,base-19,5,4,'#9c4b41');r(x,base-14,8,3,chrome);
   cab(d,x+89,base,paints[paint]);wheel(d,x+23,base-7);wheel(d,x+113,base-7);
@@ -139,7 +184,9 @@ function lumber(d,x,base,h,paint){
   r(x+3,base-18,92,8,ink);r(x+1,base-20,94,4,'#8c7461');r(x+4,base-11,113,4,ink);
   const logColors=['#c68954','#e0a76b','#b9764a','#e1a169'];
   for(let j=0;j<4;j++){const yy=y+j*((h-20)/4),xx=x+4+(j%2)*2;let lh=Math.ceil((h-20)/4);
-    r(xx,yy,82,lh,dark);r(xx+1,yy+1,80,lh-2,logColors[j]);r(xx+5,yy+2,67,1,'#ebbc82');r(xx+13,yy+4,19,1,'#a9724c');r(xx+61,yy+4,10,1,'#b57f51');}
+    r(xx,yy,82,lh,dark);r(xx+1,yy+1,80,lh-2,logColors[j]);r(xx+5,yy+2,67,1,'#ebbc82');r(xx+13,yy+4,19,1,'#a9724c');r(xx+61,yy+4,10,1,'#b57f51');
+    r(xx+3,yy+lh-3,75,2,'#68394252');r(xx+76,yy+2,4,lh-4,'#ffe1ac');
+    r(xx+77,yy+3,2,lh-6,'#9b543f');r(xx+34+j*4,yy+3,8,1,'#70423b99');}
   for(const a of [x+16,x+72]){r(a,y+1,3,h-20,ink);r(a+1,y+2,1,h-23,'#758587');}
   cab(d,x+89,base,paints[paint]);wheel(d,x+19,base-7);wheel(d,x+36,base-7);wheel(d,x+113,base-7);
 }
@@ -158,6 +205,9 @@ function septicSemi(d,x,base,h){
   p([[x+2,y+16],[x+8,y+9],[x+18,y+6],[x+68,y+6],[x+78,y+10],[x+84,y+17],[x+84,base-27],[x+77,base-20],[x+68,base-18],[x+15,base-18],[x+5,base-22],[x+2,base-27]],ink);
   p([[x+4,y+17],[x+11,y+11],[x+19,y+8],[x+67,y+8],[x+77,y+12],[x+81,y+17],[x+81,base-27],[x+74,base-22],[x+66,base-21],[x+16,base-21],[x+7,base-24],[x+4,base-28]],'#8ca991');
   r(x+17,y+10,51,3,'#ced6ae');r(x+8,base-31,71,4,'#6d9182');r(x+14,base-26,60,2,'#536f67');
+  r(x+13,y+13,58,1,'#faffd9');r(x+22,y+15,7,1,'#ffffff84');
+  r(x+11,base-29,62,6,'#20183944');r(x+18,base-23,46,1,'#ef99bf8a');
+  r(x+73,y+16,2,9,'#e4ffff59');r(x+76,y+18,1,6,'#e4ffff59');
   for(const strap of [18,67]){r(x+strap,y+8,3,h-29,'#536d6c');r(x+strap+1,y+9,1,h-31,'#d2cbb0');}
   r(x+31,y+15,27,16,'#445952');r(x+32,y+16,25,14,'#f3dda5');poop(d,x+45,y+28,.78);
   r(x+3,base-32,6,4,'#515963');r(x+3,base-29,4,6,'#666b67');
@@ -184,6 +234,7 @@ function fireTruck(d,x,base,h){
   r(x+3,base-15,117,7,ink);
   r(x+2,bodyTop,88,base-bodyTop-10,ink);r(x+4,bodyTop+2,84,base-bodyTop-14,red);r(x+4,bodyTop+2,84,2,lt);r(x+4,base-17,84,3,dk);
   for(let i=0;i<4;i++){r(x+7+i*20,bodyTop+7,17,base-bodyTop-27,'#b9bfc6');r(x+8+i*20,bodyTop+8,15,1,'#e8edf1');r(x+20+i*20,bodyTop+13,2,3,ink);}
+  for(let i=0;i<4;i++)for(let j=bodyTop+10;j<base-25;j+=3)r(x+8+i*20,j,11,1,'#64627977');
   r(x+4,base-24,84,2,'#f4efe6');
   // The ladder rack runs the full length and is the tallest point.
   r(x+4,y,110,3,ink);r(x+4,y+7,110,2,ink);for(let a=x+6;a<x+112;a+=6)r(a,y+3,1,4,'#c9c4b6');r(x+5,y+1,108,1,'#e7e2d4');r(x+5,y+7,108,1,'#a9a394');
@@ -214,6 +265,7 @@ function cementMixer(d,x,base,h,paint){
   p([[x+6,b-7],[x+10,y+11],[x+23,y+2],[x+59,y+8],[x+80,y+19],[x+84,b-11],[x+69,b-2],[x+17,b-2]],drum);
   for(let k=0;k<4;k++){const sx=x+20+k*16;p([[sx,y+4+k*3],[sx+6,y+5+k*3],[sx-4,b-3],[sx-10,b-3]],'#c9463c');}
   p([[x+23,y+3],[x+58,y+9],[x+56,y+12],[x+23,y+6]],'#ffffff88');
+  p([[x+9,b-11],[x+82,b-15],[x+82,b-11],[x+68,b-2],[x+18,b-2]],'#30204345');
   p([[x+4,b-11],[x-5,b-2],[x-3,b],[x+6,b-7]],'#7a7f86');
   r(x+84,b-16,6,14,'#6b6f73');
   cab(d,x+89,base,paints[paint]);
@@ -286,7 +338,11 @@ function bridge(d,x,end,underside,base,place){
   // Far-side concrete pier, edge highlights, joints and bolt plates.
   r(x+14,b-8,18,base-b+5,'#817a78');r(x+16,b,4,base-b-3,'#b9a99a');r(x+20,b,10,base-b-3,'#ac9e91');r(x+29,b,3,base-b-3,'#8c827e');
   r(x+12,base-6,23,4,'#91877e');r(x+11,base-3,25,3,'#a99a87');r(x+18,b+16,13,1,'#958c83');
-  r(end-25,b-5,12,base-b+1,'#9f9388');
+  // Recess the rear pier behind the first with deeper ambient shade.
+  r(end-25,b-5,12,base-b+1,'#5e5366');r(end-25,b,2,base-b-4,'#897885');
+  r(end-16,b,3,base-b-4,'#3b344c');r(end-26,base-6,15,4,'#544660');
+  r(end-25,b,12,9,'#27153680');
+  for(let py=b+13;py<base-7;py+=14)r(end-25,py,12,1,'#35244488');
   r(x-1,b-20,w+1,4,ink);r(x,b-19,w,2,'#8b7b78');
   for(let a=x+3;a<end;a+=23){r(a,b-28,3,10,'#5b575f');r(a,b-28,1,9,'#ac9690');}
   r(x+2,b-29,w-2,2,'#786d72');r(x+2,b-30,w-2,1,'#c1a195');
@@ -304,6 +360,25 @@ function bridge(d,x,end,underside,base,place){
     for(let a=x;a<end;a+=22){p([[a,b-30],[a+4,b-30],[a+21,b-16],[a+17,b-16]],'#58828a');p([[a+1,b-16],[a+4,b-16],[a+21,b-30],[a+18,b-30]],'#527780');}
     r(x,b-17,w,4,'#456d76');r(x+15,b,14,base-b-4,'#5d7c80');r(x+16,b,3,base-b-4,'#8ca0a0');
   }
+  // Pier cast shadow, expansion seams and steel splice plates. Keep the
+  // measuring edge a single ink row, with all lamps above the hazard tape.
+  const tone=verges[place].neon;
+  r(x+14,b,18,5,'#19102f91');
+  p([[x+14,b+5],[x+32,b+5],[x+32,b+18],[x+25,b+18]],'#19102f50');
+  r(x+15,b+5,1,base-b-12,tone+'99');r(x+27,b+5,4,base-b-10,'#25113f48');
+  for(let py=b+13;py<base-7;py+=14){
+    r(x+16,py,15,1,'#27153456');r(x+17,py+1,10,1,'#fff1ce42');
+    r(x+18,py-3,1,1,'#3022377a');r(x+26,py-3,1,1,'#3022377a');
+  }
+  r(x+12,base-6,23,1,'#fff0c581');r(x+11,base-3,25,1,'#25113f61');
+  r(x,b-17,w,2,'#22143276');r(x,b-3,w,2,'#3e1b444d');
+  for(let a=x+2;a<end;a+=34){
+    r(a,b-16,9,7,'#332d49');r(a+1,b-15,7,5,'#837689');
+    r(a+1,b-15,7,1,'#c4b5aa');r(a+2,b-13,5,2,'#ff642e');r(a+3,b-13,3,1,'#fff0a3');
+    r(a+10,b-12,12,1,'#1f143652');r(a+13,b-11,7,1,'#ffdaa650');
+    r(a+21,b-14,2,5,'#32233e76');r(a+23,b-14,1,5,'#ffe8bf63');
+  }
+  r(x+2,b-30,w-2,2,tone+'39');
   // Neon trim along the top rail (well clear of the beam's underside).
   const neon=verges[place].neon;r(x+2,b-31,w-2,1,neon);
   if(place===7)for(let a=x+6;a<end;a+=16){r(a,b-35,2,4,'#3a3556');r(a-1,b-37,4,2,'#ff8ac6');}
@@ -427,7 +502,8 @@ export function makeScene(canvas,scaleNode,backdrop){
     const driving=fraction>0&&fraction<1,busy=driving||idle||(crashTime!==null&&crashTime<CRASH_SECONDS);
     if(busy){fxTime+=dt;gridPhase+=dt*(driving?SYNTH.gridDriveSpeed:SYNTH.gridIdleSpeed);}
     if(layers)drawBackdrop(bctx,layers,camera*cssW/W,dpr,sway,fxTime,gridPhase);
-    ctx.drawImage(fg,-camera,0);bridge(d,beamX,W,bottom,base,data.place);
+    ctx.drawImage(fg,-Math.round(camera*2)/2,0);
+    if(data.rush)bridge(d,beamX,W+extra-camera,bottom,base,data.place);
     pigeons(d,data,beamX,bottom,clock,idle);
     laser(d,beamX,bottom,(bridgePosition+initial+122)/2-camera,clock);
     dust(d,x,base,verges[data.place].dust);
@@ -444,6 +520,14 @@ export function makeScene(canvas,scaleNode,backdrop){
     d.r(beamX-5,base+2,2,14,'#ffe39752');
     d.r(x+3,base-1,122,4,'#10091f88');d.r(x+12,base,102,2,'#10091f');
     d.r(x+21,base+3,75,1,verges[data.place].neon+'66');
+    // Broken underglow and a pool of light that follow the truck.
+    if(crashTime===null){
+      const lamp=x+121,neon=verges[data.place].neon;
+      d.r(x+24,base+4,61,1,neon+'33');d.r(x+46,base+6,31,1,neon+'22');
+      d.p([[lamp,base-14],[lamp+45,base+3],[lamp+12,base+3]],'#ffdf8a1c');
+      d.r(lamp+10,base+3,37,1,'#ffdb8473');d.r(lamp+16,base+5,20,1,'#ffe8ab62');
+      d.r(lamp+12,base+7,9,1,'#fff1c944');
+    }
     spin=(x+camera)*.45;
     if(crashTime===null||data.surprise!=='missile'){
       ctx.save();
@@ -512,7 +596,8 @@ export function makeScene(canvas,scaleNode,backdrop){
     scaleNode.style.setProperty('--foot',(6*INCH*rect.height/H)+'px');
     if(data){
       releaseScene();
-      fg=makeForeground(W+Math.round(W*.15),H,data);
+      const extra=Math.round(W*.15);
+      fg=makeForeground(W+extra,H,data,Math.floor(W*.65)+extra);
       layers=paintBackdrop(data.place,data.seed,cssW,cssH,dpr);
       const [t0,t1]=tints[data.place];tintFill=ctx.createLinearGradient(0,0,0,H);tintFill.addColorStop(0,t0);tintFill.addColorStop(1,t1);
     }
@@ -543,6 +628,11 @@ export function makeScene(canvas,scaleNode,backdrop){
     const done=finish;finish=null;onImpact=null;arrived=null;done?.();
   }
   return {
+    // Beam Rush moves the bridge without allocating fresh backdrop layers.
+    setGap(inches){
+      if(!data?.rush||!Number.isFinite(inches)||inches===data.inches)return;
+      data={...data,inches};front=contactFront(data);render();
+    },
     show(next,isResult=false,opts={}){
       stopIdle();introAt=null;guessMark=opts.guess??null;trail=null;
       cancelAnimationFrame(raf);raf=0;finish=null;onImpact=null;arrived=null;
