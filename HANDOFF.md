@@ -11,7 +11,7 @@ Written 2026-12-20 when the work moved over from Claude. Each game's full status
 | Stack Dimes (TIG welding) | repo root | https://jr8y64bfd8-stack.github.io/stack-dimes/ | Main project. 3D test 9. First one going to the App Store |
 | Don't Spook It (hold-still) | `dont-spook-it/` | https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/ | Playable, with day rounds and five nights. iPhone package builds in `dont-spook-it-app/`. Audit brief: `dont-spook-it/AUDIT.md` |
 | Stackday (daily stacking) | `stackday/` | https://jr8y64bfd8-stack.github.io/stack-dimes/stackday/ | Early web game, one file. Parked |
-| Will It Clear? (arcade) | `will-it-clear-arcade/` | https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/ | Arcade v20 on Pages. See docs/other-games.md for baseline and device checks |
+| Will It Clear? (arcade) | `will-it-clear-arcade/` | https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/ | Arcade v21 on Pages. See docs/other-games.md for baseline and device checks |
 
 `archive/stack-dimes-flat/` is the older flat (2D) Stack Dimes. The 3D build at the root replaces it. Kept for reference only.
 
@@ -58,6 +58,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-22 Codex: Will It Clear? v21 fixes cartoon blood and adds a saved toggle, Night Shift weekly trails and a personal Daily Run target. Test splashes during slow motion, saved settings, weekly rollover and Garage equips on iPhone.
 - 2026-12-22 Codex: Will It Clear? v20 adds Beam Rush, combo progress, layered scenery, vehicle textures and Midnight Overpass. Test gold-zone taps on bridges 7–8, stereo mix, heat and frame rate on iPhone.
 - 2026-12-22 Codex: Will It Clear? v19 on main. Roof-based contact, Quick Call ramp, rescue and peek fixes, mobile layout, audio mix and regression tests. Test ½″ calls, sound interruptions, offline relaunch, frame pacing and Watch on hardware.
 - 2026-12-21 Claude: put the new night on main: five nights, five beasts, camp menu. arena.js and the hold-and-release standoff are gone. Also re-tuned later rounds, readable numbers, vibration in the app, deeper Mushroom music, and tests updated to match. Codex: next job is a review-only audit, brief in dont-spook-it/AUDIT.md, report goes in docs/audits/. Owner to test: all five nights on his iPhone, plus how dark they look and how the Mushroom music sounds.

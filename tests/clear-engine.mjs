@@ -171,10 +171,87 @@ test('Beam Rush records best, pays clears and awards each achievement only once'
   const result=rushScore([0,1,1,1,1,3,5,2]);
   onRush(p,result);
   assert.equal(p.rushBest,result.total);
-  assert.equal(p.bolts,8+25+50);
+  assert.equal(p.bolts,8+25+50+10);
   assert.equal(p.xp,Math.floor(result.total/4));
   onRush(p,result);
-  assert.equal(p.bolts,16+25+50);
+  assert.equal(p.bolts,16+25+50+10);
   onRush(p,rushScore(Array(8).fill(-1)));
   assert.equal(p.rushBest,result.total);
+});
+
+import {earnShift,shiftStatus,buy,dailyTarget,onRunEnd,receiptKey} from '../will-it-clear-arcade/meta.js';
+import {splashStyle} from '../will-it-clear-arcade/goo.js';
+import {setBloodEnabled,splat,puddle} from '../will-it-clear-arcade/surprises.js';
+
+test('Night Shift accepts skipped days, awards once, then rotates permanent rewards',()=>{
+  const p=loadProfile(),events=[];
+  p.bolts=500;
+  assert.equal(buy(p,'aurora').ok,false);
+  for(const day of [1,3,7]){
+    earnShift(p,1,events,day);
+    earnShift(p,2,events,day);
+    earnShift(p,4,events,day);
+  }
+  assert.equal(p.bolts,580);
+  assert.equal(events.length,3);
+  assert.equal(shiftStatus(p,7).stamps,3);
+  assert.equal(shiftStatus(p,8).stamps,0);
+  assert.ok(buy(p,'aurora').ok);
+  assert.equal(p.bolts,580);
+  for(const day of [8,9,10])earnShift(p,3,events,day);
+  assert.equal(p.equip.trail,'aurora');
+  assert.ok(p.owned.inferno);
+  assert.equal(shiftStatus(p,10).prize.id,'ultraviolet');
+});
+
+test('Daily target pays once and a perfect previous score remains achievable',()=>{
+  for(const previous of [0,900,2000]){
+    const p=loadProfile();
+    assert.equal(dailyTarget(p,3),null);
+    p.daily.results[2]={score:previous};
+    const goal=dailyTarget(p,3);
+    assert.equal(goal,Math.min(previous+1,2000));
+    const s={...freshDaily(3),round:10,total:goal,over:true};
+    onRunEnd(p,s);
+    assert.equal(p.receipts[receiptKey(s)],Math.floor(goal/40)+20);
+    const bolts=p.bolts;
+    onRunEnd(p,s);
+    assert.equal(p.bolts,bolts);
+  }
+});
+
+test('Light scrapes stay clean and the blood switch preserves colored cargo',()=>{
+  assert.equal(splashStyle({inches:-1.5,vehicle:0},true),null);
+  assert.ok(splashStyle({inches:-2,vehicle:0},true));
+  assert.equal(splashStyle({inches:-5,vehicle:0},false),null);
+  assert.ok(splashStyle({inches:-4,vehicle:5},false));
+  const calls=[],d={r:(...args)=>calls.push(args)};
+  try{
+    for(const enabled of [false,true]){
+      setBloodEnabled(enabled);
+      splat(d,120,50,.2,10,40,15,1,140);
+      puddle(d,120,140,22);
+      assert.equal(calls.length>0,enabled);
+    }
+  }finally{setBloodEnabled(true);}
+  assert.ok(calls.every(a=>a.slice(0,4).every(Number.isFinite)));
+});
+
+test('Weekly trail, in-progress stamps and blood preference survive profile reload',()=>{
+  const old=globalThis.localStorage;
+  try{
+    let raw=null;
+    globalThis.localStorage={getItem:()=>raw,setItem:(_,value)=>{raw=value;}};
+    const p=loadProfile();
+    p.blood=false;
+    for(const day of [1,3,5])earnShift(p,3,[],day);
+    buy(p,'aurora');
+    const saved=loadProfile();
+    assert.equal(saved.blood,false);
+    assert.equal(saved.equip.trail,'aurora');
+    assert.equal(shiftStatus(saved,5).stamps,3);
+  }finally{
+    if(old===undefined)delete globalThis.localStorage;
+    else globalThis.localStorage=old;
+  }
 });

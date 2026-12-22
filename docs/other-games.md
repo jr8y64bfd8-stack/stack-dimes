@@ -11,6 +11,16 @@
 - Endless pixel-art guess-the-clearance arcade game
 - **Baseline, December 22, 2026**. The connected GitHub account listed only stack-dimes. Standalone willitclear was unavailable. Arcade on Sites was dated December 1 and the original Site November 30. The December 1 copy imported in 13dfd4d was the latest accessible source at main e74a4cf. Source parity remains unverified. Keep the Site separate until its files can be compared.
 
+### Arcade v21
+
+**Cartoon blood** is on by default. Toggle it under Menu → Play. Ordinary impacts under 2″ stay clean. Larger hits use pixel droplets anchored to the original impact and short edge splashes. The pterodactyl burst starts at the bite. Water, ice cream, cement and mud retain their own colors with blood off. Reduced motion skips the camera overlay.
+
+**Night Shift** lives in Menu → Missions. Each local day, earn one stamp and 10 bolts for three calls within 1″, correct Quick Calls or tight clears in completed Beam Rush races. Progress combines across these modes. A voided bridge does not count. Collect stamps on any three days of a Monday–Sunday week for another 50 bolts and the next permanent trail in order, Aurora, Inferno and Ultraviolet. Equip earned trails in the Garage. After all three, the weekly bonus still pays. No purchases or notifications are required.
+
+**Daily Run** offers a 20-bolt bonus for beating yesterday’s score or matching yesterday’s perfect 2,000. The target shows on the Daily card and during play. It requires a saved score from the previous local day. Reopening results never pays twice.
+
+Design references include [Hill Climb Racing 2](https://www.fingersoft.com/games/hill-climb-racing-2/) for weekly challenges, [Crossy Road](https://apps.apple.com/us/app/crossy-road/id924373886) for daily play and collections, and [Subway Surfers](https://apps.apple.com/us/app/subway-surfers/id512939461) for event rewards. The original Night Shift system allows skipped days. Return rates have not been measured. There is no tracking SDK.
+
 ### Arcade v20
 
 **Beam Rush** is a separate eight-bridge sprint available from the front screen and Menu → Play. Tap Stop beam or activate the focused button with the keyboard. The marker freezes on the last rendered half-inch step. A top-to-bottom sweep shortens from 2.4 to 1 second over eight bridges. Leaving mid-sprint discards the attempt. Your underlying solo run stays intact.
