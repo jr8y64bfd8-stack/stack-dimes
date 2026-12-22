@@ -150,3 +150,31 @@ test('contact follows the camper roof steps and ladder, with monotone overlap on
     }
   }
 });
+
+import {BRIDGES,beamHeight,rushScore} from '../will-it-clear-arcade/rush.js';
+import {loadProfile,onRush} from '../will-it-clear-arcade/meta.js';
+
+test('Beam Rush sweeps exactly ±6 inches in half-inch steps at every speed',()=>{
+  for(let round=1;round<=BRIDGES;round++){
+    const duration=2.4-.2*(round-1);
+    const sweep=Array.from({length:49},(_,i)=>beamHeight(round,duration*i/24));
+    assert.deepEqual(sweep,sweep.map((_,i)=>Math.abs(i-24)/2-6));
+  }
+});
+test('Beam Rush rewards precision, drops chains on wide clears and gives no crash points',()=>{
+  assert.deepEqual(rushScore([0,.5,1]),{total:380,chain:3,tight:3,clears:3,points:120});
+  assert.deepEqual(rushScore([0,2,2.5,1,-.5]),{total:320,chain:0,tight:2,clears:4,points:0});
+  assert.equal(rushScore(Array(8).fill(0)).total,1480);
+});
+test('Beam Rush records best, pays clears and awards each achievement only once',()=>{
+  const p=loadProfile();
+  const result=rushScore([0,1,1,1,1,3,5,2]);
+  onRush(p,result);
+  assert.equal(p.rushBest,result.total);
+  assert.equal(p.bolts,8+25+50);
+  assert.equal(p.xp,Math.floor(result.total/4));
+  onRush(p,result);
+  assert.equal(p.bolts,16+25+50);
+  onRush(p,rushScore(Array(8).fill(-1)));
+  assert.equal(p.rushBest,result.total);
+});

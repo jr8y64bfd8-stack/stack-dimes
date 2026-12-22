@@ -11,7 +11,18 @@
 - Endless pixel-art guess-the-clearance arcade game
 - **Baseline, December 22, 2026**. The connected GitHub account listed only stack-dimes. Standalone willitclear was unavailable. Arcade on Sites was dated December 1 and the original Site November 30. The December 1 copy imported in 13dfd4d was the latest accessible source at main e74a4cf. Source parity remains unverified. Keep the Site separate until its files can be compared.
 
-### Arcade v19
+### Arcade v20
+
+**Beam Rush** is a separate eight-bridge sprint available from the front screen and Menu → Play. Tap Stop beam or activate the focused button with the keyboard. The marker freezes on the last rendered half-inch step. A top-to-bottom sweep shortens from 2.4 to 1 second over eight bridges. Leaving mid-sprint discards the attempt. Your underlying solo run stays intact.
+
+- Red means a hit for zero. Gold covers flush (150 points) through 1″ (100 points above flush). A wider gap through 2″ earns 50, then 20 above 2″. Consecutive gold stops add 10 more per step. Eight flush stops score 1,480.
+- Completing a sprint awards one bolt per clear and one XP per four points, rounded down. Clean Sweep rewards eight clears. Thread the Needle rewards five tight stops in one sprint. The best score and achievements save in the profile.
+- The eight lights under the Arcade and Daily HUD track progress toward ×1.5, ×2 and ×3. The next multiplier appears in the instructions after a good call.
+- **Midnight Overpass** is an original 32-bar synthwave track at 104 BPM in D minor. Turn on the speaker to hear it. The four levels follow streaks and Beam Rush chains. Track and effects levels are under Menu → Play.
+- Scenery uses separate seeded details on cached layers. Wet pavement, textured vehicles and bridge steelwork preserve the collision geometry. Rush uses a live beam without rebuilding the background as its height changes.
+- Regression coverage includes all eight sweep speeds, combo payouts and achievements, touch stops, normal and reduced motion, saved best and the stereo intro. On-device checks should include timing at high speed, speaker/headphone balance and heat over several races.
+
+### Arcade foundations (v19)
 
 The round generator in `engine.js` picks the signed gap before the guess. Zero fits. Each half inch now equals one logical pixel. `art.js` traces the painted vehicle roof at beam height to locate impact and keeps the roof stationary during judgment. A gold reflection signals a tight pass. The dashed marker shows an inaccurate guess.
 
