@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { contactFront } from '../will-it-clear-arcade/art.js';
+import {
+  advance, bonkApe, closeCall, currentRound, driveProgress, driveTime,
+  fresh, freshDaily, freshQuick, freshTrip, grade, hasIncident, nearMiss,
+  poolFromMask, quickTime, roundData, settle, settleQuick, starsFor, tripStars, valid
+} from '../will-it-clear-arcade/engine.js';
+
+const exact=s=>settle({...s,guess:currentRound(s).inches});
+const reload=s=>{
+  const copy=JSON.parse(JSON.stringify(s));
+  assert.ok(valid(copy));
+  assert.deepEqual(currentRound(copy),currentRound(s));
+  return copy;
+};
+
+test('flush is safe, half-inch hits collide, slow motion reaches contact on both paces',()=>{
+  for(let inches=-6;inches<=6;inches+=.5){
+    for(const driveSeconds of [1,1.65]){
+      const d={inches,driveSeconds};
+      assert.equal(hasIncident(d),inches<0);
+      assert.equal(nearMiss(d),inches>=0&&inches<=1);
+      assert.equal(closeCall(d),Math.abs(inches)<=1);
+      const end=driveTime(d);
+      assert.ok(driveProgress(end-.001,d)<1);
+      assert.ok(Math.abs(1-driveProgress(end,d))<1e-10);
+    }
+  }
+});
+
+test('Arcade, challenge and Garage use the same original gaps',()=>{
+  const gaps=[3,-2,-5,-2,-4,.5,5.5,-5,6,0,1,-1.5,.5,2,3,3,0,-3,1.5,1];
+  for(let mask=0;mask<16;mask++){
+    const extras=poolFromMask(mask);
+    assert.deepEqual(gaps.map((_,i)=>roundData(123,i+1,0,extras).inches),gaps);
+  }
+});
+
+test('all 625 slider pairs honor grace, lives, scoring and stars',()=>{
+  for(let a=-6;a<=6;a+=.5)for(let b=-6;b<=6;b+=.5){
+    const g=grade(a,b),e=Math.abs(a-b),wrong=Math.sign(a)!==Math.sign(b)&&e>1;
+    assert.equal(g.good,e<=1);
+    assert.equal(g.lifeLost,wrong||e>=4);
+    assert.equal(g.points,Math.max(0,100-12*e));
+    assert.equal(starsFor(g),e===0?3:e<=1?2:e<=2.5&&!wrong?1:0);
+  }
+});
+
+test('combos escalate, restoring limited peeks and hearts, with single settlement',()=>{
+  let s={...fresh(123),peeks:0,lives:1};
+  for(const points of [100,100,150,150,200,200,200,300]){
+    let r=exact(s);
+    while(r.last.voided)r=exact(advance(r));
+    assert.equal(r.last.points,points);
+    assert.equal(r.lives,Math.min(3,r.round+1));
+    assert.equal(r.peeks,r.round>=5?1:0);
+    assert.equal(settle(r),r);
+    s=advance(reload(r));
+  }
+  assert.equal(s.total,1400);
+});
+
+test('sudden death succeeds at one inch and ends on a same-side 1½-inch miss',()=>{
+  const start=settle({...fresh(123),lives:1,guess:-2});
+  assert.ok(start.sudden&&!start.over);
+  const next=advance(reload(start));
+  const rescue=settle({...next,guess:-1});
+  assert.ok(rescue.last.saved&&!rescue.sudden);
+  assert.equal(rescue.lives,1);
+  const fail=settle({...next,guess:-.5});
+  assert.ok(fail.over&&fail.last.failedSave&&fail.last.lifeLost);
+  assert.equal(advance(fail),fail);
+  const final=settle({...advance(rescue),guess:6});
+  assert.ok(final.over&&!final.sudden);
+});
+
+test('void preserves streak and peek eligibility, ape rescue pays once, redo counts',()=>{
+  const s={...fresh(10),round:3,lives:0,sudden:true,chanceUsed:true,peeks:2,peeked:true,streak:4};
+  const r=reload(exact(s));
+  assert.equal(r.total,0);
+  assert.equal(r.streak,4);
+  assert.equal(r.peeks,3);
+  assert.ok(!r.usedPeek);
+  const bonus=bonkApe(r);
+  assert.ok(!bonus.sudden);
+  assert.equal(bonus.lives,.5);
+  assert.equal(bonkApe(bonus),bonus);
+  const redo=advance(bonus);
+  assert.equal(redo.round,3);
+  assert.equal(currentRound(redo).surprise,null);
+  assert.ok(exact({...redo,peeked:true,peeks:2}).usedPeek);
+});
+
+test('Daily and all Road Trips end after exactly ten scored bridges',()=>{
+  for(const state of [freshDaily(12),...Array.from({length:8},(_,i)=>freshTrip(i+1))]){
+    let s=state;
+    for(let i=1;i<=20;i++){
+      const r=reload(exact(s));
+      assert.equal(r.lives,3);
+      if(r.over){s=r;break;}
+      s=advance(r);
+    }
+    assert.ok(s.over);
+    assert.equal(s.history,'PPPPPPPPPP');
+    assert.equal(s.total,2000);
+    if(state.mode==='trip')assert.equal(tripStars(s),30);
+  }
+});
+
+test('Quick Call avoids ambiguous silhouettes, ramps, and ignores invalid or duplicate input',()=>{
+  let s=freshQuick(42);
+  assert.equal(quickTime(1),4);
+  assert.equal(quickTime(30),1.5);
+  assert.equal(settleQuick(s,undefined),s);
+  assert.equal(settle(s),s);
+  for(let round=1;round<=50;round++){
+    const d=currentRound(s);
+    assert.ok(Math.abs(d.inches)>=(round<=4?3:round<=12?2:1.5));
+    assert.ok(!d.surprise);
+    const r=settleQuick(s,d.inches>0?'clear':'hit');
+    assert.equal(r.total,round);
+    assert.equal(settleQuick(r,null),r);
+    s=advance(reload(r));
+  }
+  const expired=settleQuick(s,null);
+  assert.ok(expired.over&&expired.last.timedOut);
+  assert.equal(expired.total,50);
+  const legacy={...freshQuick(123),quickVersion:undefined,round:10};
+  assert.equal(currentRound(reload(legacy)).inches,-.5);
+});
+
+test('malformed saves cannot resume as valid playable results',()=>{
+  const s=fresh(123);
+  for(const bad of [{guess:null},{guess:'1'},{lives:false},{history:'?'},{over:true},{phase:'result',last:{}}]){
+    assert.equal(valid({...s,...bad}),false);
+  }
+});
+
+test('contact follows the camper roof steps and ladder, with monotone overlap on all vehicles',()=>{
+  const front=(vehicle,inches)=>contactFront({vehicle,bodyHeight:58,paint:0,inches});
+  assert.deepEqual([-.5,-1,-2,-2.5].map(gap=>front(1,gap)),[69,92,92,108]);
+  for(let vehicle=0;vehicle<11;vehicle++){
+    let prev=0;
+    for(let gap=-.5;gap>=-6;gap-=.5){
+      const x=front(vehicle,gap);
+      if(vehicle===6)assert.equal(x,114);
+      assert.ok(x>0&&x>=prev&&x<145);
+      prev=x;
+    }
+  }
+});
