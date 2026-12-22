@@ -1,9 +1,16 @@
 // Each installation owns just the assets under its own URL scope.
 const scope=self.registration.scope;
 const prefix='will-it-clear@'+scope+'|';
-const CACHE=prefix+'v18';
-const FILES=['./','index.html','watch.html','style.css','app.js','sidegames.js','engine.js','meta.js','hub.js','art.js','backdrop.js','goo.js','crash.js','surprises.js','audio.js','icons.js','arcade.woff','icon.png','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png','manifest.webmanifest'];
-const known=new Set(FILES.map(path=>new URL(path,scope).pathname));
+// Bump with each shell release so addAll installs the entire build atomically.
+const CACHE=prefix+'v21';
+const FILES=['index.html','watch.html','style.css','app.js','platform.js','rush.js','sidegames.js','engine.js','meta.js','hub.js','art.js','backdrop.js','goo.js','crash.js','surprises.js','audio.js','icons.js','arcade.woff','icon.png','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png','manifest.webmanifest'];
+// The directory, explicit index and challenge links all use the same document.
+// Keep watch.html separate. Only static files in this game's scope are eligible.
+const shell=new Map(FILES.map(path=>{
+  const url=new URL(path,scope);
+  return [url.pathname,url.href];
+}));
+shell.set(new URL(scope).pathname,new URL('index.html',scope).href);
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(path=>new Request(new URL(path,scope),{cache:'reload'})))).then(()=>self.skipWaiting()));
@@ -22,9 +29,12 @@ self.addEventListener('activate',event=>{
 });
 self.addEventListener('fetch',event=>{
   const req=event.request,url=new URL(req.url);
-  if(req.method!=='GET'||url.origin!==self.location.origin||!known.has(url.pathname))return;
+  const key=shell.get(url.pathname);
+  if(req.method!=='GET'||url.origin!==self.location.origin||!key)return;
   event.respondWith((async()=>{
-    const cache=await caches.open(CACHE);
-    return await cache.match(req,{ignoreSearch:true})||fetch(req);
+    // iOS can purge website storage while the worker remains registered.
+    // Fall through to the network on either a cache miss or a storage error.
+    const hit=await caches.match(key,{cacheName:CACHE}).catch(()=>null);
+    return hit||fetch(req);
   })());
 });

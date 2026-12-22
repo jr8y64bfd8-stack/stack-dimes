@@ -33,6 +33,8 @@ export const ACHIEVEMENTS=[
   ['challenger','Challenger','Beat a friend’s challenge score.','trophy',30],
   ['roadtrip','Road Tripper','Finish a Road Trip route.','pin',20],
   ['allstars','All Stars','Get 3 stars on every bridge of a route.','star',100],
+  ['rush8','Clean Sweep','Clear all 8 bridges in Beam Rush.','target',25],
+  ['rush5','Thread the Needle','Make 5 tight clears in one Beam Rush.','flame',50],
   ['quick15','Quick Draw','Make 15 Quick Calls in a row.','flame',50],
   ['collector','Collector','Buy 5 things in the Garage.','bolt',40],
   ['whisperer','Bridge Whisperer','Reach the Bridge Whisperer rank.','trophy',150]
@@ -71,7 +73,11 @@ export function rankOf(xp){
   return {index:i,name:RANKS[i][0],floor:RANKS[i][1],next:next?next[1]:null,nextName:next?next[0]:null};
 }
 // The Garage. Rides and scenes join your Arcade runs; paint, horn and trail are what you have equipped.
+const PRIZES=[
+  ['aurora','Aurora'],['inferno','Inferno'],['ultraviolet','Ultraviolet']
+].map(([id,name])=>({id,name,kind:'trail',key:id,weekly:true}));
 export const GARAGE=[
+  ...PRIZES,
   {id:'monster',kind:'ride',name:'Monster Truck',price:300,key:9},
   {id:'decker',kind:'ride',name:'Double-Decker',price:400,key:10},
   {id:'factory',kind:'paint',name:'Factory',price:0,key:'factory'},
@@ -107,9 +113,9 @@ export function extrasFor(p){
 export function buy(p,id){
   const out=[],item=GARAGE.find(x=>x.id===id);if(!item)return {ok:false,out};
   if(!owns(p,item)){
-    if(p.bolts<item.price)return {ok:false,out};
+    if(item.weekly||p.bolts<item.price)return {ok:false,out};
     p.bolts-=item.price;p.owned[item.id]=true;
-    if(Object.keys(p.owned).length>=5)unlock(p,'collector',out);
+    if(GARAGE.filter(it=>it.price>0&&p.owned[it.id]).length>=5)unlock(p,'collector',out);
   }
   if(EQUIP.includes(item.kind))p.equip[item.kind]=item.id;
   saveProfile(p);return {ok:true,out};
@@ -132,8 +138,8 @@ export function missionsFor(day){
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 function blank(){
-  return {v:1,bolts:0,xp:0,owned:{},equip:{paint:'factory',horn:'beep',trail:'neon'},trip:{},quick:{best:0},ach:{},seenAch:0,active:'arcade',challenge:null,ended:[],
-    pace:'fast', receipts:{}, stats:{runs:0,rounds:0,perfect:0,good:0,optimist:0,dailies:0},
+  return {v:1,bolts:0,xp:0,owned:{},equip:{paint:'factory',horn:'beep',trail:'neon'},rushBest:0,trip:{},quick:{best:0},ach:{},seenAch:0,active:'arcade',challenge:null,ended:[],
+    blood:true,shift:{week:0,counts:Array(7).fill(0)},pace:'fast', receipts:{}, stats:{runs:0,rounds:0,perfect:0,good:0,optimist:0,dailies:0},
     daily:{last:0,streak:0,bestStreak:0,best:0,results:{}},
     missions:{day:0,prog:{},done:{},bonus:false,seen:true}};
 }
@@ -142,13 +148,18 @@ export function loadProfile(){
   const p=blank();let raw=null;
   try{raw=JSON.parse(localStorage.getItem(PROFILE_KEY));}catch{}
   if(!obj(raw)||raw.v!==1)return p;
+  p.blood=raw.blood!==false;
+  const shift=raw.shift;
+  if(obj(shift)&&int(shift.week)&&Array.isArray(shift.counts)&&shift.counts.length===7&&
+    shift.counts.every(n=>int(n)&&n<=3))p.shift={week:shift.week,counts:shift.counts.slice()};
   if(int(raw.bolts))p.bolts=raw.bolts;
+  if(int(raw.rushBest)&&raw.rushBest<=1480)p.rushBest=raw.rushBest;
   if(int(raw.xp))p.xp=raw.xp;
   if(raw.pace==='scenic')p.pace='scenic';
   if(obj(raw.receipts))for(const [key,value] of Object.entries(raw.receipts)){
     if(key.length<=100&&int(value)&&key.includes(':'))p.receipts[key]=value;
   }
-  if(obj(raw.owned))for(const it of GARAGE)if(raw.owned[it.id]===true&&it.price>0)p.owned[it.id]=true;
+  if(obj(raw.owned))for(const it of GARAGE)if(raw.owned[it.id]===true&&(it.weekly||it.price>0))p.owned[it.id]=true;
   if(obj(raw.equip))for(const k of EQUIP){const it=GARAGE.find(x=>x.id===raw.equip[k]&&x.kind===k);if(it&&owns(p,it))p.equip[k]=it.id;}
   if(obj(raw.trip))for(let r=1;r<=TRIP_ROUTES;r++){const l=raw.trip[r];if(Array.isArray(l)&&l.length===TRIP_BRIDGES&&l.every(n=>[0,1,2,3].includes(n)))p.trip[r]=l.slice();}
   if(obj(raw.quick)&&int(raw.quick.best))p.quick.best=raw.quick.best;
@@ -161,7 +172,7 @@ export function loadProfile(){
   if(obj(raw.daily)){
     for(const k of ['last','streak','bestStreak','best'])if(int(raw.daily[k]))p.daily[k]=raw.daily[k];
     if(obj(raw.daily.results))for(const [n,r] of Object.entries(raw.daily.results))
-      if(int(Number(n))&&obj(r)&&int(r.score)&&typeof r.grid==='string')p.daily.results[n]={score:r.score,grid:r.grid.slice(0,10),streak:int(r.streak)?r.streak:0};
+      if(int(Number(n))&&obj(r)&&int(r.score)&&typeof r.grid==='string')p.daily.results[n]={score:r.score,won:r.won===true,grid:r.grid.slice(0,10),streak:int(r.streak)?r.streak:0};
   }
   if(obj(raw.missions)&&int(raw.missions.day)){
     const m=raw.missions;p.missions.day=m.day;
@@ -222,6 +233,28 @@ function bump(p,stat,value,max,out){
   }
 }
 
+// Daily #1 was a Monday. Weekly stamps use the same local calendar as Daily Run.
+export function shiftStatus(p,day=dailyNumber()){
+  const index=(day-1)%7,week=day-index;
+  const counts=week===p.shift.week?p.shift.counts:Array(7).fill(0);
+  const stamps=counts.filter(n=>n===3).length;
+  const prize=PRIZES.find(item=>!owns(p,item));
+  return {index,week,counts,stamps,prize};
+}
+export function earnShift(p,amount,out,day=dailyNumber()){
+  const {week,index,counts,stamps,prize}=shiftStatus(p,day);
+  if(!amount||week<p.shift.week||counts[index]===3)return;
+  p.shift={week,counts};
+  counts[index]=Math.min(3,counts[index]+amount);
+  if(counts[index]!==3)return;
+  const award=stamps===2;
+  const bolts=award?60:10;
+  p.bolts+=bolts;
+  if(award&&prize)p.owned[prize.id]=true;
+  const title=award?(prize?prize.name+' trail unlocked!':'Weekly bonus!'):'Stamp earned · '+(stamps+1)+'/7';
+  out.push({kind:'info',icon:award?'trophy':'star',label:'NIGHT SHIFT',title,bolts});
+}
+
 // After every locked-in call (including surprise rounds that don't count).
 export function onSettled(p,s,data){
   const out=[],g=s.last;if(!g)return out;
@@ -248,6 +281,7 @@ export function onSettled(p,s,data){
     if(s.challenge&&s.total>s.challenge)unlock(p,'challenger',out);
   }
   bump(p,'rounds',1,false,out);
+  if(g.good)earnShift(p,1,out);
   if(g.good)bump(p,'good',1,false,out);
   if(g.err===0)bump(p,'perfect',1,false,out);
   if(g.err<=.5)bump(p,'half',1,false,out);
@@ -260,11 +294,18 @@ export function onSettled(p,s,data){
   saveProfile(p);return out;
 }
 
+export const DAILY_BONUS=20;
+// The ten perfect calls with streak multipliers total 2,000.
+export function dailyTarget(p,n){
+  const yesterday=p.daily.results[n-1]?.score;
+  return yesterday===undefined?null:Math.min(2000,yesterday+1);
+}
+
 // When a run ends (hearts gone, or the 10th daily bridge). Counted once per run.
 export function onRunEnd(p,s){
   const out=[],key=receiptKey(s);
   // A daily only counts once, and so does each arcade run.
-  if(p.ended.includes(key)||(s.mode==='daily'&&p.daily.last===s.daily))return out;
+  if(p.ended.includes(key)||(s.mode==='daily'&&p.daily.last>=s.daily))return out;
   p.ended=[...p.ended,key].slice(-6);p.stats.runs++;
   // Every run pays bolts. Road Trip pays for new stars instead.
   let pay=s.mode==='daily'?Math.floor(s.total/40):s.mode==='quick'?s.total:s.mode==='trip'?0:Math.floor(s.total/50);
@@ -272,7 +313,12 @@ export function onRunEnd(p,s){
     const n=s.daily,d=p.daily;
     d.streak=d.last===n-1?d.streak+1:1;d.last=Math.max(d.last,n);
     d.bestStreak=Math.max(d.bestStreak,d.streak);d.best=Math.max(d.best,s.total);
-    d.results[n]={score:s.total,grid:s.history.slice(-10),streak:s.bestStreak};
+    const target=dailyTarget(p,n),won=target!==null&&s.total>=target;
+    if(won){
+      pay+=DAILY_BONUS;
+      out.push({kind:'info',icon:'target',label:'DAILY RUN',title:'Target reached!',bolts:DAILY_BONUS});
+    }
+    d.results[n]={score:s.total,grid:s.history.slice(-10),streak:s.bestStreak,won};
     // Keep the last two weeks of daily results.
     for(const k of Object.keys(d.results))if(Number(k)<n-13)delete d.results[k];
     p.stats.dailies++;
@@ -294,11 +340,22 @@ export function onRunEnd(p,s){
   for(const old of Object.keys(p.receipts))if(!p.ended.includes(old))delete p.receipts[old];
   saveProfile(p);return out;
 }
+export function onRush(p,{total,clears,tight}){
+  const out=[];
+  p.rushBest=Math.max(p.rushBest,total);
+  p.bolts+=clears;
+  earnShift(p,tight,out);
+  gainXp(p,Math.floor(total/4),out);
+  if(clears===8)unlock(p,'rush8',out);
+  if(tight>=5)unlock(p,'rush5',out);
+  saveProfile(p);
+  return out;
+}
 export function onQuick(p,s){
   const out=[],g=s.last;if(!g)return out;
   unlock(p,'first',out);
   p.stats.rounds++;bump(p,'rounds',1,false,out);
-  if(g.right){gainXp(p,25,out);bump(p,'quickStreak',s.total,true,out);if(s.total>=15)unlock(p,'quick15',out);}
+  if(g.right){earnShift(p,1,out);gainXp(p,25,out);bump(p,'quickStreak',s.total,true,out);if(s.total>=15)unlock(p,'quick15',out);}
   saveProfile(p);return out;
 }
 export function onBonk(p){const out=[];unlock(p,'bonk',out);saveProfile(p);return out;}

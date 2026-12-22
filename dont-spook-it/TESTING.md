@@ -11,6 +11,11 @@ Small and large phone if you have both.
 - Mute, both sliders, the vibration switch, and every world's own track.
 - Ten minutes in Snow and ten at night: heat, battery and smoothness.
 
+## 2026-12-22 Claude's review of the follow-up
+- Night difficulty didn't move with the rule change: the same pretend players win within 3 points of before on every night. The lower numbers in hunt-test come from clumsier pretend players.
+- Real touch events: only a press on or near your friend counts, sliding on counts, edge presses don't.
+- App save backup tested answering, slow, failing and never answering.
+
 ## 2026-12-22 audit follow-up on launch-check
 
 - Node smoke, night and hunt suites passed. Covered stale writers, interleaved saves, midnight, simulated native Preferences recovery and continuous movement at 29, 37, 38 and 39 pixels per second. The seeded average model reached charge at entry strength and two hearts in 88%, 81%, 67%, 70% and 64% of 1,500 trials per night. These are scripted reactions, not player win rates.

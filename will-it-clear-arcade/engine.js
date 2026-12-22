@@ -115,11 +115,17 @@ export function freshTrip(r,sound=false,music=true){return {...fresh(tripSeed(r)
 // ---- Quick Call: HIT or CLEAR before the timer runs out; one miss ends it ----
 export const QUICK={drive:.6,start:4,min:1.5,step:.12};
 export const quickTime=round=>Math.max(QUICK.min,QUICK.start-QUICK.step*(round-1));
-export function freshQuick(seed,best=0,sound=false,music=true){return {...fresh(seed,best,sound,0,music),mode:'quick',peeks:0};}
+export function freshQuick(seed,best=0,sound=false,music=true){return {...fresh(seed,best,sound,0,music),mode:'quick',quickVersion:2,peeks:0};}
 function quickData(s){
   const d=roundData(s.seed,s.round,0,{calm:true});
-  // No flush gaps: every bridge is a clear yes or no.
-  if(d.inches===0)d.inches=s.round%2?.5:-.5;
+  // Quick has no one-inch grace zone. Keep the smallest silhouette difference
+  // above two canvas pixels even in overtime. Draw both signs symmetrically.
+  if(s.quickVersion===2){
+    const rng=random(s.seed^Math.imul(s.round,0x632be59b));
+    const [min,max]=s.round<=4?[3,6]:s.round<=12?[2,5]:[1.5,4];
+    const sign=rng()<.5?-1:1;
+    d.inches=sign*(min+Math.floor(rng()*(2*(max-min)+1))/2);
+  }else if(d.inches===0)d.inches=s.round%2?.5:-.5; // Preserve old runs on reload.
   d.quick=true;return d;
 }
 export const currentRound = s => s.mode==='trip'?roundData(s.seed,tripRoundIndex(s.route,s.round),0,{calm:true,place:s.route-1}):
@@ -172,13 +178,16 @@ const int=n=>Number.isSafeInteger(n)&&n>=0;
 export function valid(s){
   return !!s&&s.version===2&&Number.isInteger(s.seed)&&s.seed>=0&&s.seed<=4294967295&&
     Number.isSafeInteger(s.round)&&s.round>=1&&int(s.total)&&int(s.best)&&s.best>=s.total&&typeof s.sound==='boolean'&&
-    Number.isInteger(s.guess*2)&&s.guess>=-6&&s.guess<=6&&['guess','result'].includes(s.phase)&&
-    Number.isInteger(s.lives*2)&&s.lives>=0&&int(s.startBest)&&(s.redo===undefined||int(s.redo))&&s.lives<=MAX_LIVES&&int(s.streak)&&int(s.bestStreak)&&int(s.peeks)&&s.peeks<=MAX_PEEKS&&
-    typeof s.peeked==='boolean'&&(s.sudden===undefined||typeof s.sudden==='boolean')&&(s.chanceUsed===undefined||typeof s.chanceUsed==='boolean')&&(s.music===undefined||typeof s.music==='boolean')&&typeof s.history==='string'&&typeof s.over==='boolean'&&
+    Number.isFinite(s.guess)&&Number.isInteger(s.guess*2)&&s.guess>=-6&&s.guess<=6&&['guess','result'].includes(s.phase)&&
+    Number.isFinite(s.lives)&&Number.isInteger(s.lives*2)&&s.lives>=0&&int(s.startBest)&&(s.redo===undefined||int(s.redo))&&s.lives<=MAX_LIVES&&int(s.streak)&&int(s.bestStreak)&&int(s.peeks)&&s.peeks<=MAX_PEEKS&&
+    typeof s.peeked==='boolean'&&(s.sudden===undefined||typeof s.sudden==='boolean')&&(s.chanceUsed===undefined||typeof s.chanceUsed==='boolean')&&(s.music===undefined||typeof s.music==='boolean')&&typeof s.history==='string'&&/^[PGOWX]{0,200}$/.test(s.history)&&typeof s.over==='boolean'&&
     (s.mode===undefined||s.mode==='arcade'||s.mode==='quick'||(s.mode==='daily'&&Number.isSafeInteger(s.daily)&&s.daily>=1&&s.round<=DAILY_ROUNDS)||
      (s.mode==='trip'&&Number.isInteger(s.route)&&s.route>=1&&s.route<=TRIP_ROUTES&&s.round<=TRIP_BRIDGES&&/^[0-3]{0,10}$/.test(s.stars||'')))&&
     (s.extras===undefined||(!!s.extras&&typeof s.extras==='object'&&['vehicles','places'].every(k=>s.extras[k]===undefined||(Array.isArray(s.extras[k])&&s.extras[k].every(v=>(k==='vehicles'?EXTRA_VEHICLES:EXTRA_PLACES).includes(v))))))&&(s.challenge===undefined||int(s.challenge))&&(s.usedPeek===undefined||typeof s.usedPeek==='boolean')&&
-    (s.phase==='guess'||(!!s.last&&typeof s.last==='object'));
+    (s.phase==='guess'?!s.over:
+      !!s.last&&int(s.last.points)&&Number.isFinite(s.last.err)&&s.last.err>=0&&
+      (s.last.verdict==='void'?s.last.voided===true:Object.hasOwn(verdictMark,s.last.verdict))&&
+      (s.mode==='quick')===!!s.last.quick);
 }
 // Older saves used a different round recipe, so keep the best score and start a fresh run.
 export function migrate(old,seed){
@@ -187,7 +196,7 @@ export function migrate(old,seed){
   return fresh(seed,best,old.sound===true);
 }
 export function settle(s){
-  if(s.phase!=='guess')return s;
+  if(s.phase!=='guess'||s.over||s.mode==='quick')return s;
   const data=currentRound(s);
   if(interrupted(data)){
     // Ape, UFO and missile rounds don't count: no points, no hearts, streak kept, peek refunded, round redone.
@@ -204,20 +213,30 @@ export function settle(s){
   // The Daily Run has no hearts: all 10 bridges get played.
   const daily=s.mode==='daily',trip=s.mode==='trip',fixed=daily||trip;
   if(fixed)lives=s.lives;
-  else if(s.sudden){if(g.err<=1){lives=Math.max(lives,1);saved=true;}else lives=0;}
+  else if(s.sudden){
+    if(g.good){lives=1;saved=true;}
+    else {
+      lives=0;
+      // Even a same-side miss of 1½ inches ends the rescue round.
+      g.failedSave=true;
+      if(!g.lifeLost)g.verdict='way';
+      g.lifeLost=true;
+    }
+  }
   else if(lives===0&&!chanceUsed){sudden=true;chanceUsed=true;}
   const peekGained=g.good&&g.streak%5===0&&s.peeks<MAX_PEEKS&&!trip;
   const total=s.total+g.points;
-  return {...s,total,best:Math.max(s.best,total),phase:'result',lives,streak:g.streak,
+  // Only a peek that contributes to a scored call breaks the no-peek run.
+  return {...s,usedPeek:!!(s.usedPeek||s.peeked),total,best:Math.max(s.best,total),phase:'result',lives,streak:g.streak,
     bestStreak:Math.max(s.bestStreak,g.streak),peeks:s.peeks+(peekGained?1:0),
     history:(s.history+verdictMark[g.verdict]).slice(-200),over:fixed?s.round>=(daily?DAILY_ROUNDS:TRIP_BRIDGES):lives===0&&!sudden,sudden,chanceUsed,
     ...(trip?{stars:(s.stars||'')+starsFor(g)}:{}),
-    last:{...g,lifeGained:lifeGained&&!fixed,peekGained,saved,lastChance:sudden,...(trip?{stars:starsFor(g)}:{})}};
+    last:{...g,lifeGained:lifeGained&&!fixed&&!saved,peekGained,saved,lastChance:sudden,...(trip?{stars:starsFor(g)}:{})}};
 }
 // Quick Call: choice is 'hit', 'clear', or null when the timer ran out.
 export function settleQuick(s,choice){
-  if(s.phase!=='guess')return s;
-  const d=currentRound(s),right=choice!==null&&(choice==='clear')===(d.inches>0);
+  if(s.phase!=='guess'||s.over||s.mode!=='quick'||!['hit','clear',null].includes(choice))return s;
+  const d=currentRound(s),right=choice===(d.inches>0?'clear':'hit');
   const total=s.total+(right?1:0),streak=right?s.streak+1:0;
   return {...s,phase:'result',total,best:Math.max(s.best,total),streak,bestStreak:Math.max(s.bestStreak,streak),
     history:(s.history+(right?'G':'X')).slice(-200),over:!right,
@@ -227,7 +246,8 @@ export function settleQuick(s,choice){
 export function bonkApe(s){
   if(s.phase!=='result'||!s.last?.voided||s.last.bonked||currentRound(s).surprise!=='ape')return s;
   if(s.mode==='daily')return {...s,last:{...s.last,bonked:true,bonkGain:false}};
-  return {...s,lives:Math.min(MAX_LIVES,s.lives+.5),last:{...s.last,bonked:true,bonkGain:s.lives<MAX_LIVES}};
+  // A recovered half-heart also gets the player out of sudden death.
+  return {...s,sudden:false,lives:Math.min(MAX_LIVES,s.lives+.5),last:{...s.last,bonked:true,bonkGain:s.lives<MAX_LIVES}};
 }
 export function advance(s){
   if(s.phase!=='result'||s.over)return s;

@@ -1,3 +1,7 @@
+# 2026-12-22, audit follow-up (branch launch-check)
+- Codex: saves survive two open tabs and erasing, damaged saves load, pausing a night costs nothing, clearer night cues, both jumps on night 5 look the same until LET GO, an easier carrot round and a gentler retry from round 6 on.
+- Claude: nights open with the beast far off again, the app starts even if its save backup is stuck, sliding a thumb onto your friend counts as holding, styled erase message.
+
 # 2026-12-21, launch check (branch launch-check)
 - Help, Privacy, Terms and Licenses pages. Erase button.
 - Keyboard play for every round, feeding, the woods and all five nights.

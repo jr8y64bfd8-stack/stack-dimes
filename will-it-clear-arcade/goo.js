@@ -1,90 +1,81 @@
-// Cartoon goo that smacks into the "camera glass", then runs down in drips.
-// Drawn on its own smooth canvas over the scene; it never touches gameplay.
-const GOO={impact:.11,overshoot:1.14,holdBeforeRun:.18,life:2.9,fade:.7,maxSplats:10};
+// Camera splashes use the same chunky pixel scale as the road. Seeded offsets
+// keep a replay consistent. The middle of the frame stays clear for scoring.
+import {random} from './engine.js';
 
-function blobPath(ctx,cx,cy,R,lobes,scale){
-  ctx.beginPath();
-  for(let i=0;i<=48;i++){
-    const a=i/48*Math.PI*2;let k=1;
-    for(const [n,amp,ph] of lobes)k+=amp*Math.sin(n*a+ph);
-    const r=R*k*scale;
-    i?ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
-  }
-  ctx.closePath();
+export function splashStyle(data,blood){
+  const cargo={
+    4:['#a5653e','#502636','#ecaf62'],
+    5:['#ff96be','#ab426a','#ffedf1'],
+    6:['#48aeed','#354c93','#cbfcff'],
+    8:['#adaeb2','#575269','#eeece0'],
+    9:['#865138','#493140','#e4a267']
+  };
+  const material=!data.surprise&&cargo[data.vehicle];
+  if(material)return material;
+  if(!blood||(!data.surprise&&data.inches>-2))return null;
+  return ['#de2342','#720f30','#ff7067'];
 }
 
 export function createGoo(host){
-  const canvas=document.createElement('canvas');canvas.className='goo-layer';canvas.setAttribute('aria-hidden','true');
-  const ctx=canvas.getContext('2d');let splats=[],raf=0,w=0,h=0,dpr=1;
-  function fit(){
-    const r=host.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);
-    if(Math.round(r.width*dpr)!==canvas.width||Math.round(r.height*dpr)!==canvas.height){canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);}
-    w=r.width;h=r.height;
+  const canvas=document.createElement('canvas');
+  canvas.className='goo-layer';canvas.setAttribute('aria-hidden','true');
+  const ctx=canvas.getContext('2d');
+  let frame=0;
+  function clear(){
+    cancelAnimationFrame(frame);
+    canvas.remove();
   }
-  function drawSplat(s,now){
-    const t=(now-s.born)/1000;if(t<0)return true;
-    const life=t<GOO.life?1:Math.max(0,1-(t-GOO.life)/GOO.fade);if(life<=0)return false;
-    const u=Math.min(1,t/GOO.impact),scale=u<1?u*GOO.overshoot:1+(GOO.overshoot-1)*Math.max(0,1-(t-GOO.impact)/.08);
-    const [main,dark,shine]=s.pal;
-    ctx.globalAlpha=life*.96;
-    // Drips: each runs down with stick-slip speed, leaving a tapering streak and a fat bead at the front.
-    for(const d of s.drips){
-      const run=Math.max(0,t-GOO.holdBeforeRun-d.delay);
-      d.y=d.y0+Math.min(d.max,run*run*d.accel*40+run*d.speed*(.6+.4*Math.sin(run*d.wobble)));
-      const len=d.y-d.y0;if(len<=.5)continue;
-      ctx.lineCap='round';
-      ctx.strokeStyle=dark;ctx.lineWidth=d.width+1.4;ctx.beginPath();ctx.moveTo(d.x,d.y0);ctx.lineTo(d.x+Math.sin(len*.05)*1.2,d.y);ctx.stroke();
-      ctx.strokeStyle=main;ctx.lineWidth=d.width;ctx.beginPath();ctx.moveTo(d.x,d.y0);ctx.lineTo(d.x+Math.sin(len*.05)*1.2,d.y);ctx.stroke();
-      ctx.fillStyle=dark;ctx.beginPath();ctx.ellipse(d.x+Math.sin(len*.05)*1.2,d.y+d.bead*.35,d.bead+.7,d.bead*1.25+.7,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=main;ctx.beginPath();ctx.ellipse(d.x+Math.sin(len*.05)*1.2,d.y+d.bead*.35,d.bead,d.bead*1.25,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=shine;ctx.globalAlpha=life*.7;ctx.beginPath();ctx.ellipse(d.x-d.bead*.35,d.y,d.bead*.28,d.bead*.45,0,0,Math.PI*2);ctx.fill();
-      ctx.fillRect(d.x-d.width*.25,d.y0+2,Math.max(.6,d.width*.18),Math.max(0,len-d.bead-3));
-      ctx.globalAlpha=life*.96;
+  function splash(data,blood){
+    clear();
+    const palette=splashStyle(data,blood);
+    if(!palette||!host.clientWidth)return;
+    const [main,shade,light]=palette,rng=random(data.seed^0xa8de);
+    const w=canvas.width=320,h=canvas.height=Math.round(320*host.clientHeight/host.clientWidth);
+    host.prepend(canvas);
+    const start=performance.now();
+    const drops=Array.from({length:data.surprise||data.inches<=-4?3:2},(_,i)=>{
+      const left=(i%2===0)===(data.surprise==='pterodactyl');
+      return {x:left?14+rng()*22:w-14-rng()*22,y:h*(.31+i*.11+rng()*.06),
+        size:(i?4:7)+rng()*2,run:h*(.1+rng()*.16),delay:i*.06,
+        bits:Array.from({length:9},()=>({x:(rng()-.5)*35,y:(rng()-.54)*34,r:rng()*1.6+.6}))};
+    });
+    const rect=(x,y,width,height,color)=>{
+      ctx.fillStyle=color;
+      ctx.fillRect(Math.round(x),Math.round(y),Math.round(width),Math.round(height));
+    };
+    function bead(x,y,r){
+      rect(x-r,y-r*.55,2*r,1.35*r,shade);
+      rect(x-.6*r,y-r,1.2*r,2*r,shade);
+      rect(x-r+1,y-.6*r,2*r-1,r,main);
+      rect(x-.6*r,y-r+1,1.15*r,1.55*r,main);
+      rect(x-r*.45,y-r*.65,Math.max(1,r*.6),1,light);
     }
-    // Satellite droplets flung out on impact.
-    for(const p of s.bits){
-      const k=Math.min(1,t/.12),x=s.x+p.dx*k,y=s.y+p.dy*k;
-      ctx.fillStyle=dark;ctx.beginPath();ctx.arc(x,y,p.r+.6,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=main;ctx.beginPath();ctx.arc(x,y,p.r,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=shine;ctx.beginPath();ctx.arc(x-p.r*.35,y-p.r*.35,p.r*.3,0,Math.PI*2);ctx.fill();
-    }
-    // The main splat: soft shadow on the glass, dark rim, wet body, glossy highlight.
-    ctx.save();ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=4;ctx.shadowOffsetY=1.5;
-    blobPath(ctx,s.x,s.y,s.R+1.2,s.lobes,scale);ctx.fillStyle=dark;ctx.fill();ctx.restore();
-    blobPath(ctx,s.x,s.y,s.R,s.lobes,scale);
-    const g=ctx.createRadialGradient(s.x-s.R*.3,s.y-s.R*.35,s.R*.1,s.x,s.y,s.R*1.2);
-    g.addColorStop(0,shine);g.addColorStop(.28,main);g.addColorStop(1,dark);ctx.fillStyle=g;ctx.fill();
-    ctx.globalAlpha=life*.85;ctx.fillStyle='#ffffff';
-    ctx.beginPath();ctx.ellipse(s.x-s.R*.38*scale,s.y-s.R*.42*scale,s.R*.22*scale,s.R*.12*scale,-.6,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.arc(s.x+s.R*.12*scale,s.y-s.R*.55*scale,s.R*.06*scale,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=1;
-    return true;
-  }
-  function frame(now){
-    fit();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-    splats=splats.filter(s=>drawSplat(s,now));
-    raf=splats.length?requestAnimationFrame(frame):0;
-    if(!raf)ctx.clearRect(0,0,w,h);
-  }
-  return {
-    canvas,
-    // pal: [main, dark rim, highlight]. Splats land near the edges so the middle stays readable.
-    splash(pal,count=4){
-      if(!canvas.isConnected)host.prepend(canvas);
-      fit();const now=performance.now(),scale=Math.min(1,Math.max(.55,w/520));
-      for(let i=0;i<count;i++){
-        const R=(9+Math.random()*13)*scale,leftSide=i%2===0;
-        const x=leftSide?w*(.04+Math.random()*.22):w*(.74+Math.random()*.22),y=h*(.08+Math.random()*.5);
-        const lobes=[[3,.08+Math.random()*.06,Math.random()*6],[5,.06+Math.random()*.05,Math.random()*6],[7,.04,Math.random()*6],[11,.025,Math.random()*6]];
-        const bits=[...Array(4+Math.floor(Math.random()*5))].map(()=>{const a=Math.random()*Math.PI*2,dist=R*(1.3+Math.random()*1.4);return {dx:Math.cos(a)*dist,dy:Math.sin(a)*dist,r:.8+Math.random()*R*.13};});
-        const drips=[...Array(1+Math.floor(Math.random()*3))].map(()=>{const off=(Math.random()-.5)*R*1.3;
-          return {x:x+off,y0:y+Math.sqrt(Math.max(0,R*R-off*off))*.75,y:0,width:(1.6+Math.random()*2.4)*scale,bead:(2+Math.random()*2.2)*scale,
-            speed:18+Math.random()*30,accel:.6+Math.random()*1.4,wobble:4+Math.random()*6,delay:Math.random()*.4,max:h*(.25+Math.random()*.55)};});
-        splats.push({x,y,R,lobes,bits,drips,pal,born:now+i*55});
+    function draw(now){
+      const age=(now-start)/1000;
+      if(age>=1.65){clear();return;}
+      ctx.clearRect(0,0,w,h);
+      ctx.globalAlpha=Math.min(1,(1.65-age)/.5);
+      for(const {x,y,size,run,delay,bits} of drops){
+        const t=age-delay;if(t<=0)continue;
+        const spread=1-(1-Math.min(1,t/.14))**3;
+        const radius=size*spread;
+        if(radius<1)continue;
+        for(const bit of bits){
+          const bx=x+bit.x*spread,by=y+bit.y*spread+Math.min(5,t*t*3);
+          rect(bx,by,bit.r,bit.r+1,shade);rect(bx,by,bit.r,bit.r,main);
+        }
+        const length=run*Math.min(1,Math.max(0,t-.18))**1.6;
+        if(length>1){
+          rect(x-2,y,4,length,shade);rect(x-1,y,2,length,main);
+          bead(x,y+length,2.5);
+        }
+        bead(x,y,radius);
+        bead(x+radius*.8,y-radius*.42,radius*.48);
+        bead(x-radius*.64,y+radius*.42,radius*.53);
       }
-      if(splats.length>GOO.maxSplats)splats=splats.slice(-GOO.maxSplats);
-      if(!raf)raf=requestAnimationFrame(frame);
-    },
-    clear(){splats=[];cancelAnimationFrame(raf);raf=0;ctx.clearRect(0,0,canvas.width,canvas.height);}
-  };
+      frame=requestAnimationFrame(draw);
+    }
+    frame=requestAnimationFrame(draw);
+  }
+  return {canvas,splash,clear};
 }
