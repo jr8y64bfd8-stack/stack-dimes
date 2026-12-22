@@ -20,6 +20,8 @@ For whoever adds the clip. Nothing here is built yet. The loading screen is `#bo
 8. Our own animals and art only. No other game's characters, names or music.
 9. No red eyes or blood in the opening. The icon and store pictures have to fit a 4+ rating.
 
+10. Keep the loader's safety net: `boot.fail`, `boot.retry`, the 12 and 25 second messages, and `boot.done()` as the only way out. If the clip breaks, the game still has to open.
+
 ## Before pushing
 - Bump `?v=` in index.html, run every test in `dont-spook-it/AUDIT.md`, and add checks to `loading-test.py`: clip blocked, clip missing, tap to skip, second visit, Reduce Motion.
 - Main is live. Work on a side branch until the owner has seen it on his iPhone.

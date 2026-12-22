@@ -56,7 +56,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="night.css?v=hunt11">
+<link rel="stylesheet" href="night.css?v=hunt12">
 </head>
 <body>
 <div id="boot" role="region" aria-label="Loading">
@@ -70,22 +70,27 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 const boot=(()=>{
   const $=i=>document.getElementById(i),el=$('boot'),sun=$('bootSun'),night=$('bootNight'),bar=$('bootBar'),say=$('bootSay'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,
     size={'three.core':38,'three.module':34,'/hunt.js':6,'hunt-model':2,'look.js':2,'night-model':1,'night-ui':1,'night.css':1,'pixelify':4,'jersey':3},got=new Set();
-  let at=0,over=false,broke=false;for(let i=0;i<10;i++)bar.append(document.createElement('i'));
+  let at=0,over=false,broke=false,lost=false;for(let i=0;i<10;i++)bar.append(document.createElement('i'));
   const to=v=>{if(over||broke||v<=at)return;at=v;if(!calm)sun.style.transform=`translateY(${v>=1?0:(1-v)*66}%)`;night.style.opacity=(1-v)**1.3;
     [...bar.children].forEach((b,i)=>b.classList.toggle('on',i<Math.round(v*10)));bar.setAttribute('aria-valuenow',Math.round(v*100));};
   const seen=n=>{for(const k in size)if(n.includes(k))got.add(k);to(.06+.6*[...got].reduce((t,k)=>t+size[k],0)/92)};
   try{new PerformanceObserver(l=>l.getEntries().forEach(e=>seen(e.name))).observe({type:'resource',buffered:true})}catch{}
   const again=()=>{$('bootRetry').hidden=false};$('bootRetry').onclick=()=>location.reload();
+  /* A phone can drop its 3D while loading (low memory, or the app went to the background). Start over once by itself, then ask */
+  const retry=()=>{try{if(!lost&&!$('view').getContext('webgl2').isContextLost())return false;if(sessionStorage.getItem('spook-retry'))return false;sessionStorage.setItem('spook-retry','1');location.reload();return true}catch{return false}};
+  addEventListener('webglcontextlost',()=>{lost=true},true);
   /* The first message is the useful one. What breaks after it is usually the same problem */
   const fail=t=>{if(over||broke)return;broke=true;timers.forEach(clearTimeout);say.textContent=t;bar.style.visibility='hidden';el.classList.remove('see');sun.style.transform=night.style.opacity='';again()},timers=[setTimeout(()=>{say.textContent='Still loading. This is slower than usual.'},12000),setTimeout(again,25000)];
-  addEventListener('error',e=>{if(over)return;if(e.target?.tagName==='SCRIPT')fail("The game didn't load. Check your connection and try again.");else if(e.message)fail('Something went wrong while loading. Try again.')},true);
+  addEventListener('error',e=>{if(over)return;if(e.target?.tagName==='SCRIPT')fail("The game didn't load. Check your connection and try again.");else if(e.message)stop()},true);
+  /* Safari can report an error in the main script this way instead */
+  const stop=()=>{if(over||broke||retry())return;fail('Something went wrong while loading. Try again.')};addEventListener('unhandledrejection',stop);
   const leave=()=>{if(!el.isConnected)return;el.classList.add('gone');setTimeout(()=>el.remove(),260)};
   /* Coming back from Help, or a reload: skip the look */
   let back=false;try{back=document.referrer.startsWith(location.origin+'/')||performance.getEntriesByType('navigation')[0]?.type!=='navigate'}catch{}
-  return{to,fail,
+  return{to,fail,retry,
     /* Shows the step on screen before the next heavy bit of work. The timer covers hidden tabs, where frames stop */
     step:v=>{to(v);return new Promise(r=>{setTimeout(r,80);requestAnimationFrame(()=>setTimeout(r,0))})},
-    done(now){if(over||broke)return;el.classList.add('see');to(1);over=true;timers.forEach(clearTimeout);document.querySelector('main').inert=false;document.querySelector('meta[name=theme-color]').content='#2a2456';if(now)return leave();el.onclick=leave;setTimeout(leave,back?60:calm?250:560)}}
+    done(now){if(over||broke)return;el.classList.add('see');to(1);over=true;timers.forEach(clearTimeout);try{if(!now)sessionStorage.removeItem('spook-retry')}catch{}document.querySelector('main').inert=false;document.querySelector('meta[name=theme-color]').content='#2a2456';if(now)return leave();el.onclick=leave;setTimeout(leave,back?60:calm?250:560)}}
 })();
 </script>
 <main inert>
@@ -299,11 +304,11 @@ a:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:3px
 </section>
 
 </main>
-<script src="night-model.js?v=hunt11"></script>
-<script src="look.js?v=hunt11"></script>
-<script src="night-ui.js?v=hunt11"></script>
-<script src="hunt-model.js?v=hunt11"></script>
-<script src="hunt.js?v=hunt11"></script>
+<script src="night-model.js?v=hunt12"></script>
+<script src="look.js?v=hunt12"></script>
+<script src="night-ui.js?v=hunt12"></script>
+<script src="hunt-model.js?v=hunt12"></script>
+<script src="hunt.js?v=hunt12"></script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
    `move` is how much you're moving: 1 = your own normal steady hand, 3+ = a twitch. */
@@ -559,7 +564,7 @@ function speckle(){const c=document.createElement('canvas');c.width=c.height=64;
 
 /* ---------- The woods ---------- */
 let gl;try{gl=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'})}
-catch(e){$('goThumb').hidden=true;$('tips').hidden=true;boot.done(true);$('pitch').textContent="This browser can't draw 3D right now, so the game can't start. Try Safari or Chrome on a phone, or turn on hardware acceleration in your browser's settings.";throw e}
+catch(e){if(boot.retry())throw e;$('goThumb').hidden=true;$('tips').hidden=true;boot.done(true);$('pitch').textContent="This browser can't draw 3D right now, so the game can't start. Try Safari or Chrome on a phone, or turn on hardware acceleration in your browser's settings.";throw e}
 gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.18;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(46,1,.1,90);
 const HAZE=0xd98a86;scene.fog=new THREE.Fog(HAZE,8,27);

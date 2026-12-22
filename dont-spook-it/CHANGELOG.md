@@ -1,4 +1,5 @@
 # 2026-12-22, live
+- If the phone drops its 3D while the game loads, it restarts once by itself, then offers Try again. Safari-style errors get a message too. Before, both could leave the loading screen up for good.
 - Everything below went live, with FW Creates and its email on the Help, Privacy and Terms pages.
 
 # 2026-12-22, sunrise

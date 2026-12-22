@@ -91,6 +91,24 @@ with sync_playwright() as pw:
     page = visit(script="HTMLCanvasElement.prototype.getContext=(g=>function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)")
     page.wait_for_function(GONE)
     assert '3D' in page.inner_text('#pitch')
+    # The phone drops its 3D while loading: it starts over once by itself and gets in.
+    lose = """sessionStorage.setItem('loads',1+ +(sessionStorage.getItem('loads')||0));const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){const c=g.call(this,t,...a);
+      if(/webgl/.test(t)&&this.id==='view'&&(ALWAYS||!sessionStorage.getItem('dropped'))){sessionStorage.setItem('dropped','1');c.getExtension('WEBGL_lose_context')?.loseContext()}return c}"""
+    page = visit(script=lose.replace('ALWAYS', 'false'))
+    page.wait_for_function('!!window.__spook')
+    page.wait_for_function(GONE)
+    assert page.is_visible('#goThumb') and page.evaluate("sessionStorage.getItem('loads')+sessionStorage.getItem('spook-retry')") == '2null'
+    # If it keeps happening it stops after one try and says so.
+    page = visit(script=lose.replace('ALWAYS', 'true'))
+    page.wait_for_function("sessionStorage.getItem('loads')==='2'")
+    page.wait_for_function(GONE)
+    assert '3D' in page.inner_text('#pitch') and page.evaluate("sessionStorage.getItem('loads')") == '2'
+    # An error that arrives as a failed promise, as in Safari, still gets a message.
+    page = visit(slow={'three.module': 3})
+    page.wait_for_selector('#bootBar i')
+    page.evaluate("Promise.reject(new Error('late'));0")
+    page.wait_for_selector('#bootRetry:not([hidden])')
+    assert 'went wrong' in page.inner_text('#bootSay')
     # Reduce Motion: the sun stays put and the meadow only gets lighter.
     page = visit(slow={'three.module': 1.5}, reduced_motion='reduce')
     page.wait_for_selector('#bootSun')
