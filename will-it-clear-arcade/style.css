@@ -562,3 +562,35 @@ dialog{--inset:max(12px,env(safe-area-inset-top),env(safe-area-inset-bottom));ma
   .over-actions .action{font-size:13px;padding:8px 4px;gap:4px}
   .stat b{font-size:15px}
 }
+
+/* Beam Rush uses the same six-inch scale and colors as the main ruler. */
+.arcade-links{grid-template-columns:repeat(4,minmax(0,1fr))}
+#launch-rush{color:#ffe99c;border-top-color:#ffd267;background:linear-gradient(145deg,#493142,#281931)}
+@media(max-width:440px){.arcade-links button{padding:0 2px;font-size:clamp(10px,3vw,13px)}}
+#rush-game{width:min(540px,calc(100% - 20px));max-width:none;max-height:calc(100dvh - 2 * var(--inset));overflow:auto;overscroll-behavior:contain;padding:clamp(12px,3vw,22px);border:1px solid #946699;background:linear-gradient(155deg,#422349,#21192e 52%,#181429);border-radius:14px}
+.rush-stats,#rush-strip{display:flex;gap:5px}
+.rush-stats{justify-content:space-between;text-align:left;font:700 11px var(--mono);color:#d0bbdf;margin-top:14px}
+.rush-stats b{display:block;color:var(--gold);font:700 20px var(--pixel);margin:5px 0}
+#rush-strip{margin:4px 0 12px}
+#rush-strip span{height:5px;flex:1;background:#54405f;transform:skew(-20deg)}
+#rush-strip .now{background:#fff}
+#rush-strip .safe{background:#7be6c7}
+#rush-strip .hit{background:#ff736b}
+#rush-strip .tight{background:var(--gold);box-shadow:0 0 6px #ffad4e88}
+#rush-screen{height:auto;aspect-ratio:1.84}
+.rush-gauge{position:relative;height:13px;margin:20px 7px 10px;background:linear-gradient(90deg,#d96573 0 47.917%,#ffdb69 47.917% 60.417%,#5dbfa9 60.417%);border-radius:2px;box-shadow:0 2px #11071d}
+#rush-marker{position:absolute;width:9px;height:25px;top:-6px;transform:translateX(-50%);border:2px solid #241531;background:white;box-shadow:0 0 0 1px white;border-radius:2px}
+#rush-message{display:grid;align-items:center;min-height:3em;font:600 14px/1.4 system-ui;color:#fff0d2;margin:8px 0}
+#rush-action{width:100%;min-height:52px;touch-action:manipulation}
+#rush-game .hub-note{margin:12px 0 0;line-height:1.5}
+.track-name{margin:6px 0 0;color:#9cefe5;font:700 12px var(--mono)}
+#rush-prize{color:#84f7d5;font-weight:700}
+#combo-track{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:0 12px 8px}
+#combo-track[hidden],#mult[hidden],#rush-game [hidden]{display:none}
+#combo-track i{height:4px;transform:skew(-22deg);background:#423951}
+#combo-track i:nth-child(3),#combo-track i:nth-child(5),#combo-track i:last-child{background:#685573}
+#combo-track i.lit{background:#74ead3;box-shadow:0 0 5px #55f6ff66}
+#combo-track i.lit:nth-child(n+3){background:#ffe090}
+#combo-track i.lit:nth-child(n+5){background:#ff9a55}
+#combo-track i.lit:last-child{background:#ff72df;box-shadow:0 0 7px #ff47da}
+@media(max-height:640px){#combo-track{padding-bottom:4px}}

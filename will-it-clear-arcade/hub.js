@@ -46,6 +46,8 @@ export function createHub({profile,runs,actions,sound,canInstall}){
       card({icon:'heart',cls:'arcade',title:'ARCADE',
         sub:arcade.over?'Run over · '+fmt(arcade.total)+' pts':aBusy?'Round '+arcade.round+' · '+fmt(arcade.total)+' pts':'Endless bridges · 3 hearts',
         extra:'Best '+fmt(arcade.best),cta:arcade.over?'Results':aBusy?'Resume':'Play',onClick:actions.arcade}),
+      card({icon:'target',cls:'rush',title:'BEAM RUSH',sub:'Stop a moving beam just above the roof',
+        extra:'8 bridges · Best '+fmt(profile.rushBest),cta:'Play',onClick:actions.rush}),
       card({icon:'pin',cls:'trip',title:'ROAD TRIP',sub:'8 routes · up to 3 stars a bridge',
         extra:'★ '+tripTotal(profile)+' of '+TRIP_ROUTES*TRIP_BRIDGES*3+(trip&&!trip.over?' · route '+trip.route+' in progress':''),cta:'Routes',onClick:openTrips}),
       card({icon:'flame',cls:'quick',title:'QUICK CALL',sub:'Just HIT or CLEAR, against the clock',

@@ -1,12 +1,13 @@
 import {readMix,writeMix,haptic} from './platform.js';
 import {poolMask,poolFromMask,currentRound,locations,vehicles,interrupted,hasIncident,flyingLoo,nearMiss,closeCall,fresh,freshDaily,freshTrip,freshQuick,settleQuick,tripStars,PACES,quickTime,canOpener,valid,migrate,settle,advance,bonkApe,multiplier,crashReal,medalIndex,dailyNumber,msToNextDaily,MEDALS,CLOSE,DAILY_ROUNDS,TRIP_ROUTES,TRIP_BRIDGES,MAX_LIVES,SAVE_KEY,OLD_SAVE_KEY,DAILY_KEY} from './engine.js';
+import {createRush} from './rush.js';
 import {makeScene} from './art.js';
 import {icon} from './icons.js';
 import {createGameAudio,preferPlayback} from './audio.js';
 import {gags,canGags,looGag} from './crash.js';
 import {surpriseGags,BITE_TIME} from './surprises.js';
 import {createGoo} from './goo.js';
-import {loadProfile,saveProfile,onSettled,onRunEnd,onBonk,onQuick,dayStreak,dailyDone,extrasFor,equipped,routeStars,routeOpen,receiptKey,PROFILE_KEY} from './meta.js';
+import {loadProfile,saveProfile,onRush,onSettled,onRunEnd,onBonk,onQuick,dayStreak,dailyDone,extrasFor,equipped,routeStars,routeOpen,receiptKey,PROFILE_KEY} from './meta.js';
 import {createHub,countdown} from './hub.js';
 import {createSideGames} from './sidegames.js';
 
@@ -146,9 +147,17 @@ function hearts(animate){
 function streakBadge(){
   const s=state.streak,next=multiplier(s+1);
   $('streak-text').textContent='STREAK '+s;
+  const combo=!['trip','quick'].includes(state.mode);
+  $('mult').hidden=!combo;
   $('mult').textContent='×'+multiplier(s);
+  const track=$('combo-track');
+  track.hidden=!combo;
+  if(combo){
+    if(!track.childElementCount)for(let i=0;i<8;i++)track.append(document.createElement('i'));
+    [...track.children].forEach((bar,i)=>bar.classList.toggle('lit',s>i));
+  }
   $('streak').classList.toggle('on',s>0);$('streak').classList.toggle('hot',multiplier(s)>1);
-  $('streak').title=s>0?'Next good call pays ×'+next:'Call within 1″ to start a streak';
+  $('streak').title=!combo?'Consecutive good calls':s>0?'Next good call pays ×'+next:'Call within 1″ to start a streak';
 }
 // Daily Run number, or the score to beat on a challenge run.
 function modeChip(){
@@ -241,7 +250,7 @@ function paint(animate=false,keepScene=false){
     $('quip').textContent=g.lastChance?'Sudden death: land the next one within 1″ or it\'s over.':(!g.voided&&tease(g,data))||pick(quips[g.verdict],state.round*7+(state.redo||0)*3+(state.seed>>>3));$('quip').hidden=false;
     readout(data.inches,interrupted(data)?'BRIDGE GAP':'ACTUAL GAP');side(data.inches);
     if(g.quick&&g.choice){const b=$(g.choice==='hit'?'q-hit':'q-clear');b.classList.add('picked',g.right?'right':'wrong');}
-    const m=$('mark-actual');m.hidden=false;m.style.setProperty('--p',((data.inches+6)/12*100).toFixed(2));m.dataset.side=data.inches>0?'clear':data.inches<0?'hit':'flush';
+    const m=$('mark-actual');m.hidden=!!g.quick;m.style.setProperty('--p',((data.inches+6)/12*100).toFixed(2));m.dataset.side=data.inches>0?'clear':data.inches<0?'hit':'flush';
     $('guess').value=state.guess;
     $('announcer').textContent=$('prompt').textContent+' '+clearanceText(data,name)+(g.quick?' '+(g.right?'Correct.':'Wrong.')+' ':' You called '+called(state.guess)+'. ')+'' +(g.voided?'Round voided.':g.points+' points.')+(g.lifeLost&&!noHearts?' You lost a heart. '+state.lives+' left.':'')+(gag?' '+gag.description:'');
   }else{
@@ -250,6 +259,11 @@ function paint(animate=false,keepScene=false){
     $('prompt').textContent=quick?'Hit or clear?':state.sudden?'Sudden death!':state.redo?'Do-over! Make your call.':'Will the '+name+' clear?';
     $('detail').textContent=quick?'Call it before the clock runs out.':state.sudden?'Land within 1″ to keep going.':'Left for a hit. Right for clearance. Slide in ½″ steps.';$('quip').hidden=true;
     if(quick){readout(quickTime(state.round),'CLOCK');$('estimate').lastChild.textContent=' s';side(0);}
+    if(!quick&&!trip&&!state.sudden&&!state.redo&&state.streak>0){
+      const goal=[3,5,8].find(n=>n>state.streak);
+      const left=goal-state.streak;
+      $('detail').textContent=goal?left+' more within 1″ for ×'+multiplier(goal)+' points.':'Stay within 1″ to keep ×3 points.';
+    }
     $('announcer').textContent='Round '+state.round+'. '+locations[data.place]+'. '+$('detail').textContent;
   }
   soundButton();musicButton();
@@ -701,6 +715,7 @@ const hub=createHub({profile,
     arcade:()=>{hub.close();if(arcade.over){openOver(arcade);return;}if(modeOf(state)!=='arcade')switchTo(arcade);},
     trip:r=>startTrip(r),
     quick:()=>{hub.close();startQuick();},
+    rush:()=>{hub.close();launchRush();},
     look:()=>scene.setLook({paint:look().paint}),
     hear:k=>audio.horn(k),
     install:async()=>{if(!installPrompt)return;installPrompt.prompt();try{await installPrompt.userChoice;}catch{}installPrompt=null;hub.refresh();},
@@ -714,6 +729,24 @@ const sideGames=createSideGames({
   playAudio:(data)=>{if(state.sound&&!document.hidden){const start=performance.now();audio.round(data,()=>(performance.now()-start)/1000,reducedMotion(),look().horn);}},
   stopAudio:()=>audio.stop()
 });
+const openRush=createRush({
+  profile,look,cue,
+  play:data=>{
+    if(!state.sound||document.hidden)return;
+    const start=performance.now();
+    audio.round(data,()=>(performance.now()-start)/1000,reducedMotion(),look().horn);
+  },
+  stop:()=>audio.stop(),
+  level:chain=>chain===null?musicFollow():audio.musicLevel(Math.min(3,1+chain)),
+  finish:result=>{reward(onRush(profile,result),true);hub.badge();}
+});
+function launchRush(){
+  idle(()=>{
+    if(dialogOpen())return;
+    attempt=null;audio.stop();openRush();
+  });
+}
+$('launch-rush').addEventListener('click',launchRush);
 function launchSide(mode){idle(()=>{if(dialogOpen())return;attempt=null;audio.stop();sideGames.open(mode);});}
 $('launch-duel').addEventListener('click',()=>launchSide('duel'));
 $('launch-reel').addEventListener('click',()=>launchSide('reel'));

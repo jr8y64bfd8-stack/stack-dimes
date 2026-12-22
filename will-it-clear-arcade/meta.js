@@ -33,6 +33,8 @@ export const ACHIEVEMENTS=[
   ['challenger','Challenger','Beat a friend’s challenge score.','trophy',30],
   ['roadtrip','Road Tripper','Finish a Road Trip route.','pin',20],
   ['allstars','All Stars','Get 3 stars on every bridge of a route.','star',100],
+  ['rush8','Clean Sweep','Clear all 8 bridges in Beam Rush.','target',25],
+  ['rush5','Thread the Needle','Make 5 tight clears in one Beam Rush.','flame',50],
   ['quick15','Quick Draw','Make 15 Quick Calls in a row.','flame',50],
   ['collector','Collector','Buy 5 things in the Garage.','bolt',40],
   ['whisperer','Bridge Whisperer','Reach the Bridge Whisperer rank.','trophy',150]
@@ -132,7 +134,7 @@ export function missionsFor(day){
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 function blank(){
-  return {v:1,bolts:0,xp:0,owned:{},equip:{paint:'factory',horn:'beep',trail:'neon'},trip:{},quick:{best:0},ach:{},seenAch:0,active:'arcade',challenge:null,ended:[],
+  return {v:1,bolts:0,xp:0,owned:{},equip:{paint:'factory',horn:'beep',trail:'neon'},rushBest:0,trip:{},quick:{best:0},ach:{},seenAch:0,active:'arcade',challenge:null,ended:[],
     pace:'fast', receipts:{}, stats:{runs:0,rounds:0,perfect:0,good:0,optimist:0,dailies:0},
     daily:{last:0,streak:0,bestStreak:0,best:0,results:{}},
     missions:{day:0,prog:{},done:{},bonus:false,seen:true}};
@@ -143,6 +145,7 @@ export function loadProfile(){
   try{raw=JSON.parse(localStorage.getItem(PROFILE_KEY));}catch{}
   if(!obj(raw)||raw.v!==1)return p;
   if(int(raw.bolts))p.bolts=raw.bolts;
+  if(int(raw.rushBest)&&raw.rushBest<=1480)p.rushBest=raw.rushBest;
   if(int(raw.xp))p.xp=raw.xp;
   if(raw.pace==='scenic')p.pace='scenic';
   if(obj(raw.receipts))for(const [key,value] of Object.entries(raw.receipts)){
@@ -293,6 +296,16 @@ export function onRunEnd(p,s){
   p.bolts+=pay;p.receipts[key]=pay;
   for(const old of Object.keys(p.receipts))if(!p.ended.includes(old))delete p.receipts[old];
   saveProfile(p);return out;
+}
+export function onRush(p,{total,clears,tight}){
+  const out=[];
+  p.rushBest=Math.max(p.rushBest,total);
+  p.bolts+=clears;
+  gainXp(p,Math.floor(total/4),out);
+  if(clears===8)unlock(p,'rush8',out);
+  if(tight>=5)unlock(p,'rush5',out);
+  saveProfile(p);
+  return out;
 }
 export function onQuick(p,s){
   const out=[],g=s.last;if(!g)return out;
