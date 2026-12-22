@@ -82,7 +82,7 @@ dialog{max-width:min(445px,calc(100% - 32px));width:100%;border:2px solid #62607
 .pop{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);font-family:var(--pixel);font-weight:800;font-size:30px;color:var(--gold);text-shadow:0 3px #a16642,0 5px #100f1a,2px 0 #100f1a,-2px 0 #100f1a;white-space:nowrap;animation:pop-rise 1.4s ease-out both}
 .pop small{display:block;font-size:17px;color:#fff0ce;text-align:center;font-family:var(--pixel);letter-spacing:0}
 @keyframes pop-rise{0%{opacity:0;transform:translate(-50%,-10%) scale(.4)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}25%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-115%)}}
-.stamp{position:absolute;left:34%;top:21%;font-family:var(--pixel);font-weight:800;font-size:24px;padding:6px 12px 4px;border:3px solid currentColor;border-radius:4px;background:#171725d9;white-space:nowrap;animation:stamp 1.6s cubic-bezier(.2,.9,.3,1) both}
+.stamp{position:absolute;left:34%;top:21%;font-family:var(--pixel);font-weight:800;font-size:24px;padding:6px 12px 4px;border:3px solid currentColor;border-radius:4px;background:#171725d9;white-space:nowrap;animation:stamp 1s cubic-bezier(.2,.9,.3,1) both}
 .stamp.good{color:#adf6bb}.stamp.bad{color:#ff8d7a}.stamp.gold{color:var(--gold)}
 @keyframes stamp{0%{opacity:0;transform:translateX(-50%) rotate(-8deg) scale(2.4)}12%{opacity:1;transform:translateX(-50%) rotate(-8deg) scale(.95)}18%{transform:translateX(-50%) rotate(-8deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) rotate(-8deg) scale(1)}}
 .confetti{position:absolute;top:-8px;width:6px;height:6px;animation:fall var(--t,1.6s) cubic-bezier(.3,.6,.6,1) var(--d,0s) both}

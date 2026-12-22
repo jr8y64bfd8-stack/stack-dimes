@@ -1,3 +1,4 @@
+import {readMix,writeMix,haptic} from './platform.js';
 import {poolMask,poolFromMask,currentRound,locations,vehicles,interrupted,hasIncident,flyingLoo,nearMiss,closeCall,fresh,freshDaily,freshTrip,freshQuick,settleQuick,tripStars,PACES,quickTime,canOpener,valid,migrate,settle,advance,bonkApe,multiplier,crashReal,medalIndex,dailyNumber,msToNextDaily,MEDALS,CLOSE,DAILY_ROUNDS,TRIP_ROUTES,TRIP_BRIDGES,MAX_LIVES,SAVE_KEY,OLD_SAVE_KEY,DAILY_KEY} from './engine.js';
 import {makeScene} from './art.js';
 import {icon} from './icons.js';
@@ -10,11 +11,11 @@ import {createHub,countdown} from './hub.js';
 import {createSideGames} from './sidegames.js';
 
 // Presentation tuning. None of these touch scoring, timing or difficulty.
-const POLISH={stampDelay:0,popDelay:160,bubbleDelay:330,medalDelay:1050,overStagger:70,gridStagger:35,zoomOut:420,
+const POLISH={stampDelay:0,popDelay:160,bubbleDelay:1100,medalDelay:1050,overStagger:70,gridStagger:35,zoomOut:420,
   rewardDelay:1150,quickNext:420,quickCrashNext:950,soundNudgeKey:'will-it-clear.sound-nudged'};
 const $=id=>document.getElementById(id);
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-const dialogOpen=()=>[...document.querySelectorAll('dialog')].some(d=>d.open);
+const dialogOpen=()=>!!document.querySelector('dialog[open]');
 function incident(data){return (flyingLoo(data)?looGag:null)||surpriseGags[data.surprise]||(canOpener(data)?canGags[data.vehicle]:data.inches<0?gags[data.vehicle]:null);}
 // Other parts of the game (missions, achievements, progression) listen for these.
 export const events=new EventTarget();
@@ -78,6 +79,24 @@ const scoreOf=s=>s.mode==='trip'?tripStars(s):s.total;
 let rollNext=false;
 let state=startState(),rolling=false,attempt=null,shownScore=scoreOf(state),shownLives=state.lives;
 const audio=createGameAudio();
+const mix=readMix();
+function applyMix(){
+  audio.setVolumes(mix.music/100,mix.effects/100);
+  for(const key of ['music','effects']){
+    $(key+'-volume').value=mix[key];
+    $(key+'-level').textContent=mix[key]+'%';
+  }
+}
+for(const key of ['music','effects']){
+  const slider=$(key+'-volume');
+  slider.addEventListener('input',()=>{
+    mix[key]=slider.valueAsNumber;
+    applyMix();
+    syncMusic();
+  });
+  slider.addEventListener('change',()=>writeMix(mix));
+}
+applyMix();
 preferPlayback(state.sound);
 function syncAudio(){
   audio.stop();
@@ -98,7 +117,11 @@ function musicButton(){
 }
 // What you have equipped in the Garage.
 function look(){return {paint:equipped(profile,'paint').key,horn:equipped(profile,'horn').key,trail:equipped(profile,'trail').key};}
-function save(){if(modeOf(state)==='arcade')arcade=state;try{localStorage.setItem(keyFor(state.mode),JSON.stringify(state));}catch{$('save-note').textContent='Storage is unavailable in this browser. Your run lasts while this page stays open.';}}
+let guessTimer;
+function flushGuess(){if(guessTimer)save();}
+function save(){
+  clearTimeout(guessTimer);guessTimer=null;
+  if(modeOf(state)==='arcade')arcade=state;try{localStorage.setItem(keyFor(state.mode),JSON.stringify(state));}catch{$('save-note').textContent='Storage is unavailable in this browser. Your run lasts while this page stays open.';}}
 function soundButton(){const btn=$('sound'),label=state.sound?'Turn sound off':'Turn sound on';$('sound-label').textContent=state.sound?'Sound on':'Sound off';btn.title=label;btn.setAttribute('aria-label',label);btn.setAttribute('aria-pressed',String(state.sound));icon(btn.firstElementChild,state.sound?'volume':'mute');}
 function format(n){return (n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(1);}
 function distance(n){return Number.isInteger(n)?String(n):n.toFixed(1);}
@@ -142,12 +165,14 @@ function peeksBadge(){
   const empty=state.phase==='guess'&&!state.peeked&&state.peeks===0;
   $('peeks').textContent=state.peeks;$('inspect').classList.toggle('empty',empty);
 }
+let scoreFrame;
 function countScore(animate){
+  cancelAnimationFrame(scoreFrame);
   const el=$('score'),target=scoreOf(state),from=shownScore;shownScore=target;
   if(!animate||reducedMotion()||from===target){el.textContent=target.toLocaleString('en-US');return;}
   const t0=performance.now(),span=700;
   el.classList.remove('score-bump');void el.offsetWidth;el.classList.add('score-bump');
-  (function tick(now){const u=Math.min(1,(now-t0)/span),v=Math.round(from+(target-from)*(1-(1-u)**3));el.textContent=v.toLocaleString('en-US');if(u<1)requestAnimationFrame(tick);})(t0);
+  (function tick(now){const u=Math.min(1,Math.max(0,now-t0)/span),v=Math.round(from+(target-from)*(1-(1-u)**3));el.textContent=v.toLocaleString('en-US');if(u<1)scoreFrame=requestAnimationFrame(tick);})(t0);
 }
 function lensView(data){
   const peeking=state.phase==='guess';
@@ -175,11 +200,12 @@ function verdict(g,data){
     add('No score','meh');add(' · round voided');
     if(data.surprise==='ape')add(state.mode==='daily'?(g.bonked?' · bonk!':' · tap the ape!'):g.bonked?' · bonk! smirk removed':' · tap the ape for ½ heart','hint');
   }else{
-    add('+'+g.points,'pts');add(' pts');if(g.mult>1)add(' ×'+g.mult,'mult');
+    add('+'+g.points,'pts');add(' pts');if(g.mult>1)add(' ('+g.base+' ×'+g.mult+')','mult');
     add(' · ');add(g.err===0?'perfect!':g.err===.5?'0.5″ from perfect':'off by '+distance(g.err)+'″',g.err===0?'gain':g.err<=1?'':'meh');
     if(state.mode==='daily'){}
     else if(g.lastChance)add(' · out of hearts','lost');
     else if(g.saved)add(' · saved!','gain');
+    else if(g.failedSave)add(' · needed ≤1″','lost');
     else if(g.lifeLost)add(' · −1 ♥','lost');
     else if(g.lifeGained)add(' · +1 ♥','gain');
   }
@@ -200,7 +226,7 @@ function paint(animate=false,keepScene=false){
   $('mode-text').textContent=daily?'Daily Run #'+state.daily+' · 10 bridges':trip?'Road Trip · route '+state.route+' · '+locations[state.route-1]:quick?'Quick Call · one miss ends it':state.challenge?'Arcade challenge · beat '+state.challenge.toLocaleString('en-US'):'Arcade mode · 3 hearts';
   $('place').textContent=locations[data.place];$('scene').setAttribute('aria-label','Side view of a '+name+' and a striped overhead beam at '+locations[data.place]+'.'+(gag?' '+gag.description:''));
   inspect(false);lensView(data);
-  if(!keepScene)scene.show(data,result,{bonked:!!g?.bonked,rollIn:rollNext,guess:result&&!g?.voided&&!g?.quick?state.guess:null});rollNext=false;
+  if(!keepScene)scene.show(data,result,{bonked:!!g?.bonked,rollIn:rollNext&&!quick,guess:result&&!g?.voided&&!g?.quick?state.guess:null});rollNext=false;
   $('action').disabled=false;$('guess').disabled=result&&state.over;
   icon($('action').firstElementChild,result?'next':'play');
   $('action').lastElementChild.textContent=result?(state.over?'See results':g?.voided?'Redo round':state.sudden?'Sudden death':trip?'Next bridge':'Next round'):'Lock in guess';
@@ -222,7 +248,7 @@ function paint(animate=false,keepScene=false){
     $('mark-actual').hidden=true;
     $('guess').value=state.guess;showGuess();
     $('prompt').textContent=quick?'Hit or clear?':state.sudden?'Sudden death!':state.redo?'Do-over! Make your call.':'Will the '+name+' clear?';
-    $('detail').textContent=quick?'Call it before the clock runs out.':state.sudden?'Land within 1″ to keep going.':'Left for a hit. Right for clearance. Each tick is 1″.';$('quip').hidden=true;
+    $('detail').textContent=quick?'Call it before the clock runs out.':state.sudden?'Land within 1″ to keep going.':'Left for a hit. Right for clearance. Slide in ½″ steps.';$('quip').hidden=true;
     if(quick){readout(quickTime(state.round),'CLOCK');$('estimate').lastChild.textContent=' s';side(0);}
     $('announcer').textContent='Round '+state.round+'. '+locations[data.place]+'. '+$('detail').textContent;
   }
@@ -237,7 +263,11 @@ function paint(animate=false,keepScene=false){
 function fx(el,ms=1800){$('fx').append(el);setTimeout(()=>el.remove(),ms);}
 // Delayed effects are dropped if the player has already moved on to the next round.
 let fxGen=0;function later(fn,ms){const gen=fxGen;setTimeout(()=>{if(gen===fxGen)fn();},ms);}
-function stamp(text,kind){const s=document.createElement('div');s.className='stamp '+kind;s.textContent=text;fx(s);}
+// Only one headline fits above the bridge on a phone.
+function stamp(text,kind){
+  $('fx').querySelectorAll('.stamp,.bubble').forEach(el=>el.remove());
+  const s=document.createElement('div');s.className='stamp '+kind;s.textContent=text;fx(s,1080);
+}
 function popScore(g){
   const p=document.createElement('div');p.className='pop';p.textContent='+'+g.points;
   if(g.mult>1){const m=document.createElement('small');m.textContent='×'+g.mult+' STREAK';p.append(m);}
@@ -257,7 +287,7 @@ function confetti(){
 function shake(){
   if(reducedMotion())return;
   const v=$('view');v.classList.remove('shake');void v.offsetWidth;v.classList.add('shake');
-  try{navigator.vibrate?.(60);}catch{}
+  haptic('impact');
 }
 // Close calls: zoom in on the gap for the slow-motion finish, muffle the music, then snap back.
 function zoom(on){
@@ -270,10 +300,11 @@ function celebrate(ctx={}){
   const data=currentRound(state);
   if(data.surprise==='pterodactyl'&&!reducedMotion()&&!ctx.waited){later(()=>celebrate({...ctx,waited:true}),afterBite());return;}
   musicFollow();
+  if(!g.quick&&!g.voided&&g.err===0)haptic('perfect');
   if(g.voided){stamp('DO-OVER!','gold');return;}
   if(g.quick){
-    if(g.right){stamp(state.total%5===0?state.total+' IN A ROW!':'+1',state.total%5===0?'gold':'good');cue('chime',Math.min(14,state.total-1));}
-    else{stamp(g.timedOut?'TOO SLOW!':'WRONG CALL','bad');cue('life');try{navigator.vibrate?.([40,60,40]);}catch{}}
+    if(g.right){if(state.total%5===0)haptic('perfect');stamp(state.total%5===0?state.total+' IN A ROW!':'+1',state.total%5===0?'gold':'good');cue('chime',Math.min(14,state.total-1));}
+    else{stamp(g.timedOut?'TOO SLOW!':'WRONG CALL','bad');cue('life');haptic('miss');}
     if(state.over)later(()=>{if(dialogOpen())return;cue('over');openOver();},1300);
     return;
   }
@@ -281,17 +312,18 @@ function celebrate(ctx={}){
     // Stars instead of points: three for exact, then two, one or none.
     const st=g.stars,kind=st===3?'gold':st?'good':'bad';
     later(()=>stamp(st?'★'.repeat(st):'NO STARS',kind),POLISH.stampDelay);
-    if(st===3){confetti();cue('perfect');}else if(st)cue('chime',st*3);else{cue('life');try{navigator.vibrate?.([40,60,40]);}catch{}}
+    if(st===3){confetti();cue('perfect');}else if(st)cue('chime',st*3);else{cue('life');haptic('miss');}
     if(state.over)later(()=>{if(dialogOpen())return;cue('medal');openOver();},1300);
     nudgeSound();return;
   }
   // Stamp first, then the score, then the driver's line, so each one reads on its own.
   later(()=>popScore(g),POLISH.popDelay);
   const say=(text,kind)=>later(()=>stamp(text,kind),POLISH.stampDelay);
-  if(g.lastChance){say('LAST CHANCE!','bad');cue('lastchance');try{navigator.vibrate?.([60,40,60]);}catch{}}
+  if(g.lastChance){say('LAST CHANCE!','bad');cue('lastchance');haptic('warning');}
   else if(g.saved){say('SAVED!','gold');confetti();cue('saved');}
   else if(g.verdict==='perfect'){say('BULLSEYE!','gold');confetti();cue('perfect');}
-  else if(g.lifeLost){say(g.wrongSide?'WRONG CALL':'WAY OFF','bad');cue('life');try{navigator.vibrate?.([40,60,40]);}catch{}}
+  else if(g.failedSave){say('OUT OF HEARTS','bad');cue('life');haptic('miss');}
+  else if(g.lifeLost){say(g.wrongSide?'WRONG CALL':'WAY OFF','bad');cue('life');haptic('miss');}
   else if(g.good&&g.mult>1&&multiplier(g.streak-1)<g.mult){say('×'+g.mult+' COMBO!','gold');cue('streak');}
   else if(g.err===.5){say('SO CLOSE!','good');}
   else if(g.good&&g.streak>=3){say('STREAK '+g.streak,'good');}
@@ -306,7 +338,7 @@ function celebrate(ctx={}){
   if(state.startBest>0&&prev<=state.startBest&&state.total>state.startBest)later(()=>{stamp('NEW BEST!','gold');confetti();cue('best');},POLISH.medalDelay*slot++);
   if(state.challenge&&prev<=state.challenge&&state.total>state.challenge)later(()=>{stamp('CHALLENGE BEATEN!','gold');confetti();cue('best');},POLISH.medalDelay*slot++);
   nudgeSound();
-  if(g.peekGained)later(()=>stamp('+1 PEEK','good'),900);
+  if(g.peekGained&&slot===1)later(()=>stamp('+1 PEEK','good'),900);
   if(state.over)later(()=>{if(dialogOpen())return;cue(state.mode==='daily'?'medal':'over');openOver();},1300);
 }
 
@@ -318,6 +350,7 @@ const lines={
   clear:['Nailed it!','Beep beep!','See ya, bridge!','Told ya.','Zoom zoom!']
 };
 function bubble(data){
+  if($('fx').querySelector('.stamp'))return;
   const a=scene.cab();if(!a)return;
   const kind=data.inches<0?'crash':nearMiss(data)?'close':data.inches>=4?'roomy':'clear';
   const b=document.createElement('div');b.className='bubble'+(kind==='crash'?' shout':'');
@@ -353,6 +386,7 @@ function tease(g,data){
   return pick(list,state.round*11+(state.seed>>>7)).replace('{err}',inchText(g.err));
 }
 function heckle(text){
+  if($('fx').querySelector('.stamp'))return;
   const a=scene.cab();if(!a)return;
   const b=document.createElement('div');b.className='bubble heckle';b.textContent=text;
   b.style.left=Math.min(70,Math.max(50,a.beamX*100))+'%';b.style.top=Math.min(56,Math.max(44,a.beamY*100+14))+'%';fx(b,2400);
@@ -405,7 +439,7 @@ function playAttempt(live,ctx={}){
     rolling=false;paint(live,true);
     if(slow)later(()=>zoom(false),POLISH.zoomOut);
     if(live)celebrate(ctx);
-    if(!interrupted(data)){
+    if(!data.quick&&!interrupted(data)){
       // Good calls get the driver's reaction; misses of 1.5″ or more get heckled from the bridge instead.
       const g=state.last,jab=live&&g&&g.err>=1.5?tease(g,data):null;
       later(()=>jab?heckle(jab):bubble(data),POLISH.bubbleDelay+(data.surprise==='pterodactyl'&&!reducedMotion()?afterBite():0));
@@ -432,12 +466,17 @@ function quickStart(){
   qt.on=true;qt.total=qt.left=quickTime(state.round)*1000;qt.last=performance.now();
   const tick=now=>{
     if(!qt.on)return;
-    const dt=now-qt.last;qt.last=now;
+    const dt=Math.max(0,now-qt.last);qt.last=Math.max(now,qt.last);
     // The clock pauses while a menu is open, the page is hidden or the phone is sideways.
-    if(!document.hidden&&!dialogOpen()&&!sideways.matches&&!rolling)qt.left-=dt;
+    if(document.hidden||dialogOpen()||sideways.matches||rolling){
+      qt.raf=requestAnimationFrame(tick);
+      return;
+    }
+    qt.left-=dt;
     const u=Math.max(0,qt.left/qt.total);
     $('qbar').style.transform='scaleX('+u.toFixed(3)+')';$('quick-row').classList.toggle('late',u<.3);
-    $('estimate').firstChild.textContent=(Math.max(0,qt.left)/1000).toFixed(1);
+    const label=$('estimate').firstChild,seconds=(Math.max(0,qt.left)/1000).toFixed(1);
+    if(label.textContent!==seconds)label.textContent=seconds;
     if(qt.left<=0){quickStop();quickAct(null);return;}
     qt.raf=requestAnimationFrame(tick);
   };
@@ -445,7 +484,7 @@ function quickStart(){
 }
 function quickStop(){qt.on=false;cancelAnimationFrame(qt.raf);}
 function quickAct(choice){
-  if(state.mode!=='quick'||rolling||state.phase!=='guess'||(choice&&dialogOpen()))return;
+  if(state.mode!=='quick'||rolling||state.phase!=='guess'||dialogOpen()||document.hidden||sideways.matches)return;
   quickStop();
   const prevStreak=state.streak,prevTotal=state.total;
   state=settleQuick(state,choice);save();
@@ -749,7 +788,7 @@ function tryBonk(e){
   const gain=state.mode!=='daily'&&state.lives<MAX_LIVES;
   state=bonkApe(state);save();scene.bonk();hearts(true);cue('bonk');
   emit('bonk',{state});
-  try{navigator.vibrate?.(30);}catch{}
+  haptic('bonk');
   const r=$('view').getBoundingClientRect(),pow=document.createElement('div');
   pow.className='pow';pow.textContent='BONK!';pow.style.left=(e.clientX-r.left)+'px';pow.style.top=(e.clientY-r.top)+'px';fx(pow,900);
   stamp(gain?'+½ HEART':'BONK!','good');
@@ -763,7 +802,7 @@ $('inspect').addEventListener('click',()=>{
   if(!$('lens').hidden){inspect(false);return;}
   if(state.phase==='guess'&&!state.peeked){
     if(state.peeks<=0){const b=$('inspect');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');$('announcer').textContent='No peeks left. Build a 5-call streak to earn one.';return;}
-    state={...state,peeks:state.peeks-1,peeked:true,usedPeek:true};save();peeksBadge();emit('peek',{state});
+    state={...state,peeks:state.peeks-1,peeked:true};save();peeksBadge();emit('peek',{state});
   }
   inspect(true);
 });
@@ -778,9 +817,11 @@ $('gauge').addEventListener('pointerdown',()=>{
 $('guess').addEventListener('input',()=>{
   if(rolling||state.phase!=='guess')return;
   const v=Number($('guess').value);if(v===state.guess)return;
-  state={...state,guess:v};showGuess();save();
-  if(state.sound)audio.tick(v);try{navigator.vibrate?.(4);}catch{}
+  state={...state,guess:v};showGuess();
+  clearTimeout(guessTimer);guessTimer=setTimeout(save,120);
+  if(state.sound)audio.tick(v);haptic('tick');
 });
+$('guess').addEventListener('change',flushGuess);
 const wrap=$('guess').parentElement;
 $('guess').addEventListener('pointerdown',()=>wrap.classList.add('dragging'));
 for(const ev of ['pointerup','pointercancel','blur'])$('guess').addEventListener(ev,()=>wrap.classList.remove('dragging'));
@@ -798,8 +839,11 @@ $('music').addEventListener('click',()=>{
 });
 // Browsers only start audio after a tap, so a returning player's music starts on their first touch.
 document.addEventListener('pointerdown',()=>{if(musicWanted())syncMusic();},{once:true,capture:true});
-document.addEventListener('visibilitychange',()=>{syncAudio();syncMusic();});
-window.addEventListener('pagehide',()=>{audio.stop();audio.music(false);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushGuess();syncAudio();syncMusic();});
+window.addEventListener('pageshow',e=>{
+  if(e.persisted){qt.last=performance.now();syncAudio();syncMusic();scheduleQuickNext();}
+});
+window.addEventListener('pagehide',()=>{flushGuess();audio.stop();audio.music(false);});
 $('resume').addEventListener('click',()=>$('guide').close());$('reset').addEventListener('click',()=>{$('reset').hidden=true;$('reset-confirm').hidden=false;$('cancel-reset').focus();});
 $('cancel-reset').addEventListener('click',()=>{$('reset-confirm').hidden=true;$('reset').hidden=false;$('reset').focus();});
 $('do-reset').addEventListener('click',()=>{newRun();$('guide').close();});
@@ -807,7 +851,7 @@ $('guide').addEventListener('click',e=>{if(e.target===$('guide')){const r=$('gui
 document.addEventListener('keydown',e=>{
   if(dialogOpen()||rolling||e.altKey||e.ctrlKey||e.metaKey)return;
   if(state.mode==='quick'){
-    if(state.phase==='guess'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();quickAct(e.key==='ArrowLeft'?'hit':'clear');}
+    if(!e.repeat&&state.phase==='guess'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();quickAct(e.key==='ArrowLeft'?'hit':'clear');}
     else if(e.code==='Space'&&state.over){e.preventDefault();act();}
     return;
   }
@@ -823,6 +867,6 @@ window.addEventListener('storage',e=>{
   if(e.key===SAVE_KEY){const a=read();if(a)arcade=a;}
   if(e.key!==keyFor(state.mode))return;
   const saved=modeOf(state)==='arcade'?read():readMode(state.mode);
-  if(saved){rolling=false;attempt=null;audio.stop();quickStop();state=saved;shownScore=scoreOf(state);shownLives=state.lives;paint();}
+  if(saved){clearTimeout(guessTimer);guessTimer=null;rolling=false;attempt=null;audio.stop();quickStop();state=saved;shownScore=scoreOf(state);shownLives=state.lives;paint();}
 });
 saveProfile(profile);save();paint();hub.badge();takeChallenge();
