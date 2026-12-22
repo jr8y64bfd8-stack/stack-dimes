@@ -271,7 +271,7 @@ function createHunt(env){
     /* heartbeat you can see, hear and (in the app) feel */
     pulse*=Math.exp(-real/.16);beatIn-=real*(alive?1.05+fear*1.75+(m.looking?.35:0):.8);if(beatIn<=0){beatIn=1;pulse=1;if(alive){sound?.heart(fear);if(touch.down)env.buzz(fear>.6?'beat2':'beat')}friend.sq=Math.max(friend.sq,.1+fear*.25)}
     /* light */
-    lamp.want=m.state==='dark'?0:m.state==='flick'?(Math.sin(b.clock*34)+Math.sin(b.clock*21)>.1?.9:.12):m.state==='loom'?.32:m.looking?.55:m.state==='quiet'?1.05:1-.35*(m.beat?.c||0);if(m.state==='won'||m.state==='charge')lamp.want=1.2;if(m.state==='flick')lamp.lv=lamp.want;lantern(real,b.clock);
+    lamp.want=m.state==='dark'?0:m.state==='flick'?(calm?.3:Math.sin(b.clock*15)>0?.9:.12):m.state==='loom'?.32:m.looking?.55:m.state==='quiet'?1.05:1-.35*(m.beat?.c||0);if(m.state==='won'||m.state==='charge')lamp.want=1.2;if(m.state==='flick')lamp.lv=lamp.want;lantern(real,b.clock);
     if(night!==wantNight&&(m.state!=='won'||end>1.1)){night=Math.max(wantNight,night-real/3.2);env.sky(night)}
     env.hush(m.over?(m.state==='won'&&end>1.2?1:0):m.looking||['warn','flick','dark'].includes(m.state)?0:m.state==='quiet'?1:clamp(.75-(m.beat?.c||0)));
     flash*=Math.exp(-real/.12);kick*=Math.exp(-real/.18);

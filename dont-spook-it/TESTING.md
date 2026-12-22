@@ -16,4 +16,5 @@ Small and large phone if you have both.
 - playtest at 4 games a cell: good and ok players won everything through round 13. The slow player won 0 to 75% there. Four games is a crash check, not a difficulty number.
 - All 25 friend and beast pairs can be won with careful play.
 - Earlier the same day: no memory growth over five loops of all nights, 57 to 75 draws a frame at night, no internet requests.
-- Not checked: anything on a real iPhone.
+- Launch check: keyboard-test passes on a copy with the two blanks filled. Accessibility scan (axe) has no violations on 16 screens and pages. Contrast measured against the 3D picture in all five worlds. Music level within 0.2 dB of the old piano on four tracks.
+- Not checked: anything on a real iPhone, VoiceOver on a phone, or how the new piano sounds to a person.

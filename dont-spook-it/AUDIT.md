@@ -13,6 +13,7 @@ For whoever didn't write the last change. Claude built what's described here and
 - **Readable numbers:** digits come from Jersey 15, because 5 looked like S and "first" read as "Arst" in the pixel font.
 - **Vibration** on iPhone, with a switch in Audio that shows only in the app.
 - **Mushroom music** is the same tune, slower and lower, with long echoes.
+- **Launch check** (branch `launch-check`, not live yet): Privacy, Terms, Help and Licenses pages, keyboard play, labels, contrast, a calmer lantern, a message when there's no 3D, and the piano rebuilt from public domain originals. Read `../docs/launch-check.md`. The pages have two blanks, `{{PUBLISHER}}` and `{{EMAIL}}`, on purpose.
 - **iPhone app** in `../dont-spook-it-app/`. It copies this folder's top-level html, js and css files, so test files belong in `playtest/` or end in .mjs or .py.
 
 ## Run these first
@@ -26,6 +27,7 @@ From this folder. The Python ones need Playwright and Chromium or Chrome.
 | `python browser-test.py` | Layout at three sizes, first clover, pause, saved world | a minute |
 | `python audio-test.py` | Volumes, mute and all seven tracks make sound | a minute |
 | `python check-night.py` | Camp, all five beasts, losing, pausing, feeding, growth, blank buttons | a few minutes |
+| `python keyboard-test.py` | The whole game by keyboard, labels, legal pages, erase. Stops at the blanks until they're filled | a few minutes |
 | `python playtest/playtest.py` | Pretend players on every daytime round, plus all 25 friend and beast pairs | many minutes |
 
 `SPOOK_CAPTURE_DIR=<folder> python check-night.py` saves screenshots. In the browser console, `__spook.startHunt(0,3,{practice:true,care:{hearts:5,strength:20}})` jumps to any night without touching saves. The first number is the friend (0 to 4), the second is the night (1 to 5).
@@ -40,6 +42,7 @@ From this folder. The Python ones need Playwright and Chromium or Chrome.
 7. **Saves:** old saves, broken saves, two tabs, a friend renamed to something odd, the date rolling over in the middle of a meal.
 8. **Taps at bad moments:** pausing on the lunge, switching apps in the middle of a stare, a second finger, mashing buttons on the morning card.
 9. **App Store:** anything Apple would refuse, any missing credit, anything that calls the internet.
+10. **Privacy page:** find anything it says that the code doesn't do, or anything the code does that it doesn't say.
 
 ## Known gaps, no need to report
 - Nothing has been checked on a real iPhone for heat, battery, frame rate, vibration strength or speaker sound.

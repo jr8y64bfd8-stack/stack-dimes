@@ -1,3 +1,10 @@
+# 2026-12-21, launch check (branch launch-check)
+- Help, Privacy, Terms and Licenses pages. Erase button.
+- Keyboard play for every round, feeding, the woods and all five nights.
+- Motion explained before the phone asks. Name field has a label. Woods titles readable in Snow.
+- Lantern flicker under three flashes a second. No-3D message. Test numbers hidden (add ?test to see them).
+- Piano notes rebuilt from the CC0 originals, same loudness and tuning.
+
 # 2026-12-21, five nights
 - Night is a new game: stroke your friend to keep it calm, freeze when the beast looks, let go when it jumps. Five beasts, each with its own trick.
 - Removed the hold-and-release standoff, the arena and arena.js.

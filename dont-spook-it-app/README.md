@@ -13,4 +13,4 @@ The iPhone package (Capacitor 9). The game itself lives in `../dont-spook-it`. C
 2. Signing and TestFlight upload, added to the workflow as GitHub secrets (owner enters them)
 3. Play on a real iPhone: heat, battery, frame rate, touch, sound, vibration, saves after a restart
 4. Store page: name check, screenshots, 15 to 30 second video, description, age rating answers, support page, privacy page
-5. Keep the piano credit (CC BY 3.0) in the Audio panel
+5. Read `../docs/launch-check.md`: name and email for the legal pages, age signals, EU trader status

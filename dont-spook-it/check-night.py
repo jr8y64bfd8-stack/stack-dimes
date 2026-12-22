@@ -39,6 +39,9 @@ with sync_playwright() as pw:
     }''')
     click('goLook')
     assert page.evaluate('requests')==0
+    # The first tap explains what the sensor is for, the second one asks the phone.
+    click('lookMotion')
+    assert page.evaluate('requests')==0 and 'Nothing is saved or sent' in page.inner_text('#lookHint')
     click('lookMotion')
     assert page.evaluate('requests')==1 and 'Drag' in page.inner_text('#lookHint')
     click('lookMotion')

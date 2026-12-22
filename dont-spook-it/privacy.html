@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Privacy - Don't Spook It</title>
+<meta name="description" content="What Don't Spook It keeps on your phone, and what it never collects.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1630">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="pages.css?v=1">
+</head>
+<body>
+<main>
+<nav aria-label="Pages"><a href="index.html">Back to the game</a><a href="help.html">Help</a><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms</a></nav>
+<h1>Privacy</h1>
+<p class="when">Last updated December 21, 2026. Covers the web version and the iPhone app.</p>
+<div class="short"><p><strong>The short version:</strong> no accounts, no ads, no tracking, no analytics. Your game is saved on your own device. {{PUBLISHER}} never receives it.</p></div>
+
+<h2>Who runs this</h2>
+<p>Don't Spook It is made by {{PUBLISHER}}. Questions about privacy: <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>.</p>
+
+<h2>What's saved on your device</h2>
+<p>The game keeps these so it can pick up where you left off:</p>
+<ul>
+<li>rounds and nights you've won</li>
+<li>your animals: names you give them, hearts, strength, favorite snacks, and the date they were last fed or petted</li>
+<li>settings: world, music track, volumes, sound and vibration</li>
+</ul>
+<p>The iPhone app also keeps a second copy in its own storage, in case iOS clears the first one. If you back up your phone, Apple may include that copy in your backup.</p>
+<p>Names stay on your device, but it's still best not to use a real person's full name.</p>
+
+<h2>Cookies</h2>
+<p>None. The web version uses your browser's local storage, which works like a cookie that is never sent anywhere. It holds only the saves and settings above, which the game needs to do what you asked. Nothing in it is used for ads or to follow you, so there's no consent banner to click.</p>
+
+<h2>Erase it</h2>
+<p>This deletes every save and setting on this device. It can't be undone.</p>
+<p id="wipe"><button type="button" id="ask">Erase my game</button></p>
+<p id="wiped" role="status"></p>
+
+<h2>Motion sensor</h2>
+<p>Two extras can use your phone's motion sensor: "Hold your phone still" and turning your phone in "Look around". Your phone asks first, and you can say no and still play. The readings are used in the moment and are never saved or sent.</p>
+
+<h2>What other companies see</h2>
+<ul>
+<li><strong>Web version:</strong> the page is hosted on GitHub Pages. GitHub logs visitors' IP addresses for security. We don't get those logs. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</li>
+<li><strong>iPhone app:</strong> Apple handles the download. If you've chosen to share analytics with app developers in your iPhone's settings, Apple may show us crash reports and usage totals that don't identify you. See <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>.</li>
+</ul>
+<p>We don't sell or share personal information, and we don't track you across other sites or apps. Since we don't track anyone, a Do Not Track or Global Privacy Control signal changes nothing here.</p>
+
+<h2>If you email us</h2>
+<p>We'll have your email address and whatever you wrote. We use it to answer you and fix the problem, and nothing else. Ask and we'll delete it.</p>
+
+<h2>Kids</h2>
+<p>We don't ask anyone's age, and we don't knowingly collect personal information from anyone, including children under 13. If you think a child has sent us personal information by email, write to us and we'll delete it.</p>
+
+<h2>Your rights</h2>
+<p>Depending on where you live, you may have the right to see, correct or delete information a company holds about you. We hold nothing from the game itself. For an email you sent us, just ask.</p>
+
+<h2>Changes</h2>
+<p>If the game ever starts collecting something, this page changes first and the date at the top moves.</p>
+<script>
+const box=document.getElementById('wipe'),done=document.getElementById('wiped');
+function start(){box.innerHTML='<button type="button" id="ask">Erase my game</button>';document.getElementById('ask').onclick=sure}
+function sure(){box.innerHTML='<button type="button" id="yes">Yes, erase everything</button><button type="button" class="plain" id="no">Keep it</button>';document.getElementById('yes').onclick=wipe;document.getElementById('no').onclick=()=>{start();document.getElementById('ask').focus()};document.getElementById('no').focus()}
+async function wipe(){try{const ours=k=>k.startsWith('spook-');Object.keys(localStorage).filter(ours).forEach(k=>localStorage.removeItem(k));
+  const app=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;if(app){const{keys}=await app.keys();for(const key of keys.filter(ours))await app.remove({key})}
+  start();done.textContent='Done. Everything from this game is gone from this device.'}catch(e){start();done.textContent="That didn't work. You can also clear this site's data in your browser, or delete the app."}
+  document.getElementById('ask').focus()}
+start();
+</script>
+</main>
+</body>
+</html>

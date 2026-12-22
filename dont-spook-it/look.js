@@ -17,7 +17,7 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
   const clamp=THREE.MathUtils.clamp,rad=THREE.MathUtils.degToRad;
   let session=0,active=false,drag=null,previous=null,origin=null;
   let yaw=0,pitch=0,target=0,lift=0,elapsed=0,explored=0;
-  const dragHint='Drag to explore the trees';
+  const dragHint='Drag to explore the trees, or use the arrow keys';
 
   function watcher(side){
     // Shade is part of the grove before anything looks back. Only the eyes
@@ -94,7 +94,7 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
     if(!previous&&elapsed<4)hint.textContent='Turn your phone or drag to look';
     previous={x,y};
   }
-  const motion=$('lookMotion');
+  const motion=$('lookMotion');let told=false;
   motion.onclick=async()=>{
     const id=session,D=window.DeviceOrientationEvent;
     if(motion.getAttribute('aria-pressed')==='true'){
@@ -106,6 +106,7 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
       hint.textContent=dragHint;
       return;
     }
+    if(!told&&D.requestPermission){told=true;elapsed=-4;hint.textContent="This uses your phone's motion sensor to turn the view. Nothing is saved or sent. Tap again and choose Allow.";return}
     motion.disabled=true;
     let allowed=false;
     try{allowed=!D.requestPermission||await D.requestPermission()==='granted'}catch{}
@@ -135,6 +136,8 @@ function createLook({THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$})
     if(e.key==='Escape')stop();
     if(e.key==='ArrowRight')pan(.12,0);
     if(e.key==='ArrowLeft')pan(-.12,0);
+    if(e.key==='ArrowUp')pan(0,.06);
+    if(e.key==='ArrowDown')pan(0,-.06);
   }
   function start(){
     if(active)return;

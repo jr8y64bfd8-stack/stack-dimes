@@ -1,0 +1,11 @@
+/* Help, Privacy and Terms */
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#1d1630;color:#fff1d6;font:17px/1.55 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:660px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) calc(env(safe-area-inset-right,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 40px) calc(env(safe-area-inset-left,0px) + 20px)}
+h1{font-size:32px;line-height:1.15;margin:18px 0 6px}h2{font-size:21px;line-height:1.25;margin:32px 0 6px;color:#ffda74}p,ul{margin:8px 0}ul{padding-left:22px}li{margin:5px 0}
+a{color:#ffc9a6;text-underline-offset:3px}a:hover{color:#fff}a:focus-visible,button:focus-visible{outline:3px solid #ffda74;outline-offset:3px;border-radius:4px}
+nav{display:flex;flex-wrap:wrap;gap:8px}nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:#33284f;border-radius:8px;text-decoration:none;font-weight:600}nav a[aria-current]{background:#ff976a;color:#2b1b34}
+.when{color:#d9cfe6;font-size:15px}.short{background:#2b2145;border-radius:10px;padding:14px 18px;margin:18px 0}.short p{margin:0}
+button{min-height:48px;padding:0 18px;border:0;border-radius:9px;font-family:inherit;font-size:17px;font-weight:600;background:#ff976a;color:#2b1b34;cursor:pointer}button+button{margin-left:8px}button.plain{background:#4a3c6b;color:#fff1d6}
+kbd{background:#33284f;border-radius:5px;padding:2px 7px;font:600 15px/1.4 ui-monospace,monospace}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace;background:#161024;border-radius:10px;padding:14px}

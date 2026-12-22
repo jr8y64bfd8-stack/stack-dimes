@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Don't Spook It</title>
-<meta name="claude:search" content="A test build of Don't Spook It, a blocky 3D voxel game. In the night test you keep your thumb on a rabbit called Bramble, stroke it to keep it calm, and freeze whenever a tall antlered beast with red eyes stares at you, then let go so the rabbit charges. It also compares new deep space music for the Mushroom world with the old version, and includes the regular daytime game.">
+<meta name="description" content="A blocky hold-still game. A shy animal creeps up to you: go easy while its head is down, and freeze when its ears go up.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a2456">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,10 +33,11 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="night.css?v=hunt6">
+<link rel="stylesheet" href="night.css?v=hunt7">
 </head>
 <body>
-<canvas id="view" aria-label="A blocky woods at sunset with a stump in front of you"></canvas>
+<main>
+<canvas id="view" role="img" aria-label="A blocky woods with a stump in front of you. What the animal is doing is read out as you play."></canvas>
 <div id="atmosphere" aria-hidden="true"></div><div id="dread"></div>
 
 <style>
@@ -71,11 +72,11 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 #paused::backdrop{background:#180f26aa}
 #paused .acts{margin:18px 0 6px}
 #goWoods{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:6px 12px;background:#211a31d9;border:1px solid #7fd08a99;border-radius:5px;box-shadow:inset 0 -3px #0003;font:600 14px/1.2 var(--pix);color:#fff1d6}#goWoods svg{width:18px;height:17px;fill:#ffd45e;flex:none}#goWoods b{color:#ffd45e}#goWoods:active{background:#2b1b34}
-#woods{position:fixed;inset:0;pointer-events:none;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 0}#woods p{margin:0;text-shadow:0 2px #2b1b34,0 0 12px #2b1b34}#wtitle{font:700 30px/1.1 var(--pix)}#whint{margin-top:6px!important;font-size:16px}
+#woods{position:fixed;inset:0;pointer-events:none;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 0}#woods p{margin:0;text-shadow:0 2px #2b1b34,0 0 12px #2b1b34}#wtitle{font:700 30px/1.1 var(--pix);letter-spacing:0;text-shadow:0 2px #2b1b34;width:max-content;max-width:100%;margin:0 auto;padding:4px 14px 6px;border-radius:8px;background:#211a31d9}#whint{width:max-content;max-width:100%;margin-inline:auto!important;padding:4px 12px;border-radius:8px;background:#211a31d9}#whint:empty{display:none}#pnlab{font:600 14px/1.2 var(--txt)}#pnlab small{font-weight:400;color:#fff1d6d9}#whint{margin-top:6px!important;font-size:16px}
 #pal{pointer-events:auto;position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);max-width:420px;margin:0 auto;padding:12px 14px;background:#211a31f0;border:1px solid #fff1d64d;border-radius:8px;display:grid;gap:7px;text-align:left}
 .prow{display:flex;gap:8px}#pname{flex:1;min-width:0;height:44px;padding:0 10px;font:700 22px/1 var(--pix);color:#fff1d6;background:#2b1b34;border:1px solid #fff1d633;border-radius:5px}#pname:focus-visible{outline:3px solid #ffd45e}
 #growth{font:700 15px var(--pix);color:#ffda87}#pdone{height:44px;padding:0 12px;background:#2b1b34;border:1px solid #fff1d64d;border-radius:5px;font-size:15px}#pkind,#pnote{font-size:14px;line-height:1.35;color:#fff1d6d9}
-#phearts{display:flex;gap:6px}#phearts svg{width:28px;height:24px}
+#prow2{flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}#phearts{display:flex;gap:4px}#phearts svg{width:24px;height:21px}
 #pfood{display:flex;gap:8px}#pfood button{flex:1;height:58px;background:#2b1b34;border:1px solid #fff1d633;border-radius:6px;display:grid;place-items:center}#pfood button:active{background:#3a2a46}#pfood button:disabled{opacity:.35}#pfood img{height:38px;image-rendering:pixelated}
 @media (max-height:600px){#pal{gap:5px;padding:9px 12px}#pfood button{height:48px}#wtitle{font-size:24px}}
 #pad{position:fixed;left:0;width:100%;pointer-events:none;z-index:3}
@@ -97,7 +98,7 @@ body:has(#woods:not([hidden]) #pal:not([hidden])) #toast{bottom:auto;top:calc(va
 </div>
 <canvas id="pad" aria-hidden="true"></canvas><div id="cloverTarget" hidden aria-hidden="true"><svg viewBox="0 0 13 12" shape-rendering="crispEdges"><rect x="5" y="0" width="1.02" height="1.02" fill="#7fd08a"/><rect x="6" y="0" width="1.02" height="1.02" fill="#7fd08a"/><rect x="7" y="0" width="1.02" height="1.02" fill="#7fd08a"/><rect x="4" y="1" width="1.02" height="1.02" fill="#7fd08a"/><rect x="5" y="1" width="1.02" height="1.02" fill="#7fd08a"/><rect x="6" y="1" width="1.02" height="1.02" fill="#7fd08a"/><rect x="7" y="1" width="1.02" height="1.02" fill="#7fd08a"/><rect x="8" y="1" width="1.02" height="1.02" fill="#7fd08a"/><rect x="4" y="2" width="1.02" height="1.02" fill="#7fd08a"/><rect x="5" y="2" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="6" y="2" width="1.02" height="1.02" fill="#7fd08a"/><rect x="7" y="2" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="8" y="2" width="1.02" height="1.02" fill="#7fd08a"/><rect x="1" y="3" width="1.02" height="1.02" fill="#7fd08a"/><rect x="2" y="3" width="1.02" height="1.02" fill="#7fd08a"/><rect x="5" y="3" width="1.02" height="1.02" fill="#7fd08a"/><rect x="6" y="3" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="7" y="3" width="1.02" height="1.02" fill="#7fd08a"/><rect x="10" y="3" width="1.02" height="1.02" fill="#7fd08a"/><rect x="11" y="3" width="1.02" height="1.02" fill="#7fd08a"/><rect x="0" y="4" width="1.02" height="1.02" fill="#7fd08a"/><rect x="1" y="4" width="1.02" height="1.02" fill="#7fd08a"/><rect x="2" y="4" width="1.02" height="1.02" fill="#7fd08a"/><rect x="3" y="4" width="1.02" height="1.02" fill="#7fd08a"/><rect x="4" y="4" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="5" y="4" width="1.02" height="1.02" fill="#7fd08a"/><rect x="7" y="4" width="1.02" height="1.02" fill="#7fd08a"/><rect x="8" y="4" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="9" y="4" width="1.02" height="1.02" fill="#7fd08a"/><rect x="10" y="4" width="1.02" height="1.02" fill="#7fd08a"/><rect x="12" y="4" width="1.02" height="1.02" fill="#7fd08a"/><rect x="0" y="5" width="1.02" height="1.02" fill="#7fd08a"/><rect x="1" y="5" width="1.02" height="1.02" fill="#7fd08a"/><rect x="2" y="5" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="3" y="5" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="4" y="5" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="6" y="5" width="1.02" height="1.02" fill="#3f8d6c"/><rect x="8" y="5" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="9" y="5" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="10" y="5" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="11" y="5" width="1.02" height="1.02" fill="#7fd08a"/><rect x="12" y="5" width="1.02" height="1.02" fill="#7fd08a"/><rect x="0" y="6" width="1.02" height="1.02" fill="#7fd08a"/><rect x="1" y="6" width="1.02" height="1.02" fill="#7fd08a"/><rect x="2" y="6" width="1.02" height="1.02" fill="#7fd08a"/><rect x="3" y="6" width="1.02" height="1.02" fill="#7fd08a"/><rect x="4" y="6" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="5" y="6" width="1.02" height="1.02" fill="#7fd08a"/><rect x="7" y="6" width="1.02" height="1.02" fill="#7fd08a"/><rect x="8" y="6" width="1.02" height="1.02" fill="#c9f2b8"/><rect x="9" y="6" width="1.02" height="1.02" fill="#7fd08a"/><rect x="10" y="6" width="1.02" height="1.02" fill="#7fd08a"/><rect x="11" y="6" width="1.02" height="1.02" fill="#7fd08a"/><rect x="1" y="7" width="1.02" height="1.02" fill="#7fd08a"/><rect x="2" y="7" width="1.02" height="1.02" fill="#7fd08a"/><rect x="5" y="7" width="1.02" height="1.02" fill="#7fd08a"/><rect x="6" y="7" width="1.02" height="1.02" fill="#3f8d6c"/><rect x="7" y="7" width="1.02" height="1.02" fill="#7fd08a"/><rect x="10" y="7" width="1.02" height="1.02" fill="#7fd08a"/><rect x="11" y="7" width="1.02" height="1.02" fill="#7fd08a"/><rect x="6" y="8" width="1.02" height="1.02" fill="#3f8d6c"/><rect x="6" y="9" width="1.02" height="1.02" fill="#3f8d6c"/><rect x="5" y="10" width="1.02" height="1.02" fill="#3f8d6c"/><rect x="6" y="10" width="1.02" height="1.02" fill="#3f8d6c"/><rect x="5" y="11" width="1.02" height="1.02" fill="#3f8d6c"/></svg><small>Hold here</small></div>
 <div id="tips">
-  <button id="world" aria-label="Change forest theme">World: Dusk</button>
+  <button id="world">World: Dusk</button>
   <button id="vol" aria-controls="volumePanel" aria-expanded="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M0 4h2V3h1V2h1V1h2v10H4v-1H3V9H2V8H0zm8-1h1v1h1v4H9v1H8V7h1V5H8zm2-2h1v2h1v6h-1v2h-1V8h1V4h-1z"/></svg>Audio</button>
   <button id="quit" hidden>Skip</button>
   <button id="pause" aria-label="Pause" aria-haspopup="dialog" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0h3v10H1zM6 0h3v10H6z"/></svg></button>
@@ -110,7 +111,7 @@ body:has(#woods:not([hidden]) #pal:not([hidden])) #toast{bottom:auto;top:calc(va
   <button id="mus"><svg viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h5v6H5V2H4v5H0V5h2z"/></svg><span>Dusk Woods</span></button>
   <button id="snd" aria-pressed="true">Sound on</button>
   <button id="hap" aria-pressed="true" hidden>Vibration on</button>
-  <small id="credit">Piano samples: tonejs-instruments, CC BY 3.0. Music and sounds made for this game.</small>
+  <small id="credit">Piano recorded by Simon Dalzell and Versilian Studios.</small>
 </div>
 <div id="toast" aria-live="polite"></div>
 <dialog id="paused" aria-labelledby="pauseTitle" aria-describedby="pauseHint">
@@ -140,6 +141,11 @@ h2{font-size:clamp(32px,9vw,42px)}
 @media(max-height:670px){#start .acts{gap:6px}#start #pitch{display:none}#start #note:empty{display:none}}
 .go{min-height:54px;padding:10px 14px;background:#ff976a;color:var(--ink);border-radius:10px;box-shadow:inset 0 2px #fff4,inset 0 -5px #0002,0 4px #2b1b34;transition:transform .1s ease-out}
 .go.alt{background:var(--cream)}
+#legal{display:flex;justify-content:center;gap:4px}#legal a{display:grid;place-items:center;min-height:32px;padding:0 12px;font:600 14px/1 var(--txt);color:#fff1d6;background:#211a31b3;border-radius:6px;text-underline-offset:3px}
+a:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:3px}
+/* for keyboards and screen readers: shows up when it gets focus */
+.quiet:not(:focus-within):not(:focus){position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#wlist{pointer-events:auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}#wlist button,#ppet{min-height:44px;padding:0 14px;background:#2b1b34;border:1px solid #fff1d64d;border-radius:5px;font-size:16px}
 .go:active{transform:translateY(4px);box-shadow:inset 0 -3px #0002,0 1px #2b1b34}
 .acts small{font-size:15px;line-height:1.35;text-shadow:0 1px 3px #2b1b34,0 0 10px #2b1b34}
 #collection{display:inline-block;margin-top:14px;padding:5px 10px;background:#211a31cc;border-radius:6px;font:600 14px/1.2 var(--pix)}
@@ -186,19 +192,21 @@ h2{font-size:clamp(32px,9vw,42px)}
       </svg>
     </h1>
     <p id="pitch">Move gently while its head is down.<br>Freeze when its ears go up.</p>
-    <button id="goWoods"><svg viewBox="0 0 10 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 4h4v4H3zM1 2h2v2H1zM7 2h2v2H7zM3 0h1v2H3zM6 0h1v2H6z"/></svg><span><b>Your woods</b> <span id="collection" aria-live="polite">0 of 5 woodland friends</span></span></button>
+    <button id="goWoods" hidden><svg viewBox="0 0 10 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 4h4v4H3zM1 2h2v2H1zM7 2h2v2H7zM3 0h1v2H3zM6 0h1v2H6z"/></svg><span><b>Your woods</b> <span id="collection" aria-live="polite">0 of 5 woodland friends</span></span></button>
     <div class="den" data-den></div>
   </div>
   <div class="acts">
     <button class="go" id="goThumb">Play</button>
-    <button class="go alt" id="goHand">Hold your phone still</button>
-    <div id="explore">
+    <button class="go alt" id="goHand" hidden>Hold your phone still</button>
+    <div id="explore" hidden>
       <button id="goLook"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M0 5h2V3h2V1h8v2h2v2h2v2h-2v2h-2v2H4V9H2V7H0z"/><path fill="#193440" d="M5 3h6v6H5z"/><path d="M6 4h2v2H6z"/></svg>Look around</button>
       <button id="goNight"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1h4v2H7v5h2v2h4V8h2v4h-2v2H5v-2H3v-2H1V5h2V3h3zM12 1h1v2h2v1h-2v2h-1V4h-2V3h2z"/></svg>Night mode</button>
     </div>
     <small id="note" role="status"></small>
+    <nav id="legal" aria-label="About this game"><a href="help.html">Help</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
   </div>
 </section>
+<noscript><p style="position:fixed;inset:auto 16px 40%;z-index:30;padding:16px;background:#211a31;text-align:center">Don't Spook It needs JavaScript turned on to run.</p></noscript>
 <div id="huntWash" aria-hidden="true"></div><div id="huntFlash" aria-hidden="true"></div>
 <style>
 #huntWash,#huntFlash{position:fixed;inset:0;pointer-events:none;opacity:0;background:#05040c;z-index:4}
@@ -216,11 +224,12 @@ h2{font-size:clamp(32px,9vw,42px)}
   </div>
 </section>
 <section id="woods" hidden>
-  <p id="wtitle">Your woods</p><p id="whint"></p>
+  <h2 id="wtitle">Your woods</h2><p id="whint" role="status"></p><div id="wlist" class="quiet" role="group" aria-label="Pick a friend to visit"></div>
   <div id="pal" hidden>
-    <div class="prow"><input id="pname" maxlength="14" autocomplete="off" autocapitalize="words" aria-label="Name"><button id="pdone" aria-label="Back to all friends">All friends</button></div>
-    <small id="pkind"></small><small id="growth" aria-live="polite"></small><div id="phearts" role="img"></div>
-    <div id="pfood"></div><small id="pnote"></small>
+    <label for="pname" id="pnlab">Name <small>saved only on this device</small></label>
+    <div class="prow"><input id="pname" maxlength="14" autocomplete="off" autocapitalize="words"><button id="pdone">All friends</button></div>
+    <div class="prow" id="prow2"><small id="pkind"></small><div id="phearts" role="img"></div></div><small id="growth" aria-live="polite"></small>
+    <div id="pfood" role="group" aria-label="Snacks"></div><button id="ppet" class="quiet"></button><small id="pnote"></small>
   </div>
 </section>
 <section class="card" id="over" hidden>
@@ -236,11 +245,12 @@ h2{font-size:clamp(32px,9vw,42px)}
   </div>
 </section>
 
-<script src="night-model.js?v=hunt6"></script>
-<script src="look.js?v=drag1"></script>
-<script src="night-ui.js?v=hunt6"></script>
-<script src="hunt-model.js?v=hunt6"></script>
-<script src="hunt.js?v=hunt6"></script>
+</main>
+<script src="night-model.js?v=hunt7"></script>
+<script src="look.js?v=hunt7"></script>
+<script src="night-ui.js?v=hunt7"></script>
+<script src="hunt-model.js?v=hunt7"></script>
+<script src="hunt.js?v=hunt7"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
@@ -353,7 +363,7 @@ const VOICES={
  box:{h:[[1,.85,1],[2,.08,1.6],[4.02,.09,3],[6.9,.015,6]],ring:m=>Math.max(1.8,3.4-(m-60)*.05),fade:.22,hit:.02,low:1,soft:.012},
  pluck:{h:[[1,1,1],[2,.26,2.4],[3,.1,4],[4.1,.03,6]],ring:m=>Math.max(1.4,2.6-(m-50)*.02),fade:.17,hit:.08,low:.7,soft:.012},
  glow:{h:[[1,1,1],[2,.3,1.2],[3,.14,1.7],[4,.05,2.4]],ring:m=>Math.max(3,6-(m-36)*.06),fade:.34,hit:0,low:.7,soft:.035}};
-/* Real piano: recorded grand piano notes (tonejs-instruments samples, CC BY 3.0), one every 3 semitones, retuned to the notes in between */
+/* Real piano: recorded upright piano notes (VSCO 2 Community Edition, public domain, see piano/CREDITS.md), one every 3 semitones, retuned to the notes in between */
 const PIANO_NOTES=['C2','Fs2','C3','Ds3','Fs3','A3','C4','Ds4','Fs4','A4','C5','Ds5','Fs5','A5','C6','Ds6'],SLOW=1.3,PIANO_GAIN=.95;
 const noteMidi=n=>{const m=n.match(/^([A-G])(s?)(\d)$/);return 12*(+m[3]+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]?1:0)};
 class Music{
@@ -421,7 +431,7 @@ class Music{
 <script type="module">
 import * as THREE from 'three';
 {
-let worldShown=false,toastT=0;const toast=t=>{const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1400)};
+let worldShown=false,toastT=0;const toast=(t,sec=1.4)=>{const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),sec*1000)};
 
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=(dt,s)=>1-Math.exp(-dt/s);
@@ -461,7 +471,8 @@ function speckle(){const c=document.createElement('canvas');c.width=c.height=64;
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.colorSpace=THREE.SRGBColorSpace;return t}
 
 /* ---------- The woods ---------- */
-const gl=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'});
+let gl;try{gl=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'})}
+catch(e){$('goThumb').hidden=true;$('tips').hidden=true;$('pitch').textContent="This browser can't draw 3D right now, so the game can't start. Try Safari or Chrome on a phone, or turn on hardware acceleration in your browser's settings.";throw e}
 gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.18;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(46,1,.1,90);
 const HAZE=0xd98a86;scene.fog=new THREE.Fog(HAZE,8,27);
@@ -939,7 +950,7 @@ const PIX={rabbit:['.11..11.','.11..11.','.11..11.','.11..11.','.111111.','11211
   raccoon:['11....11','14....41','11111111','44411444','55255255','15511551','.444444.','..4554..','...44...'],squirrel:['5......5','1......1','11....11','11111111','12111121','11111111','.441144.','..4554..','...44...']};
 function den(){$('collection').textContent=won+'/5 friends · '+favs.length+'/5 snacks';const hex=n=>'#'+n.toString(16).padStart(6,'0'),svg=(c,got)=>{const col={1:hex(c.fur),2:c.kind==='raccoon'?'#ffffff':'#1d1426',3:'#ff8fa0',4:hex(c.pale),5:c.kind==='fawn'?'#8a6a58':c.kind==='squirrel'?hex(c.dark):'#3a2a3c'};
     return'<svg viewBox="0 0 8 9" shape-rendering="crispEdges" role="img" aria-label="'+(got?c.name:'Not won yet')+'">'+PIX[c.kind].map((r,y)=>[...r].map((k,x)=>k==='.'?'':`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${got?col[k]:'#7a6394'}" ${got?'':'opacity=".55"'}/>`).join('')).join('')+'</svg>'};
-  document.querySelectorAll('[data-den]').forEach(d=>{const t=d.closest('#start');d.innerHTML=COATS.map((c,i)=>t?`<button data-lv="${i}" data-got="${i<won}" ${i>won?'disabled':''} aria-label="${i>won?'Locked':'Play'} round ${i+1}, ${GAMES[i].name}">${svg(c,i<won)}${GAMES[i].tag}</button>`:svg(c,i<won)).join('')})}
+  document.querySelectorAll('[data-den]').forEach(d=>{const t=d.closest('#start');d.innerHTML=COATS.map((c,i)=>t?`<button data-lv="${i}" data-got="${i<won}" ${i>won?'disabled':''} aria-label="${i>won?'Locked':'Play'} round ${i+1}, ${GAMES[i].tag}: ${GAMES[i].name}">${svg(c,i<won)}${GAMES[i].tag}</button>`:svg(c,i<won)).join('')})}
 $('nerves').innerHTML='<i></i>'.repeat(10);const pips=[...$('nerves').children];
 /* ---------- Thumb challenges: one per rabbit. Same rule every time: gentle when its head is down, dead still when its ears are up ---------- */
 const touch={down:false,touched:false,x:0,y:0,px:0,py:0,vx:0,vy:0,speed:0,dx:0,dy:0,gone:0,id:null};
@@ -1081,7 +1092,7 @@ const feast={id:'feed',
     return ['Feed '+n,favs.includes(i)?n+' loves '+f:'Drag a snack to its mouth. Find its favorite.'];
   },
   draw(){const a=area(),n=this.tray.length,w=Math.min(a.w*.235,104),x0=a.cx-n*w/2;if(!this.done){for(let x=x0;x<x0+n*w;x+=10){ink.fillStyle=hash(Math.round(x/10),4)>.5?'#8a5c69e6':'#774d5ce6';ink.fillRect(x,a.h*.835+30,10.5,14)}}
-    this.tray.forEach((t,i)=>{if(t.gone)return;const e=this.eat&&this.eat.t===t?this.eat:null,A=ART[t.f.a],s=t.f.s*(i===this.held?1.2:1);if(this.done&&!e)return;if(!e){stamp(A,t.x,t.y+(i===this.held?0:Math.sin(this.t*3+i)*3),s);return}
+    this.tray.forEach((t,i)=>{if(t.gone)return;const e=this.eat&&this.eat.t===t?this.eat:null,A=ART[t.f.a],s=t.f.s*(i===this.held?1.2:1);if(this.done&&!e)return;if(typing&&!e&&!this.eat&&i===kb.pick)blob(t.x,t.y,46,'#ffd45e',4,41);if(!e){stamp(A,t.x,t.y+(i===this.held?0:Math.sin(this.t*3+i)*3),s);return}
       ink.save();ink.beginPath();const H=A.height*s,k=e.bite/4;ink.rect(t.x-60,t.y-H/2+H*k,120,H*(1-k)+2);ink.clip();stamp(A,t.x,t.y,s);ink.restore()})}};
 function hearts(n){for(let i=0;i<n;i++)toss(tmp.set((Math.random()-.5)*1.1,STUMP[1]+1+Math.random()*.5,STUMP[2]+.1),new THREE.Vector3((Math.random()-.5)*1.1,1.2+Math.random()*.7,.15),[0xff7a9a,0xff9b7a,0xfff1d6][i%3],1.1,1.4,-.1)}
 /* ---------- Your woods: visit the friends you've won. Pet them, feed them, name them ---------- */
@@ -1099,18 +1110,18 @@ function heartRow(love){let h='';for(let k=0;k<5;k++){const fill=clamp(love/10-k
 function palPanel(){const i=woods.sel,p=daily(i),c=COATS[i],best=p.love>=LOVE,f=favs.includes(i);
   const g=night.growth(i);
   $('growth').textContent=g.label+' · Strength '+g.strength+(g.needs?' · '+g.needs:'');
-  $('pname').value=c.name;$('pkind').textContent=`${c.what[0].toUpperCase()+c.what.slice(1)} · ${best?'Best friends!':'Friendship'}`;$('phearts').innerHTML=heartRow(p.love);$('phearts').setAttribute('aria-label',`${Math.floor(p.love/10)} of 5 hearts`);
+  $('pname').value=c.name;$('ppet').textContent='Pet '+c.name;$('pkind').textContent=`${c.what[0].toUpperCase()+c.what.slice(1)} · ${best?'Best friends!':'Friendship'}`;$('phearts').innerHTML=heartRow(p.love);$('phearts').setAttribute('aria-label',`${Math.floor(p.love/10)} of 5 hearts`);
   $('pfood').innerHTML=EATS[i].map(k=>`<button data-food="${k}" aria-label="Give ${FOOD[k].n}" ${p.snacks>=SNACK_DAY?'disabled':''}><img src="${ART[FOOD[k].a].toDataURL()}" alt=""></button>`).join('');
   $('pnote').textContent=p.snacks>=SNACK_DAY&&p.pets>=PET_DAY?`${c.name} is full and sleepy. Come back tomorrow for more hearts.`:p.snacks>=SNACK_DAY?`${c.name} is full for today. Pets still count.`:p.pets>=PET_DAY?`${c.name} has had lots of pets today. Snacks still count.`:f?`Stroke ${c.name} with your finger. Favorite snack: ${fav(i).n}.`:`Stroke ${c.name} with your finger, or try a snack. Find its favorite.`}
 let nightVisit=false;
 function enterWoods(fromNight=false){
   nightVisit=fromNight;
   $('pdone').textContent=fromNight?'To camp':'All friends';
-  $('pdone').setAttribute('aria-label',fromNight?'Return to night camp':'Back to all friends');
   wake();phase='woods';woods.sel=-1;herd(true);if(rabbit){releaseObject(rabbit.root,true);rabbit=null}friends.forEach((f,k)=>{f.idx=k;f.turnIn=1+Math.random()*3;f.mood('graze')});
   for(const s of['start','over'])$(s).hidden=true;$('hud').hidden=padHide(true);$('woods').hidden=false;$('pal').hidden=true;$('quit').hidden=false;$('quit').textContent='Back';$('world').hidden=false;
-  $('whint').textContent=won?'Tap a friend to visit':'Nobody lives here yet. Win an animal and it moves in.';snack.visible=true}
-function pick(i){woods.sel=i;if(nightVisit)night.select(i);const f=friends[i];f.hops=null;f.ondone=null;f.mood('snug');f.wantYaw=Math.atan2(woods.eye.x-f.p.x,woods.eye.z-f.p.z);$('pal').hidden=false;$('whint').textContent='';palPanel();voice(COATS[i].kind)}
+  listPals();$('whint').textContent=won?'Tap a friend to visit':'Nobody lives here yet. Win an animal and it moves in.';snack.visible=true;if(typing)setTimeout(()=>(won?$('wlist').firstChild:$('quit')).focus(),0)}
+function listPals(){$('wlist').hidden=!won;$('wlist').innerHTML=COATS.slice(0,won).map((c,i)=>`<button data-pal="${i}"></button>`).join('');[...$('wlist').children].forEach((b,i)=>b.textContent='Visit '+COATS[i].name)}
+function pick(i){$('wlist').hidden=true;woods.sel=i;if(nightVisit)night.select(i);const f=friends[i];f.hops=null;f.ondone=null;f.mood('snug');f.wantYaw=Math.atan2(woods.eye.x-f.p.x,woods.eye.z-f.p.z);$('pal').hidden=false;$('whint').textContent='';palPanel();voice(COATS[i].kind)}
 function unpick(){
   if(nightVisit){
     nightVisit=false;
@@ -1119,7 +1130,7 @@ function unpick(){
     $('goNight').click();
     return;
   }
-  const f=friends[woods.sel];if(f){f.lean=null;f.mood('graze')}woods.sel=-1;$('pal').hidden=true;$('whint').textContent='Tap a friend to visit'}
+  const f=friends[woods.sel];if(f){f.lean=null;f.mood('graze')}woods.sel=-1;$('pal').hidden=true;listPals();if(typing)$('wlist').firstChild?.focus();$('whint').textContent='Tap a friend to visit'}
 function leaveWoods(){cam.near=.1;cam.updateProjectionMatrix();$('woods').hidden=true;$('quit').textContent='Quit';title()}
 function screenOf(f){const v=tmp.copy(f.p).setY(f.p.y+.35*f.K.size).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
 function awardFood(i,gain){
@@ -1162,7 +1173,8 @@ const inWoodsScene=e=>phase==='woods'&&!e.target.closest?.('button,input,#pal,#v
 addEventListener('pointerdown',e=>{if(!inWoodsScene(e))return;woods.down=true;woods.lastX=e.clientX;woods.lastY=e.clientY;woods.moved=0;woods.id=e.pointerId});
 addEventListener('pointermove',e=>{if(phase!=='woods'||!woods.down||e.pointerId!==woods.id)return;const d=Math.hypot(e.clientX-woods.lastX,e.clientY-woods.lastY);woods.lastX=e.clientX;woods.lastY=e.clientY;woods.moved+=d;
   const f=friends[woods.sel];if(!f)return;const[x,y]=screenOf(f);if(Math.hypot(e.clientX-x,e.clientY-y)>Math.min(innerWidth*.32,150))return;
-  woods.petT=.5;woods.stroke+=d;if(woods.stroke>260){woods.stroke=0;const p=daily(woods.sel);heartsAt(f.p,2);puff(180,.18,.18,.7);if(p.pets<PET_DAY){p.pets++;p.love=Math.min(LOVE,p.love+1);awardFood(woods.sel,null);savePals();palPanel();if(p.love>=LOVE&&p.pets<PET_DAY+1)toast(`${COATS[woods.sel].name} is your best friend!`)}}});
+  petBy(d)});
+function petBy(d){const f=friends[woods.sel];if(!f)return;woods.petT=.5;woods.stroke+=d;if(woods.stroke>260){woods.stroke=0;const p=daily(woods.sel);heartsAt(f.p,2);puff(180,.18,.18,.7);if(p.pets<PET_DAY){p.pets++;p.love=Math.min(LOVE,p.love+1);awardFood(woods.sel,null);savePals();palPanel();if(p.love>=LOVE&&p.pets<PET_DAY+1)toast(`${COATS[woods.sel].name} is your best friend!`)}}}
 addEventListener('pointerup',e=>{if(phase!=='woods'||!woods.down||e.pointerId!==woods.id)return;woods.down=false;if(woods.moved>12)return;
   let best=-1,bd=Math.min(innerWidth*.16,80);friends.forEach((f,k)=>{const[x,y]=screenOf(f),d=Math.hypot(e.clientX-x,e.clientY-y);if(d<bd){bd=d;best=k}});if(best>=0&&best!==woods.sel)pick(best);else if(best<0&&woods.sel>=0&&e.clientY<innerHeight*.55)unpick()});
 /* Draw whichever challenge is on */
@@ -1198,6 +1210,34 @@ addEventListener('pointerdown',e=>{if(!playing(e)||touch.down||e.isPrimary===fal
 addEventListener('pointermove',e=>{if(!(fingers&&e.pointerType==='touch')&&e.pointerId===touch.id)drag(e.clientX,e.clientY)});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(!(fingers&&e.pointerType==='touch')&&e.pointerId===touch.id)lift(n==='pointercancel')});addEventListener('contextmenu',e=>e.preventDefault());
 
+/* ---------- Keyboard: Space is your thumb and the arrows move it. Same rules as touch ---------- */
+const keys=new Set(),kb={x:0,y:0,vx:0,vy:0,pick:0,t:0},ARROWS=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];let typing=false;
+const KB_HOW={clover:'Hold Space to grab the clover. Arrows follow it.',breath:'Hold Space to breathe in, let go to breathe out.',carrot:'Hold Space. Arrows slide the carrot.',bugs:'Space swats the closest one.',acorn:'Left and right arrows tip the log.',feed:'Arrows pick a snack, Space gives it.',hunt:'Hold Space to stay close. Hold an arrow to stroke. Let go of Space when it says LET GO.'};
+const kbLive=()=>!$('paused').open&&!explorer.active&&$('volumePanel').hidden&&(phase==='feed'||phase==='hunt'||mode==='thumb'&&(phase==='play'||phase==='settle')),
+  kbGame=()=>phase==='feed'?'feed':phase==='hunt'?'hunt':game?.id;
+function kbSnack(step=0){const t=feast.tray;for(let n=0;n<t.length;n++){kb.pick=(kb.pick+(n||step?step||1:0)+t.length)%t.length;if(!t[kb.pick].gone)return t[kb.pick];}return null}
+function kbDown(){const id=kbGame(),a=area();if(id==='feed'){const t=kbSnack();if(t)feast.give(t);return}
+  if(touch.down||id==='acorn')return;let x=a.cx,y=a.cy;
+  if(id==='clover')[x,y]=[game.lx,game.ly];if(id==='hunt')[x,y]=[innerWidth/2,innerHeight*.66];
+  if(id==='bugs'){const b=[...game.list].sort((p,q)=>q.p-p.p)[0];if(b)[x,y]=game.at(b)}
+  press(x,y);if(!touch.down)return;touch.id='kb';Object.assign(kb,{x,y,vx:0,vy:0,t:0});if(id==='bugs')lift()}
+function kbTick(dt){if(!keys.size&&touch.id!=='kb')return;if(!kbLive()){keys.clear();if(touch.id==='kb')lift(true);return}
+  const id=kbGame(),a=area(),dx=keys.has('ArrowRight')-keys.has('ArrowLeft'),dy=keys.has('ArrowDown')-keys.has('ArrowUp');
+  if(id==='acorn'){if(!touch.down){if(!dx)return;press(a.cx,a.cy);touch.id='kb';kb.x=a.cx}const go=520*dt;kb.x+=clamp(a.cx+dx*game.reach()*.62-kb.x,-go,go);drag(kb.x,a.cy);return}
+  if(touch.id!=='kb'||!touch.down)return;
+  if(id==='hunt'){if(dx||dy)kb.t+=dt;drag(kb.x+Math.sin(kb.t*4)*34,kb.y);return}
+  const v=100/(dx&&dy?Math.SQRT2:1),k=ease(dt,.06);kb.vx+=(dx*v-kb.vx)*k;kb.vy+=(dy*v-kb.vy)*k;
+  /* the carrot moves with the thumb, so the thumb can't be allowed to hit the edge */kb.x+=kb.vx*dt;kb.y+=kb.vy*dt;if(id!=='carrot'){kb.x=clamp(kb.x,8,a.w-8);kb.y=clamp(kb.y,8,a.h-8)}drag(kb.x,kb.y)}
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;typing=true;if(!kbLive()||document.activeElement?.closest?.('button,input,a'))return;
+  if(e.key==='Escape'){e.preventDefault();pauseVisit();return}
+  if(e.key!==' '&&!ARROWS.includes(e.key))return;e.preventDefault();if(e.repeat)return;keys.add(e.key);wake();
+  if(e.key===' ')kbDown();else if(phase==='feed'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))kbSnack(e.key==='ArrowLeft'?-1:1)});
+addEventListener('keyup',e=>{keys.delete(e.key);if(e.key===' '&&touch.id==='kb'&&kbGame()!=='acorn')lift()});
+addEventListener('blur',()=>{keys.clear();if(touch.id==='kb')lift(true)});
+addEventListener('pointerdown',()=>{typing=false},{capture:true,passive:true});
+/* A new screen: put a keyboard on its first button */
+function kbFocus(id){if(typing)setTimeout(()=>[...$(id).querySelectorAll('button:not(:disabled),a')].find(b=>b.offsetParent&&!b.closest('.quiet'))?.focus({preventScroll:true}),0)}
+
 /* Phone motion */
 let lastM=0;function onMove(e){const n=performance.now(),dt=clamp((n-lastM)/1000,.004,.05);lastM=n;hand.feed(e,dt)}
 async function listen(){const D=window.DeviceMotionEvent;if(!D)return'none';
@@ -1212,8 +1252,9 @@ function releaseWake(){wakeGeneration++;const old=lock;lock=null;if(old&&!old.re
 const show=id=>{for(const s of['start','over'])$(s).hidden=s!==id;$('quit').hidden=true;$('hud').hidden=$('pause').hidden=!!id;$('world').hidden=!id;padHide(!!id||mode!=='thumb')};
 function title(){closeAudioPanel();phase='title';$('tips').hidden=false;$('woods').hidden=true;$('quit').textContent='Quit';$('cloverTarget').hidden=true;round=null;touch.down=false;touch.id=null;releaseWake();removeEventListener('devicemotion',onMove);clearScare();if(rabbit){releaseObject(rabbit.root,true);rabbit=null}herd(true);if(!won){cast(0);rabbit.p.set(-.5,0,-2.9);rabbit.yaw=rabbit.wantYaw=.12;rabbit.mood('alert');rabbit.turnIn=5}
   snack.visible=true;den();show('start');$('goHand').hidden=!canMove||!won;$('explore').hidden=$('goWoods').hidden=!won;$('goThumb').textContent=level?`Play round ${level+1}`:'Play';
-  $('note').textContent=''}
-async function begin(m){wake();if(m==='hand'){$('note').textContent='Checking for motion...';const r=await listen();
+  $('note').textContent='';kbFocus('start')}
+let toldMotion=false;
+async function begin(m){wake();if(m==='hand'){if(!toldMotion&&window.DeviceMotionEvent?.requestPermission){toldMotion=true;$('note').textContent="This uses your phone's motion sensor to tell how still you are. Nothing is saved or sent. Tap again and choose Allow.";return}$('note').textContent='Checking for motion...';const r=await listen();
     if(phase!=='title'||explorer.active||document.hidden||r!=='ok'){removeEventListener('devicemotion',onMove);if(phase!=='title'||explorer.active||document.hidden)return;$('note').textContent=r==='denied'?'Motion denied. Try thumb controls.':"This device isn't sending any motion. Use your thumb instead.";return}}
   mode=m;play()}
 let nowLv=0,lastG=-1;
@@ -1232,22 +1273,23 @@ function card(ok){$('pause').hidden=true;phase=ok?'won':'lost';releaseWake();$('
   $('otext').textContent=ok?(fresh&&won>=COATS.length?`That's all five.${like} ${thumbs?'From here they come back in any order, and it only gets harder.':'The whole woods trusts you.'}`:fresh?`The ${c.what} lives in your woods now.${like} The next one is jumpier.`:`${c.name} came back to say hi.${like}${thumbs&&nowLv>=5?" They're getting jumpier.":''}`)
     :`It got within ${ft} feet. ${round.why?round.why:thumbs&&round.cause==='alert'?GAMES[lastG].why:round.cause==='alert'?'You moved while its ears were up.':round.cause==='peek'?'It never left the bushes.':round.cause==='hop'?'You moved while it was hopping over.':'Too much fidgeting while it ate.'}`;
   $('again').textContent=thumbs&&ok?(next?`Round ${up+1}: ${next}`:`Round ${up+1}`):ok&&won<COATS.length?`Try for ${COATS[won].name}`:'Try again';playNext=up;
-  $('otest').textContent=`Test numbers: ${mode==='hand'?'hand '+hand.base.toFixed(2):'round '+(nowLv+1)+' '+GAMES[lastG].id}, average ${(round.sum/round.n).toFixed(2)}, worst ${round.worst.toFixed(1)}, ${Math.round(round.t)} sec, ${Math.round(fps)} fps`;show('over')}
+  $('otest').hidden=!/[?&]test\b/.test(location.search);$('otest').textContent=`Test numbers: ${mode==='hand'?'hand '+hand.base.toFixed(2):'round '+(nowLv+1)+' '+GAMES[lastG].id}, average ${(round.sum/round.n).toFixed(2)}, worst ${round.worst.toFixed(1)}, ${Math.round(round.t)} sec, ${Math.round(fps)} fps`;show('over');kbFocus('over')}
 let playNext=0,twitch=0,said='';function tell(t,f=false){if(t===said)return;said=t;$('say').textContent=t;$('say').classList.toggle('freeze',f)}
-function hudText(){if(phase==='settle'){tell(mode==='thumb'?game.name:'Get comfortable and hold still');$('far').textContent=mode==='thumb'?game.how:'';return}
-  const r=round;if(!r)return;if(phase==='feed'){const[a,b]=feast.words();tell(a,feast.msg==='yes');$('far').textContent=b;return}if(game?.id==='clover'&&!touch.down&&touch.gone>.1&&r.mood!=='climb')tell('Thumb back on the clover!',true);
+function hudText(){if(phase==='settle'){tell(mode==='thumb'?game.name:'Get comfortable and hold still');$('far').textContent=mode==='thumb'?(typing?KB_HOW[game.id]:game.how):'';return}
+  const r=round;if(!r)return;if(phase==='feed'){const[a,b]=feast.words();tell(a,feast.msg==='yes');$('far').textContent=typing&&!feast.meal.full&&!feast.msg?KB_HOW.feed:b;return}if(game?.id==='clover'&&!touch.down&&touch.gone>.1&&r.mood!=='climb')tell('Thumb back on the clover!',true);
   else if(game?.id==='breath'&&r.mood==='alert'&&!touch.down)tell('Press and hold it!',true);
   else if(game?.stall&&r.mood==='graze')tell('Keep the carrot moving');
   else if(twitch>0&&r.mood==='graze')tell('Ears twitching...');
   else if(r.table&&mode==='hand')tell("That's a table. Hold it in your hand.");
   else tell({peek:'Something in the bushes',graze:game?game.calm:'Head down. Breathe.',alert:game?game.freeze:'Ears up. Freeze!',hop:'Here it comes',climb:"Don't. Move."}[r.mood]||'',r.mood==='alert'||r.mood==='climb');
-  $('far').textContent=r.mood==='climb'?'':r.mood==='peek'&&game?game.how:feet()+' feet away'}
+  $('far').textContent=r.mood==='climb'?'':r.mood==='peek'&&game?(typing?KB_HOW[game.id]:game.how):feet()+' feet away'}
 $('goHand').onclick=()=>begin('hand');$('goThumb').onclick=()=>begin('thumb');$('again').onclick=()=>{wake();play(mode==='thumb'?playNext:undefined)};document.querySelector('#start .den').onclick=e=>{const b=e.target.closest('button');if(b){wake();removeEventListener('devicemotion',onMove);mode='thumb';play(+b.dataset.lv)}};$('home').onclick=()=>title();$('quit').onclick=()=>phase==='feed'?feast.finish():phase==='woods'?(woods.sel>=0?unpick():leaveWoods()):title();
 $('goWoods').onclick=()=>enterWoods();$('pdone').onclick=()=>unpick();
+$('ppet').onclick=()=>{petBy(261);toast(COATS[woods.sel].name+' likes that')};$('wlist').onclick=e=>{const b=e.target.closest('button');if(b){pick(+b.dataset.pal);if(typing)$('ppet').focus()}};
 $('pfood').onclick=e=>{const b=e.target.closest('button[data-food]');if(b)give(b.dataset.food)};
 $('pname').onchange=$('pname').onblur=()=>{const i=woods.sel;if(i<0)return;const n=$('pname').value.trim().slice(0,14)||NAMES0[i];COATS[i].name=n;pal(i).name=n;savePals();$('pname').value=n};$('pname').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 const sndText=()=>{$('snd').textContent=loud?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',loud)};sndText();
-const musText=()=>{const n=tunes?(musicMode==='auto'?'Auto · ':'')+TRACKS[tr].name:'Music off';$('mus').lastChild.textContent=n;$('mus').setAttribute('aria-label',(tunes?'Music: '+n:'Music is off')+'. Tap for the next music option')};musText();
+const musText=()=>{const n=tunes?(musicMode==='auto'?'Auto · ':'')+TRACKS[tr].name:'Music off';$('mus').lastChild.textContent=n;$('mus').setAttribute('aria-label',n+'. Next music option')};musText();
 function volumeControl(input,label,key,value,apply){
   const slider=$(input);
   function display(v){slider.value=v;slider.setAttribute('aria-valuetext',v+'%');$(label).textContent=v+'%'}
@@ -1300,6 +1342,7 @@ function continueVisit(home=false){
     else{
       if(mode==='hand'&&phase!=='hunt')addEventListener('devicemotion',onMove);
       stayAwake();
+      if(typing)document.activeElement?.blur();
     }
   }
   prev=performance.now();
@@ -1311,6 +1354,8 @@ $('resume').onclick=()=>continueVisit();
 $('pauseHome').onclick=()=>continueVisit(true);
 $('paused').oncancel=e=>{e.preventDefault();continueVisit()};
 addEventListener('audiointerruption',pauseVisit);
+/* Coming back with the Back button: start clean, so erased saves stay erased */
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pauseVisit();
   else if(!$('paused').open)continueVisit();
@@ -1375,6 +1420,7 @@ function startHunt(i=0,n=1,opts={}){
   for(const id of['huntCard','start','over','woods'])$(id).hidden=true;show(null);phase='hunt';$('tips').hidden=false;$('world').hidden=true;$('quit').hidden=true;$('pause').hidden=false;$('nerves').hidden=false;$('nlab').textContent='How much it has noticed';padHide(false);
   Object.assign(touch,{down:false,touched:false,gone:0,speed:0,vx:0,vy:0,dx:0,dy:0,id:null});puffs.length=0;said='';stayAwake();swell();
   hunt.start(rabbit,COATS[i],{night:n,name:COATS[i].name,care:careOf(i),onEnd:endHunt,...opts});
+  if(typing)toast(KB_HOW.hunt,6);
 }
 function endHunt(won,m){
   $('hud').hidden=padHide(true);releaseWake();const[i,n]=huntAt,c=COATS[i].name,b=m.beast.name;let next=false;
@@ -1384,7 +1430,7 @@ function endHunt(won,m){
     m.why==='panic'?`${c} got too scared and ran, but it's safe. Stroke it whenever nothing is looking.`:m.why==='slow'?`${c} was ready. Lift your thumb when it says LET GO.`:m.why==='loud'?`${b} hears a hurried hand. Stroke ${c} slowly.`:`You moved while it was ${n===2?'listening':'staring'}. ${n===4?'Freeze when the lantern flickers.':`Freeze as soon as ${c}'s ears go up.`}`;
   $('huntAgain').textContent=next?`On to night ${n+1}`:won?'Play it again':'Try again';
   $('huntAgain').onclick=()=>{if(!next){startHunt(i,n,{practice});return}night.choose(n+1);if(night.ready)startHunt(i,n+1);else{clearHunt();openCamp(n+1)}};
-  $('huntCard').hidden=false;
+  $('huntCard').hidden=false;kbFocus('huntCard');
 }
 function clearHunt(){hunt.stop();$('huntWash').style.transition='';for(const id of['huntWash','huntFlash','dread'])$(id).style.opacity=0;$('huntCard').hidden=true;huntWon=false}
 /* Leaving a night always goes back to camp */
@@ -1402,11 +1448,11 @@ function openCamp(n){
       if(!night.remaining(i))$('pnote').textContent='More strength tomorrow. You can still earn hearts.';
       else if(daily(i).snacks>=SNACK_DAY)$('pnote').textContent='Full for today. Win another round in Play to feed again.'}});
   for(const id of['start','over','woods','huntCard'])$(id).hidden=true;$('tips').hidden=true;$('huntWash').style.opacity=0;
-  phase='camp';nightUI.open(n);swell();
+  phase='camp';nightUI.open(n);swell();if(typing)setTimeout(()=>($('nStart').hidden?$('nFeed'):$('nStart')).focus({preventScroll:true}),0);
 }
 $('goNight').onclick=()=>openCamp();
 function tick(dt){
-  time+=dt;worldFx(dt);let move=1;
+  kbTick(dt);time+=dt;worldFx(dt);let move=1;
   const on=mode==='thumb'&&(phase==='play'||phase==='settle'),al=phase==='play'&&round.mood==='alert';let tm=1;if(on){feel(dt);tm=game.step(dt,al,round.q)}twitch=Math.max(0,twitch-dt);jolted*=Math.exp(-dt/.3);
   if(phase==='settle'){if(mode==='hand')hand.learn.push(hand.raw);if(mode==='hand'||(game?.id==='clover'?touch.down:touch.touched))settle-=dt;if(settle<=0){if(mode==='hand')hand.settle();phase='play'}}
   if(phase==='play'){move=mode==='hand'?hand.move:round.mood==='climb'?1:tm;round.step(dt,move,mode==='hand'?hand.table:!!game.stall);

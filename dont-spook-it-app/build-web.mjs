@@ -6,6 +6,7 @@ const here=dirname(fileURLToPath(import.meta.url)),game=process.env.GAME_DIR||jo
 rmSync(www,{recursive:true,force:true});mkdirSync(www);
 for(const f of readdirSync(game))if(/\.(html|js|css)$/.test(f))cpSync(join(game,f),join(www,f));
 for(const d of['vendor','piano'])cpSync(join(game,d),join(www,d),{recursive:true});
+for(const f of readdirSync(www))if(f.endsWith('.html')&&readFileSync(join(www,f),'utf8').match(/{{[A-Z]+}}/))throw Error(f+' still has a blank to fill in');
 cpSync(join(here,'native.js'),join(www,'native.js'));
 let html=readFileSync(join(www,'index.html'),'utf8');
 if(!html.includes('<head>'))throw Error('index.html has no <head>');
