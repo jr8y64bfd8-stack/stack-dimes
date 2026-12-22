@@ -201,7 +201,7 @@ function createHunt(env){
   }
   function say(a,b='',hot=m.looking||m.state==='lunge'){env.tell(a,hot);$('far').textContent=b}
   function words(){
-    if(!m||m.over)return;const n=friend.name,st=m.state,N=m.night;
+    if(!m||m.over)return;if(waiting)return promptHold();const n=friend.name,st=m.state,N=m.night;
     if(st==='lunge')return say('LET GO!',`Let ${n} charge`);
     if(st==='brush'&&m.off<=.3)return say(m.beast.name,'Stroke slowly to fill the heart ring.');
     if(st==='feint')return say('Not yet!','Keep holding');
@@ -264,6 +264,8 @@ function createHunt(env){
   function lantern(real,t){lamp.lv+=(lamp.want-lamp.lv)*ease(real,lamp.want<.05?.03:.18);const fl=calm?1:.9+.1*Math.sin(t*13)+.06*Math.sin(t*31);lamp.light.intensity=5.2*lamp.lv*fl;lamp.fire.color.setRGB(1.1*lamp.lv*fl,.72*lamp.lv*fl,.34*lamp.lv*fl)}
   function tick(real){
     if(!active)return;if(camp){lamp.want=1.05;lantern(real,friend.clock);return}
+    /* Before the first touch the woods are alive, but the night's clock isn't running. A resumed night stays frozen. */
+    if(waiting==='start'){act(real,real,0);return}
     if(waiting){promptHold();return}
     const dt=real*slow,b=beast,w=Math.max(1,Math.min(innerWidth,520)),speed=touch.speed*390/w;
     if(!m.over)m.step(real,touch.down,speed);

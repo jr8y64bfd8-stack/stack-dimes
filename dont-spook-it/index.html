@@ -33,7 +33,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="night.css?v=hunt8">
+<link rel="stylesheet" href="night.css?v=hunt9">
 </head>
 <body>
 <main>
@@ -63,13 +63,13 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 #tips:has(#world[hidden]) #vol{display:none}
 #tips button{pointer-events:auto}
 #pause{margin-left:auto}
-#volumePanel,#paused{padding:18px;background:#251e32fa;color:var(--cream);border:1px solid #fff1d663;border-radius:14px;box-shadow:0 8px 26px #180f20a1}
+#volumePanel,#paused,.notice{padding:18px;background:#251e32fa;color:var(--cream);border:1px solid #fff1d663;border-radius:14px;box-shadow:0 8px 26px #180f20a1}
 #volumePanel{z-index:20;bottom:calc(var(--bot) + 65px);max-height:calc(100dvh - var(--top) - var(--bot) - 76px);overflow:auto}
 #volumePanel label{display:flex;justify-content:space-between;font-weight:600}
 #volumePanel input{margin:0;width:100%;height:44px;accent-color:#f7bf76}
 #volumePanel button{width:100%;background:#ffffff14;margin-top:8px}
-#paused{width:min(340px,90vw);max-height:calc(100dvh - var(--bot) - var(--top) - 12px);text-align:center}
-#paused::backdrop{background:#180f26aa}
+#paused,.notice{width:min(340px,90vw);max-height:calc(100dvh - var(--bot) - var(--top) - 12px);text-align:center}
+#paused::backdrop,.notice::backdrop{background:#180f26aa}
 #paused .acts{margin:18px 0 6px}
 #goWoods{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:6px 12px;background:#211a31d9;border:1px solid #7fd08a99;border-radius:5px;box-shadow:inset 0 -3px #0003;font:600 14px/1.2 var(--pix);color:#fff1d6}#goWoods svg{width:18px;height:17px;fill:#ffd45e;flex:none}#goWoods b{color:#ffd45e}#goWoods:active{background:#2b1b34}
 #woods{position:fixed;inset:0;pointer-events:none;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 0}#woods p{margin:0;text-shadow:0 2px #2b1b34,0 0 12px #2b1b34}#wtitle{font:700 30px/1.1 var(--pix);letter-spacing:0;text-shadow:0 2px #2b1b34;width:max-content;max-width:100%;margin:0 auto;padding:4px 14px 6px;border-radius:8px;background:#211a31d9}#whint{width:max-content;max-width:100%;margin-inline:auto!important;padding:4px 12px;border-radius:8px;background:#211a31d9}#whint:empty{display:none}#pnlab{font:600 14px/1.2 var(--txt)}#pnlab small{font-weight:400;color:#fff1d6d9}#whint{margin-top:6px!important;font-size:16px}
@@ -247,11 +247,11 @@ a:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:3px
 </section>
 
 </main>
-<script src="night-model.js?v=hunt8"></script>
-<script src="look.js?v=hunt8"></script>
-<script src="night-ui.js?v=hunt8"></script>
-<script src="hunt-model.js?v=hunt8"></script>
-<script src="hunt.js?v=hunt8"></script>
+<script src="night-model.js?v=hunt9"></script>
+<script src="look.js?v=hunt9"></script>
+<script src="night-ui.js?v=hunt9"></script>
+<script src="hunt-model.js?v=hunt9"></script>
+<script src="hunt.js?v=hunt9"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
@@ -458,7 +458,8 @@ addEventListener('storage',e=>{
   if((e.key===generationKey||e.key===null)&&!currentSave()){
     pauseVisit();
     const reset=document.createElement('dialog');
-    reset.innerHTML='<p>This game was erased in another tab.</p><button>Start fresh</button>';
+    reset.className='notice';reset.setAttribute('aria-label','Game erased');
+    reset.innerHTML='<p>This game was erased in another tab.</p><button class="go">Start fresh</button>';
     reset.oncancel=e=>e.preventDefault();
     reset.querySelector('button').onclick=()=>location.reload();
     document.body.append(reset);
@@ -1265,7 +1266,9 @@ const jumpAt=l=>l<5?l*.6:Math.min(6,2.4+(l-4)*.45),hardAt=l=>l<5?1:Math.min(1.7,
 const playing=e=>!$('paused').open&&(phase==='feed'||phase==='hunt'||mode==='thumb'&&(phase==='play'||phase==='settle'))&&!e.target.closest?.('button,#volumePanel'),fingers='ontouchstart'in window,mine=e=>[...e.changedTouches].find(t=>t.identifier===touch.id);
 /* Fingers use touch events and cancel the phone's own press-and-hold (text loupe, menus), which would otherwise cut the touch off */
 addEventListener('touchstart',e=>{if(!playing(e)||touch.down)return;e.preventDefault();const t=e.changedTouches[0];press(t.clientX,t.clientY);if(touch.down)touch.id=t.identifier},{passive:false});
-addEventListener('touchmove',e=>{if(!playing(e)||!touch.down)return;const t=mine(e);if(t){e.preventDefault();drag(t.clientX,t.clientY)}},{passive:false});
+addEventListener('touchmove',e=>{if(!playing(e))return;
+  /* A thumb that lands beside your friend and slides onto it counts as holding */
+  if(!touch.down){if(phase!=='hunt'||e.touches.length>1)return;const t=e.changedTouches[0];press(t.clientX,t.clientY);if(touch.down)touch.id=t.identifier;return}const t=mine(e);if(t){e.preventDefault();drag(t.clientX,t.clientY)}},{passive:false});
 for(const n of['touchend','touchcancel'])addEventListener(n,e=>{if(touch.down&&(mine(e)||!e.touches.length))lift(n==='touchcancel')},{passive:true});
 addEventListener('pointerdown',e=>{if(!playing(e)||touch.down||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0)||(fingers&&e.pointerType==='touch'))return;press(e.clientX,e.clientY);if(touch.down)touch.id=e.pointerId});
 addEventListener('pointermove',e=>{if(!(fingers&&e.pointerType==='touch')&&e.pointerId===touch.id)drag(e.clientX,e.clientY)});

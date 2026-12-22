@@ -140,4 +140,14 @@ assert.equal(backup.get('spook-volume'),'70');
 assert.equal(local.getItem('other'),null);
 local.setItem('spook-won',4);
 assert.equal(backup.get('spook-won'),'4');
-console.log('Concurrent saves, stale writers, midnight meal and partial native restore passed.');
+// A backup that never answers can't stop the game, and isn't written over that time.
+const stuck=new Map([['spook-won','5']]),fresh=new Storage();
+class Storage2 extends Storage {}
+const app2={Capacitor:{Plugins:{Preferences:{keys:()=>new Promise(()=>{}),set:async({key,value})=>{stuck.set(key,value)}}}}};
+const began=Date.now();
+new Function('window','Storage','localStorage',readFileSync(new URL('../dont-spook-it-app/native.js',import.meta.url),'utf8'))(app2,Storage2,fresh);
+await app2.spookRestore;
+assert.ok(Date.now()-began<4000);
+fresh.setItem('spook-won',1);
+assert.equal(stuck.get('spook-won'),'5');
+console.log('Concurrent saves, stale writers, midnight meal, partial native restore and a stuck backup passed.');

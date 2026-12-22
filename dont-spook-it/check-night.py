@@ -97,6 +97,13 @@ with sync_playwright() as pw:
         return h.m&&h.m.state;
       }
     }""")
+    # Every night opens with the beast far off in the dark, even before the first touch.
+    for n in range(1, 6):
+        page.evaluate('n=>__spook.startHunt(n-1,n,{practice:true})', n)
+        page.evaluate('for(let i=0;i<30;i++)__spook.tick(1/30)')
+        seen = page.evaluate('[__spook.hunt.beast.root.position.z,__spook.hunt.m.t]')
+        assert seen[0] < -8 and seen[1] == 0, (n, seen)
+        page.evaluate('__spook.leaveHunt()')
     click('nStart')
     assert page.evaluate('__spook.s.phase')=='hunt'
     assert page.evaluate("play('m.state===\"stare\"&&m.late>.2')")=='stare'
