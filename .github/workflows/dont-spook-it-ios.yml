@@ -45,7 +45,7 @@ jobs:
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p shots
-          (xcrun simctl launch --console-pty "$ID" com.dontspookit.game > shots/console.txt 2>&1 &)
+          (xcrun simctl launch --console-pty "$ID" com.dontspookit.app > shots/console.txt 2>&1 &)
           sleep 25; xcrun simctl io "$ID" screenshot shots/1-title.png
           sleep 20; xcrun simctl io "$ID" screenshot shots/2-first-round.png
           sleep 25; xcrun simctl io "$ID" screenshot shots/3-later.png

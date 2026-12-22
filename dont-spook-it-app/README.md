@@ -5,7 +5,7 @@ The iPhone package (Capacitor 9). The game itself lives in `../dont-spook-it`. C
 - `npm ci && npm run sync` copies the game in and updates the Xcode project. Needs Node 24.
 - `.github/workflows/dont-spook-it-ios.yml` builds it on a GitHub Mac after every change and opens it in a simulated iPhone. Screenshots are under the run's "iphone-screens".
 - `native.js` keeps a second copy of the saves in the app's own storage.
-- App ID `com.dontspookit.game` can still change. After the first upload to Apple it can't.
+- App ID `com.dontspookit.app` can still change. After the first upload to Apple it can't.
 - iPhone only, portrait only, iOS 16 or later. No tracking, no data collected, no internet needed.
 
 ## Left before the App Store
