@@ -4,7 +4,7 @@
 
 ## Blanks to fill before this goes live
 - `{{PUBLISHER}}`: the game name the owner is setting up. It should match the Apple developer account.
-- `{{EMAIL}}`: a new public address for the game.
+- The public email is in: fwcreates@icloud.com.
 Both are in help.html, privacy.html and terms.html. `keyboard-test.py` and the app build fail while a blank is left. Never put the owner's employer, home address or personal phone on these pages.
 
 ## What the game collects
