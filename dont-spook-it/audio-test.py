@@ -1,5 +1,6 @@
 """Render the game's Web Audio graph into PCM in headless Chromium."""
 from pathlib import Path
+import re
 import shutil
 
 from playwright.sync_api import sync_playwright
@@ -16,7 +17,7 @@ def section(start, end):
 # Load the actual audio code, mixer and controls without a WebGL scene.
 # An offline context schedules while suspended, so expose the running state
 # used by the game's live scheduler. The browser renders the nodes itself.
-fixture = html.split('<script')[0] + """
+fixture = re.sub(r'<script\b[\s\S]*?</script>|</?(?:body|html)>', '', html) + """
 <script>
 window.AudioContext = class extends OfflineAudioContext {
     constructor(){ super(2, 22050 * 2, 22050) }

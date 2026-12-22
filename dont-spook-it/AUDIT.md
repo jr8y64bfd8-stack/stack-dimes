@@ -27,6 +27,7 @@ From this folder. The Python ones need Playwright and Chromium or Chrome.
 | `python browser-test.py` | Layout at three sizes, first clover, pause, saved world | a minute |
 | `python audio-test.py` | Volumes, mute and all seven tracks make sound | a minute |
 | `python check-night.py` | Camp, all five beasts, losing, pausing, feeding, growth, blank buttons | a few minutes |
+| `python loading-test.py` | Loading screen: slow, broken, no 3D, Reduce Motion, skipping, coming back | half a minute |
 | `python keyboard-test.py` | The whole game by keyboard, labels, legal pages, erase. Stops at the blanks until they're filled | a few minutes |
 | `python playtest/playtest.py` | Pretend players on every daytime round, plus all 25 friend and beast pairs | many minutes |
 

@@ -1,3 +1,8 @@
+# 2026-12-22, loading screen and icon (branch launch-check)
+- Loading screen with real progress, a message and Try again when loading fails, and no wait beyond half a second at the end. A tap skips that.
+- App icon for iPhone (normal, dark, tinted), browser tab and home screen. The launch image matches the loader's first frame.
+- The two 3D files download together, so slow connections start sooner.
+
 # 2026-12-22, audit follow-up (branch launch-check)
 - Codex: saves survive two open tabs and erasing, damaged saves load, pausing a night costs nothing, clearer night cues, both jumps on night 5 look the same until LET GO, an easier carrot round and a gentler retry from round 6 on.
 - Claude: nights open with the beast far off again, the app starts even if its save backup is stuck, sliding a thumb onto your friend counts as holding, styled erase message.

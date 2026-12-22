@@ -6,13 +6,16 @@ const here=dirname(fileURLToPath(import.meta.url)),game=process.env.GAME_DIR||jo
 rmSync(www,{recursive:true,force:true});mkdirSync(www);
 for(const f of readdirSync(game))if(/\.(html|js|css)$/.test(f))cpSync(join(game,f),join(www,f));
 for(const d of['vendor','piano'])cpSync(join(game,d),join(www,d),{recursive:true});
-for(const f of readdirSync(www))if(f.endsWith('.html')&&readFileSync(join(www,f),'utf8').match(/{{[A-Z]+}}/))throw Error(f+' still has a blank to fill in');
+/* A test build off main may still have blanks. A real one can't */
+if(process.env.ALLOW_BLANKS!=='true')for(const f of readdirSync(www))if(f.endsWith('.html')&&readFileSync(join(www,f),'utf8').match(/{{[A-Z]+}}/))throw Error(f+' still has a blank to fill in');
 cpSync(join(here,'native.js'),join(www,'native.js'));
+/* Browser icons are for the web version. The app's icon is in Xcode */
+for(const f of readdirSync(www))if(f.endsWith('.html'))writeFileSync(join(www,f),readFileSync(join(www,f),'utf8').replace(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>\n?/g,''));
 let html=readFileSync(join(www,'index.html'),'utf8');
 if(!html.includes('<head>'))throw Error('index.html has no <head>');
 html=html.replace('<head>','<head>\n<script src="native.js"></script>');
 /* Only for the automatic test build: starts the first round by itself so the screenshots show it */
-if(process.env.DEMO)html=html.replace('</body>',"<script>addEventListener('error',e=>console.log('TypeError? '+e.message));setTimeout(()=>{console.log('DEMO ready '+!!window.__spook+' haptics '+!!window.Capacitor?.Plugins?.Haptics+' fps '+Math.round(window.__spook?.s?.fps||0))},22000);setTimeout(()=>document.getElementById('goThumb').click(),30000);setTimeout(()=>console.log('DEMO fps '+Math.round(window.__spook.s.fps)+' phase '+window.__spook.s.phase),43000)</script></body>");
+if(process.env.DEMO)html=html.replace('</body>',"<script>addEventListener('error',e=>console.log('TypeError? '+e.message));setTimeout(()=>{console.log('DEMO ready '+!!window.__spook+' haptics '+!!window.Capacitor?.Plugins?.Haptics+' loader gone '+!document.getElementById('boot')+' fps '+Math.round(window.__spook?.s?.fps||0))},22000);setTimeout(()=>document.getElementById('goThumb').click(),30000);setTimeout(()=>console.log('DEMO fps '+Math.round(window.__spook.s.fps)+' phase '+window.__spook.s.phase),43000)</script></body>");
 /* Everything must be inside the app: fail the build if the page points anywhere else */
 const outside=[...html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map(m=>m[1]);if(outside.length)throw Error('Loads from the internet: '+outside);
 for(const[,f]of html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^":?]+)(?:\?[^"]*)?"/g))if(!existsSync(join(www,f)))throw Error('Missing file: '+f);

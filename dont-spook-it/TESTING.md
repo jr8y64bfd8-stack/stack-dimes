@@ -1,5 +1,5 @@
 # Regression plan
-Commands and what each one covers are in AUDIT.md. Run the three node tests on every change. Run browser-test.py and check-night.py when screens, saves or the night change, audio-test.py when sound changes, and playtest/playtest.py when difficulty changes.
+Commands and what each one covers are in AUDIT.md. Run the three node tests on every change. Run browser-test.py and check-night.py when screens, saves or the night change, loading-test.py when startup changes, audio-test.py when sound changes, and playtest/playtest.py when difficulty changes.
 
 ## By hand on an iPhone
 Small and large phone if you have both.

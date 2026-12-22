@@ -32,7 +32,7 @@ jobs:
       - name: Put the game in the app
         run: |
           npm ci
-          DEMO=1 npm run sync
+          DEMO=1 ALLOW_BLANKS=${{ github.ref != 'refs/heads/main' }} npm run sync
       - name: Build for the simulator
         run: |
           xcodebuild -version

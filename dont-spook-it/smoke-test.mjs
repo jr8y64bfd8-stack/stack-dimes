@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 function runSmoke(html){
  const assert=(v,msg)=>{if(!v)throw Error(msg)};
- const classic=html.match(/<script>\s*([\s\S]*?)<\/script>/),module=html.match(/<script type="module">\s*([\s\S]*?)<\/script>/);assert(classic&&module,'Missing scripts');
+ const classic=html.match(/<script>\s*(\/\* -+ The rules[\s\S]*?)<\/script>/),module=html.match(/<script type="module">\s*([\s\S]*?)<\/script>/);assert(classic&&module,'Missing scripts');
  const {Round,Hand,COATS,TRACKS,VOICES}=new Function(classic[1]+'\nreturn {Round,Hand,COATS,TRACKS,VOICES};')();
  new (async function(){}).constructor(module[1].replace(/^import \* as THREE from 'three';\s*/,''));
  let wins=0,losses=0,bars=0;
