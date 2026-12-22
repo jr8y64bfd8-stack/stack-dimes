@@ -4,6 +4,7 @@ function createHunt(env){
   const {THREE:T,scene,Blocks,Critter,releaseObject,calm,$,touch,STUMP}=env;
   const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=(dt,s)=>1-Math.exp(-dt/s),R=Math.random,PI=Math.PI;
   const V=(x,y,z)=>new T.Vector3(x,y,z),tmp=V(),tmp2=V();
+  let waiting=null;
   let m=null,active=false,friend=null,coat=null,beast=null,twin=null,camp=false,dim=1,lamp=null,shards=null,fx=null,sound=null;
   let night=1,wantNight=1,end=0,slow=1,flash=0,kick=0,pulse=0,beatIn=0,tease=0,gone=0,side=1,lastStep=0,hit=null,careOf={hearts:0,strength:0},onEnd=null;
   const eye=V(0,2.8,5.15),look=V(0,1.62,0),aim=V(0,1.62,0);let fov=0;
@@ -202,17 +203,19 @@ function createHunt(env){
   function words(){
     if(!m||m.over)return;const n=friend.name,st=m.state,N=m.night;
     if(st==='lunge')return say('LET GO!',`Let ${n} charge`);
-    if(m.off>.3)return say(`Hold on to ${n}!`,st==='coil'||st==='feint'?'Not yet':'Put your thumb back');
-    if(m.loud)return say('Too loud!','Slow down',true);
+    if(st==='brush'&&m.off<=.3)return say(m.beast.name,'Stroke slowly to fill the heart ring.');
     if(st==='feint')return say('Not yet!','Keep holding');
     if(st==='loom')return say("Don't move",'');
     if(st==='stare')return say(N===2?"It's listening. Freeze!":N===3&&m.beat.who?'The other one! Freeze!':"It's looking. Freeze!",'');
     if(st==='dark')return say("Don't move",'');
     if(st==='flick')return say('The lantern...','');
-    if(st==='warn'||st==='tease')return say('Ears up...','');
+    if(st==='warn'||st==='tease')return say(N===3&&m.beat.who?'Other twin! Freeze!':'Ears up! Freeze!','');
+    if(st==='coil')return say('Hold on...','Wait for LET GO');
+    if(st==='back')return say('Behind you! Freeze!','');
+    if(m.off>.3)return say('Hold on to '+n+'!','Put your thumb back');
+    if(m.loud)return say('Too loud!','Slow down',true);
     if(st==='snap')return say('A branch snapped!',`${n} is spooked. Stroke it`);
-    if(st==='coil')return say('Hold on...',m.beats.slice(m.i).some(b=>b.k==='feint')?'Wait for LET GO':'Let go when it jumps');
-    if(st==='back')return say('Behind you!','');
+    if(st==='quiet'||st==='leave')return say(st==='quiet'?'Quiet again':"It's leaving...",'Stroke slowly');
     if(st==='stalk')return say(m.fear>.55?`${n} is scared. Stroke it`:N===4?"It's standing still":N===3?'One of them is close':"It's sniffing around",m.fear>.55?'':N===2?`Stroke ${n} very gently`:`Stroke ${n} slowly`)}
 
   /* ---------- Start, stop ---------- */
@@ -226,19 +229,42 @@ function createHunt(env){
     prepare(f,c,opts.name||'your friend');friend.yaw=friend.wantYaw=PI;
     beast=makeBeast(m.night-1);beast.who=0;if(m.night===3){twin=makeBeast(2,true);twin.who=1}shards=makeShards();sound=makeSound();
     $('huntWash').style.transition='none';$('huntWash').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('huntWash').style.transition='';$('huntWash').style.opacity=0}));
-    while(m.events.length)on(m.events.shift())}
+    while(m.events.length)on(m.events.shift());
+    waiting='start';promptHold()}
+  function promptHold(){
+    say(waiting==='start'?'Hold '+friend.name:'Hold again to resume',
+      waiting==='start'?'Stroke to fill the heart ring. Freeze when the ears rise.':'The night waits for your touch.',false)
+  }
+  function interrupt(){
+    if(!m||m.over||waiting)return;
+    waiting='resume';
+    promptHold();
+  }
+  function press(){
+    if(!m||m.over)return;
+    if(!waiting){m.grab();return}
+    waiting=null;
+    m.off=0;
+    if(m.state==='lunge'){
+      m.left=m.len;
+      beast.p.copy(beast.from);
+      on('lunge');
+    }
+    words();
+  }
   function drop(b){if(!b)return;b.lite.dispose();releaseObject(b.root,true);b.glow.map.dispose();b.glow.dispose()}
   function stop(reset=true){
     drop(beast);drop(twin);beast=twin=null;
     if(lamp){releaseObject(lamp.g,true);lamp=null}
     if(shards){shards.o.removeFromParent();shards.o.geometry.dispose();shards.o.material.dispose();shards.o.dispose();shards=null}
-    sound?.stop();sound=null;if(friend)friend.watch=null;friend=null;m=null;hit=null;camp=false;
+    sound?.stop();sound=null;if(friend)friend.watch=null;friend=null;m=null;waiting=null;hit=null;camp=false;
     if(active&&reset){env.dim(1);env.sky(0,true);env.glow(1);env.hush(1)}active=false}
 
   /* ---------- One frame ---------- */
   function lantern(real,t){lamp.lv+=(lamp.want-lamp.lv)*ease(real,lamp.want<.05?.03:.18);const fl=calm?1:.9+.1*Math.sin(t*13)+.06*Math.sin(t*31);lamp.light.intensity=5.2*lamp.lv*fl;lamp.fire.color.setRGB(1.1*lamp.lv*fl,.72*lamp.lv*fl,.34*lamp.lv*fl)}
   function tick(real){
     if(!active)return;if(camp){lamp.want=1.05;lantern(real,friend.clock);return}
+    if(waiting){promptHold();return}
     const dt=real*slow,b=beast,w=Math.max(1,Math.min(innerWidth,520)),speed=touch.speed*390/w;
     if(!m.over)m.step(real,touch.down,speed);
     while(m.events.length)on(m.events.shift());
@@ -265,7 +291,7 @@ function createHunt(env){
     tease-=dt;if(b.sniff&&tease<0&&b.root.visible&&m.state!=='quiet'){tease=1.1+R()*.9;sound?.sniff(.05+(m.beat?.c||0)*.3)}
     sound?.place(b.p.x,m.beat?.c||0);
     /* your friend: trembles, watches it, leans into your thumb */
-    const alive=!m.over,fear=m.fear,stroking=alive&&touch.down&&speed>28&&!m.looking;friend.watch=alive&&b.root.visible?b.p:null;
+    const alive=!m.over,fear=m.fear,stroking=alive&&touch.down&&speed>38&&m.canStroke;friend.watch=alive&&b.root.visible?b.p:null;
     if(alive){friend.p.set(STUMP[0]-.04+(calm?0:Math.sin(friend.clock*(m.looking?71:47))*(.002+fear*.012)),STUMP[1],STUMP[2]);friend.lean=stroking?{turn:clamp(touch.vx/500,-.35,.35),head:-.12}:m.looking?{turn:0,head:.1}:null;if(stroking)friend.sq=Math.max(friend.sq,.12);
       friend.wantYaw=PI+(coat.kind==='squirrel'?.42:0)-(b.root.visible&&m.state!=='quiet'?clamp(Math.atan2(b.p.x-STUMP[0],-(b.p.z-STUMP[2]))*.8,-.5,.5):0)}
     /* heartbeat you can see, hear and (in the app) feel */
@@ -289,11 +315,11 @@ function createHunt(env){
   /* Ring around your thumb: how calm your friend is */
   function draw(ink){
     if(!active||!m||m.over)return;friend.root.updateMatrixWorld();const w=innerWidth,h=innerHeight,p=env.project(tmp.set(STUMP[0],STUMP[1]+.42,STUMP[2]));
-    const on=touch.down,x=on?touch.x:p[0],y=on?touch.y:p[1],n=20,lit=Math.round((1-m.fear)*n),r=(on?56:46)+pulse*(3+m.fear*7),col=m.fear>.72?'#ff5a4a':m.fear>.45?'#ffc24d':'#8fe39d',c=m.looking?'#ffd45e':col;
+    const on=touch.down,x=on?touch.x:p[0],y=on?touch.y:p[1],n=20,lit=Math.round((1-m.fear)*n),r=(on?56:46)+pulse*(3+m.fear*7),col=m.fear>.72?'#ff5a4a':m.fear>.45?'#ffc24d':'#8fe39d',c=col;
     for(let i=0;i<n;i++){const a=-PI/2+i/n*PI*2,cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r,s=i<lit?9:5;ink.globalAlpha=.55;ink.fillStyle='#0b0814';ink.fillRect(Math.round(cx-s/2)-2,Math.round(cy-s/2)-2,s+4,s+4);if(i<lit){ink.globalAlpha=1;ink.fillStyle=c;ink.fillRect(Math.round(cx-s/2),Math.round(cy-s/2),s,s)}}
     ink.globalAlpha=1;
     if(!on){const k=6+Math.sin(beast.clock*5)*2;ink.fillStyle='#fff1d6';ink.globalAlpha=.9;ink.fillRect(Math.round(x-k),Math.round(y-k),k*2,k*2);ink.globalAlpha=1;ink.font='700 17px "Pixelify Sans","Trebuchet MS",sans-serif';const t='Hold '+friend.name,tw=Math.ceil(ink.measureText(t).width)+20;ink.fillStyle='#120d1fe8';ink.fillRect(Math.round(x-tw/2),Math.round(y-r-44),tw,29);ink.fillStyle='#fff1d6';ink.textAlign='center';ink.textBaseline='middle';ink.fillText(t,x,y-r-29);ink.textAlign='start';ink.textBaseline='alphabetic'}
     /* pixel heart, beating */
     const hs=3+pulse*(.5+m.fear),hx=x,hy=y+r+18;ink.fillStyle=c;['.11.11.','1111111','1111111','.11111.','..111..','...1...'].forEach((row,j)=>[...row].forEach((k,i)=>{if(k==='1')ink.fillRect(Math.round(hx+(i-3.5)*hs),Math.round(hy+(j-3)*hs),Math.ceil(hs),Math.ceil(hs))}))}
-  return{start,rest,stop,tick,camera,draw,press(){m?.grab()},lift(){m?.release()},get active(){return active},get m(){return m},get beast(){return beast},get twin(){return twin},get camp(){return camp},get friend(){return friend},get glowing(){return m&&!m.looking}}
+  return{start,rest,stop,tick,camera,draw,interrupt,press,lift(){m?.release()},get active(){return active},get m(){return m},get beast(){return beast},get twin(){return twin},get camp(){return camp},get friend(){return friend},get glowing(){return m&&!m.looking}}
 }

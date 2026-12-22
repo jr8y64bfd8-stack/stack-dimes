@@ -24,7 +24,7 @@ window.AudioContext = class extends OfflineAudioContext {
 };
 let worldIndex=0, phase='title';
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-""" + section('const TRACKS=', '</script>') + section(
+""" + section('const generationKey=', "addEventListener('storage'") + section('const TRACKS=', '</script>') + section(
     'const WORLDS=[', '/* ---------- Biome scene'
 ) + section('/* ---------- Sound,', '/* ---------- State') + section(
     'const sndText=', "$('snd').onclick="

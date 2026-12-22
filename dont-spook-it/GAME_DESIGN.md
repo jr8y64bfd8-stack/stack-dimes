@@ -1,6 +1,8 @@
 # A quiet approach
 The animal sets the tempo. Act while it grazes, freeze at raised ears and earn a chance to feed it. Preserve direct round selection, five animal-specific thumb challenges, optional hand steadiness and harder shuffled repeats. Keep scares brief and readable without sound. Favorite snacks reward curiosity without streaks or timers. Original voxel silhouettes, seasonal light, sparse instrumentation and ambient wildlife should leave the animal easy to read.
 
+After a loss from round six onward, a gentler retry keeps the same animal and round number at its first-encounter pace. Winning advances normally. Regular retries retain the shuffled challenge.
+
 ## Look around
 Look around opens an optional title panorama. Start by dragging. Only Use motion requests orientation permission. Drag only turns it off. Linger toward either edge for a watcher with blinking red eyes. Center resets the camera. Sensor readings stay in memory and require no camera or location access.
 
@@ -8,6 +10,8 @@ Look around opens an optional title panorama. Start by dragging. Only Use motion
 A daytime friend gains one permanent strength per snack or two for a favorite, up to 20. Post-win feeding and Your woods share one allowance of four strength per friend per local calendar day (NightModel.DAILY_STRENGTH). Up to three distinct snacks fit in a meal. Extra meals still find favorites and still earn friendship. Five nights need 1, 3, 5, 8 and 12 strength.
 
 Night turns the daytime rule around. By day you hold still so a shy animal trusts you. At night your friend trusts you and something else is watching. Keep your thumb on your friend. Stroking brings its fear down. Moving while the beast stares pushes up how much it has noticed. When it jumps, lift your thumb and your friend charges. Care carries over: hearts slow the fear, strength gives more room to twitch. Letting go early costs, but doesn't end it.
+
+First contact starts the night. After interruptions the game waits for contact again, then restores the same beat without a detection penalty. If the jump was interrupted it starts over. Ordinary early releases still count. A stroke takes more movement than even a fully grown friend can safely make while watched. The heart ring shows calm throughout, while the top bar shows detection. The same instruction precedes both the false and real jump.
 
 Each beast breaks one habit. The Hollow walks off and comes back. The Listener is blind and hears fast strokes. The Twins take turns looking. The Lurker moves only when the lantern is out. The Copycat is a huge dark copy of your own friend and fakes its jump. Any friend can face any night. A friend that panics always gets away safely. No blood, no gore.
 

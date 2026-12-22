@@ -11,7 +11,7 @@ server = ThreadingHTTPServer(('127.0.0.1',0), partial(SimpleHTTPRequestHandler, 
 Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--enable-unsafe-swiftshader'])
-    page = browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
+    page = browser.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True).new_page()
     errors = []
     page.on('pageerror',lambda e: (print(str(e),flush=True), errors.append(str(e))))
     page.on('console',lambda m: errors.append(m.text[:400]) if m.type=='error' else None)
@@ -112,6 +112,20 @@ with sync_playwright() as pw:
     page.evaluate('__spook.hold(true)')
     assert page.evaluate('[__spook.hunt.m.t,__spook.hunt.m.seen]')==before
     click('resume')
+    # No retreat or detection while waiting for the interrupted thumb.
+    assert page.evaluate('''()=>{const g=__spook,m=g.hunt.m,t=m.t,seen=m.seen;
+        for(let i=0;i<90;i++)g.tick(1/30);
+        g.press(160,380);
+        return g.touch.down&&m.t===t&&m.seen===seen}''')
+    assert page.evaluate("play('m.state===\"lunge\"')")=='lunge'
+    page.evaluate('for(let i=0;i<30;i++)__spook.tick(1/30)')
+    click('pause')
+    click('resume')
+    assert page.evaluate('''()=>{const g=__spook,m=g.hunt.m;
+        for(let i=0;i<90;i++)g.tick(1/30);
+        g.press(160,380);
+        if(m.state!=='lunge'||m.left!==m.len)return false;
+        g.lift();return m.state==='charge'}''')
     page.set_viewport_size(dict(width=390,height=844))
     assert page.evaluate("play('m.told')")=='won'
     snap('won')
@@ -137,6 +151,9 @@ with sync_playwright() as pw:
         assert page.evaluate('__spook.s.phase')=='camp'
         click('nBack')
     page.evaluate('__spook.startHunt(0,1,{practice:true})')
+    assert page.evaluate('''()=>{const g=__spook;g.press(5,5);g.tick(.05);
+        if(g.touch.down||g.hunt.m.t!==0)return false;
+        g.press(195,560);g.lift();return true}''')
     assert page.evaluate("""()=>{for(let i=0;i<600&&!__spook.hunt.m.over;i++)__spook.tick(1/30);return __spook.hunt.m.why}""")=='panic'
     page.evaluate('__spook.leaveHunt()')
     click('nBack')
@@ -199,6 +216,21 @@ with sync_playwright() as pw:
     page.locator("[data-friend]").nth(2).evaluate("b=>b.click()")
     page.evaluate('for(let i=0;i<12;i++)__spook.tick(.05)')
     snap('camp-legendary')
+    # A bad first friend must not invalidate the others.
+    page.evaluate('''()=>{localStorage.setItem('spook-won','2');
+        localStorage.setItem('spook-pals',JSON.stringify({0:"bad",1:{name:"Fir",love:30}}))}''')
+    page.reload()
+    page.wait_for_function('!!window.__spook',timeout=90000)
+    page.evaluate('__spook.hold(true);__spook.enterWoods();__spook.pick(0)')
+    assert page.evaluate('''()=>{pname.value="Fern";pname.dispatchEvent(new Event('change'));
+        const p=JSON.parse(localStorage['spook-pals']);
+        return p[1].love===30&&p[0].love===0&&ppet.textContent==="Pet Fern"}''')
+    other=page.context.new_page()
+    other.goto(page.url+'privacy.html')
+    other.evaluate('ask.click();yes.click()')
+    page.wait_for_function("document.querySelector('dialog[open]')?.textContent.includes('erased')")
+    page.evaluate("__spook.give('clover')")
+    assert not page.evaluate("Object.keys(localStorage).some(k=>k.startsWith('spook-'))")
     print('Night and exploration passed',errors)
     assert not errors,errors
     browser.close()

@@ -3,7 +3,7 @@ function runSmoke(html){
  const assert=(v,msg)=>{if(!v)throw Error(msg)};
  const classic=html.match(/<script>\s*([\s\S]*?)<\/script>/),module=html.match(/<script type="module">\s*([\s\S]*?)<\/script>/);assert(classic&&module,'Missing scripts');
  const {Round,Hand,COATS,TRACKS,VOICES}=new Function(classic[1]+'\nreturn {Round,Hand,COATS,TRACKS,VOICES};')();
- new Function(module[1].replace(/^import \* as THREE from 'three';\s*/,''));
+ new (async function(){}).constructor(module[1].replace(/^import \* as THREE from 'three';\s*/,''));
  let wins=0,losses=0,bars=0;
  for(const c of COATS){const r=new Round(c.jumpy,()=>.42);for(let i=0;i<5000&&!['won','gone'].includes(r.mood);i++)r.step(.02,1,false);assert(r.mood==='won','Steady round should win: '+c.kind);wins++;const bad=new Round(c.jumpy,()=>.42);for(let i=0;i<500&&!['won','gone'].includes(bad.mood);i++)bad.step(.02,12,false);assert(bad.mood==='gone','Excess movement should lose: '+c.kind);losses++}
  const table=new Round(0,()=>.42);for(let i=0;i<1500;i++)table.step(.02,1,true);assert(table.at===0&&table.mood==='graze','Table must not progress');

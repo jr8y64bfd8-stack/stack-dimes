@@ -8,12 +8,12 @@
 Both are in help.html, privacy.html and terms.html. `keyboard-test.py` and the app build fail while a blank is left. Never put the owner's employer, home address or personal phone on these pages.
 
 ## What the game collects
-Nothing leaves the device. No cookies, accounts, ads, analytics or outside requests (checked in a browser). Saves and settings sit in local storage under `spook-*`, with a second copy in the iPhone app. Motion readings are used and dropped. GitHub logs visitor IP addresses for the web page.
+The game does not upload saves or sensor readings. The web version requests its assets from GitHub Pages. Following an external policy link opens that site. No game cookies, accounts, ads or analytics. Saves and settings sit in local storage under `spook-*`, with a second copy in the iPhone app. Motion readings are used and dropped. GitHub logs visitor IP addresses for the web page.
 If any of that changes, change privacy.html, the App Store privacy answers and PrivacyInfo.xcprivacy first.
 
 ## Done
 - Privacy, Terms, Help and Licenses pages, linked on the title screen. Cookie notice is part of Privacy. No banner, because storage holds only the player's own saves and settings.
-- Erase button on the Privacy page. It clears the app's second copy too.
+- Erase button on the Privacy page. It invalidates older open game tabs in the same browser. In the app it clears Preferences before local storage. Independent browsers and device backups remain separate.
 - Motion: the game says what the sensor is for before the phone asks.
 - Naming a friend: a real label, and a note that the name stays on the device.
 - Whole game playable with a keyboard. Text contrast measured in all five worlds. Automated accessibility scan clean on every screen.

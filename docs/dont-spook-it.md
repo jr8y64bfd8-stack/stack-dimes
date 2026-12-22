@@ -1,12 +1,16 @@
 # Don't Spook It status
 
 The live game is main. An audit brief for the next reviewer is in ../dont-spook-it/AUDIT.md, and reports go in audits/.
-Updated 2026-12-21
+Updated 2026-12-22
 
 - **Play it:** https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/
 - **Code:** `dont-spook-it/index.html` holds the daytime game, music and screens. `hunt-model.js` and `hunt.js` are the night, `night-model.js` is strength and saves, `night-ui.js` is camp, `look.js` is Look around. The iPhone app is in `dont-spook-it-app/`
 - **What it is:** a blocky hold-still game. A shy animal creeps up to you. Go easy when its head is down, freeze when its ears go up
 - **Goal:** a real App Store app for iPhone and Apple Watch. Not tied to welding
+
+## Launch-check fixes awaiting release
+
+The audit follow-up is on `launch-check`. Main still runs the previous game. A night waits for contact, interrupted grabs cost nothing and an interrupted jump gets a fresh release window. Later daytime losses offer an optional replay at the animal's original difficulty. Saves now check for erasure and newer progress before writing. The iPhone bridge restores individual missing keys before the game reads storage. The app still needs the real publisher and contact details.
 
 ## In it now
 - Growth messages appear above the friend panel. The camera leaves extra space for Guardian and Legendary animals.
@@ -44,7 +48,7 @@ Updated 2026-12-21
 - Bottom buttons cut off their text: world, music volume and sound effects are now icon buttons (tree, speaker, paw) with a short pop-up when tapped. Round 1 clover is pixel art again. Not yet tested on iPhone
 - Worlds rebuilt as real scenes (own trees, landmarks, centerpiece, glows, drifting particles, aurora and stars), crisper beveled blocks with a glowing distance haze, and World button returns to that world's own track. Not yet tested on iPhone
 - Your woods: visit, pet, feed and rename won animals; 5-heart friendship with daily limits (spook-pals in localStorage). Not yet tested on iPhone
-- Real recorded piano (CC BY 3.0, credited), 30% slower songs with long quiet gaps, and nature sounds for each world. Not yet heard on iPhone
+- Real recorded piano (the launch-check replacement uses CC0 recordings, credited), 30% slower songs with long quiet gaps, and nature sounds for each world. Not yet heard on iPhone
 
 - Fox breathing round: easier version confirmed as better
 - Night: likes it, and the difficulty wasn't too bad (first beast only)

@@ -33,7 +33,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="night.css?v=hunt7">
+<link rel="stylesheet" href="night.css?v=hunt8">
 </head>
 <body>
 <main>
@@ -240,17 +240,18 @@ a:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:3px
   </div>
   <div class="acts">
     <button class="go" id="again">Try again</button>
+    <button class="go alt" id="gentle" hidden>Try at a gentler pace</button>
     <button class="go alt" id="home">Back to the start</button>
     <small class="test" id="otest"></small>
   </div>
 </section>
 
 </main>
-<script src="night-model.js?v=hunt7"></script>
-<script src="look.js?v=hunt7"></script>
-<script src="night-ui.js?v=hunt7"></script>
-<script src="hunt-model.js?v=hunt7"></script>
-<script src="hunt.js?v=hunt7"></script>
+<script src="night-model.js?v=hunt8"></script>
+<script src="look.js?v=hunt8"></script>
+<script src="night-ui.js?v=hunt8"></script>
+<script src="hunt-model.js?v=hunt8"></script>
+<script src="hunt.js?v=hunt8"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
@@ -430,7 +431,40 @@ class Music{
 </script>
 <script type="module">
 import * as THREE from 'three';
+if(window.spookRestore)await window.spookRestore;
 {
+// Erase removes the generation key. Old tabs cannot repopulate a fresh save.
+const generationKey='spook-generation';
+let generation;
+try{
+  generation=localStorage.getItem(generationKey);
+  if(!generation){
+    generation=Date.now()+'-'+Math.random();
+    localStorage.setItem(generationKey,generation);
+  }
+}catch{}
+function currentSave(){
+  try{return !generation||localStorage.getItem(generationKey)===generation}catch{return true}
+}
+function saveValue(key,value){
+  if(!currentSave())return;
+  if(key==='spook-won'||key==='spook-level'){
+    const old=Number(localStorage.getItem(key));
+    if(Number.isSafeInteger(old)&&old>value&&(key!=='spook-won'||old<=COATS.length))return;
+  }
+  localStorage.setItem(key,value);
+}
+addEventListener('storage',e=>{
+  if((e.key===generationKey||e.key===null)&&!currentSave()){
+    pauseVisit();
+    const reset=document.createElement('dialog');
+    reset.innerHTML='<p>This game was erased in another tab.</p><button>Start fresh</button>';
+    reset.oncancel=e=>e.preventDefault();
+    reset.querySelector('button').onclick=()=>location.reload();
+    document.body.append(reset);
+    reset.showModal();
+  }
+});
 let worldShown=false,toastT=0;const toast=(t,sec=1.4)=>{const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),sec*1000)};
 
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -530,7 +564,7 @@ function decorateWorld(i){if(worldDecor)releaseObject(worldDecor);const g=new Bl
 function setWorld(i){worldIndex=(i+WORLDS.length)%WORLDS.length;const w=WORLDS[worldIndex];paintSky(w.sky);
   orbMat.color.setHex([0xffe6b2,0xe1f5ff,0xffcc8e,0xd3e9ff,0xc5e6ff][worldIndex]);
   for(const {mat,shade} of ridges)mat.color.setHex(w.fog).lerp(new THREE.Color(w.sky[0][1]),shade);
-  $('atmosphere').style.setProperty('--halo',['#ffd18b66','#d7eaff38','#ffc17c66','#c7a2ff44','#9bbdff44'][worldIndex]);$('atmosphere').style.setProperty('--ray',['#ffce8530','#d7eaff18','#ffc17c30','#c7a2ff12','#9bbdff18'][worldIndex]);sun.position.set(-7,worldIndex===0||worldIndex===2?5:9,-12);front.intensity=worldIndex===0||worldIndex===2?.55:.8;scene.fog.color.setHex(w.fog);sun.color.setHex(w.sun);sun.intensity=w.power*(worldIndex===0||worldIndex===2?1.16:1.06);front.color.setHex(w.front);const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(w.hemi);hemi.groundColor.setHex(w.ground);hemi.intensity=w.fill}gl.toneMappingExposure=w.exposure;land.color.setHex(0xffffff);recolorWorld(worldIndex);decorateWorld(worldIndex);flies.material.color.setHex(w.particle);haloMat.uniforms.tint.value.setHex(w.particle);$('world').textContent='World: '+w.name;$('world').setAttribute('aria-label','World: '+w.name+'. Tap for the next forest.');try{localStorage.setItem('spook-world',worldIndex)}catch{}applyMusicChoice()}
+  $('atmosphere').style.setProperty('--halo',['#ffd18b66','#d7eaff38','#ffc17c66','#c7a2ff44','#9bbdff44'][worldIndex]);$('atmosphere').style.setProperty('--ray',['#ffce8530','#d7eaff18','#ffc17c30','#c7a2ff12','#9bbdff18'][worldIndex]);sun.position.set(-7,worldIndex===0||worldIndex===2?5:9,-12);front.intensity=worldIndex===0||worldIndex===2?.55:.8;scene.fog.color.setHex(w.fog);sun.color.setHex(w.sun);sun.intensity=w.power*(worldIndex===0||worldIndex===2?1.16:1.06);front.color.setHex(w.front);const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(w.hemi);hemi.groundColor.setHex(w.ground);hemi.intensity=w.fill}gl.toneMappingExposure=w.exposure;land.color.setHex(0xffffff);recolorWorld(worldIndex);decorateWorld(worldIndex);flies.material.color.setHex(w.particle);haloMat.uniforms.tint.value.setHex(w.particle);$('world').textContent='World: '+w.name;$('world').setAttribute('aria-label','World: '+w.name+'. Tap for the next forest.');try{saveValue('spook-world',worldIndex)}catch{}applyMusicChoice()}
 
 const S=.5,high=(x,z)=>{ /* ground height in blocks: flat clearing, rising into the trees */
   const d=Math.max(Math.abs(x)-5.5-(z<-14?2:0),0)*.42+Math.max(-z-19,0)*.3;return Math.round(d+Math.sin(x*.5+z*.3)*.35*Math.min(1,d))};
@@ -955,9 +989,11 @@ $('nerves').innerHTML='<i></i>'.repeat(10);const pips=[...$('nerves').children];
 /* ---------- Thumb challenges: one per rabbit. Same rule every time: gentle when its head is down, dead still when its ears are up ---------- */
 const touch={down:false,touched:false,x:0,y:0,px:0,py:0,vx:0,vy:0,speed:0,dx:0,dy:0,gone:0,id:null};
 const area=()=>{const w=innerWidth,h=innerHeight;return{w,h,cx:w/2,cy:h*.755,rw:Math.min(w/2-14,230),rh:clamp(h*.105,44,100)}};
-function press(x,y){if(mode==='thumb'&&phase==='settle'&&game?.id==='clover'&&Math.hypot(x-game.lx,y-game.ly)>65)return;Object.assign(touch,{down:true,touched:true,x,y,px:x,py:y,vx:0,vy:0,dx:0,dy:0,speed:0,gone:0});actor()?.press?.(x,y)}
+function press(x,y){
+  if(phase==='hunt'&&(hunt.m?.over||Math.abs(x-innerWidth/2)>innerWidth*.34||y<innerHeight*.36||y>innerHeight*.95))return;
+  if(mode==='thumb'&&phase==='settle'&&game?.id==='clover'&&Math.hypot(x-game.lx,y-game.ly)>65)return;Object.assign(touch,{down:true,touched:true,x,y,px:x,py:y,vx:0,vy:0,dx:0,dy:0,speed:0,gone:0});actor()?.press?.(x,y)}
 function drag(x,y){if(touch.down){touch.x=x;touch.y=y}}
-function lift(cancel=false){if(!touch.down){touch.id=null;return}touch.down=false;touch.id=null;if(cancel){if(phase==='feed')feast.held=-1;return}actor()?.lift?.()}
+function lift(cancel=false){if(!touch.down){touch.id=null;return}touch.down=false;touch.id=null;if(cancel){if(phase==='hunt')hunt.interrupt();if(phase==='feed')feast.held=-1;return}actor()?.lift?.()}
 /* Whoever is listening to your thumb right now */
 function actor(){return phase==='hunt'?hunt:phase==='feed'?feast:game}
 function feel(dt){const t=touch,k=ease(dt,.06);t.dx=t.down?t.x-t.px:0;t.dy=t.down?t.y-t.py:0;t.px=t.x;t.py=t.y;if(t.down){t.vx+=(t.dx/dt-t.vx)*k;t.vy+=(t.dy/dt-t.vy)*k;t.gone=0}else{t.vx=t.vy=0;t.gone+=dt}t.speed=Math.hypot(t.vx,t.vy)}
@@ -1011,12 +1047,12 @@ const GAMES=[
   mid(u){const a=area(),w=clamp(u/.14)*clamp((1-u)/.14),f=this.f;return a.cy+(Math.sin(u*6.28*f[0]+f[1])*.62+Math.sin(u*6.28*f[2]+f[3])*.22)*a.rh*.78*w},
   span(){const a=area();return[a.cx-a.rw+18,a.cx+a.rw-18]},
   start(){this.dir=1;this.lane();this.x=this.span()[0];this.y=this.mid(0);this.pace=.2;this.m=.55;this.al=0;this.hurt=0;this.best=0},
-  step(dt,al,q){const[x0,x1]=this.span(),hw=this.hw=31-(q-1)*8;this.al=al?this.al+dt:0;this.hurt=Math.max(0,this.hurt-dt);
+  step(dt,al,q){const[x0,x1]=this.span(),hw=this.hw=31-(q-1)*4;this.al=al?this.al+dt:0;this.hurt=Math.max(0,this.hurt-dt);
     this.x=clamp(this.x+touch.dx,x0,x1);this.y+=touch.dy;const u=(this.x-x0)/(x1-x0),c=this.mid(u),go=this.dir>0?u:1-u;
     if(Math.abs(this.y-c)>hw){this.y=c+Math.sign(this.y-c)*hw*.82;if(!this.hurt)slip(.3,'The carrot hit the thorns.');this.hurt=.35}
     const ran=Math.max(0,go-this.best);this.best=Math.max(this.best,go);if(al)this.pace=.2;else this.pace+=(ran/dt-this.pace)*ease(dt,.9);
     if(go>.985){this.dir*=-1;this.best=0;this.lane();this.y=c;burst(this.x,this.y,'#ffd45e',7);note(784,.2,.1,'triangle')}
-    const s=touch.speed,m=al?(this.al<.16?.55:.55+Math.max(0,s-8)/13):.55+Math.max(0,s-145/(1+(q-1)*.32))/(22+(q-1)*14);return this.m+=(m-this.m)*ease(dt,.07)},
+    const s=touch.speed,m=al?(this.al<.16?.55:.55+Math.max(0,s-8)/13):.55+Math.max(0,s-145/(1+(q-1)*.06))/(22+(q-1)*14);return this.m+=(m-this.m)*ease(dt,.07)},
   get stall(){return this.pace<.08},
   draw(){const a=area(),[x0,x1]=this.span(),C=10;if(!this.pic||this.pw!==a.w){this.pw=a.w;const c=this.pic=document.createElement('canvas');c.width=a.w;c.height=a.rh*2.6;const g=c.getContext('2d'),top=this.top=a.cy-a.rh*1.3;
       for(let x=x0-20;x<x1+20;x+=C){const u=clamp((x+C/2-x0)/(x1-x0)),m=this.mid(u)-top,e=(this.hw||23)+9;for(let y=Math.floor((m-e-C*2)/C)*C;y<m+e+C*2;y+=C){const d=Math.abs(y+C/2-m),h=hash(x/C+this.seed,y/C);
@@ -1060,6 +1096,12 @@ ART.fish=art(['..........3','...1111..33','.11111111.3','1211111113.','111111113
 ART.apple=art(['.....3...','....3.44.','....344..','.111.111.','111111111','121111111','121111111','111111111','.1111111.','.1111111.','..11.11..'],{1:'#e5573f',2:'#ffb59c',3:'#6b4456',4:'#7fd08a'});
 const FOOD={clover:{a:'clover',s:5,n:'clover',c:'#7fd08a'},carrot:{a:'carrot',s:6,n:'carrots',c:'#ff8f3f'},berry:{a:'berry',s:6,n:'strawberries',c:'#f0445a'},apple:{a:'apple',s:6,n:'apples',c:'#e5573f'},fish:{a:'fish',s:6,n:'fish',c:'#8fc3dc'},acorn:{a:'acorn',s:6,n:'acorns',c:'#c98445'}};for(const k in FOOD)FOOD[k].id=k;
 const EATS=[['clover','carrot','apple','berry'],['berry','fish','apple','carrot'],['apple','clover','acorn','berry'],['fish','berry','apple','acorn'],['acorn','berry','apple','carrot']],fav=i=>FOOD[EATS[i][0]];
+function saveFavorites(){
+  let old;
+  try{old=JSON.parse(localStorage.getItem('spook-favs2'))}catch{}
+  if(Array.isArray(old))for(const i of old)if(Number.isInteger(i)&&COATS[i]&&!favs.includes(i))favs.push(i);
+  saveValue('spook-favs2',JSON.stringify(favs));
+}
 let favs=[];try{const a=JSON.parse(localStorage.getItem('spook-favs2'));if(Array.isArray(a))favs=[...new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<COATS.length))]}catch{}
 const feast={id:'feed',
   start(){this.t=0;this.idle=0;this.held=-1;this.eat=null;this.meal=night.meal(round.coat);this.done=0;this.msg='';this.tray=EATS[round.coat].map((k,i)=>({f:FOOD[k],i,gone:false,x:0,y:0}));const r=[...this.tray];for(let i=r.length;i--;){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}this.tray=r;this.home(1)},
@@ -1075,7 +1117,7 @@ const feast={id:'feed',
     const e=this.eat;if(e){near=1;const k=ease(dt,.05);e.t.x+=(mx-e.t.x)*k;e.t.y+=(my+16-e.t.y)*k;e.k+=dt;if(e.k>(e.bite?.24:.2)){e.k=0;e.bite++;rabbit.chew=.3;crunch();burst(mx,my+14,e.t.f.c,5);
         if(e.bite>=4){e.t.gone=true;this.eat=null;this.idle=0;const c=round.coat,yes=fav(c)===e.t.f;
           awardFood(c,this.meal.take(yes));
-          if(yes){if(!favs.includes(c)){favs.push(c);try{localStorage.setItem('spook-favs2',JSON.stringify(favs))}catch{}}this.msg='yes';rabbit.binky=1;hearts(14);pop();voice(COATS[c].kind);[698,880,1047,1397].forEach((f,i)=>note(tuned(f),.35,.15,'triangle',i*.08))}
+          if(yes){if(!favs.includes(c)){favs.push(c);try{saveFavorites()}catch{}}this.msg='yes';rabbit.binky=1;hearts(14);pop();voice(COATS[c].kind);[698,880,1047,1397].forEach((f,i)=>note(tuned(f),.35,.15,'triangle',i*.08))}
           else{this.msg='ok';hearts(3);pop();note(tuned(523),.2,.1,'triangle');note(tuned(698),.2,.1,'triangle',.09);}
           if(this.meal.full)this.done=1.6;
         }
@@ -1096,13 +1138,31 @@ const feast={id:'feed',
       ink.save();ink.beginPath();const H=A.height*s,k=e.bite/4;ink.rect(t.x-60,t.y-H/2+H*k,120,H*(1-k)+2);ink.clip();stamp(A,t.x,t.y,s);ink.restore()})}};
 function hearts(n){for(let i=0;i<n;i++)toss(tmp.set((Math.random()-.5)*1.1,STUMP[1]+1+Math.random()*.5,STUMP[2]+.1),new THREE.Vector3((Math.random()-.5)*1.1,1.2+Math.random()*.7,.15),[0xff7a9a,0xff9b7a,0xfff1d6][i%3],1.1,1.4,-.1)}
 /* ---------- Your woods: visit the friends you've won. Pet them, feed them, name them ---------- */
-const NAMES0=COATS.map(c=>c.name);let pals={};try{const v=JSON.parse(localStorage.getItem('spook-pals'));if(v&&typeof v==='object')pals=v}catch{}
-const pal=i=>pals[i]||(pals[i]={name:NAMES0[i],love:0,day:'',pets:0,snacks:0});
+const NAMES0=COATS.map(c=>c.name),LOVE=50,PET_DAY=10,SNACK_DAY=3;
+const cleanName=(name,i)=>(typeof name==='string'&&name.trim().slice(0,14).replace(/[\uD800-\uDBFF]$/,''))||NAMES0[i];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const savePals=()=>{try{localStorage.setItem('spook-pals',JSON.stringify(pals))}catch{}};
-const daily=i=>{const p=pal(i);if(p.day!==today()){p.day=today();p.pets=0;p.snacks=0}return p};
-COATS.forEach((c,i)=>{const n=pals[i]?.name;if(typeof n==='string'&&n.trim())c.name=n.trim().slice(0,14)});
-const LOVE=50,PET_DAY=10,SNACK_DAY=3;
+let pals={},palsRaw;
+function syncPals(){
+  let raw;
+  try{raw=localStorage.getItem('spook-pals')}catch{return}
+  if(raw===palsRaw)return;
+  palsRaw=raw;
+  let data;
+  try{data=JSON.parse(raw)}catch{}
+  const count=(n,max)=>Number.isInteger(n)?clamp(n,0,max):0;
+  pals=COATS.map((c,i)=>{
+    const p=data?.[i];
+    c.name=cleanName(p?.name,i);
+    return {name:c.name,love:count(p?.love,LOVE),day:typeof p?.day==='string'?p.day:'',
+      pets:count(p?.pets,PET_DAY),snacks:count(p?.snacks,SNACK_DAY)};
+  });
+}
+syncPals();
+const pal=i=>pals[i]||(pals[i]={name:NAMES0[i],love:0,day:'',pets:0,snacks:0});
+function savePals(){
+  try{const raw=JSON.stringify(pals);saveValue('spook-pals',raw);palsRaw=raw}catch{}
+}
+const daily=i=>{syncPals();const p=pal(i);if(p.day!==today()){p.day=today();p.pets=0;p.snacks=0}return p};
 const woods={sel:-1,eye:new THREE.Vector3(0,3.3,6.8),look:new THREE.Vector3(0,.35,-3),stroke:0,petT:0,eatT:0,lastX:0,lastY:0,down:false};
 function heartsAt(p,n){for(let k=0;k<n;k++)toss(tmp.set(p.x+(Math.random()-.5)*.5,p.y+.7+Math.random()*.3,p.z+.1),new THREE.Vector3((Math.random()-.5)*.8,1.1+Math.random()*.6,.2),[0xff7a9a,0xff9b7a,0xfff1d6][k%3],1,1.3,-.1)}
 function wander(f){const R=Math.random;for(let k=0;k<8;k++){const x=(R()-.5)*4.6,z=-.6-R()*6.4,d=Math.hypot(x-f.p.x,z-f.p.z);if(d>.6&&d<2.4&&!friends.some(o=>o!==f&&Math.hypot(o.p.x-x,o.p.z-z)<.8)){f.mood('hop');f.go([new THREE.Vector3(x,0,z)]);f.ondone=()=>{f.ondone=null;f.mood('graze')};return}}}
@@ -1115,6 +1175,7 @@ function palPanel(){const i=woods.sel,p=daily(i),c=COATS[i],best=p.love>=LOVE,f=
   $('pnote').textContent=p.snacks>=SNACK_DAY&&p.pets>=PET_DAY?`${c.name} is full and sleepy. Come back tomorrow for more hearts.`:p.snacks>=SNACK_DAY?`${c.name} is full for today. Pets still count.`:p.pets>=PET_DAY?`${c.name} has had lots of pets today. Snacks still count.`:f?`Stroke ${c.name} with your finger. Favorite snack: ${fav(i).n}.`:`Stroke ${c.name} with your finger, or try a snack. Find its favorite.`}
 let nightVisit=false;
 function enterWoods(fromNight=false){
+  syncPals();night.refresh();
   nightVisit=fromNight;
   $('pdone').textContent=fromNight?'To camp':'All friends';
   wake();phase='woods';woods.sel=-1;herd(true);if(rabbit){releaseObject(rabbit.root,true);rabbit=null}friends.forEach((f,k)=>{f.idx=k;f.turnIn=1+Math.random()*3;f.mood('graze')});
@@ -1149,7 +1210,7 @@ function awardFood(i,gain){
   }
 }
 function give(k){const i=woods.sel,f=friends[i],p=daily(i);if(!f||p.snacks>=SNACK_DAY||woods.eatT>0)return;p.snacks++;const yes=fav(i).id===k;woods.eatT=1.1;f.chew=1;
-  for(let n=0;n<3;n++)setTimeout(crunch,n*280);if(yes){p.love=Math.min(LOVE,p.love+6);if(!favs.includes(i)){favs.push(i);try{localStorage.setItem('spook-favs2',JSON.stringify(favs))}catch{}toast(`${COATS[i].name} loves ${fav(i).n}!`)}
+  for(let n=0;n<3;n++)setTimeout(crunch,n*280);if(yes){p.love=Math.min(LOVE,p.love+6);if(!favs.includes(i)){favs.push(i);try{saveFavorites()}catch{}toast(`${COATS[i].name} loves ${fav(i).n}!`)}
     setTimeout(()=>{f.binky=1;voice(COATS[i].kind);heartsAt(f.p,10)},700)}else{p.love=Math.min(LOVE,p.love+2);setTimeout(()=>heartsAt(f.p,3),600);pop(.5)}
   awardFood(i,night.feed(i,yes));savePals();palPanel();
   if(nightVisit)$('pnote').textContent='Strength '+night.strength+' · '+(night.ready?'Ready for tonight!':!night.remaining(i)?'More strength tomorrow.':p.snacks>=SNACK_DAY?'Win a daytime round for another snack.':'Try another snack.');
@@ -1258,20 +1319,22 @@ async function begin(m){wake();if(m==='hand'){if(!toldMotion&&window.DeviceMotio
     if(phase!=='title'||explorer.active||document.hidden||r!=='ok'){removeEventListener('devicemotion',onMove);if(phase!=='title'||explorer.active||document.hidden)return;$('note').textContent=r==='denied'?'Motion denied. Try thumb controls.':"This device isn't sending any motion. Use your thumb instead.";return}}
   mode=m;play()}
 let nowLv=0,lastG=-1;
-function play(lv=level,force=-1){closeAudioPanel();nowLv=mode==='hand'?Math.min(won,COATS.length-1):lv;const pick=()=>{let k=lastG;while(k===lastG)k=Math.floor(Math.random()*GAMES.length);return k};
+function play(lv=level,force=-1,gentle=false){closeAudioPanel();nowLv=mode==='hand'?Math.min(won,COATS.length-1):lv;const pick=()=>{let k=lastG;while(k===lastG)k=Math.floor(Math.random()*GAMES.length);return k};
   const gi=mode==='hand'?-1:force>=0?force:lv<5?lv:pick(),c=mode==='hand'?nowLv:lv<5?lv:gi;lastG=gi;game=gi<0?null:GAMES[gi];
-  herd(false);round=mode==='hand'?new Round(COATS[c].jumpy):new Round(jumpAt(lv),Math.random,game.heal);round.coat=c;round.q=hardAt(lv);cast(c);rabbit.p.copy(road(0)).add(new THREE.Vector3(0,Math.max(0,1.62-rabbit.K.top),-1.9));rabbit.yaw=rabbit.wantYaw=.25;rabbit.mood('alert');
+  const difficulty=gentle?gi:lv;
+  herd(false);round=mode==='hand'?new Round(COATS[c].jumpy):new Round(jumpAt(difficulty),Math.random,game.heal);round.coat=c;round.q=hardAt(difficulty);cast(c);rabbit.p.copy(road(0)).add(new THREE.Vector3(0,Math.max(0,1.62-rabbit.K.top),-1.9));rabbit.yaw=rabbit.wantYaw=.25;rabbit.mood('alert');
   phase='settle';settle=mode==='thumb'?1.5:2.8;hand.learn=[];clearScare();dolly=0;snack.visible=true;Object.assign(touch,{down:false,touched:false,gone:0,speed:0,vx:0,vy:0,dx:0,dy:0,id:null});puffs.length=0;jolted=0;game?.start(round.q);twitch=0;show(null);$('nerves').hidden=false;$('quit').textContent='Quit';$('nlab').textContent=mode==='thumb'?`Round ${lv+1}: its nerves`:'Its nerves';said='';hudText();paintReadyClover();rabbit.turnIn=0;stayAwake()}
 let fresh=false;
 /* Won: bank it right away, then it's feeding time. Lost: straight to the card */
 function end(ok){if(!ok)$('pause').hidden=true;$('cloverTarget').hidden=true;touch.down=false;touch.id=null;if(!ok){phase='lost';$('hud').hidden=$('quit').hidden=padHide(true);const lostRound=round;setTimeout(()=>{if(phase==='lost'&&round===lostRound)card(false)},950);return}
-  const thumbs=mode==='thumb';fresh=won<=round.coat&&(!thumbs||nowLv<5);if(fresh){won=round.coat+1;try{localStorage.setItem(KEY,won)}catch{}}
-  if(thumbs&&nowLv>=level){level=nowLv+1;try{localStorage.setItem('spook-level',level)}catch{}}
+  const thumbs=mode==='thumb';fresh=won<=round.coat&&(!thumbs||nowLv<5);if(fresh){won=round.coat+1;try{saveValue(KEY,won)}catch{}}
+  if(thumbs&&nowLv>=level){level=nowLv+1;try{saveValue('spook-level',level)}catch{}}
   phase='feed';rabbit.grow(round.coat,true);$('quit').hidden=false;snack.visible=false;feast.start();padHide(false);$('nerves').hidden=true;$('nlab').textContent=thumbs?`Round ${nowLv+1} won`:'It climbed on';$('quit').textContent='Skip';said=''}
 function card(ok){$('pause').hidden=true;phase=ok?'won':'lost';releaseWake();$('hud').hidden=$('quit').hidden=padHide(true);den();const c=COATS[round.coat],thumbs=mode==='thumb',ft=feet(),up=thumbs?(ok?nowLv+1:nowLv):0,next=thumbs&&up<5?GAMES[up].name:'',like=favs.includes(round.coat)?` Favorite snack: ${fav(round.coat).n}.`:'';
   $('ohead').textContent=ok?(fresh?`${c.name} moved in.`:'Good visit.'):ft<7?'So close.':'Spooked it.';
   $('otext').textContent=ok?(fresh&&won>=COATS.length?`That's all five.${like} ${thumbs?'From here they come back in any order, and it only gets harder.':'The whole woods trusts you.'}`:fresh?`The ${c.what} lives in your woods now.${like} The next one is jumpier.`:`${c.name} came back to say hi.${like}${thumbs&&nowLv>=5?" They're getting jumpier.":''}`)
     :`It got within ${ft} feet. ${round.why?round.why:thumbs&&round.cause==='alert'?GAMES[lastG].why:round.cause==='alert'?'You moved while its ears were up.':round.cause==='peek'?'It never left the bushes.':round.cause==='hop'?'You moved while it was hopping over.':'Too much fidgeting while it ate.'}`;
+  $('gentle').hidden=ok||!thumbs||nowLv<5;
   $('again').textContent=thumbs&&ok?(next?`Round ${up+1}: ${next}`:`Round ${up+1}`):ok&&won<COATS.length?`Try for ${COATS[won].name}`:'Try again';playNext=up;
   $('otest').hidden=!/[?&]test\b/.test(location.search);$('otest').textContent=`Test numbers: ${mode==='hand'?'hand '+hand.base.toFixed(2):'round '+(nowLv+1)+' '+GAMES[lastG].id}, average ${(round.sum/round.n).toFixed(2)}, worst ${round.worst.toFixed(1)}, ${Math.round(round.t)} sec, ${Math.round(fps)} fps`;show('over');kbFocus('over')}
 let playNext=0,twitch=0,said='';function tell(t,f=false){if(t===said)return;said=t;$('say').textContent=t;$('say').classList.toggle('freeze',f)}
@@ -1283,11 +1346,12 @@ function hudText(){if(phase==='settle'){tell(mode==='thumb'?game.name:'Get comfo
   else if(r.table&&mode==='hand')tell("That's a table. Hold it in your hand.");
   else tell({peek:'Something in the bushes',graze:game?game.calm:'Head down. Breathe.',alert:game?game.freeze:'Ears up. Freeze!',hop:'Here it comes',climb:"Don't. Move."}[r.mood]||'',r.mood==='alert'||r.mood==='climb');
   $('far').textContent=r.mood==='climb'?'':r.mood==='peek'&&game?(typing?KB_HOW[game.id]:game.how):feet()+' feet away'}
+$('gentle').onclick=()=>{wake();play(nowLv,lastG,true)};
 $('goHand').onclick=()=>begin('hand');$('goThumb').onclick=()=>begin('thumb');$('again').onclick=()=>{wake();play(mode==='thumb'?playNext:undefined)};document.querySelector('#start .den').onclick=e=>{const b=e.target.closest('button');if(b){wake();removeEventListener('devicemotion',onMove);mode='thumb';play(+b.dataset.lv)}};$('home').onclick=()=>title();$('quit').onclick=()=>phase==='feed'?feast.finish():phase==='woods'?(woods.sel>=0?unpick():leaveWoods()):title();
 $('goWoods').onclick=()=>enterWoods();$('pdone').onclick=()=>unpick();
 $('ppet').onclick=()=>{petBy(261);toast(COATS[woods.sel].name+' likes that')};$('wlist').onclick=e=>{const b=e.target.closest('button');if(b){pick(+b.dataset.pal);if(typing)$('ppet').focus()}};
 $('pfood').onclick=e=>{const b=e.target.closest('button[data-food]');if(b)give(b.dataset.food)};
-$('pname').onchange=$('pname').onblur=()=>{const i=woods.sel;if(i<0)return;const n=$('pname').value.trim().slice(0,14)||NAMES0[i];COATS[i].name=n;pal(i).name=n;savePals();$('pname').value=n};$('pname').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('pname').onchange=$('pname').onblur=()=>{const i=woods.sel;if(i<0)return;syncPals();const n=cleanName($('pname').value,i);COATS[i].name=n;pal(i).name=n;savePals();$('pname').value=n;$('ppet').textContent='Pet '+n};$('pname').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 const sndText=()=>{$('snd').textContent=loud?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',loud)};sndText();
 const musText=()=>{const n=tunes?(musicMode==='auto'?'Auto · ':'')+TRACKS[tr].name:'Music off';$('mus').lastChild.textContent=n;$('mus').setAttribute('aria-label',n+'. Next music option')};musText();
 function volumeControl(input,label,key,value,apply){
@@ -1298,7 +1362,7 @@ function volumeControl(input,label,key,value,apply){
     const v=Number(slider.value);display(v);
     const gain=apply(v);
     if(gain)gain.gain.setTargetAtTime((v/100)**2,ac.currentTime,.04);
-    try{localStorage.setItem(key,v)}catch{}
+    try{saveValue(key,v)}catch{}
   }
 }
 volumeControl('musicVolume','volumeValue','spook-volume',musicVolume,v=>{musicVolume=v;return musicGain});
@@ -1312,17 +1376,19 @@ $('vol').onclick=()=>{
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('volumePanel').hidden){closeAudioPanel();$('vol').focus()}});
 addEventListener('pointerdown',e=>{if(!$('volumePanel').hidden&&!e.target.closest?.('#vol,#volumePanel'))closeAudioPanel()},{capture:true,passive:true});
 const musicOptions=['auto',...TRACKS.map((_,i)=>String(i)),'off'];
-$('mus').onclick=()=>{musicMode=musicOptions[(musicOptions.indexOf(musicMode)+1)%musicOptions.length];try{localStorage.setItem('spook-music-v2',musicMode)}catch{}applyMusicChoice();wake()};
+$('mus').onclick=()=>{musicMode=musicOptions[(musicOptions.indexOf(musicMode)+1)%musicOptions.length];try{saveValue('spook-music-v2',musicMode)}catch{}applyMusicChoice();wake()};
 /* Phones only allow sound after a touch, so the first tap anywhere starts it */
 for(const n of['touchend','click'])addEventListener(n,wake,{passive:true});
-$('snd').onclick=()=>{loud=!loud;toast(loud?'Sound effects on':'Sound effects off');sndText();try{localStorage.setItem('spook-sound',loud?'on':'off')}catch{}wake();if(out)out.gain.setTargetAtTime(loud&&!audioPaused?.8:0,ac.currentTime,.04)};
+$('snd').onclick=()=>{loud=!loud;toast(loud?'Sound effects on':'Sound effects off');sndText();try{saveValue('spook-sound',loud?'on':'off')}catch{}wake();if(out)out.gain.setTargetAtTime(loud&&!audioPaused?.8:0,ac.currentTime,.04)};
 
 const hapText=()=>{$('hap').hidden=!haptics;$('hap').textContent=shakes?'Vibration on':'Vibration off';$('hap').setAttribute('aria-pressed',shakes)};hapText();
-$('hap').onclick=()=>{shakes=!shakes;hapText();buzz('medium');try{localStorage.setItem('spook-haptics',shakes?'on':'off')}catch{}};
+$('hap').onclick=()=>{shakes=!shakes;hapText();buzz('medium');try{saveValue('spook-haptics',shakes?'on':'off')}catch{}};
 
 function pauseVisit(){
   if($('paused').open)return;
   if(['play','settle','feed','hunt'].includes(phase)){
+    if(phase==='hunt')hunt.interrupt();
+    keys.clear();
     lift(true);
     closeAudioPanel();
     releaseWake();
@@ -1385,7 +1451,7 @@ function react(ev){if(ev==='graze'){rabbit.mood('graze');rabbit.wantYaw=(Math.ra
 const forestEnv={THREE,scene,cam,Critter,COATS,Blocks,releaseObject,calm,$,gl};
 const explorer=createLook(forestEnv);
 $('goLook').onclick=()=>{closeAudioPanel();explorer.start()};
-const night=new NightModel({day:today,love:i=>pal(i).love});
+const night=new NightModel({canSave:currentSave,day:today,love:i=>pal(i).love});
 let nightUI;
 /* ---------- Night: the same woods after dark ---------- */
 const deep=new THREE.Color(0x060817),mixHex=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k),ridgeDay=()=>ridges.forEach(({mat,shade})=>{const w=WORLDS[worldIndex];mat.color.setHex(w.fog).lerp(new THREE.Color(w.sky[0][1]),shade)});
@@ -1437,6 +1503,7 @@ function clearHunt(){hunt.stop();$('huntWash').style.transition='';for(const id 
 function leaveHunt(){const n=huntAt[1];clearHunt();$('hud').hidden=padHide(true);$('pause').hidden=true;openCamp(n)}
 $('huntHome').onclick=leaveHunt;
 function openCamp(n){
+  syncPals();night.refresh();
   closeAudioPanel();wake();round=null;game=null;
   nightUI??=createNightUI({model:night,COATS,BEASTS,$,getWon:()=>won,
     onPick:i=>{if(phase==='camp')hunt.rest(guard(i),COATS[i],COATS[i].name)},
@@ -1485,7 +1552,7 @@ function renderView(){
 function frame(now){if(document.hidden||$('paused').open)return;const raw=(now-prev)/1000;prev=now;if(raw>0&&raw<.5){fps=lerp(fps,1/raw,.05);if(fps<42){slow+=raw;fast=0}else if(fps>56){fast+=raw;slow=0}else{fast=slow=0}
     if(slow>2&&quality>.6){quality=Math.max(.6,quality-.15);slow=0;size()}else if(fast>8&&quality<1){quality=Math.min(1,quality+.15);fast=0;size()}}
   if(!held){tick(clamp(raw||.016,.001,.05));renderView()}}
-$('world').onclick=()=>{musicMode='auto';try{localStorage.setItem('spook-music-v2','auto')}catch{}setWorld(worldIndex+1);toast('World: '+WORLDS[worldIndex].name+' · '+TRACKS[tr].name)};
+$('world').onclick=()=>{musicMode='auto';try{saveValue('spook-music-v2','auto')}catch{}setWorld(worldIndex+1);toast('World: '+WORLDS[worldIndex].name+' · '+TRACKS[tr].name)};
 addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();setWorld(worldIndex);title();gl.setAnimationLoop(frame);
 /* Hooks for testing */
 window.__spook={cam,scene,hunt,startHunt,leaveHunt,openCamp,BEASTS,huntSky,night,explorer,hold:v=>held=v,tick,draw:()=>renderView(),get s(){return{phase,mood:round?.mood,at:round?.at,nerve:round?.nerve,won,fps,calls:gl.info.render.calls,tris:gl.info.render.triangles}},get round(){return round},touch,press,drag,lift,GAMES,feast,fav,get game(){return game},get hand(){return hand},begin,play,title,setWon(n){won=n;level=n;den()},setMode(m){mode=m},bump,get rabbit(){return rabbit},get music(){return music},get audio(){return ac?.state},get world(){return WORLDS[worldIndex].name},setWorld,get musicMode(){return musicMode},woods,enterWoods,pick,give,get friends(){return friends},Amb,wakeNow:()=>wake()};

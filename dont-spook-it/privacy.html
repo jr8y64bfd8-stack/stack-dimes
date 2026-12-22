@@ -13,7 +13,7 @@
 <main>
 <nav aria-label="Pages"><a href="index.html">Back to the game</a><a href="help.html">Help</a><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms</a></nav>
 <h1>Privacy</h1>
-<p class="when">Last updated December 21, 2026. Covers the web version and the iPhone app.</p>
+<p class="when">Last updated December 22, 2026. Covers the web version and the iPhone app.</p>
 <div class="short"><p><strong>The short version:</strong> no accounts, no ads, no tracking, no analytics. Your game is saved on your own device. {{PUBLISHER}} never receives it.</p></div>
 
 <h2>Who runs this</h2>
@@ -22,8 +22,8 @@
 <h2>What's saved on your device</h2>
 <p>The game keeps these so it can pick up where you left off:</p>
 <ul>
-<li>rounds and nights you've won</li>
-<li>your animals: names you give them, hearts, strength, favorite snacks, and the date they were last fed or petted</li>
+<li>rounds and nights you've won, plus a local save marker so open tabs can tell when you erase the game</li>
+<li>your animals: names you give them, hearts, strength, favorite snacks, and daily care counts and reset dates</li>
 <li>settings: world, music track, volumes, sound and vibration</li>
 </ul>
 <p>The iPhone app also keeps a second copy in its own storage, in case iOS clears the first one. If you back up your phone, Apple may include that copy in your backup.</p>
@@ -33,12 +33,12 @@
 <p>None. The web version uses your browser's local storage, which works like a cookie that is never sent anywhere. It holds only the saves and settings above, which the game needs to do what you asked. Nothing in it is used for ads or to follow you, so there's no consent banner to click.</p>
 
 <h2>Erase it</h2>
-<p>This deletes every save and setting on this device. It can't be undone.</p>
+<p>This deletes the game saves and settings in this browser or app, including the app’s local backup when used in the app. Other browsers and device backups are separate. It can't be undone.</p>
 <p id="wipe"><button type="button" id="ask">Erase my game</button></p>
 <p id="wiped" role="status"></p>
 
 <h2>Motion sensor</h2>
-<p>Two extras can use your phone's motion sensor: "Hold your phone still" and turning your phone in "Look around". Your phone asks first, and you can say no and still play. The readings are used in the moment and are never saved or sent.</p>
+<p>Two extras can use your phone's motion sensor: "Hold your phone still" and turning your phone in "Look around". Your phone may ask for permission, and you can say no and still play. The readings are used in the moment and are never saved or sent.</p>
 
 <h2>What other companies see</h2>
 <ul>
@@ -62,9 +62,11 @@
 const box=document.getElementById('wipe'),done=document.getElementById('wiped');
 function start(){box.innerHTML='<button type="button" id="ask">Erase my game</button>';document.getElementById('ask').onclick=sure}
 function sure(){box.innerHTML='<button type="button" id="yes">Yes, erase everything</button><button type="button" class="plain" id="no">Keep it</button>';document.getElementById('yes').onclick=wipe;document.getElementById('no').onclick=()=>{start();document.getElementById('ask').focus()};document.getElementById('no').focus()}
-async function wipe(){try{const ours=k=>k.startsWith('spook-');Object.keys(localStorage).filter(ours).forEach(k=>localStorage.removeItem(k));
+async function wipe(){try{const ours=k=>k.startsWith('spook-');
   const app=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;if(app){const{keys}=await app.keys();for(const key of keys.filter(ours))await app.remove({key})}
-  start();done.textContent='Done. Everything from this game is gone from this device.'}catch(e){start();done.textContent="That didn't work. You can also clear this site's data in your browser, or delete the app."}
+  localStorage.removeItem('spook-generation');
+  Object.keys(localStorage).filter(ours).forEach(k=>localStorage.removeItem(k));
+  start();done.textContent='Done. Game saves and settings cleared here.'}catch(e){start();done.textContent="That didn't work. You can also clear this site's data in your browser, or delete the app."}
   document.getElementById('ask').focus()}
 start();
 </script>

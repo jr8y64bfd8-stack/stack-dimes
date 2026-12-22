@@ -42,6 +42,7 @@ class Hunt{
   get beast(){return BEASTS[this.night-1]}
   get beat(){return this.beats[this.i]}
   get looking(){return this.state==='stare'||this.state==='loom'}
+  get canStroke(){return ['brush','stalk','leave','quiet','snap'].includes(this.state)}
   get over(){return this.state==='won'||this.state==='lost'||this.state==='charge'}
   next(){const b=this.beats[++this.i];this.state=b.k;this.left=this.len=b.d;this.late=0;if(b.k==='snap')this.fear=Math.min(.95,this.fear+.16);this.events.push(b.k)}
   lose(why){if(this.over)return;this.why=why;this.state='lost';this.events.push('lost')}
@@ -63,7 +64,8 @@ class Hunt{
     if(st==='lunge')up=0;
     if(st==='quiet'||st==='leave')up*=.5;
     if(this.off>.35&&st!=='lunge')up+=.24;
-    const good=held&&!this.looking&&speed>28?Math.min(1,speed/85)*(speed<600?1:Math.max(.3,1-(speed-600)/600)):0;   /* a quick rub still helps, a little less */
+    // Even a max-strength friend's safe drift must never count as a stroke.
+    const good=held&&this.canStroke&&speed>38?Math.min(1,speed/85)*(speed<600?1:Math.max(.3,1-(speed-600)/600)):0;   /* a quick rub still helps, a little less */
     this.fear=Math.max(0,this.fear+(up-.4*good)*dt);this.stroked+=good*dt;
     this.loud=held&&!this.looking&&speed>this.loudAt;
     if(this.looking){this.late+=dt;

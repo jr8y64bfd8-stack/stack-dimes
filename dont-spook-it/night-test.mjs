@@ -93,3 +93,51 @@ assert.equal(new Night().growth(0).stage,4);
 assert.equal(new Night().growth(1).stage,2);
 assert.equal(new Night().remaining(1),2);
 console.log('Meal order, cap, rollover, hearts, growth thresholds and old stages passed.');
+
+// Two live games share the same storage. An earlier reader must not roll back a win or cap.
+store.clear();
+const first=new Night();
+first.feed(0,true);
+const second=new Night();
+first.win();
+second.feed(1,false);
+assert.equal(new Night().team[0].wins,1);
+assert.equal(first.feed(0,true),2);
+assert.equal(second.feed(0,true),0);
+assert.equal(new Night().team[1].food,1);
+let active=true;
+const stale=new Night({canSave:()=>active});
+active=false;
+store.clear();
+stale.feed(1,true);
+stale.win();
+assert.equal(store.size,0);
+let date='Mon';
+const midnight=new Night({day:()=>date}),meal=midnight.meal(0);
+meal.take(true);meal.take(false);
+date='Tue';
+assert.equal(meal.take(true),2);
+assert.equal(meal.take(false),null);
+assert.equal(midnight.remaining(0),2);
+
+// Run the actual iOS bridge against a partial web save and mock Preferences.
+class Storage {
+  setItem(k,v){this[k]=String(v)}
+  getItem(k){return this[k]??null}
+}
+const local=new Storage(),backup=new Map([['spook-volume','50'],['spook-won','5'],['other','ignore']]);
+local.setItem('spook-volume',70);
+const Preferences={
+  async keys(){return {keys:[...backup.keys()]}},
+  async get({key}){return {value:backup.get(key)}},
+  async set({key,value}){backup.set(key,value)}
+};
+const app={Capacitor:{Plugins:{Preferences}}};
+new Function('window','Storage','localStorage',readFileSync(new URL('../dont-spook-it-app/native.js',import.meta.url),'utf8'))(app,Storage,local);
+await app.spookRestore;
+assert.equal(local.getItem('spook-won'),'5');
+assert.equal(backup.get('spook-volume'),'70');
+assert.equal(local.getItem('other'),null);
+local.setItem('spook-won',4);
+assert.equal(backup.get('spook-won'),'4');
+console.log('Concurrent saves, stale writers, midnight meal and partial native restore passed.');

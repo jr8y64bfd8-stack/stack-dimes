@@ -14,7 +14,9 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror',lambda e: (print(str(e),flush=True), errors.append(str(e))))
     page.on('console',lambda m: errors.append(m.text[:400]) if m.type=='error' else None)
-    page.goto(f'http://127.0.0.1:{server.server_port}/')
+    origin=f'http://127.0.0.1:{server.server_port}/'
+    page.on('request',lambda r: errors.append(r.url) if r.url.startswith(('http:', 'https:')) and not r.url.startswith(origin) else None)
+    page.goto(origin)
     assert not errors, errors
     page.wait_for_function('!!window.__spook',timeout=60000)
     # Isolate DOM input from software rasterization on CI.
@@ -50,6 +52,17 @@ with sync_playwright() as pw:
     page.reload()
     page.wait_for_function('!!window.__spook')
     assert page.evaluate('__spook.world')==world
+    assert not errors, errors
+    # Force a later loss. The optional retry keeps the animal and the earned round.
+    page.set_viewport_size(dict(width=320,height=568))
+    page.evaluate('''()=>{const g=__spook;g.hold(true);g.setWon(5);g.setMode("thumb");g.play(12,2);
+        g.press(160,410);
+        for(let i=0;i<36;i++)g.tick(.05);
+        g.round.events.push("gone");g.tick(.05)}''')
+    page.wait_for_selector('#gentle')
+    assert page.locator('#gentle').evaluate('(b)=>b.getBoundingClientRect().bottom<=innerHeight')
+    page.tap('#gentle')
+    assert page.evaluate('__spook.game.id==="carrot" && __spook.round.q===1 && nlab.textContent.includes("13")')
     assert not errors, errors
     print('Passed',world,page.evaluate('__spook.s'))
     browser.close()

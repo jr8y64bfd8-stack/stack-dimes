@@ -44,6 +44,7 @@ with sync_playwright() as pw:
             s.tick(1/30)}
         if(h.m.state!=='won')out.push([i,n,h.m.state,h.m.why])}return out}""")
     print('Careful player, 25 friend and beast pairs:', 'all won' if not pairs else pairs)
+    assert not pairs, pairs
     assert not errors, errors
     browser.close()
 server.shutdown()

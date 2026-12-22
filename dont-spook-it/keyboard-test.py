@@ -102,9 +102,12 @@ with sync_playwright() as pw:
     # Names: what a screen reader hears has to include what's on the button.
     assert not page.evaluate("""[...document.querySelectorAll('button[aria-label]')].filter(b=>b.innerText.trim()&&!b.ariaLabel.toLowerCase().includes(b.innerText.trim().toLowerCase().split('\\n')[0])).map(b=>b.id||b.ariaLabel)""")
     # Pages: links work, nothing left blank, and erasing really erases.
+    unfinished = []
     for f in ['help.html', 'privacy.html', 'terms.html', 'licenses.html']:
         page.goto(url+f)
-        assert '{{' not in page.inner_text('main'), f'{f} still has a blank to fill in'
+        assert page.locator('main').is_visible(), f
+        if '{{' in page.inner_text('main'):
+            unfinished.append(f)
     page.goto(url+'privacy.html')
     assert page.evaluate("Object.keys(localStorage).some(k=>k.startsWith('spook-'))")
     page.focus('#ask')
@@ -124,6 +127,7 @@ with sync_playwright() as pw:
     flat.goto(url)
     flat.wait_for_function("document.getElementById('pitch').textContent.includes('3D')")
     assert not flat.is_visible('#goThumb')
-    print('Keyboard, labels, pages and erase passed')
+    print('Keyboard, labels, page navigation, single-tab erase and no-3D fallback passed')
+    assert not unfinished, f'Unfilled publisher or email in {unfinished}'
     browser.close()
 server.shutdown()

@@ -11,6 +11,15 @@ Small and large phone if you have both.
 - Mute, both sliders, the vibration switch, and every world's own track.
 - Ten minutes in Snow and ten at night: heat, battery and smoothness.
 
+## 2026-12-22 audit follow-up on launch-check
+
+- Node smoke, night and hunt suites passed. Covered stale writers, interleaved saves, midnight, simulated native Preferences recovery and continuous movement at 29, 37, 38 and 39 pixels per second. The seeded average model reached charge at entry strength and two hearts in 88%, 81%, 67%, 70% and 64% of 1,500 trials per night. These are scripted reactions, not player win rates.
+- Chromium browser-test and check-night passed without reported console errors. Tested widths of 320, 390 and 430. Covered the gentler carrot retry, interrupted stare and lunge, damaged friend data and erasure from a second tab. Inspected 320-wide stare and 390-wide morning captures.
+- Audio passed after including the shared save helper in the isolated fixture. All seven tracks, saved volumes, silence and effects-only mix passed.
+- Keyboard play won 25/25 day and 15/15 night trials. Navigation, erase and no-WebGL checks passed before the required publisher/email assertion failed on Help, Privacy and Terms. The web package build also rejects those blanks. A disposable copy with synthetic contact details passed packaging and the complete keyboard test.
+- `python playtest/playtest.py 2` completed 90 day attempts and won all 25 careful friend/beast pairings. Two trials per day cell only check for regressions. The slow bot lost both standard carrot runs at rounds 10 and 13. The gentler option was tested separately.
+- Still to verify on iPhone: interrupted touch and audio, native save restore and erase, comfort of the night touch area, daytime retry difficulty, and cue visibility in bright light. Browsers can still race on simultaneous localStorage writes. Interleaved writes were tested, not atomic cross-tab transactions.
+
 ## Results, 2026-12-21, on a computer with no graphics card
 - smoke, night, hunt, browser, audio and check-night all pass on this version.
 - playtest at 4 games a cell: good and ok players won everything through round 13. The slow player won 0 to 75% there. Four games is a crash check, not a difficulty number.

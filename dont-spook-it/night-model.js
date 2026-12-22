@@ -2,8 +2,9 @@
 class NightModel {
   static DAILY_STRENGTH=4;
   static MEAL_SIZE=3;
-  constructor({day=()=>new Date().toDateString(),love}={}){
-    this.day=day;
+  static REQUIRED=[1,3,5,8,12];
+  constructor({canSave=()=>true,day=()=>new Date().toDateString(),love}={}){
+    this.day=day;this.canSave=canSave;
     const load=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
     const count=(n,max)=>Number.isSafeInteger(n)&&n>=0?Math.min(n,max):0;
     const saved=load('spook-trail-v2'),old=load('spook-night-v1');
@@ -19,16 +20,30 @@ class NightModel {
       return {food,bonus,legacy,wins:count(entry?.wins,5),
         day:typeof entry?.day==='string'?entry.day:'',earned:count(entry?.earned,NightModel.DAILY_STRENGTH)};
     });
+    this.snapshot=JSON.stringify(saved);
     this.select(0);
   }
+  // Other tabs can finish a night or spend today's allowance between visits.
+  refresh(){
+    if(!this.canSave())return;
+    let raw;
+    try{raw=localStorage.getItem('spook-trail-v2')}catch{return}
+    if(!raw||raw===this.snapshot)return;
+    const latest=new NightModel({day:this.day,love:this.love});
+    this.team=latest.team;
+    this.pet=this.team[this.coat];
+    this.snapshot=latest.snapshot;
+  }
   save(){
-    try{localStorage.setItem('spook-trail-v2',JSON.stringify(this.team))}catch{}
+    if(!this.canSave())return;
+    try{this.snapshot=JSON.stringify(this.team);localStorage.setItem('spook-trail-v2',this.snapshot)}catch{}
   }
   remaining(i){
     const p=this.team[i];
     return NightModel.DAILY_STRENGTH-(p.day===this.day()?p.earned:0);
   }
   feed(i,favorite){
+    this.refresh();
     const pet=this.team[i],day=this.day();
     if(day!==pet.day){pet.day=day;pet.earned=0}
     const gain=Math.min(favorite?2:1,NightModel.DAILY_STRENGTH-pet.earned,20-pet.food);
@@ -50,7 +65,7 @@ class NightModel {
   }
   /* Pick a friend. Its next unbeaten night comes up first */
   select(i){this.coat=i;this.pet=this.team[i];this.choose(Math.min(5,this.pet.wins+1))}
-  choose(n){this.wave=Math.max(1,Math.min(n,5,this.pet.wins+1));this.required=[1,3,5,8,12][this.wave-1]}
+  choose(n){this.wave=Math.max(1,Math.min(n,5,this.pet.wins+1));this.required=NightModel.REQUIRED[this.wave-1]}
   growth(i){
     const pet=this.team[i],strength=pet.food+pet.bonus;
     const thresholds=[0,1,5,12,20],requiredHearts=[0,1,2,3,5];
@@ -69,5 +84,5 @@ class NightModel {
   get strength(){return this.pet.food+this.pet.bonus}
   get ready(){return this.strength>=this.required}
   /* A night survived is never lost */
-  win(){const first=this.wave>this.pet.wins;this.pet.wins=Math.max(this.pet.wins,this.wave);this.save();return first}
+  win(){this.refresh();const first=this.wave>this.pet.wins;this.pet.wins=Math.max(this.pet.wins,this.wave);this.save();return first}
 }
