@@ -67,7 +67,9 @@ export function drawPterodactyl(ctx,d,W,base,biteX,biteY,t){
   if(after<1){
     ctx.save();ctx.translate(Math.round(x),Math.round(y));paintBird(d,Math.sin(t*16),post<0?Math.round(9*before):0);ctx.restore();
   }
-  biteSplash(d,biteX-4,biteY+2,post);
+  // Emit once at the clasped beak, never from a fixed point in midair.
+  splat(d,biteX,biteY,post,14,35,17,0,base);
+  puddle(d,biteX,base+2,23*clamp((post-.64)/.25));
   if(post>=0){
     // The empty canopy folds onto the shoulder; the driver's cap pops out on the next wingbeat.
     const drop=clamp(post/.94);
@@ -78,7 +80,9 @@ export function drawPterodactyl(ctx,d,W,base,biteX,biteY,t){
     d.p([[cx-w,cy],[cx-w*.5,cy-h+1],[cx+3,cy-h],[cx+w,cy],[cx+3,cy+1]],'#ea7855');d.r(cx-2,cy-h+1,3,h,'#ffeaca');
     const hat=clamp((post-.16)/.7);
     if(post>=.16){
-      const hx=biteX+65+18*hat,hy=mix(biteY-12,base+12,hat)-28*Math.sin(hat*Math.PI);
+      const launch=.16/.86;
+      const hx=mix(biteX,W+85,launch)+24*hat;
+      const hy=mix(biteY-29*launch-8*Math.sin(launch*Math.PI),base+12,hat)-42*Math.sin(hat*Math.PI);
       d.r(hx-4,hy-4,7,4,'#635363');d.r(hx-5,hy,12,2,ink);d.r(hx-2,hy-4,4,1,'#baa096');
     }
   }
@@ -94,28 +98,46 @@ function missile(ctx,d,startX,startY,targetX,targetY,u){
   ctx.restore();
 }
 // ---- Cartoon splatter (ketchup-red, no anatomy) ----
-const red='#e8334a',deep='#8e1a2c',shine='#ff9a9a';
-export function splat(d,cx,cy,t,count,reach,lift,dir=0,ground=null,pal=null){
-  const [c1,c2,c3]=pal||[red,deep,shine];
+const berry=['#e8334a','#8e1a2c','#ff9a9a'];
+let bloodEnabled=true;
+export function setBloodEnabled(enabled){bloodEnabled=!!enabled;}
+
+// Solve each arc from the launch position at emission. Gravity is shared by
+// every drop, including the longer fall from the canopy. No frame history.
+export function splat(d,cx,cy,t,count,reach,lift,dir,ground,pal=berry){
+  if(!bloodEnabled||t<0||t>1.3)return;
+  const [main,dark,shine]=pal,gravity=610;
   for(let i=0;i<count;i++){
-    const life=.42+(i%4)*.07,u=clamp(t/life);if(u<=0)continue;
-    const side=dir||(i%2?1:-1),spread=.45+((i*37)%11)/11;
-    const px=cx+side*reach*spread*u;
-    // Drops arc out and land on the road (or keep falling when there is no road below).
-    const land=ground===null?cy+20:ground+(i%3);
-    const py=mix(cy,land,u*u)-lift*(.5+((i*13)%7)/7)*Math.sin(Math.PI*u);
-    const size=u<1?2+(i%3):(i%2?2:4);
-    d.r(px,py,size,u<1?size:1,i%5===0?c3:i%3?c1:c2);
+    const age=t-(i%3)*.012;
+    if(age<0)continue;
+    const vy=Math.sqrt(2*gravity*lift*(.24+(i*13%17)/21));
+    const land=ground+2+(i*3%5);
+    const flight=(vy+Math.sqrt(vy*vy+2*gravity*(land-cy)))/gravity;
+    if(age>flight+.19)continue;
+    const side=dir||(i%2?1:-1),dx=side*reach*(.14+(i*7%19)/21);
+    const px=cx+dx*Math.min(1,age/flight);
+    if(age>=flight){
+      // A short, flattening splash gives way to the grounded pool.
+      const w=5*(1-(age-flight)/.19);
+      d.r(px-w/2,land,w,1,main);
+      continue;
+    }
+    const py=cy+age*(.5*gravity*age-vy),size=i%3===0?3:2;
+    const tall=size+(Math.abs(gravity*age-vy)>130?1:0);
+    d.r(px-size/2,py-tall,size,tall,dark);
+    d.r(px-size/2,py-tall,size,tall-1,main);
+    if(size===3)d.r(px-1,py-tall,1,1,shine);
   }
 }
-export function puddle(d,cx,y,w,pal=null){
-  if(w<4)return;
-  const [c1,c2,c3]=pal||[red,deep,shine];
-  // A lumpy cartoon pool: a few overlapping blobs instead of one flat stripe.
-  const blobs=[[-.44,.16,3],[-.22,.24,5],[.02,.3,6],[.26,.22,5],[.46,.12,3]];
-  for(const [o,s,h] of blobs){const bw=Math.max(3,w*s),bx=cx+o*w-bw/2;d.r(bx,y,bw,h,c2);d.r(bx+2,y,bw-4,h-1,c1);d.r(bx+3,y,Math.max(1,bw*.25),1,c3);}
+export function puddle(d,cx,y,w,pal=berry){
+  if(!bloodEnabled||w<4)return;
+  const [main,dark,shine]=pal;
+  d.r(cx-w/2,y+1,w,2,dark);
+  d.r(cx-w*.38,y,w*.76,4,dark);
+  d.r(cx-w*.34,y,w*.68,3,main);
+  d.r(cx-w*.43,y+1,w*.84,1,main);
+  if(w>14){d.r(cx-w*.25,y,w*.16,1,shine);d.r(cx+w*.17,y+1,2,1,shine);}
 }
-export function biteSplash(d,x,y,post){if(post>=0&&post<.7){splat(d,x,y,post,24,38,24);splat(d,x,y,post-.12,14,30,14);}}
 
 // ---- Giant ape: smash, chest beat, then an L on the forehead ----
 function limb(d,pts,w,fill){
@@ -241,16 +263,15 @@ function ufoScene(ctx,d,x,base,height,W,approach,time){
     ctx.save();ctx.translate(Math.round(mix(W+40,targetX,e)),Math.round(mix(-12,hoverY,e)+Math.sin(approach*20)*2));saucer(d,approach*3);ctx.restore();
     return;
   }
-  const t=time,c=ufoCrush(t),zip=clamp((t-1.35)/.4),ze=zip*zip;
+  const t=time,zip=clamp((t-1.35)/.4),ze=zip*zip;
   const ux=Math.round(targetX+(W+90-targetX)*ze),uy=Math.round(hoverY-60*ze+(zip===0?Math.sin(t*9)*2:0));
-  const crushedTop=base-height*c.sy,halfW=62*c.sx;
-  // Juice squirts out of the seams as it folds, then pools underneath.
-  for(const k of [0,.18,.36]){
-    if(t>.4+k)splat(d,targetX-halfW+4,crushedTop+6,t-.4-k,14,40,26,-1,base);
-    if(t>.46+k)splat(d,targetX+halfW-4,crushedTop+6,t-.46-k,14,40,26,1,base);
+  // Capture each seam at its launch time, before the next fold moves it.
+  for(const side of [-1,1]){
+    const start=side<0?.4:.46,shape=ufoCrush(start);
+    const edge=targetX+shape.shudder+side*(62*shape.sx-4);
+    splat(d,edge,base-height*shape.sy+6,t-start,10,36,19,side,base);
+    puddle(d,edge+side*11,base+2,32*clamp((t-start-.47)/.25));
   }
-  if(t>.55)splat(d,targetX,crushedTop,t-.55,16,32,40,0,base);
-  if(t>.7)puddle(d,targetX,base-1,Math.min(170,(t-.6)*300));
   if(t<1.3){
     // A pulsing tractor beam with bands sliding down onto the vehicle.
     const a=t<.08?t/.08:1;
@@ -288,16 +309,16 @@ export function drawVisitor(ctx,d,type,x,base,height,W,approach,time,extra={}){
     const progress=clamp((approach-.14)/.86);
     const foot=landed?base-height*flattenFactor(time):mix(-8,top,progress*progress);
     if(landed){
-      // Cartoon splatter: a big burst out both ends and the top, more squirts as it settles, and a wide pool.
-      splat(d,x+8,base-8,time-.02,26,62,40,-1,base);splat(d,x+118,base-8,time-.05,26,62,40,1,base);
-      splat(d,x+62,base-14,time-.03,18,44,62,0,base);
-      for(const k of [.22,.48,.76,1.05]){splat(d,x+6,base-6,time-k,9,34,20,-1,base);splat(d,x+120,base-6,time-k-.06,9,34,20,1,base);}
-      puddle(d,x+62,base-1,Math.min(196,time*380));
+      // Two short jets leave the sides as the suspension gives way.
+      for(const side of [-1,1]){
+        const edge=x+62+side*54;
+        splat(d,edge,base-9,time-.08,11,48,27,side,base);
+        puddle(d,edge+side*12,base+2,40*clamp((time-.45)/.3));
+      }
       for(let i=0;i<2;i++){const u=clamp((time-.04)/.6),tx=x+104+(i?24:-10)*u,ty=base-14-Math.sin(Math.PI*u)*(34+i*10)+u*12;d.r(tx,ty,3,3,ink);d.r(tx,ty,2,2,'#fffbe8');}
       if(time>.2)surrender(d,x,base,time);
     }
     ape(ctx,d,targetX+(landed?0:(1-progress)*28),foot,time||0,landed,landed?extra.bonk??null:null);
-    if(landed&&time>.08){d.r(targetX-25,foot-4,9,2,red);d.r(targetX+12,foot-3,10,2,red);d.r(targetX-20,foot-8,3,3,deep);d.r(targetX+18,foot-9,2,4,red);}
     if(landed&&time<.57){
       for(let i=0;i<6;i++){const u=time/.57;steppedCloud(d,targetX+(i%2?-1:1)*(26+(i+1)*5*u),base-2-8*u,1+7*Math.sin(u*Math.PI),'#c6ad8f');}
     }

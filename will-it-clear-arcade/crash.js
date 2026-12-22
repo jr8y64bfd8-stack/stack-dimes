@@ -150,7 +150,7 @@ function drawFlyingLoo(ctx,d,x,base,W,t){
   }
   ctx.restore();
 }
-export function drawCrash(ctx,d,data,x,base,beamX,W,H,t,underside){
+export function drawCrash(ctx,d,data,x,base,beamX,W,H,t,underside,impactX=x){
   // Keep a recognizable broken hatch and the final cargo on the road when the result is restored.
   const hitY=base-data.bodyHeight;
   if(t>.09){
@@ -170,13 +170,17 @@ export function drawCrash(ctx,d,data,x,base,beamX,W,H,t,underside){
     // The hose breaks loose and whips water across the scene.
     for(let k=0;k<22;k++){const u=k/22,sway=Math.sin(t*9)*.6;const px=x+60-u*(90+40*sway),py=base-48-Math.sin(u*Math.PI)*(30+10*sway)+u*u*40;d.r(px,py,3,2,k%3?'#5aa9ff':'#cfe9ff');}
   }
-  // Cartoon splatter from the cab where the driver met the dashboard.
-  const juice=data.vehicle===5?['#ff9ec7','#d9668f','#ffd6e8']:null;
-  splat(d,x+112,base-32,t-.05,18,40,26,1,base,juice);splat(d,x+100,base-36,t-.12,10,30,30,0,base,juice);
-  puddle(d,x+104,base-1,Math.min(60,Math.max(0,t-.2)*120),juice);
+  // The canopy gag saves its single burst for the bite. Other impacts
+  // keep the launch point fixed even when the roof continues under the beam.
+  if(data.surprise!=='pterodactyl'&&data.inches<=-2){
+    const juice=data.vehicle===5?['#ff9ec7','#d9668f','#ffd6e8']:undefined;
+    const cabX=impactX+103;
+    splat(d,cabX,base-30,t-.06,12,34,20,1,base,juice);
+    puddle(d,cabX+16,base+2,34*Math.min(1,(t-.56)/.23),juice);
+  }
   cargo(ctx,d,data.vehicle,x,base,W,t,data.seed);
   if(t<CRASH_SECONDS){
-    explosion(d,beamX,underside,t);riders(ctx,d,x,base,W,H,t,data.vehicle===3||data.vehicle===6||data.vehicle===10,data.surprise==='pterodactyl');
+    explosion(d,beamX,underside,t);riders(ctx,d,impactX,base,W,H,t,data.vehicle===3||data.vehicle===6||data.vehicle===10,data.surprise==='pterodactyl');
   }
   if(data.vehicle===7&&t>.9){
     // The flies arrive for the trash.
@@ -184,7 +188,7 @@ export function drawCrash(ctx,d,data,x,base,beamX,W,H,t,underside){
   }
   if(data.surprise==='pterodactyl'){
     // Match the beak to the driver's position at the bite, across different screen sizes.
-    const u=(BITE_TIME-.06)/1.92, launch=x+103;
+    const u=(BITE_TIME-.06)/1.92, launch=impactX+103;
     const biteX=launch+(-34-launch)*u;
     const biteY=base-30+(H+34-(base-30))*u-4*u*(1-u)*(data.vehicle===3||data.vehicle===6||data.vehicle===10?100:106);
     drawPterodactyl(ctx,d,W,base,biteX,biteY,t);
