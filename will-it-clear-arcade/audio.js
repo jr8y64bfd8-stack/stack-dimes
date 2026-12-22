@@ -312,8 +312,15 @@ export function createGameAudio(){
     const previous=musicVolume;
     musicVolume=clamp(musicValue);effectsVolume=clamp(effectsValue);
     if(ctx&&ctx.state!=='closed'){
-      musicBus.gain.setTargetAtTime(musicVolume,ctx.currentTime,.008);
-      effectsBus.gain.setTargetAtTime(effectsVolume*.82,ctx.currentTime,.008);
+      // Use an explicit endpoint so an idle channel is at full target
+      // level on the very first frame of the next sound.
+      const now=ctx.currentTime;
+      for(const [bus,value] of [[musicBus,musicVolume],[effectsBus,effectsVolume*.82]]){
+        const param=bus.gain,current=param.value;
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(current,now);
+        param.linearRampToValueAtTime(value,now+.018);
+      }
     }
     if(!musicVolume)song?.stop();
     else if(!previous&&songWanted)music(true);
