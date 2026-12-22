@@ -9,7 +9,7 @@ import shutil
 server = ThreadingHTTPServer(('127.0.0.1',0), partial(SimpleHTTPRequestHandler, directory=str(Path(__file__).parent.resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--enable-unsafe-swiftshader'])
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
     errors = []
     page.on('pageerror',lambda e: (print(str(e),flush=True), errors.append(str(e))))

@@ -9,7 +9,7 @@ Written 2026-12-20 when the work moved over from Claude. Each game's full status
 | Game | Folder | Play link | Where it stands |
 |---|---|---|---|
 | Stack Dimes (TIG welding) | repo root | https://jr8y64bfd8-stack.github.io/stack-dimes/ | Main project. 3D test 9. First one going to the App Store |
-| Don't Spook It (hold-still) | `dont-spook-it/` | https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/ | Playable test, all in one file. Second App Store app, iPhone then Apple Watch |
+| Don't Spook It (hold-still) | `dont-spook-it/` | https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/ | Playable, with day rounds and five nights. iPhone package builds in `dont-spook-it-app/`. Audit brief: `dont-spook-it/AUDIT.md` |
 | Stackday (daily stacking) | `stackday/` | https://jr8y64bfd8-stack.github.io/stack-dimes/stackday/ | Early web game, one file. Parked |
 | Will It Clear? (arcade) | `will-it-clear-arcade/` | https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/ | Claude's copy from Dec 1. The live version is on chatgpt.site and in the separate willitclear repo, which may be newer |
 
@@ -58,6 +58,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-21 Claude: put the new night on main: five nights, five beasts, camp menu. arena.js and the hold-and-release standoff are gone. Also re-tuned later rounds, readable numbers, vibration in the app, deeper Mushroom music, and tests updated to match. Codex: next job is a review-only audit, brief in dont-spook-it/AUDIT.md, report goes in docs/audits/. Owner to test: all five nights on his iPhone, plus how dark they look and how the Mushroom music sounds.
 - 2026-12-21 Claude: added the iPhone app package in dont-spook-it-app/ (Capacitor 9, icon, launch screen, privacy file, vibration and save-backup plugins). It copies the game from dont-spook-it/, so change the game only there. A GitHub workflow builds it on a Mac and opens it in a simulated iPhone after each change. Not signed, nothing sent to Apple. The live game didn't change.
 - 2026-12-21 Claude: eased the Breathe easy (fox) round. Slower breaths, about twice the time to switch at full or empty, smaller penalties, a held breath lasts about 7 s, and a Let go / Hold cue above the ball. Later rounds still speed up (rate grows with q^1.35). Note for Codex: Claude is replacing the hold-and-release standoff with a new night hunt (private test build). Don't start night phases 3 to 5.
 - 2026-12-21 Codex phase 2 balanced three-snack meals, limited daily strength to four per friend and required friendship hearts for new growth. Check old stages, favorites, petting and next-day reset on iPhone.

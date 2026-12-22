@@ -10,7 +10,7 @@ import os
 server = ThreadingHTTPServer(('127.0.0.1',0), partial(SimpleHTTPRequestHandler, directory=str(Path(__file__).parent.resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--enable-unsafe-swiftshader'])
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
     errors = []
     page.on('pageerror',lambda e: (print(str(e),flush=True), errors.append(str(e))))
@@ -31,6 +31,8 @@ with sync_playwright() as pw:
     def click(id):
         page.evaluate('(id)=>document.getElementById(id).click()',id)
     snap('start')
+    # Every button on screen has to say something.
+    assert not page.evaluate("[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.innerText.trim()&&!b.ariaLabel&&!b.querySelector('svg,canvas,img')).map(b=>b.id||b.className)")
     page.evaluate('''() => {
       window.requests=0;
       window.DeviceOrientationEvent={requestPermission:async()=>++window.requests===1?'denied':'granted'};
@@ -66,35 +68,78 @@ with sync_playwright() as pw:
     assert page.evaluate('__spook.friends[0].stage')==0
     assert 'Needs 1 more heart' in page.inner_text('#growth')
     click('pdone')
-    assert page.evaluate('__spook.s.phase')=='night'
+    assert page.evaluate('__spook.s.phase')=='camp'
     page.evaluate('__spook.tick(.02)')
-    snap('menu')
+    snap('camp')
+    # Every button on screen has to say something.
+    assert not page.evaluate("[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.innerText.trim()&&!b.ariaLabel&&!b.querySelector('svg,canvas,img')).map(b=>b.id||b.className)")
+    # Later nights stay locked until the one before is won.
+    assert page.is_disabled('[data-night="2"]')
+    # A pretend thumb: strokes while it is safe, freezes on the signs, lets go on the jump.
+    page.evaluate("""() => {
+      window.stroke=0;
+      window.play=(until,letGo=true)=>{
+        const s=__spook,h=s.hunt,x=innerWidth/2,y=innerHeight*.66,done=new Function('m','return '+until);
+        for(let k=0;k<9000;k++){
+          const m=h.m;
+          if(!m||done(m))break;
+          if(!m.over){
+            if(!s.touch.down)s.press(x,y);
+            if(['brush','stalk','leave','quiet','tease','snap'].includes(m.state)&&m.fear>.1)stroke+=.12;
+            s.drag(x+Math.sin(stroke)*24,y);
+            if(letGo&&m.state==='lunge')s.lift();
+          }
+          s.tick(1/30);
+        }
+        return h.m&&h.m.state;
+      }
+    }""")
     click('nStart')
-    pad=page.locator('#nHold').bounding_box()
-    page.mouse.move(pad['x']+40,pad['y']+32)
-    page.mouse.down()
-    page.evaluate('for(let i=0;i<22;i++)__spook.tick(.05)')
-    snap('fight320')
-    click('nPause')
+    assert page.evaluate('__spook.s.phase')=='hunt'
+    assert page.evaluate("play('m.state===\"stare\"&&m.late>.2')")=='stare'
+    snap('hunt320')
+    # Pausing freezes the night, and taking the thumb off to pause costs nothing.
+    before=page.evaluate('[__spook.hunt.m.t,__spook.hunt.m.seen]')
+    click('pause')
     assert page.is_visible('#paused')
-    page.mouse.up()
+    assert page.evaluate('[__spook.hunt.m.t,__spook.hunt.m.seen]')==before
+    # Let the real frame loop run: it has to skip the night while the dialog is open.
+    page.evaluate('__spook.hold(false)')
+    page.wait_for_timeout(300)
+    page.evaluate('__spook.hold(true)')
+    assert page.evaluate('[__spook.hunt.m.t,__spook.hunt.m.seen]')==before
     click('resume')
-    assert page.evaluate('__spook.night.phase')=='wait'
     page.set_viewport_size(dict(width=390,height=844))
-    page.evaluate('__spook.tick(.03)')
-    pad=page.locator('#nHold').bounding_box()
-    page.mouse.move(pad['x']+40,pad['y']+32)
-    page.mouse.down()
-    page.evaluate("for(let i=0;i<65&&__spook.night.phase==='hold';i++)__spook.tick(.05)")
-    assert page.evaluate('__spook.night.phase')=='signal'
-    snap('fight')
-    page.mouse.up()
-    page.evaluate('for(let i=0;i<35;i++)__spook.tick(.05)')
-    assert page.evaluate('__spook.night.phase')=='won'
-    click('nNext')
+    assert page.evaluate("play('m.told')")=='won'
+    snap('won')
+    # Every button on screen has to say something.
+    assert not page.evaluate("[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.innerText.trim()&&!b.ariaLabel&&!b.querySelector('svg,canvas,img')).map(b=>b.id||b.className)")
+    assert page.evaluate("JSON.parse(localStorage.getItem('spook-trail-v2'))[0].wins")==1
+    assert 'night 2' in page.inner_text('#huntAgain')
+    # Too weak for night 2, so the button goes back to camp instead.
+    click('huntAgain')
+    assert page.evaluate('__spook.s.phase')=='camp'
     assert page.is_hidden('#nStart')
     click('nBack')
     assert page.evaluate('__spook.s.phase')=='title'
+    # Each beast, both ways to lose, and daytime coming back afterwards.
+    for n in range(1,6):
+        page.evaluate('n=>__spook.startHunt(n-1,n,{practice:true,care:{hearts:3,strength:12}})',n)
+        page.evaluate("play('m.state===\"stare\"&&m.beat.c>.4&&m.late>.4')")
+        snap(f'beast{n}')
+        assert page.evaluate("""()=>{for(let i=0;i<400&&!__spook.hunt.m.over;i++){__spook.drag(innerWidth/2+Math.sin(i)*40,560);__spook.tick(1/30)}return __spook.hunt.m.why}""")=='seen'
+        page.evaluate('for(let i=0;i<60;i++)__spook.tick(1/30)')
+        assert page.is_visible('#huntCard')
+        click('huntHome')
+        assert page.evaluate('__spook.s.phase')=='camp'
+        click('nBack')
+    page.evaluate('__spook.startHunt(0,1,{practice:true})')
+    assert page.evaluate("""()=>{for(let i=0;i<600&&!__spook.hunt.m.over;i++)__spook.tick(1/30);return __spook.hunt.m.why}""")=='panic'
+    page.evaluate('__spook.leaveHunt()')
+    click('nBack')
+    assert page.evaluate('[__spook.s.phase,__spook.hunt.active].join()')=='title,false'
+    page.evaluate('__spook.tick(.03)')
+    snap('daytime-after')
     # Trigger a win after settling to exercise the real snack animations.
     assert page.evaluate('''() => {
       const g=__spook;
@@ -149,9 +194,8 @@ with sync_playwright() as pw:
     click('quit')
     click('goNight')
     page.locator("[data-friend]").nth(2).evaluate("b=>b.click()")
-    click('nStart')
     page.evaluate('for(let i=0;i<12;i++)__spook.tick(.05)')
-    snap('guardian')
+    snap('camp-legendary')
     print('Night and exploration passed',errors)
     assert not errors,errors
     browser.close()

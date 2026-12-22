@@ -1,12 +1,19 @@
 # Regression plan
-From this folder run node smoke-test.mjs and, with Python Playwright and Chromium, python browser-test.py and python audio-test.py. The browser test serves localhost and simulates touch. The audio test renders PCM.
-On small and large iPhones play all rounds and feed each animal. Try two simultaneous fingers, slide off target, background mid-hold and mid-feed, answer a call, resume and retry. Deny then allow motion in a fresh session. Check mute, both sliders, favorites and forest across relaunch. Measure 10 minutes in Snow and Dusk with Instruments, targeting 16.7 ms per frame at 60 Hz. Check memory after 20 world changes.
+Commands and what each one covers are in AUDIT.md. Run the three node tests on every change. Run browser-test.py and check-night.py when screens, saves or the night change, audio-test.py when sound changes, and playtest/playtest.py when difficulty changes.
 
-## Branch verification
-Node smoke passed five wins, five losses, calibration, palettes and 122 bars. Chromium rendered all forests in a separate graphics sweep. Dusk and Moonlight were visually inspected. The first full-render tap timed out under software rendering. The isolated browser test passed pause, resume, simulated audio interruption, home and saved Snow reload with drawing held during input. Snow title sampled 30 draws and 59,046 triangles. No device FPS measurement. Audio test passed two-second stereo samples at 22,050 Hz for mute, effects and seven tracks. No listening test.
+## By hand on an iPhone
+Small and large phone if you have both.
+- Play all five rounds and feed each animal. Try two fingers at once and sliding off target.
+- Leave the app in the middle of a hold, a meal and a stare, answer a call, then resume.
+- All five nights with the sound on, one with it off, one in a bright room.
+- Fresh start and a save with all five friends. Names, favorites, strength and growth survive a restart.
+- Look around: no motion prompt on Play. Allow it, deny it, then drag.
+- Mute, both sliders, the vibration switch, and every world's own track.
+- Ten minutes in Snow and ten at night: heat, battery and smoothness.
 
-## Night and exploration
-Run node night-test.mjs for timing, feeding, five nights and legacy saves. Test Look around from a new Safari tab. Verify no prompt on Play. Allow orientation, turn both ways, linger at an edge and center. Repeat with permission denied and drag. Leave, switch apps and return. Try Hold your phone still separately.
-In Night mode try a fresh profile and a profile with all five friends. Confirm post-win feeding, Your woods snacks, return to camp, early and late release, pause during a hold, app switching, all five nights and reload. Check favorite food, friendship, names and first clover after returning to daytime. Check sound levels and frame pacing on physical hardware.
-Run python check-night.py for the integrated title, watcher, arena, feeding, pause, win and next-night strength requirement. Set SPOOK_CAPTURE_DIR to an existing folder to save the screenshots.
-Growth trial: verify Growing requires both one heart and one strength. Try the favorite first, second and third. Check the daily limit across Your woods and two wins, then try a different friend. Verify existing stages survive a reload. Reload and check the same stage in camp and Your woods. Inspect all five at Guardian and Legendary, including antlers and the placement of the feeding target.
+## Results, 2026-12-21, on a computer with no graphics card
+- smoke, night, hunt, browser, audio and check-night all pass on this version.
+- playtest at 4 games a cell: good and ok players won everything through round 13. The slow player won 0 to 75% there. Four games is a crash check, not a difficulty number.
+- All 25 friend and beast pairs can be won with careful play.
+- Earlier the same day: no memory growth over five loops of all nights, 57 to 75 draws a frame at night, no internet requests.
+- Not checked: anything on a real iPhone.

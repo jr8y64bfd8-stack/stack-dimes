@@ -1,4 +1,4 @@
-// Each friend keeps its own trail. Never write over the old upgrade save.
+// Strength, meals, growth and nights won. Each friend keeps its own trail. Never write over the old upgrade save.
 class NightModel {
   static DAILY_STRENGTH=4;
   static MEAL_SIZE=3;
@@ -19,7 +19,6 @@ class NightModel {
       return {food,bonus,legacy,wins:count(entry?.wins,5),
         day:typeof entry?.day==='string'?entry.day:'',earned:count(entry?.earned,NightModel.DAILY_STRENGTH)};
     });
-    this.events=[];
     this.select(0);
   }
   save(){
@@ -49,15 +48,9 @@ class NightModel {
       }
     };
   }
-  select(i){
-    this.coat=i;
-    this.pet=this.team[i];
-    this.phase='ready';
-    this.elapsed=0;
-    this.events.length=0;
-    this.wave=Math.min(5,this.pet.wins+1);
-    this.required=[1,3,5,8,12][this.wave-1];
-  }
+  /* Pick a friend. Its next unbeaten night comes up first */
+  select(i){this.coat=i;this.pet=this.team[i];this.choose(Math.min(5,this.pet.wins+1))}
+  choose(n){this.wave=Math.max(1,Math.min(n,5,this.pet.wins+1));this.required=[1,3,5,8,12][this.wave-1]}
   growth(i){
     const pet=this.team[i],strength=pet.food+pet.bonus;
     const thresholds=[0,1,5,12,20],requiredHearts=[0,1,2,3,5];
@@ -75,49 +68,6 @@ class NightModel {
   }
   get strength(){return this.pet.food+this.pet.bonus}
   get ready(){return this.strength>=this.required}
-  get warning(){return this.phase==='signal'}
-  get window(){return 1.4+Math.min(1,Math.max(0,this.strength-this.required)*.2)}
-  start(){
-    if(!this.ready||this.phase!=='ready')return false;
-    this.phase='wait';
-    this.delay=1.6+Math.random()*1.4;
-    return true;
-  }
-  hold(){
-    if(this.phase!=='wait')return;
-    this.phase='hold';
-    this.elapsed=0;
-  }
-  cancel(){
-    if(['hold','signal'].includes(this.phase))this.phase='wait';
-  }
-  release(){
-    if(this.phase==='hold')this.finish('early');
-    else if(this.phase==='signal'){
-      this.phase='rush';
-      this.elapsed=0;
-      this.events.push('special');
-    }
-  }
-  finish(reason){
-    this.phase=reason==='won'?'won':'lost';
-    this.reason=reason;
-    this.events.push(this.phase);
-  }
-  step(dt){
-    if(!Number.isFinite(dt)||dt<=0)return;
-    this.elapsed+=Math.min(dt,.1);
-    if(this.phase==='hold'&&this.elapsed>=this.delay){
-      this.phase='signal';
-      this.elapsed=0;
-      this.events.push('signal');
-    }else if(this.phase==='signal'&&this.elapsed>=this.window)this.finish('late');
-    else if(this.phase==='rush'&&this.elapsed>=.26){
-      this.phase='burst';
-      this.elapsed=0;
-      this.events.push('burst');
-      this.pet.wins=Math.min(5,this.pet.wins+1);
-      this.save();
-    }else if(this.phase==='burst'&&this.elapsed>=1.1)this.finish('won');
-  }
+  /* A night survived is never lost */
+  win(){const first=this.wave>this.pet.wins;this.pet.wins=Math.max(this.pet.wins,this.wave);this.save();return first}
 }

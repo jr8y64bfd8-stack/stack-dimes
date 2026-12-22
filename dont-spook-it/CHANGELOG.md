@@ -1,4 +1,11 @@
-# Unreleased
+# 2026-12-21, five nights
+- Night is a new game: stroke your friend to keep it calm, freeze when the beast looks, let go when it jumps. Five beasts, each with its own trick.
+- Removed the hold-and-release standoff, the arena and arena.js.
+- Later daytime rounds re-tuned. Start screen shows only what a new player needs.
+- Readable numbers, vibration in the iPhone app, slower and deeper Mushroom music.
+- Added hunt-test.mjs, playtest/ and AUDIT.md. Rewrote check-night.py for the new night.
+
+# Earlier
 - Bundle Three.js 0.180.0 locally and use system fonts.
 - Pause ongoing visits on interruption. Save independent effects volume. Expand Mosslight.
 - Add layered ridges, celestial lighting, animal gaze and revised mobile controls.

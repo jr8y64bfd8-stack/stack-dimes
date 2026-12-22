@@ -4,39 +4,30 @@ const store=new Map();
 const Night=new Function('localStorage',readFileSync(new URL('night-model.js',import.meta.url),'utf8')+';return NightModel')({
   getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)
 });
-for(const hz of [20,60,120]){
+for(let i=0;i<5;i++){
   store.clear();
-  for(let i=0;i<5;i++){
-    let day=0;
-    const m=new Night({day:()=>String(day)});
-    const advance=seconds=>{for(let j=0;j<hz*seconds;j++)m.step(1/hz)};
+  let day=0;
+  const m=new Night({day:()=>String(day)});
+  m.select(i);
+  assert.equal(m.ready,false);
+  assert.equal(m.feed(i,false),1);
+  assert.ok(m.ready);
+  for(let n=1;n<=5;n++){
     m.select(i);
-    assert.equal(m.start(),false);
-    assert.equal(m.feed(i,false),1);
-    assert.ok(m.start());
-    m.hold();m.release();
-    assert.equal(m.reason,'early');
-    m.select(i);m.start();m.hold();advance(6);
-    assert.equal(m.reason,'late');
-    assert.equal(m.strength,1);
-    for(let stage=1;stage<=5;stage++){
-      m.select(i);
-      assert.equal(m.wave,stage);
-      day++;
-      for(let n=0;!m.ready&&n<2;n++)assert.equal(m.feed(i,true),2);
-      assert.ok(m.ready);
-      assert.ok(m.start());
-      m.hold();m.cancel();advance(4);
-      assert.equal(m.phase,'wait');
-      m.hold();advance(m.delay+.25);
-      assert.equal(m.phase,'signal');
-      m.release();m.release();advance(2);
-      assert.equal(m.phase,'won');
-      const restored=new Night();
-      restored.select(i);
-      assert.equal(restored.pet.wins,stage);
-      assert.equal(restored.strength,m.strength);
-    }
+    assert.equal(m.wave,n);
+    m.choose(5);
+    assert.equal(m.wave,n,'Locked nights stay locked');
+    day++;
+    for(let k=0;!m.ready&&k<2;k++)assert.equal(m.feed(i,true),2);
+    if(!m.ready){day++;for(let k=0;!m.ready&&k<2;k++)m.feed(i,true)}
+    assert.ok(m.ready);
+    assert.equal(m.win(),true);
+    m.choose(1);
+    assert.equal(m.win(),false,'Replaying an old night is not new');
+    const restored=new Night();
+    restored.select(i);
+    assert.equal(restored.pet.wins,n);
+    assert.equal(restored.strength,m.strength);
   }
 }
 store.clear();
@@ -48,7 +39,7 @@ assert.equal(m.strength,5);
 m.feed(0,false);
 assert.equal(new Night().strength,6);
 assert.equal(store.get('spook-night-v1'),before);
-console.log('Five friends, five nights, timing, cancellation, feeding, saves and legacy credit passed.');
+console.log('Five friends, five nights, locks, replays, feeding, saves and legacy credit passed.');
 for(const snacks of [[true,false,false],[false,true,false],[false,false,true],[false,false,false]]){
   store.clear();
   let day='Monday';

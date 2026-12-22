@@ -31,7 +31,7 @@ const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)
 ) + '</script>'
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'))
     page = browser.new_page()
     page.route('http://localhost/', lambda route: route.fulfill(
         content_type='text/html', body=fixture))

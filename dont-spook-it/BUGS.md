@@ -1,5 +1,8 @@
 # Tracker
-- High, fixed in source. Backgrounding discarded the current round. Test interruptions on iOS.
-- Medium, fixed in source. Fractional progress could index a missing animal. Ignore malformed saved counts.
-- Medium, open. Opening animal can be obscured by terrain. Check framing across aspect ratios.
-- High, release gate. No physical motion, sustained performance or signed build validation.
+- Fixed. Backgrounding discarded the current round. Test interruptions on iOS.
+- Fixed. Fractional progress could index a missing animal. Malformed saved counts are ignored.
+- Fixed. A blank button showed on the morning card. check-night.py now looks for buttons with no label.
+- Fixed. Pixel font digits and joined letters were misread (5 as S, "first" as "Arst").
+- Medium, open. Slow players win few or none of the rounds from about 13 on.
+- Medium, open. Nothing new to do after the five nights and full growth.
+- High, release gate. No real iPhone check of heat, battery, frame rate, vibration or motion. No signed build.
