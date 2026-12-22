@@ -150,7 +150,7 @@ function drawFlyingLoo(ctx,d,x,base,W,t){
   }
   ctx.restore();
 }
-export function drawCrash(ctx,d,data,x,base,beamX,W,H,t){
+export function drawCrash(ctx,d,data,x,base,beamX,W,H,t,underside){
   // Keep a recognizable broken hatch and the final cargo on the road when the result is restored.
   const hitY=base-data.bodyHeight;
   if(t>.09){
@@ -176,7 +176,7 @@ export function drawCrash(ctx,d,data,x,base,beamX,W,H,t){
   puddle(d,x+104,base-1,Math.min(60,Math.max(0,t-.2)*120),juice);
   cargo(ctx,d,data.vehicle,x,base,W,t,data.seed);
   if(t<CRASH_SECONDS){
-    explosion(d,beamX,hitY,t);riders(ctx,d,x,base,W,H,t,data.vehicle===3||data.vehicle===6||data.vehicle===10,data.surprise==='pterodactyl');
+    explosion(d,beamX,underside,t);riders(ctx,d,x,base,W,H,t,data.vehicle===3||data.vehicle===6||data.vehicle===10,data.surprise==='pterodactyl');
   }
   if(data.vehicle===7&&t>.9){
     // The flies arrive for the trash.

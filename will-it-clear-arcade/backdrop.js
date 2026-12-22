@@ -157,7 +157,7 @@ const painters=[
     far.fillStyle='#ffd29a';for(let x=4;x<w;x+=9)far.fillRect(x,dy-1,1,1);
     const snap=snapshot(s.canvas('far'));
     far.fillStyle=vgrad(far,hor,h,['#7a4f8f','#2c1f4a']);far.fillRect(0,hor,w,h-hor);
-    far.globalAlpha=.55;reflect(far,[s.canvas('sky'),snap],w,hor,h,dpr,2.4);far.globalAlpha=1;
+    far.globalAlpha=.55;reflect(far,[s.canvas('sky'),snap],w,hor,h,dpr,2.4);far.globalAlpha=1;snap.width=0;
     band(far,w,hor-2,hor+h*.08,'#ffc38a',.35);
     const mid=c('mid');
     for(let i=0;i<4;i++){const bx=w*(.1+rng()*.8),by=hor+h*(.05+rng()*.08),bl=h*(.08+rng()*.06);mid.fillStyle='#2a1b3f';mid.beginPath();mid.moveTo(bx,by);mid.lineTo(bx+bl,by);mid.lineTo(bx+bl*.85,by+bl*.18);mid.lineTo(bx+bl*.1,by+bl*.18);mid.fill();mid.fillRect(bx+bl*.3,by-bl*.2,bl*.35,bl*.2);mid.fillStyle='#ffd29a';mid.fillRect(bx+bl*.4,by-bl*.14,1.2,1.2);}
@@ -190,7 +190,7 @@ const painters=[
     band(far,w,hor-h*.12,hor+2,'#ff3fa4',.6);
     const snap=snapshot(s.canvas('far'));
     far.fillStyle=vgrad(far,hor,h,['#5a1a6a','#12062a']);far.fillRect(0,hor,w,h-hor);
-    far.globalAlpha=.6;reflect(far,[s.canvas('sky'),snap],w,hor,h,dpr,1.8);far.globalAlpha=1;
+    far.globalAlpha=.6;reflect(far,[s.canvas('sky'),snap],w,hor,h,dpr,1.8);far.globalAlpha=1;snap.width=0;
     horizonLine(far,w,hor,'#ff6fd8');
     return [{type:'water',after:'far',hor,bottom:h,colors:['#ff9cf0','#7af0ff','#ffffff'],seed:rng}];
   },
@@ -225,7 +225,7 @@ const painters=[
     peaks(far,rng,w*.72,w*1.04,hor+1,h*.16,'#3a1458','#ff7ad0');
     const snap=snapshot(s.canvas('far'));
     far.fillStyle=vgrad(far,hor,h,['#c0507f','#3a1f6a','#1e1446']);far.fillRect(0,hor,w,h-hor);
-    far.globalAlpha=.5;reflect(far,[s.canvas('sky'),snap],w,hor,h,dpr,2.6);far.globalAlpha=1;
+    far.globalAlpha=.5;reflect(far,[s.canvas('sky'),snap],w,hor,h,dpr,2.6);far.globalAlpha=1;snap.width=0;
     for(let y=hor+1;y<h;y+=2.5){const d=(y-hor)/(h-hor),hw=sr*(1-d*.6)*(.6+.4*Math.sin(y*1.7));far.fillStyle=rgba('#ffe3a0',.55*(1-d));far.fillRect(sx-hw,y,hw*2,1.2);}
     horizonLine(far,w,hor,'#ffd1a0');
     const near=c('near');
@@ -347,17 +347,21 @@ function prepare(f,w,h){
 function drawFx(ctx,f,t,phase,w,h){
   if(f.type==='grid'){
     const span=f.bottom-f.hor,core=rgba(f.color,f.alpha),halo=rgba(f.color,f.alpha*.22);
-    const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=halo;ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle=core;ctx.lineWidth=1;ctx.stroke();};
-    for(let i=-16;i<=16;i++){const xb=f.vx+i*f.sp;line(f.vx+i*f.sp*.06,f.hor,xb+(xb-f.vx)*.25,f.bottom+span*.25);}
+    // All static rays share one path, one halo pass and one core pass.
+    const stroke=()=>{ctx.strokeStyle=halo;ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle=core;ctx.lineWidth=1;ctx.stroke();};
+    ctx.beginPath();
+    for(let i=-16;i<=16;i++){const xb=f.vx+i*f.sp;ctx.moveTo(f.vx+i*f.sp*.06,f.hor);ctx.lineTo(xb+(xb-f.vx)*.25,f.bottom+span*.25);}
+    stroke();
     const n=SYNTH.gridLines,p0=phase%1;
     for(let k=0;k<n;k++){
       const p=(k+p0)/n,y=f.hor+span*Math.pow(p,2.1);
-      ctx.globalAlpha=Math.min(1,.15+p*1.1);line(0,y,w,y);
+      ctx.globalAlpha=Math.min(1,.15+p*1.1);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);stroke();
     }
     ctx.globalAlpha=1;
   }else if(f.type==='water'){
     const span=f.bottom-f.hor;
-    for(const b of f.bits){const y=f.hor+2+span*b.d,a=.15+.45*Math.pow(Math.sin(t*1.6+b.ph),2);ctx.fillStyle=rgba(b.c,a);ctx.fillRect(b.x+Math.sin(t*.7+b.ph)*5,y,b.len*(.4+b.d),.9+b.d);}
+    for(const b of f.bits){const y=f.hor+2+span*b.d,a=.15+.45*Math.pow(Math.sin(t*1.6+b.ph),2);ctx.globalAlpha=a;ctx.fillStyle=b.c;ctx.fillRect(b.x+Math.sin(t*.7+b.ph)*5,y,b.len*(.4+b.d),.9+b.d);}
+    ctx.globalAlpha=1;
   }else if(f.type==='rain'){
     ctx.strokeStyle=rgba(f.color,.35);ctx.lineWidth=.8;ctx.beginPath();
     for(const d of f.drops){const y=(d.y+t*d.v)%(h+20)-10,x=d.x-((t*d.v*.18)%(w*.2));ctx.moveTo(x,y);ctx.lineTo(x-d.len*.18,y+d.len);}
@@ -366,7 +370,6 @@ function drawFx(ctx,f,t,phase,w,h){
 }
 // sway gently drifts the sky and far layers (clouds, sun, distant hills); t and phase drive the live effects.
 export function drawBackdrop(ctx,bd,cameraCss,dpr,sway=0,t=0,phase=0){
-  ctx.setTransform(1,0,0,1,0,0);
   const vh=ctx.canvas.height/dpr;
   for(const L of bd.layers){
     const drift=L.f<.1?sway:L.f<.25?sway*.35:0,shift=cameraCss*L.f+drift+12;

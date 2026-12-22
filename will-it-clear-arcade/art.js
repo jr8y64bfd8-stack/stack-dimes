@@ -5,9 +5,9 @@ import {paintBackdrop, drawBackdrop, tints, SYNTH} from './backdrop.js';
 
 const ink='#333043', dark='#51414c', tire='#242737', chrome='#d0c9af';
 // Canvas pixels per inch of gap. Bigger than true scale so whole inches are easy to see on a phone.
-export const INCH=1.5;
+export const INCH=2;
 // Presentation tuning (no effect on scoring or timing of a round).
-const POLISH={rollIn:.28,idleFps:30,cloudSway:11,cloudSpeed:.18,idleShake:.5,exhaust:3};
+const POLISH={rollIn:.28,idleFps:30,cloudSway:11,cloudSpeed:.18,exhaust:3};
 // Drawing pens. Shapes snap to half pixels on a 2x canvas, so motion is smooth but the art stays chunky.
 function pens(ctx,q=2){
   const n=v=>Math.round(v*q)/q;
@@ -186,7 +186,7 @@ function fireTruck(d,x,base,h){
   for(let i=0;i<4;i++){r(x+7+i*20,bodyTop+7,17,base-bodyTop-27,'#b9bfc6');r(x+8+i*20,bodyTop+8,15,1,'#e8edf1');r(x+20+i*20,bodyTop+13,2,3,ink);}
   r(x+4,base-24,84,2,'#f4efe6');
   // The ladder rack runs the full length and is the tallest point.
-  r(x+4,y+1,110,2,ink);r(x+4,y+7,110,2,ink);for(let a=x+6;a<x+112;a+=6)r(a,y+3,1,4,'#c9c4b6');r(x+5,y+1,108,1,'#e7e2d4');r(x+5,y+7,108,1,'#a9a394');
+  r(x+4,y,110,3,ink);r(x+4,y+7,110,2,ink);for(let a=x+6;a<x+112;a+=6)r(a,y+3,1,4,'#c9c4b6');r(x+5,y+1,108,1,'#e7e2d4');r(x+5,y+7,108,1,'#a9a394');
   r(x+14,y+9,3,bodyTop-y-9,ink);r(x+76,y+9,3,bodyTop-y-9,ink);r(x+106,y+9,3,base-39-y-9,ink);
   r(x+52,bodyTop-5,16,5,ink);r(x+53,bodyTop-4,14,3,'#e9c46a');
   cab(d,x+89,base,[red,lt,dk]);
@@ -260,18 +260,25 @@ function doubleDecker(d,x,base,h,paint){
 const drawers=[boxTruck,camper,lumber,bus,septicSemi,iceCream,fireTruck,garbageTruck,cementMixer,monsterTruck,doubleDecker];
 // Body heights used for Garage previews (the game adds a little random height per round).
 const PREVIEW_HEIGHT=[63,58,55,53,60,61,58,61,59,64,66];
-// Face of the first roof or cargo feature that can touch the leading edge.
-function contactFront(vehicle,overlap){
-  if(vehicle===9)return overlap<=2?96:99;
-  if(vehicle===10)return overlap<=1?119:122;
-  if(vehicle===4)return 57;
-  if(vehicle===5)return 60;
-  if(vehicle===6)return 112;
-  if(vehicle===7)return 84;
-  if(vehicle===8)return Math.round(24+6*Math.min(6,Math.max(0,overlap)));
-  if(vehicle===1)return overlap<=1?69:overlap<=4?92:108;
-  if(vehicle===3)return overlap<=1?102:overlap<=2?104:119;
-  return vehicle===0?89:86;
+// Trace the same shapes we paint, once per round. Clip them to the band
+// above the beam. Only positive overlap counts, so a flush face slides by.
+// For a clear, track the foremost point of the roof for the pass animation.
+export function contactFront({vehicle,bodyHeight,paint,inches}){
+  const edge=Math.max(.001,-inches*INCH);
+  let front=0;
+  const trace={
+    r(x,y,w,h){if(Math.min(y,y+h)<edge)front=Math.max(front,x,x+w);},
+    p(points){
+      let [ax,ay]=points[points.length-1];
+      for(const [bx,by] of points){
+        if(by<edge)front=Math.max(front,bx);
+        if((ay<edge)!==(by<edge))front=Math.max(front,ax+(bx-ax)*(edge-ay)/(by-ay));
+        ax=bx;ay=by;
+      }
+    }
+  };
+  drawers[vehicle](trace,0,bodyHeight,bodyHeight,paint);
+  return Math.round(front*2)/2;
 }
 const bridgeStyle=[0,2,1,2,0,1,0,2,1,2];
 function bridge(d,x,end,underside,base,place){
@@ -305,7 +312,7 @@ function bridge(d,x,end,underside,base,place){
 // so you still have to carry the line across the last stretch by eye.
 // It is drawn behind the vehicle: if the line disappears into the body, it's going to hit.
 function laser(d,beamX,underside,stopX,clock){
-  const y=Math.round(underside),shift=Math.floor(clock*24)%8,len=beamX-stopX;
+  const y=underside-.5,shift=Math.floor(clock*24)%8,len=beamX-stopX;
   d.r(beamX-3,y-2,4,5,'#1b1036');d.r(beamX-2,y-1,2,3,'#ffffff');
   for(let x=beamX-6-shift;x>stopX-8;x-=8){
     const fade=(x-stopX)/Math.max(1,len*.35);
@@ -365,25 +372,25 @@ function canLid(d,dv,x,base,beamX,bottom,top,data,t){
   for(let k=R-3;k>1;k-=3){dv.r(cx-k,cy-k,k*2,1,lid[2]);dv.r(cx-k,cy+k-1,k*2,1,lid[2]);dv.r(cx-k,cy-k,1,k*2,lid[2]);dv.r(cx+k-1,cy-k,1,k*2,lid[2]);}
   dv.r(cx-1,cy-1,2,2,ink);
 }
-// A roof that barely fits throws sparks off the beam as it scrapes through.
-function sparks(d,data,x,front,beamX,underside,clock){
-  const T=driveTime(data);
-  if(!nearMiss(data)||clock>T+.45||x+front<beamX)return;
-  const by=Math.round(underside),fade=clock>T?1-(clock-T)/.45:1;
-  const count=Math.round(18*fade),frame=Math.floor(clock*40);
-  for(let i=0;i<count;i++){
-    // Each spark follows a short arc back and down from the scrape point.
-    const k=((frame*5+i*7)%13)/13,spread=.5+((i*37)%10)/10;
-    const sx=beamX+3-k*30*spread,sy=by+Math.round(k*k*22*spread)-Math.round(k*(1-k)*10);
-    d.r(sx,sy,i%4?2:3,1,i%3?'#ffd65a':'#fff7d6');
-    if(i%3===0)d.r(sx+2,sy,2,1,'#ff9a4d');
+// A travelling reflection on the beam, gold on a tight fit and mint on a
+// clean pass. Distance drives the effect so it follows slow motion and replay.
+function clearGlint(d,data,beamX,y,distance,span){
+  if(hasIncident(data)||distance<=0||distance>=span)return;
+  const close=nearMiss(data),u=distance/span,amp=4*u*(1-u);
+  const tint=close?'#ffd45c':'#72ffd6',tip=beamX+distance;
+  d.r(beamX,y-1,distance,1,tint);
+  d.r(tip-5*amp,y-2,6*amp,2,'#fffdea');
+  for(let i=0;i<(close?12:6);i++){
+    const t=(u+i*.37)%1,size=amp*(1-t)*(close?4:3);
+    const x=tip-t*distance,sy=y-2-(7+i%5*3)*4*t*(1-t);
+    d.r(x-size,sy,size*2,1,tint);
+    if(size>1)d.r(x,sy-size,1,2*size,'#fffdea');
   }
-  d.r(beamX-2,by-2,6,4,'#fff4bb');d.r(beamX-1,by-3,4,6,'#ffe27a');
 }
 export function makeScene(canvas,scaleNode,backdrop){
   const ctx=canvas.getContext('2d'),bctx=backdrop.getContext('2d');
   let tintFill=null,fxTime=0,gridPhase=0,lastFx=0;
-  let data=null,fg=null,layers=null,W=0,H=0,cssW=0,cssH=0,dpr=1,fraction=0,reveal=false,raf=0,finish=null,arrived=null,start=0;
+  let front=0, data=null,fg=null,layers=null,W=0,H=0,cssW=0,cssH=0,dpr=1,fraction=0,reveal=false,raf=0,finish=null,arrived=null,start=0;
   let crashTime=null, onImpact=null, clock=0, bonkAt=null, bonked=false, bonkRaf=0, apeBox=null, anchor=null;
   let idle=false, idleRaf=0, idleT0=0, introAt=null, guessMark=null, trail=null, look={paint:'factory'};
   const S=2;// the pixel canvas renders at 2x for half-pixel motion
@@ -400,14 +407,14 @@ export function makeScene(canvas,scaleNode,backdrop){
   function render(){
     if(!data||!fg)return;
     ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,H);
-    const d=pens(ctx),base=H-24,front=contactFront(data.vehicle,-data.inches*.62),inch=INCH;
+    const d=pens(ctx),base=H-24,inch=INCH;
     const extra=Math.round(W*.15),camera=extra*fraction;
     const bridgePosition=Math.floor(W*.65)+extra,beamX=bridgePosition-camera;
     const top=base-data.bodyHeight,bottom=top-data.inches*inch;
     const initial=Math.max(5,Math.floor(W*.18)-65);
     const early=interrupted(data);
     const stop=early?initial+.65*(bridgePosition-143-initial):
-      data.inches<0?bridgePosition-front:Math.min(W+extra-132,bridgePosition+14);
+      data.inches<0?bridgePosition-front:Math.max(bridgePosition+16-front,Math.min(W+extra-132,bridgePosition+14));
     let x=initial+(stop-initial)*fraction-camera;
     // Can-opener: after the hit the vehicle keeps pushing on under the beam.
     const can=canOpener(data)&&crashTime!==null;
@@ -432,13 +439,17 @@ export function makeScene(canvas,scaleNode,backdrop){
       ctx.restore();
     }
     const crush=data.surprise==='ufo'&&crashTime!==null?ufoCrush(crashTime):null;
-    d.r(x+7,base-1,116,3,'#55505a');d.r(x+16,base+2,98,1,'#6d6470');
+    // Bridge shade and neon spill on the asphalt, underneath the tires.
+    d.r(beamX-4,base,W-beamX+4,18,'#100a2859');
+    d.r(beamX-5,base+2,2,14,'#ffe39752');
+    d.r(x+3,base-1,122,4,'#10091f88');d.r(x+12,base,102,2,'#10091f');
+    d.r(x+21,base+3,75,1,verges[data.place].neon+'66');
     spin=(x+camera)*.45;
     if(crashTime===null||data.surprise!=='missile'){
       ctx.save();
-      // A little suspension bounce while driving.
-      if(fraction>0&&fraction<1)ctx.translate(0,Math.sin(clock*38)*.5);
-      else if(idle)ctx.translate(0,(Math.floor(clock*14)%2)*POLISH.idleShake);
+      // Settle the suspension before the nose reaches the beam. The idle
+      // roof must stay fixed while the player is judging a half-inch gap.
+      if(driving&&x+130<beamX)ctx.translate(0,Math.sin(clock*38)*.5);
       if(crashTime!==null&&data.surprise==='ape'){
         ctx.translate(0,base);ctx.scale(1,flattenFactor(crashTime));ctx.translate(0,-base);
       }
@@ -452,20 +463,20 @@ export function makeScene(canvas,scaleNode,backdrop){
       if(crush)canFolds(d,x,base,data.bodyHeight,crush);
     }
     anchor={x:(x+108)/W,y:(base-Math.max(40,data.bodyHeight)-4)/H,beamX:(beamX+34)/W,beamY:(bottom-36)/H};
-    sparks(d,data,x,contactFront(data.vehicle,0),beamX,bottom,clock);
+    if(driving)clearGlint(d,data,beamX,bottom,x+front-beamX,stop+front-bridgePosition);
     if(early&&(fraction>0||crashTime!==null)){
       const bonk=bonkAt!==null?(performance.now()-bonkAt)/1000:bonked?99:null;
       drawVisitor(ctx,d,data.surprise,x,base,data.bodyHeight,W,fraction,crashTime,{bonk});
       if(data.surprise==='ape'&&crashTime!==null){const tx=x+54,foot=base-data.bodyHeight*flattenFactor(crashTime);apeBox=[tx-48,foot-104,tx+48,base+4];}
     }else if(crashTime!==null){
-      drawCrash(ctx,d,data,x,base,beamX,W,H,crashTime);
+      drawCrash(ctx,d,data,x,base,beamX,W,H,crashTime,bottom);
     }
     if(reveal&&!early){
       const mark=Math.round(Math.min(W-12,Math.max(beamX+4,x+39))),y1=Math.round(top),y2=Math.round(bottom),color=data.inches<0?'#fd927d':'#adf6bb';
       ctx.save();ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(mark-5,y1);ctx.lineTo(mark+6,y1);ctx.moveTo(mark,y1);ctx.lineTo(mark,y2);ctx.moveTo(mark-5,y2);ctx.lineTo(mark+6,y2);ctx.stroke();ctx.restore();
       d.r(mark-4,y1,9,1,color);d.r(mark,Math.min(y1,y2),1,Math.max(1,Math.abs(y1-y2)),color);d.r(mark-4,y2,9,1,color);
       // Where the beam would have been if your guess were right: a dashed ghost line with a marker.
-      if(guessMark!==null){
+      if(guessMark!==null&&guessMark!==data.inches){
         const gy=Math.round(top-guessMark*inch),x0=Math.round(beamX-34);
         for(let gx=x0;gx<mark+10;gx+=4){d.r(gx,gy-1,3,1,'#1b1036');d.r(gx,gy,3,1,'#ffffff');}
         d.p([[x0-5,gy-3],[x0,gy],[x0-5,gy+3]],'#5ff7ff');
@@ -484,14 +495,23 @@ export function makeScene(canvas,scaleNode,backdrop){
     idleRaf=requestAnimationFrame(tick);
   }
   function stopIdle(){idle=false;cancelAnimationFrame(idleRaf);idleRaf=0;}
+  // Explicitly release backing stores on WebKit instead of waiting for GC.
+  function releaseScene(){
+    if(layers)for(const layer of layers.layers)layer.c.width=0;
+    if(fg)fg.width=0;
+    layers=fg=null;
+  }
   function size(){
     const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
     const ratio=rect.width/rect.height;W=Math.max(285,Math.round(ratio*166));H=Math.round(W/ratio);
-    canvas.width=W*S;canvas.height=H*S;
+    if(canvas.width!==W*S)canvas.width=W*S;
+    if(canvas.height!==H*S)canvas.height=H*S;
     cssW=rect.width;cssH=rect.height;dpr=Math.min(2,window.devicePixelRatio||1);
-    backdrop.width=Math.round(cssW*dpr);backdrop.height=Math.round(cssH*dpr);
+    if(backdrop.width!==Math.round(cssW*dpr))backdrop.width=Math.round(cssW*dpr);
+    if(backdrop.height!==Math.round(cssH*dpr))backdrop.height=Math.round(cssH*dpr);
     scaleNode.style.setProperty('--foot',(6*INCH*rect.height/H)+'px');
     if(data){
+      releaseScene();
       fg=makeForeground(W+Math.round(W*.15),H,data);
       layers=paintBackdrop(data.place,data.seed,cssW,cssH,dpr);
       const [t0,t1]=tints[data.place];tintFill=ctx.createLinearGradient(0,0,0,H);tintFill.addColorStop(0,t0);tintFill.addColorStop(1,t1);
@@ -499,7 +519,11 @@ export function makeScene(canvas,scaleNode,backdrop){
     render();
   }
   const observer=new ResizeObserver(size);observer.observe(canvas);
+  let lastFrame=-Infinity;
   function move(now){
+    // Keep timing on the real clock. Skip redundant ProMotion draws.
+    if(now-lastFrame<15){raf=requestAnimationFrame(move);return;}
+    lastFrame=now;
     const elapsed=Math.max(0,(now-start)/1000);clock=elapsed;
     const approach=driveProgress(elapsed,data);
     // Rolls off the line at speed and eases only slightly into the bridge.
@@ -523,7 +547,7 @@ export function makeScene(canvas,scaleNode,backdrop){
       stopIdle();introAt=null;guessMark=opts.guess??null;trail=null;
       cancelAnimationFrame(raf);raf=0;finish=null;onImpact=null;arrived=null;
       cancelAnimationFrame(bonkRaf);bonkAt=null;bonked=!!opts.bonked;apeBox=null;
-      data=next;fraction=isResult?1:0;reveal=isResult;clock=isResult?99:0;
+      data=next;front=contactFront(data);fraction=isResult?1:0;reveal=isResult;clock=isResult?99:0;
       crashTime=isResult&&hasIncident(data)?CRASH_SECONDS:null;
       const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
       if(!isResult&&opts.rollIn&&!calm)introAt=performance.now();
@@ -532,7 +556,7 @@ export function makeScene(canvas,scaleNode,backdrop){
     },
     dispose(){
       stopIdle();cancelAnimationFrame(raf);cancelAnimationFrame(bonkRaf);
-      observer.disconnect();data=null;finish=null;arrived=null;onImpact=null;
+      observer.disconnect();releaseScene();data=null;finish=null;arrived=null;onImpact=null;
     },
     run(done,impact,arrive,opts={}){
       data={...data,driveSeconds:opts.driveSeconds};
@@ -544,7 +568,7 @@ export function makeScene(canvas,scaleNode,backdrop){
         if(hasIncident(data)){crashTime=CRASH_SECONDS;impact?.();}
         render();arrive?.();done();return;
       }
-      finish=done;onImpact=impact;arrived=arrive;start=performance.now();render();
+      finish=done;onImpact=impact;arrived=arrive;start=performance.now();lastFrame=-Infinity;render();
       raf=requestAnimationFrame(move);
     },
     // True when a tap (in page coordinates) lands on the ape.
@@ -580,7 +604,9 @@ export function vehiclePreview(canvas,vehicle,job='factory',locked=false){
 export function scenePreview(canvas,place,locked=false){
   const w=160,h=90,dpr=2;canvas.width=w*dpr;canvas.height=h*dpr;
   const ctx=canvas.getContext('2d');
-  drawBackdrop(ctx,paintBackdrop(place,0x5eed,w,h,dpr),0,dpr,0,0,0);
+  const bd=paintBackdrop(place,0x5eed,w,h,dpr);
+  drawBackdrop(ctx,bd,0,dpr,0,0,0);
+  for(const layer of bd.layers)layer.c.width=0;
   ctx.setTransform(dpr,0,0,dpr,0,0);const v=verges[place];
   ctx.fillStyle=v.a;ctx.fillRect(0,h-13,w,3);ctx.fillStyle=v.neon;ctx.fillRect(0,h-10,w,1);ctx.fillStyle='#221d36';ctx.fillRect(0,h-9,w,9);
   if(locked){ctx.fillStyle='rgba(13,7,25,.62)';ctx.fillRect(0,0,w,h);}
