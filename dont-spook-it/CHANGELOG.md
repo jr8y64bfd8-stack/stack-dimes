@@ -1,3 +1,8 @@
+# 2026-12-22, sunrise (branch launch-check)
+- New app icon the owner picked: Bramble's ears poking out of tall grass in front of a big sun. A light glow, plus night and tinted versions.
+- The loading screen is the same meadow before sunrise. The sun comes up as the game loads, then Bramble's eyes light up. The launch image matches the first frame.
+- When a file fails to load, the first message stays up. A second, vaguer one could cover it.
+
 # 2026-12-22, loading screen and icon (branch launch-check)
 - Loading screen with real progress, a message and Try again when loading fails, and no wait beyond half a second at the end. A tap skips that.
 - App icon for iPhone (normal, dark, tinted), browser tab and home screen. The launch image matches the loader's first frame.

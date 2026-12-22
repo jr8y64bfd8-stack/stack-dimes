@@ -5,7 +5,7 @@ import {dirname,join} from 'node:path';import {fileURLToPath} from 'node:url';
 const here=dirname(fileURLToPath(import.meta.url)),game=process.env.GAME_DIR||join(here,'../dont-spook-it'),www=join(here,'www');
 rmSync(www,{recursive:true,force:true});mkdirSync(www);
 for(const f of readdirSync(game))if(/\.(html|js|css)$/.test(f))cpSync(join(game,f),join(www,f));
-for(const d of['vendor','piano'])cpSync(join(game,d),join(www,d),{recursive:true});
+for(const d of['vendor','piano','art'])cpSync(join(game,d),join(www,d),{recursive:true});
 /* A test build off main may still have blanks. A real one can't */
 if(process.env.ALLOW_BLANKS!=='true')for(const f of readdirSync(www))if(f.endsWith('.html')&&readFileSync(join(www,f),'utf8').match(/{{[A-Z]+}}/))throw Error(f+' still has a blank to fill in');
 cpSync(join(here,'native.js'),join(www,'native.js'));
@@ -18,6 +18,6 @@ html=html.replace('<head>','<head>\n<script src="native.js"></script>');
 if(process.env.DEMO)html=html.replace('</body>',"<script>addEventListener('error',e=>console.log('TypeError? '+e.message));setTimeout(()=>{console.log('DEMO ready '+!!window.__spook+' haptics '+!!window.Capacitor?.Plugins?.Haptics+' loader gone '+!document.getElementById('boot')+' fps '+Math.round(window.__spook?.s?.fps||0))},22000);setTimeout(()=>document.getElementById('goThumb').click(),30000);setTimeout(()=>console.log('DEMO fps '+Math.round(window.__spook.s.fps)+' phase '+window.__spook.s.phase),43000)</script></body>");
 /* Everything must be inside the app: fail the build if the page points anywhere else */
 const outside=[...html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map(m=>m[1]);if(outside.length)throw Error('Loads from the internet: '+outside);
-for(const[,f]of html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^":?]+)(?:\?[^"]*)?"/g))if(!existsSync(join(www,f)))throw Error('Missing file: '+f);
+for(const[,f]of html.matchAll(/<(?:script|link|img)[^>]+(?:src|href)="([^":?$]+)(?:\?[^"]*)?"/g))if(!existsSync(join(www,f)))throw Error('Missing file: '+f);
 writeFileSync(join(www,'index.html'),html);
 console.log('www ready');

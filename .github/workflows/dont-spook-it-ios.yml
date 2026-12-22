@@ -3,6 +3,10 @@
 name: Don't Spook It iPhone test build
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Which GitHub Mac. Use macos-26-intel when the usual ones are all busy
+        default: macos-latest
   push:
     branches: [main]
     paths: ['dont-spook-it/**', 'dont-spook-it-app/**', '.github/workflows/dont-spook-it-ios.yml']
@@ -13,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 40
     defaults:
       run:

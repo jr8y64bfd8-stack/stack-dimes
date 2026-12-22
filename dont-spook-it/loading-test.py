@@ -54,7 +54,10 @@ with sync_playwright() as pw:
     first = page.evaluate(progress)
     assert first < 30 and page.evaluate("document.querySelector('main').inert")
     snap(page, 'loading')
+    height = "document.getElementById('bootSun').getBoundingClientRect().top"
+    low = page.evaluate(height)
     page.wait_for_function(f'{progress}>{first+15}')
+    page.wait_for_function(f'{height}<{low-20}')  # the sun really climbs
     page.wait_for_function('!!window.__spook')
     assert not page.evaluate("document.querySelector('main').inert")
     page.wait_for_function(GONE)
@@ -77,6 +80,8 @@ with sync_playwright() as pw:
         page.wait_for_selector('#bootRetry:not([hidden])')
         assert "didn't load" in page.inner_text('#bootSay')
         snap(page, 'loading-failed')
+        page.wait_for_timeout(700)  # later errors don't cover the useful message
+        assert "didn't load" in page.inner_text('#bootSay') and page.evaluate(progress) < 100
         Server.broken = None
         page.click('#bootRetry')
         page.wait_for_function('!!window.__spook')
@@ -86,10 +91,10 @@ with sync_playwright() as pw:
     page = visit(script="HTMLCanvasElement.prototype.getContext=(g=>function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)")
     page.wait_for_function(GONE)
     assert '3D' in page.inner_text('#pitch')
-    # Reduce Motion: no breathing, no swinging ears.
+    # Reduce Motion: the sun stays put and the meadow only gets lighter.
     page = visit(slow={'three.module': 1.5}, reduced_motion='reduce')
-    page.wait_for_selector('#bootBody')
-    assert page.evaluate("[getComputedStyle(document.getElementById('bootBody')).animationName,getComputedStyle(document.getElementById('bootL')).transitionProperty].join()") == 'none,none'
+    page.wait_for_selector('#bootSun')
+    assert page.evaluate("[getComputedStyle(document.getElementById('bootSun')).transform,getComputedStyle(document.getElementById('bootSun')).transitionProperty].join()") == 'none,none'
     page.wait_for_function(GONE)
     # Leaving for Help and coming back still ends on a working title.
     page.click('#legal a')
@@ -99,7 +104,7 @@ with sync_playwright() as pw:
     page.click('#goThumb')
     assert page.evaluate('__spook.s.phase') == 'settle'
     # Icons and the home screen file are really there.
-    for f in ['icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'app.webmanifest']:
+    for f in ['icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'app.webmanifest', 'art/dawn.webp']:
         assert page.request.get(url+f).ok, f
     print('Loading screen passed')
     browser.close()
