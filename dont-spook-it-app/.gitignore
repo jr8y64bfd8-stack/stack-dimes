@@ -9,3 +9,5 @@ DerivedData/
 *.xcuserstate
 xcuserdata/
 .swiftpm/
+# Remade by npm run sync. A dangling symlink in the repo stops GitHub Pages from publishing.
+ios/App/CapApp-SPM/symlinks/
