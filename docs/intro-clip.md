@@ -1,0 +1,25 @@
+# Don't Spook It: three second intro clip
+
+For whoever adds the clip. Nothing here is built yet. The loading screen is `#boot` in `dont-spook-it/index.html`.
+
+## What it has to match
+- **First frame:** the meadow before sunrise. The iPhone launch image and the loader's first frame are the same picture, so the clip has to start there or it will jump.
+  Launch image: `dont-spook-it-app/ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png`
+- **Last frame:** sun up behind Bramble's ears, eyes lit, or a clean cut to the title.
+- **Art:** `dont-spook-it/art/dawn.webp` is the rabbit and grass on a clear background. The sky and sun are CSS. Icon: `dont-spook-it/icons/icon-512.png`.
+- **Frame:** square art, centered, filling the longer side of the screen (`100vmax`). A phone shows about the middle 46% of the width. Keep everything important there.
+
+## Rules
+1. **It must not add waiting.** Play it while the game loads, over the same first frame. The title appears when both are done, or right away on a tap.
+2. **First visit only**, or once a day at most. After that, the sunrise loader alone. Coming back from Help skips both.
+3. **The sunrise loader stays** as the fallback. iPhones block autoplay in Low Power Mode, and the clip can be slow or missing. If it hasn't started in about 300 ms, don't show it.
+4. **Muted and inline:** `muted playsinline autoplay`, no controls, no sound track. Sound needs a tap first on iPhone.
+5. **Small:** H.264 MP4, 1080x1920 or smaller, 30 fps, under 1.5 MB. Put it in `dont-spook-it/art/`. The app build copies that folder by itself.
+6. **Reduce Motion:** skip the clip.
+7. The first seconds are busy with 3D setup, so check on a real iPhone that the clip doesn't stutter. If it does, build the woods after the clip ends.
+8. Our own animals and art only. No other game's characters, names or music.
+9. No red eyes or blood in the opening. The icon and store pictures have to fit a 4+ rating.
+
+## Before pushing
+- Bump `?v=` in index.html, run every test in `dont-spook-it/AUDIT.md`, and add checks to `loading-test.py`: clip blocked, clip missing, tap to skip, second visit, Reduce Motion.
+- Main is live. Work on a side branch until the owner has seen it on his iPhone.

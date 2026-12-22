@@ -1,18 +1,21 @@
-# 2026-12-22, sunrise (branch launch-check)
+# 2026-12-22, live
+- Everything below went live, with FW Creates and its email on the Help, Privacy and Terms pages.
+
+# 2026-12-22, sunrise
 - New app icon the owner picked: Bramble's ears poking out of tall grass in front of a big sun. A light glow, plus night and tinted versions.
 - The loading screen is the same meadow before sunrise. The sun comes up as the game loads, then Bramble's eyes light up. The launch image matches the first frame.
 - When a file fails to load, the first message stays up. A second, vaguer one could cover it.
 
-# 2026-12-22, loading screen and icon (branch launch-check)
+# 2026-12-22, loading screen and icon
 - Loading screen with real progress, a message and Try again when loading fails, and no wait beyond half a second at the end. A tap skips that.
 - App icon for iPhone (normal, dark, tinted), browser tab and home screen. The launch image matches the loader's first frame.
 - The two 3D files download together, so slow connections start sooner.
 
-# 2026-12-22, audit follow-up (branch launch-check)
+# 2026-12-22, audit follow-up
 - Codex: saves survive two open tabs and erasing, damaged saves load, pausing a night costs nothing, clearer night cues, both jumps on night 5 look the same until LET GO, an easier carrot round and a gentler retry from round 6 on.
 - Claude: nights open with the beast far off again, the app starts even if its save backup is stuck, sliding a thumb onto your friend counts as holding, styled erase message.
 
-# 2026-12-21, launch check (branch launch-check)
+# 2026-12-21, launch check
 - Help, Privacy, Terms and Licenses pages. Erase button.
 - Keyboard play for every round, feeding, the woods and all five nights.
 - Motion explained before the phone asks. Name field has a label. Woods titles readable in Snow.

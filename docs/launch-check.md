@@ -2,10 +2,8 @@
 
 2026-12-21, Claude. A practical check, not legal advice. Covers the web version and the iPhone app package.
 
-## Blanks to fill before this goes live
-- `{{PUBLISHER}}`: the game name the owner is setting up. It should match the Apple developer account.
-- The public email is in: fwcreates@icloud.com.
-They are in help.html, privacy.html and terms.html. `keyboard-test.py` and the app build fail while a blank is left. Never put the owner's employer, home address or personal phone on these pages.
+## Name and contact on the legal pages
+Made by FW Creates, fwcreates@icloud.com. In help.html, privacy.html and terms.html. If the seller name on the App Store ends up different, change these to match. Never put the owner's employer, home address or personal phone on these pages.
 
 ## What the game collects
 The game does not upload saves or sensor readings. The web version requests its assets from GitHub Pages. Following an external policy link opens that site. No game cookies, accounts, ads or analytics. Saves and settings sit in local storage under `spook-*`, with a second copy in the iPhone app. Motion readings are used and dropped. GitHub logs visitor IP addresses for the web page.

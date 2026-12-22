@@ -13,7 +13,7 @@ For whoever didn't write the last change. Claude built what's described here and
 - **Readable numbers:** digits come from Jersey 15, because 5 looked like S and "first" read as "Arst" in the pixel font.
 - **Vibration** on iPhone, with a switch in Audio that shows only in the app.
 - **Mushroom music** is the same tune, slower and lower, with long echoes.
-- **Launch check** (branch `launch-check`, not live yet): Privacy, Terms, Help and Licenses pages, keyboard play, labels, contrast, a calmer lantern, a message when there's no 3D, and the piano rebuilt from public domain originals. Read `../docs/launch-check.md`. The pages have two blanks, `{{PUBLISHER}}` and `{{EMAIL}}`, on purpose.
+- **Launch check** (live since 2026-12-22): Privacy, Terms, Help and Licenses pages, keyboard play, labels, contrast, a calmer lantern, a message when there's no 3D, and the piano rebuilt from public domain originals. Read `../docs/launch-check.md`.
 - **iPhone app** in `../dont-spook-it-app/`. It copies this folder's top-level html, js and css files, so test files belong in `playtest/` or end in .mjs or .py.
 
 ## Run these first
