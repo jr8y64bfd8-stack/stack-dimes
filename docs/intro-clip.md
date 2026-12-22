@@ -1,4 +1,4 @@
-# Don't Spook It: three second intro clip
+# Don't Spook It: five second intro clip
 
 For whoever adds the clip. Nothing here is built yet. The loading screen is `#boot` in `dont-spook-it/index.html`.
 
@@ -10,18 +10,20 @@ For whoever adds the clip. Nothing here is built yet. The loading screen is `#bo
 - **Frame:** square art, centered, filling the longer side of the screen (`100vmax`). A phone shows about the middle 46% of the width. Keep everything important there.
 
 ## Rules
-1. **It must not add waiting.** Play it while the game loads, over the same first frame. The title appears when both are done, or right away on a tap.
-2. **First visit only**, or once a day at most. After that, the sunrise loader alone. Coming back from Help skips both.
-3. **The sunrise loader stays** as the fallback. iPhones block autoplay in Low Power Mode, and the clip can be slow or missing. If it hasn't started in about 300 ms, don't show it.
+1. **Five seconds is the most a new player ever waits for it.** The game loads behind the clip. When the clip ends and the game is ready, the title appears.
+   - A tap skips it at any moment. Show a small "Tap to skip" after the first second.
+   - Skipped or finished before the game is ready? Show the sunrise loader with its progress bar until it is.
+   - Put the hook in the first two seconds, because many people will skip.
+2. **First visit only.** Not once a day. At five seconds it gets old fast. After that, the sunrise loader alone. Coming back from Help skips both.
+3. **The sunrise loader stays** as the fallback. iPhones block autoplay in Low Power Mode, and the clip can be slow or missing. If the clip hasn't started within about a second, don't show it. The game files come first, so a slow connection never waits on the clip.
 4. **Muted and inline:** `muted playsinline autoplay`, no controls, no sound track. Sound needs a tap first on iPhone.
-5. **Small:** H.264 MP4, 1080x1920 or smaller, 30 fps, under 1.5 MB. Put it in `dont-spook-it/art/`. The app build copies that folder by itself.
+5. **Small:** H.264 MP4, 1080x1920 or smaller, 30 fps, under 2.5 MB. Put it in `dont-spook-it/art/`. The app build copies that folder by itself.
 6. **Reduce Motion:** skip the clip.
 7. The first seconds are busy with 3D setup, so check on a real iPhone that the clip doesn't stutter. If it does, build the woods after the clip ends.
 8. Our own animals and art only. No other game's characters, names or music.
 9. No red eyes or blood in the opening. The icon and store pictures have to fit a 4+ rating.
-
 10. Keep the loader's safety net: `boot.fail`, `boot.retry`, the 12 and 25 second messages, and `boot.done()` as the only way out. If the clip breaks, the game still has to open.
 
 ## Before pushing
-- Bump `?v=` in index.html, run every test in `dont-spook-it/AUDIT.md`, and add checks to `loading-test.py`: clip blocked, clip missing, tap to skip, second visit, Reduce Motion.
+- Bump `?v=` in index.html, run every test in `dont-spook-it/AUDIT.md`, and add checks to `loading-test.py`: clip blocked, clip missing, clip slow, tap to skip before and after the game is ready, clip finished before the game is ready, second visit, Reduce Motion.
 - Main is live. Work on a side branch until the owner has seen it on his iPhone.
