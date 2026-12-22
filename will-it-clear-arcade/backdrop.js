@@ -47,10 +47,75 @@ function peaks(ctx,rng,x0,x1,base,maxH,fill,rim){
   pts.push([x1,base]);
   ctx.beginPath();pts.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.closePath();ctx.fillStyle=fill;ctx.fill();
   if(rim){
+    // Shade the facets facing the center and break up the silhouettes
+    // with tapering bands of rock. Reuse the existing ridge path as a mask.
+    ctx.save();ctx.clip();
+    for(let i=1;i<pts.length-1;i++){
+      const [px,py]=pts[i],[nx,ny]=pts[i+1];
+      const lit=(ny-py)*(x1+x0-2*px)<0;
+      ctx.fillStyle=rgba(rim,lit?.21:.08);
+      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(nx,ny);
+      ctx.lineTo(px+(lit?-1:1)*(base-py)*.52,base);ctx.fill();
+      ctx.fillStyle=rgba(rim,.12);
+      for(let j=1;j<6;j++)ctx.fillRect(px-j*1.6,py+j*3,(nx-px)*(1-j/6),1);
+    }
+    ctx.restore();
     ctx.beginPath();pts.slice(1,-1).forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));
     ctx.lineJoin='round';ctx.strokeStyle=rgba(rim,.28);ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle=rim;ctx.lineWidth=1.2;ctx.stroke();
   }
   return pts;
+}
+// Hazy sawtooth foothills on the sky plane, well behind the neon ridge.
+// The detail stream is independent so adding texture never moves a landmark.
+function foothills(s,hor,light,dark,valley=.5){
+  const {w,h,c,detail:rng}=s,sky=c('sky');
+  sky.save();
+  for(const [height,alpha,fill] of [[.21,.32,light],[.14,.52,dark]]){
+    let prev=0;
+    sky.globalAlpha=alpha;sky.fillStyle=fill;
+    const phase=rng()*TAU;
+    sky.beginPath();
+    for(let x=0;x<w;x+=2){
+      const wave=.54+.17*Math.cos(x*.041+phase)+.09*Math.sin(x*.15+phase)+.2*Math.cos(x*.025);
+      prev=prev*.72+(rng()-.5)*.12;
+      // Leave a valley under the sun. Use a single stepped outline per range.
+      const edge=Math.min(1,Math.abs(x-12-s.vw*valley)/(h*.4));
+      const dy=Math.round((wave+prev)*height*h*edge);
+      if(!x)sky.moveTo(x,hor+1);
+      sky.lineTo(x,hor-dy);sky.lineTo(x+2,hor-dy);
+    }
+    sky.lineTo(w+2,hor+1);sky.closePath();sky.fill();
+  }
+  sky.restore();
+}
+// Sparse backlit pixel clouds. Keep the center open for the disc.
+function afterglow(s,xSun,tint){
+  const {w,h,c,detail:rng}=s,sky=c('sky');
+  sky.save();
+  for(let i=0;i<13;i++){
+    const x=rng()*w,y=Math.floor(h*(.11+rng()*.33));
+    const len=h*(.05+rng()*.27);
+    if(x+len*1.4>xSun-h*.24&&x<xSun+h*.24)continue;
+    for(let j=0;j<6;j++){
+      const x0=Math.round(x+rng()*len*.65),top=y-Math.round(rng()*h*.026);
+      sky.fillStyle=j===5?tint:tint==='#fff4e8'?'#ab6ab1':'#391b69';
+      sky.globalAlpha=j===5?.4:.21;
+      sky.fillRect(x0,top,Math.ceil(len*(.15+rng()*.6)),j===5?1:2);
+    }
+  }
+  sky.restore();
+}
+// Fractured glints on the glass tiles and lagoon. Painted once per bridge.
+function glints(s,ctx,x,hor,tint){
+  const {h,detail:rng}=s;
+  glow(ctx,x,hor,h*.31,tint,.31);
+  ctx.save();ctx.fillStyle=tint;
+  for(let i=0;i<74;i++){
+    const d=rng(),span=h*(.09+d*.18);
+    ctx.globalAlpha=(1-d)*(.08+.24*rng());
+    ctx.fillRect(x+(rng()-.5)*span,Math.floor(hor+d*h*.24),2+rng()*h*.064,1);
+  }
+  ctx.restore();
 }
 function palm(ctx,x,base,h,lean,color){
   const tx=x+lean,ty=base-h;
@@ -76,6 +141,14 @@ function skyline(ctx,rng,x0,x1,base,minH,maxH,fill,o={}){
     if(roof<(o.spire||0)){ctx.beginPath();ctx.moveTo(x+bw*.18,base-bh);ctx.lineTo(x+bw/2,base-bh-bh*lerp(.2,.6,rng()));ctx.lineTo(x+bw*.82,base-bh);ctx.fill();}
     else if(roof<(o.spire||0)+.22)ctx.fillRect(x+bw*.45,base-bh-bh*.2,Math.max(1,bw*.07),bh*.2);
     else if(roof<(o.spire||0)+.38)ctx.fillRect(x+bw*.12,base-bh-3,bw*.76,3);
+    // Chiseled tower sides and neon aviation lights.
+    ctx.fillStyle='rgba(5,3,30,.35)';ctx.fillRect(x+bw*.72,base-bh,bw*.28,bh);
+    ctx.fillStyle=rgba(lights[1],.24);ctx.fillRect(x,base-bh,bw,.9);
+    if(roof>=(o.spire||0)&&roof<(o.spire||0)+.22){
+      const ax=x+bw*.48,ay=base-bh*1.2;
+      glow(ctx,ax,ay,5,lights[0],.54);
+      ctx.fillStyle='#ffd6df';ctx.fillRect(ax-.6,ay-1,1.3,1.4);
+    }
     if(o.windows){
       for(let wy=base-bh+3;wy<base-2;wy+=4)for(let wx=x+2;wx<x+bw-2;wx+=3)
         if(rng()<o.windows){ctx.fillStyle=lights[Math.floor(rng()*lights.length)];ctx.globalAlpha=.4+rng()*.6;ctx.fillRect(wx,wy,1.3,1.8);}
@@ -120,11 +193,16 @@ const painters=[
     const g=paintSky(c('sky'),w,h,hor,[[0,'#120836'],[.42,'#3d1470'],[.78,'#a22a82'],[1,'#ff7a5c']]);
     stars(c('sky'),rng,w,hor*.62,w*.55);
     glow(c('sky'),12+vw*.5,hor,h*.6,'#ff3fa4',.4);
-    stripedSun(c('sky'),12+vw*.5,hor-h*.13,h*.21,g,['#fff46b','#ffb03b','#ff5a7a','#ff2fa8'],7,.18);
+    stripedSun(c('sky'),12+vw*.5,hor-h*.177,h*.224,g,['#fff46b','#ffb03b','#ff5a7a','#ff2fa8'],7,.035);
+    afterglow(s,12+vw*.5,'#ffcc99');
+    foothills(s,hor,'#aa3c86','#59236f');
     peaks(c('far'),rng,-w*.06,w*.4,hor+1,h*.2,'#2b0f4d','#ff4fd8');
     peaks(c('far'),rng,w*.6,w*1.06,hor+1,h*.24,'#2b0f4d','#ff4fd8');
+    // Lights along the valley floor under the sun.
+    skyline(c('far'),s.detail,0,w,hor+1,h*.014,h*.064,'#52205f',{windows:.41,minW:5,maxW:12,gap:1});
     band(c('far'),w,hor-h*.06,hor+2,'#ff4fa8',.55);
     floor(c('floor'),w,h,hor,'#2a0b4a','#0e0420');horizonLine(c('floor'),w,hor,'#ff4fd8');
+    glints(s,c('floor'),12+vw*.5,hor,'#ff815e');
     for(const [x,hh,l] of [[.03,.42,-.05],[.12,.34,.04],[.86,.38,.06],[.97,.3,-.03]])palm(c('near'),w*x,road+3,h*hh,h*l,'#16061f');
     return [{type:'grid',after:'floor',hor,bottom:road+6,color:'#ff3fd2',vx:12+vw*.5,sp:vw*.15,alpha:.95}];
   },
@@ -135,11 +213,13 @@ const painters=[
     stars(c('sky'),rng,w,hor*.6,w*.6);
     glow(c('sky'),12+vw*.5,hor,h*.55,'#ff4fd8',.35);
     stripedSun(c('sky'),12+vw*.5,hor-h*.2,h*.24,g,['#ffe66b','#ffa040','#ff4f7a','#d42aa0'],9,.2);
+    afterglow(s,12+vw*.5,'#ffa4d8');
+    skyline(c('sky'),s.detail,0,w,hor,h*.045,h*.18,'#63216d',{minW:4,maxW:12,gap:1});
     skyline(c('far'),rng,-6,w+6,hor+1,h*.06,h*.3,'#2a0f52',{spire:.18,windows:.2,minW:7,maxW:20,gap:2});
     band(c('far'),w,hor-h*.1,hor+2,'#ff3fa4',.45);
     const fl=c('floor');floor(fl,w,h,hor,'#12082e','#05030f');
     fl.globalAlpha=.42;reflect(fl,[s.canvas('sky'),s.canvas('far')],w,hor,road+6,dpr,1.4);fl.globalAlpha=1;
-    glow(fl,12+vw*.5,hor+h*.06,h*.22,'#ff8a3c',.35);
+    glints(s,fl,12+vw*.5,hor,'#ff985c');
     horizonLine(fl,w,hor,'#ff4fd8');
     return [{type:'grid',after:'floor',hor,bottom:road+6,color:'#3ff1ff',vx:12+vw*.5,sp:vw*.15,alpha:.9}];
   },
@@ -150,6 +230,7 @@ const painters=[
     glow(c('sky'),12+vw*.62,hor-h*.02,h*.4,'#ffc38a',.55);
     for(let i=0;i<14;i++){const y=h*(.06+rng()*.42);cloudStreak(c('sky'),rng,rng()*w,y,h*(.3+rng()*.45),h*.035,y>h*.3?'#ffc29e':'#ff8fc0','#6a3f86');}
     const far=c('far');
+    foothills(s,hor,'#9a568d','#6e548d');
     skyline(far,rng,w*.25,w*.75,hor+1,h*.04,h*.16,'#4b3470',{windows:.12,lights:['#ffd29a','#ffb3d9'],minW:6,maxW:14,gap:1});
     // A long arch bridge across the bay, lights along the deck.
     far.fillStyle='#3a2860';const dy=hor-h*.07;far.fillRect(0,dy,w,2.2);
@@ -158,6 +239,7 @@ const painters=[
     const snap=snapshot(s.canvas('far'));
     far.fillStyle=vgrad(far,hor,h,['#7a4f8f','#2c1f4a']);far.fillRect(0,hor,w,h-hor);
     far.globalAlpha=.55;reflect(far,[s.canvas('sky'),snap],w,hor,h,dpr,2.4);far.globalAlpha=1;snap.width=0;
+    glints(s,far,12+vw*.62,hor,'#ffe1af');
     band(far,w,hor-2,hor+h*.08,'#ffc38a',.35);
     const mid=c('mid');
     for(let i=0;i<4;i++){const bx=w*(.1+rng()*.8),by=hor+h*(.05+rng()*.08),bl=h*(.08+rng()*.06);mid.fillStyle='#2a1b3f';mid.beginPath();mid.moveTo(bx,by);mid.lineTo(bx+bl,by);mid.lineTo(bx+bl*.85,by+bl*.18);mid.lineTo(bx+bl*.1,by+bl*.18);mid.fill();mid.fillRect(bx+bl*.3,by-bl*.2,bl*.35,bl*.2);mid.fillStyle='#ffd29a';mid.fillRect(bx+bl*.4,by-bl*.14,1.2,1.2);}
@@ -183,6 +265,13 @@ const painters=[
     for(let k=0;k<6;k++){sky.strokeStyle=rgba('#7af0ff',.06+.04*(k%2));sky.lineWidth=3;sky.beginPath();sky.ellipse(px,py,pr*.98,pr*(.1+k*.15),-.2,0,TAU);sky.stroke();}
     sky.restore();
     sky.strokeStyle=rgba('#7affe8',.55);sky.lineWidth=2;sky.beginPath();sky.arc(px,py,pr,-.9,1.3);sky.stroke();
+    // Thin rings seen edge-on. Only the near arc crosses the disc.
+    for(let k=0;k<5;k++){
+      sky.beginPath();
+      sky.ellipse(px,py,pr*(1.44+k*.055),pr*(.32+k*.019),-.23,.02,Math.PI);
+      sky.lineWidth=k===1?2.4:.8;
+      sky.strokeStyle=rgba('#89ffe6',k===1?.52:.26);sky.stroke();
+    }
     // Neon streaks across the sky.
     for(let k=0;k<4;k++){let x=rng()*w*.4,y=hor*(.35+rng()*.4);sky.beginPath();sky.moveTo(x,y);for(let j=0;j<8;j++){x+=w*.07*(.5+rng());y+=(rng()-.45)*h*.06;sky.lineTo(x,y);}sky.strokeStyle=rgba('#ff4fd8',.3);sky.lineWidth=3;sky.stroke();sky.strokeStyle=rgba('#ff9cf0',.8);sky.lineWidth=.9;sky.stroke();}
     const far=c('far');
@@ -201,6 +290,7 @@ const painters=[
     stars(c('sky'),rng,w,hor*.7,w*.7);
     stripedSun(c('sky'),12+vw*.5,hor-h*.22,h*.25,g,['#ff5fb0','#ff7a6b','#ffb347','#ffe66b'],8,.32);
     const far=c('far');
+    foothills(s,hor,'#5230a4','#322985');
     for(const [x0,x1,mh] of [[-w*.08,w*.55,h*.3],[w*.35,w*1.08,h*.36]]){
       const pts=peaks(far,rng,x0,x1,hor+1,mh,vgrad(far,hor-mh,hor,['#2a3fb0','#0d1550']),null);
       far.lineWidth=.8;
@@ -221,6 +311,8 @@ const painters=[
     glow(c('sky'),sx,hor,sr*3,'#ff8ab0',.5);
     const sky=c('sky');sky.fillStyle=vgrad(sky,hor-sr,hor+sr,['#fffbd0','#ffd17a','#ff8a8a']);sky.beginPath();sky.arc(sx,hor+h*.015,sr,0,TAU);sky.fill();
     const far=c('far');
+    afterglow(s,sx,'#ffd49f');
+    foothills(s,hor,'#b03374','#842674',.55);
     peaks(far,rng,-w*.04,w*.3,hor+1,h*.13,'#3a1458','#ff7ad0');
     peaks(far,rng,w*.72,w*1.04,hor+1,h*.16,'#3a1458','#ff7ad0');
     const snap=snapshot(s.canvas('far'));
@@ -239,10 +331,19 @@ const painters=[
     stars(c('sky'),rng,w,hor*.45,w*.35);
     stripedSun(c('sky'),12+vw*.4,hor-h*.16,h*.21,g,['#fff46b','#ffb03b','#ff6a5a','#ff3f8a'],6,.15);
     const far=c('far');
+    afterglow(s,12+vw*.4,'#ffdb94');
+    foothills(s,hor,'#b83557','#981f60',.4);
     for(let x=-w*.05;x<w*1.05;x+=w*(.2+rng()*.18)){
       const mw=w*(.12+rng()*.14),mh=h*(.1+rng()*.14),top=hor+1-mh,inset=mw*.14;
       far.beginPath();far.moveTo(x,hor+1);far.lineTo(x+inset,top+mh*.12);far.lineTo(x+inset*1.4,top);far.lineTo(x+mw-inset*1.4,top);far.lineTo(x+mw-inset,top+mh*.15);far.lineTo(x+mw,hor+1);far.closePath();
       far.fillStyle=vgrad(far,top,hor,['#4a1458','#260a33']);far.fill();
+      far.save();far.clip();
+      far.fillStyle='#ff874529';far.fillRect(x,top,mw*.33,mh);
+      for(let j=0;j<20;j++){
+        far.fillStyle=j%3?'#ef516c38':'#15042565';
+        far.fillRect(x+s.detail()*mw*.6,top+Math.floor(s.detail()*mh),mw*s.detail(),1+j%2);
+      }
+      far.restore();
       far.strokeStyle=rgba('#ff7a59',.3);far.lineWidth=4;far.beginPath();far.moveTo(x+inset*1.4,top);far.lineTo(x+mw-inset*1.4,top);far.stroke();
       far.strokeStyle='#ff9a6b';far.lineWidth=1.2;far.stroke();
     }
@@ -270,11 +371,15 @@ const painters=[
       mid.fillStyle=rgba('#ffd29a',.35);for(let wy=hor-bh+6;wy<hor-4;wy+=6)for(let wx=x+3;wx<x+bw-3;wx+=5)if(rng()<.18)mid.fillRect(wx,wy,2,2.5);
       const [t,col]=signs[i%signs.length];
       if(rng()<.75){
+        glow(mid,x+bw*.5,hor-bh*.65,bw,col,.24);
         mid.save();mid.translate(x+bw*.5,hor-bh*.75);mid.rotate(Math.PI/2);neonSign(mid,0,-6,t,col,Math.max(6,h*.035));mid.restore();
       }
       x+=bw+lerp(10,30,rng());
     }
     const fl=c('floor');floor(fl,w,h,hor,'#170c26','#08050f');
+    fl.globalAlpha=.42;
+    reflect(fl,[s.canvas('mid')],w,hor,h*.88,s.dpr,3);
+    fl.globalAlpha=1;
     for(let i=0;i<w*.12;i++){const col=['#ff3fa4','#3ff1ff','#ff5a5a','#b77bff'][i%4],x=rng()*w,y=lerp(hor+2,h,rng());fl.fillStyle=rgba(col,.12+rng()*.22);fl.fillRect(x,y,1.2+rng()*2,4+rng()*14);}
     return [{type:'rain',after:'floor',color:'#c8dcff',seed:rng}];
   },
@@ -293,6 +398,7 @@ const painters=[
     sky.fillStyle='#eef6ff';sky.beginPath();sky.arc(mx,my,mr,0,TAU);sky.fill();
     sky.fillStyle='rgba(140,170,215,.45)';
     for(const [dx,dy,rr] of [[-.38,-.18,.22],[.24,.18,.16],[-.08,.44,.12],[.42,-.34,.1],[.05,-.05,.08]]){sky.beginPath();sky.arc(mx+dx*mr,my+dy*mr,rr*mr,0,TAU);sky.fill();}
+    foothills(s,hor,'#3c64ba','#152f68',.64);
     peaks(c('far'),rng,-w*.05,w*.5,hor+1,h*.2,'#0a1030','#5ff7ff');
     peaks(c('far'),rng,w*.45,w*1.05,hor+1,h*.15,'#0a1030','#5ff7ff');
     band(c('far'),w,hor-h*.05,hor+2,'#5ff7ff',.3);
@@ -313,6 +419,8 @@ const painters=[
       if(i%2){const gr=sky.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);gr.addColorStop(0,'#ffffff');gr.addColorStop(.45,i%4===1?'#7fe8ff':'#ff8fd0');gr.addColorStop(1,i%4===1?'#3a8fd0':'#b0408f');sky.fillStyle=gr;sky.beginPath();sky.arc(x,y,r,0,TAU);sky.fill();}
       else{sky.strokeStyle=i%4?'#5ff7ff':'#ffffff';sky.lineWidth=1.3;sky.beginPath();sky.moveTo(x,y-r*1.3);sky.lineTo(x+r*1.2,y+r*.8);sky.lineTo(x-r*1.2,y+r*.8);sky.closePath();sky.stroke();}
     }
+    afterglow(s,12+vw*.4,'#fff4e8');
+    foothills(s,hor,'#f7aff7','#eca5f2',.4);
     // Marble columns, some broken off.
     const far=c('far');
     for(let x=w*.04,i=0;x<w;x+=lerp(34,58,rng()),i++){
@@ -323,6 +431,9 @@ const painters=[
     }
     band(far,w,hor-h*.05,hor+2,'#ffffff',.35);
     const fl=c('floor');floor(fl,w,h,hor,'#e6a6e6','#8a5fb8');
+    fl.globalAlpha=.32;
+    reflect(fl,[s.canvas('sky'),s.canvas('far')],w,hor,road+6,s.dpr,.7);
+    fl.globalAlpha=1;
     horizonLine(fl,w,hor,'#ff5fd2');
     for(const [x,hh,l] of [[.08,.34,-.04],[.95,.38,.05]])palm(c('near'),w*x,road+3,h*hh,h*l,'#7a3f8f');
     return [{type:'grid',after:'floor',hor,bottom:road+6,color:'#ff5fd2',vx:12+vw*.4,sp:vw*.15,alpha:.75}];
@@ -333,7 +444,7 @@ const painters=[
 export function paintBackdrop(place,seed,vw,h,dpr){
   const w=Math.ceil(vw*1.2),rng=random(seed^0x5bd1e995),L={};
   const make=n=>{const cv=document.createElement('canvas');cv.width=Math.ceil(w*dpr);cv.height=Math.ceil(h*dpr);const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);L[n]={c:cv,ctx};return L[n];};
-  const s={w,h,vw,dpr,rng,c:n=>(L[n]||make(n)).ctx,canvas:n=>(L[n]||make(n)).c};
+  const s={w,h,vw,dpr,rng,detail:random(seed^0xc942db01),c:n=>(L[n]||make(n)).ctx,canvas:n=>(L[n]||make(n)).c};
   const fx=painters[place](s).map(f=>prepare(f,w,h));
   const layers=ORDER.filter(n=>L[n]).map(n=>({name:n,c:L[n].c,f:DEPTH[n]}));
   return {layers,fx};
