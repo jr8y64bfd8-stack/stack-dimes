@@ -34,8 +34,12 @@ function roundScore(m,data,reduced,horn='beep'){
     if(data.vehicle===5)[784,659,784,659,698,784,880,784].forEach((f,i)=>note(i*hit/8,hit/9,f,f,.05,'triangle'));
     if(data.vehicle===6)for(let i=0;i<2;i++){note(i*hit/2,hit/4,620,960,.05,'sine');note(i*hit/2+hit/4,hit/4,960,620,.05,'sine');}
     if(data.surprise==='ufo')for(let i=0;i<4;i++)note(hit*(.18+i*.18),.16,520+i*40,760+i*40,.05,'sine');
-    // A scraping screech when the roof only just fits.
-    if(nearMiss(data)){noise(hit-.32,.42,.12,3200,'highpass');note(hit-.3,.38,2400,1900,.035,'square',5200);}
+    // Air rush and a rising glint at the lip. Reserve grinding metal for actual hits.
+    if(nearMiss(data)){
+      noise(hit-.18,.26,.10,1700,'bandpass');
+      note(hit-.07,.14,740,988,.056,'sine');
+      note(hit+.03,.22,1480,1568,.036,'sine');
+    }
   }
   if(!hasIncident(data)){
     (HORNS[horn]||HORNS.beep)(note,hit);return;
@@ -46,6 +50,12 @@ function roundScore(m,data,reduced,horn='beep'){
   if(data.surprise!=='ufo'){
     noise(hit,reduced?.13:.24,.28,2200,'lowpass');
     note(hit,reduced?.13:.28,180,53,.23,'triangle');
+    if(!reduced&&!data.surprise){
+      // A nick rings high, a deep strike leaves a low tail.
+      const depth=Math.min(1,Math.abs(data.inches)/6);
+      note(hit+.012,.23,1040-500*depth,875-470*depth,.09-.06*depth,'sine');
+      note(hit+.04,.22+depth*.22,104,47,.05+.12*depth,'sine');
+    }
   }else note(hit,reduced?.13:.3,300,900,.1,'sine');
   if(reduced)return;
   if(data.surprise==='missile'){
@@ -167,6 +177,8 @@ export function preferPlayback(on){
 export const SONG={bpm:100,volume:.38,duckTo:.35};
 const PROG=[[45,[57,60,64]],[41,[53,57,60]],[36,[52,55,60]],[43,[55,59,62]]];
 const MELODY=[[76,null,74,72],[72,null,69,72],[76,79,76,74],[74,null,71,null]];
+// Answer the lead every other phrase. Leave room for the horn and score stings.
+const ANSWER=[[72,76,null,79],[77,null,76,72],[67,72,null,76],[74,null,null,null]];
 const mtof=m=>440*2**((m-69)/12);
 function impulse(ctx,sec,decay){
   const len=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,len,ctx.sampleRate);
@@ -243,15 +255,23 @@ export function createSynthwave(ctx,dest){
     if(b%2===0)bass(t,root+(b===6||b===14?12:0),S16*1.7);
     const tones=[...chord.map(n=>n+12),chord[0]+24];if(level>=1)pluck(t,tones[[0,1,2,3,2,1,2,1][b%8]],(b%2?.03:.05)*(level>=3?1.25:1));
     if(b===0)pad(t,chord,S16*16);
-    if((level>=3||(level>=2&&section>=4))&&b%4===0){const line=MELODY[bar%4],m=line[b/4];if(m)lead(t,m,S16*(line[b/4+1]===null?7:3.4));}
+    if((level>=3||(level>=2&&section>=4))&&b%4===0){const line=(bar%16>=8?ANSWER:MELODY)[bar%4],m=line[b/4];if(m)lead(t,m,S16*(line[b/4+1]===null?7:3.4));}
   }
   let timer=0,next=0,count=0,running=false;
-  const tick=()=>{while(next<ctx.currentTime+.25){step(count,next);next+=S16;count++;}};
+  const tick=()=>{
+    // Skip missed beats after an interruption instead of firing them all at once.
+    const now=ctx.currentTime;
+    if(next<now){
+      const missed=Math.ceil((now-next)/S16);
+      count+=missed;next+=missed*S16;
+    }
+    while(next<now+.25){step(count,next);next+=S16;count++;}
+  };
   return {
     start(){
       if(running)return;running=true;count=Math.ceil(count/16)*16;next=ctx.currentTime+.08;
       const t=ctx.currentTime;bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(bus.gain.value,t);bus.gain.linearRampToValueAtTime(SONG.volume,t+1.2);
-      tick();timer=setInterval(tick,40);
+      tick();timer=setInterval(tick,75);
     },
     stop(){
       if(!running)return;running=false;clearInterval(timer);
@@ -278,21 +298,43 @@ export function createGameAudio(){
     for(const source of sources){try{source.stop();}catch{}}
     sources.clear();
   }
-  let song=null,songWanted=false;
+  let song=null,songWanted=false,level=1,muffled=false;
+  let lastTick=-Infinity;
+  let musicBus,effectsBus,musicVolume=1,effectsVolume=1;
+  // User gain sits after the score's ducking and filters. All stings use the
+  // effects bus, including preview horns and voices already playing.
+  function channel(gain){
+    const bus=ctx.createGain();bus.gain.value=gain;bus.connect(ctx.destination);
+    return bus;
+  }
+  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):1;
+  function setVolumes(musicValue,effectsValue){
+    const previous=musicVolume;
+    musicVolume=clamp(musicValue);effectsVolume=clamp(effectsValue);
+    if(ctx&&ctx.state!=='closed'){
+      musicBus.gain.setTargetAtTime(musicVolume,ctx.currentTime,.008);
+      effectsBus.gain.setTargetAtTime(effectsVolume*.82,ctx.currentTime,.008);
+    }
+    if(!musicVolume)song?.stop();
+    else if(!previous&&songWanted)music(true);
+  }
   // Creating/resuming inside the player's tap also unlocks a returning mobile session.
   async function ensure(){
     const Audio=window.AudioContext||window.webkitAudioContext;
     if(!Audio)return false;
-    if(!ctx||ctx.state==='closed'){ctx=new Audio();buffer=noiseBuffer(ctx);song=null;}
+    if(!ctx||ctx.state==='closed'){
+      ctx=new Audio();buffer=noiseBuffer(ctx);song=null;
+      musicBus=channel(musicVolume);effectsBus=channel(effectsVolume*.82);
+    }
     if(ctx.state!=='running')await ctx.resume();
     return ctx.state==='running';
   }
   async function play(score,getOffset=()=>0){
     stop();const ticket=generation;
     try{
-      if(!await ensure())return;
-      if(ticket!==generation||ctx.state!=='running'||document.hidden)return;
-      output=ctx.createGain();output.gain.value=.82;output.connect(ctx.destination);
+      if(!effectsVolume||!await ensure())return;
+      if(!effectsVolume||ticket!==generation||ctx.state!=='running'||document.hidden)return;
+      output=ctx.createGain();output.connect(effectsBus);
       score(mixer(ctx,output,buffer,Math.max(0,getOffset()),sources));
     }catch{if(ticket===generation)stop();}
   }
@@ -300,33 +342,43 @@ export function createGameAudio(){
   function layer(score){
     try{
       if(!ctx||ctx.state!=='running'||document.hidden)return play(score);
-      const out=ctx.createGain();out.gain.value=.82;out.connect(ctx.destination);
-      score(mixer(ctx,out,buffer,0,sources));
+      if(effectsVolume)score(mixer(ctx,effectsBus,buffer,0,sources));
     }catch{}
   }
   // The soundtrack has its own output, so stopping sound effects never cuts the music.
   async function music(on){
     songWanted=on;
-    if(!on){song?.stop();return;}
+    if(!on||!musicVolume){song?.stop();return;}
     try{
-      if(!await ensure()||!songWanted||document.hidden)return;
-      if(!song)song=createSynthwave(ctx,ctx.destination);
+      if(!await ensure()||!songWanted||!musicVolume||document.hidden)return;
+      if(!song){
+        song=createSynthwave(ctx,musicBus);
+        song.setLevel(level);
+        if(muffled)song.muffle(true);
+      }
       song.start();
     }catch{}
   }
   return {
-    stop,music,
+    stop,music,setVolumes,
     duck(){song?.duck();},
-    musicLevel(n){song?.setLevel(n);},
-    muffle(on){song?.muffle(on);},
+    musicLevel(n){level=n;song?.setLevel(n);},
+    muffle(on){muffled=on;song?.muffle(on);},
     ping(){return play(m=>{m.note(0,.08,420,520,.13);m.note(.09,.14,660,790,.16);});},
+    // Throttle fast drags to keep the tick distinct.
     // A soft click for each half-inch step of the slider; pitch rises toward the clear side.
-    tick(value){const f=900+value*60;return layer(m=>m.note(0,.025,f,f*.9,.05,'square',2600));},
+    tick(value){
+      const now=performance.now();
+      if(now-lastTick<44)return;
+      lastTick=now;
+      const f=700+value*40;
+      return layer(m=>m.note(0,.032,f,f*.9,.065,'triangle'));
+    },
     // Short result stings layered after a round.
     cue(kind,arg=0){
       const tunes={
         // A bright ding that climbs a semitone with every good call in a row.
-        chime:m=>{const f=880*2**(Math.min(14,arg)/12);m.note(0,.16,f,f,.11,'triangle');m.note(.02,.24,f*2,f*2,.05,'sine');m.note(.09,.22,f*1.5,f*1.5,.06,'triangle');},
+        chime:m=>{const f=659*2**(Math.min(14,arg)/12);m.note(0,.16,f,f,.09,'triangle');m.note(.02,.24,f*2,f*2,.026,'sine');m.note(.09,.22,f*1.5,f*1.5,.045,'triangle');},
         medal:m=>{[659,784,988,1319].forEach((f,i)=>m.note(i*.07,.16,f,f,.11,'square',3600));m.note(.3,.5,1319,1319,.08,'triangle');m.note(.3,.5,1976,1976,.04,'sine');},
         best:m=>{[523,659,784,1046,1319].forEach((f,i)=>m.note(i*.08,.14,f,f,.12,'square',3400));m.note(.42,.6,1568,1568,.09,'triangle');},
         lastchance:m=>{m.note(0,.22,220,210,.16,'sawtooth',1200);m.note(.24,.22,208,198,.16,'sawtooth',1200);m.note(.48,.42,196,150,.16,'sawtooth',1200);},
