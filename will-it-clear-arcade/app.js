@@ -5,9 +5,9 @@ import {makeScene} from './art.js';
 import {icon} from './icons.js';
 import {createGameAudio,preferPlayback} from './audio.js';
 import {gags,canGags,looGag} from './crash.js';
-import {surpriseGags,BITE_TIME} from './surprises.js';
+import {surpriseGags,BITE_TIME,setBloodEnabled} from './surprises.js';
 import {createGoo} from './goo.js';
-import {loadProfile,saveProfile,onRush,onSettled,onRunEnd,onBonk,onQuick,dayStreak,dailyDone,extrasFor,equipped,routeStars,routeOpen,receiptKey,PROFILE_KEY} from './meta.js';
+import {shiftStatus,dailyTarget,DAILY_BONUS,loadProfile,saveProfile,onRush,onSettled,onRunEnd,onBonk,onQuick,dayStreak,dailyDone,extrasFor,equipped,routeStars,routeOpen,receiptKey,PROFILE_KEY} from './meta.js';
 import {createHub,countdown} from './hub.js';
 import {createSideGames} from './sidegames.js';
 
@@ -233,6 +233,8 @@ function paint(animate=false,keepScene=false){
   $('inspect').hidden=trip||quick;$('guess-row').hidden=quick;$('quick-row').hidden=!quick;
   const modeIcon=daily?'calendar':trip?'pin':quick?'flame':state.challenge?'trophy':'heart',mi=document.querySelector('.mode i');if(mi.dataset.icon!==modeIcon)icon(mi,modeIcon);
   $('mode-text').textContent=daily?'Daily Run #'+state.daily+' · 10 bridges':trip?'Road Trip · route '+state.route+' · '+locations[state.route-1]:quick?'Quick Call · one miss ends it':state.challenge?'Arcade challenge · beat '+state.challenge.toLocaleString('en-US'):'Arcade mode · 3 hearts';
+  const goal=daily&&dailyTarget(profile,state.daily);
+  if(goal)$('mode-text').textContent='Daily #'+state.daily+' · '+(state.total>=goal?'Target reached!':'Target '+goal+' · +'+DAILY_BONUS+' bolts');
   $('place').textContent=locations[data.place];$('scene').setAttribute('aria-label','Side view of a '+name+' and a striped overhead beam at '+locations[data.place]+'.'+(gag?' '+gag.description:''));
   inspect(false);lensView(data);
   if(!keepScene)scene.show(data,result,{bonked:!!g?.bonked,rollIn:rollNext&&!quick,guess:result&&!g?.voided&&!g?.quick?state.guess:null});rollNext=false;
@@ -373,12 +375,20 @@ function bubble(data){
 }
 // Cartoon goo smacks into the "camera" and runs down the glass.
 const goo=createGoo($('fx'));
+const bloodSwitch=$('blood');
+function syncBlood(){
+  bloodSwitch.checked=profile.blood;
+  setBloodEnabled(profile.blood);
+  if(!profile.blood)goo.clear();
+}
+syncBlood();
+bloodSwitch.addEventListener('change',()=>{
+  profile.blood=bloodSwitch.checked;
+  syncBlood();saveProfile(profile);
+  scene.setLook({paint:look().paint});
+});
 function screenSplat(data){
-  if(reducedMotion())return;
-  const pal=data.surprise==='ape'||data.surprise==='ufo'?['#e3243f','#7d0f24','#ff9aa6']:
-    data.vehicle===5?['#ff9ec7','#c9507c','#fff0f7']:data.vehicle===8?['#a9a8a2','#5f5e5a','#f0eee8']:
-    data.vehicle===4?['#93613b','#4e2f1d','#d9a273']:['#e3243f','#7d0f24','#ff9aa6'];
-  goo.splash(pal,3+Math.floor(Math.random()*3));
+  if(!reducedMotion()&&!document.hidden)goo.splash(data,profile.blood);
 }
 
 // ---- Teasing ----
@@ -578,6 +588,13 @@ function openOver(s=state){
   if(daily){
     // The Daily Run shows your day streak and when the next one unlocks.
     const st=dayStreak(profile);
+    const goal=dailyTarget(profile,s.daily);
+    if(goal!==null&&profile.daily.results[s.daily]?.won){
+      target.hidden=false;target.classList.add('win');
+      target.textContent='Target reached · +'+DAILY_BONUS+' bolts included';
+    }else if(goal!==null&&s.total<goal){
+      target.hidden=false;target.textContent=n(goal-s.total)+' points short of your target.';
+    }
     icon($('medal-icon'),'flame');$('medal-icon').classList.remove('none');
     $('medal-name').textContent=st>1?st+'-day streak!':'Day streak: 1';
     $('medal-next').textContent='Next daily in '+countdown(msToNextDaily());
@@ -615,6 +632,12 @@ function openOver(s=state){
     }
     $('over-quip').textContent=pick(overQuips,s.seed+s.round);
   }
+  const shift=shiftStatus(profile),today=shift.counts[shift.index];
+  const left=3-shift.stamps;
+  $('over-shift').textContent=left<=0?'★ Night Shift · Weekly bonus earned':
+    today<3?'★ Night Shift · '+today+'/3 today · '+shift.stamps+'/3 stamps':
+    '★ Night Shift · '+left+' more '+(left===1?'day':'days')+' for the bonus';
+  if(left>6-shift.index&&today===3)$('over-shift').textContent='★ Night Shift · New week on Monday';
   $('again-label').textContent=daily?'Arcade':trip?'Retry route':'Play again';icon($('again').firstElementChild,daily?'heart':'retry');
   $('over-next').hidden=!nextLabel;if(nextLabel){$('over-next-label').textContent=nextLabel;icon($('over-next').firstElementChild,nextIcon);}
   $('share-status').textContent='';$('share-copy').hidden=true;
@@ -896,7 +919,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();$('guess').value=Math.min(6,Math.max(-6,state.guess+(e.key==='ArrowRight'?.5:-.5)));$('guess').dispatchEvent(new Event('input'));
 });
 window.addEventListener('storage',e=>{
-  if(e.key===PROFILE_KEY){Object.assign(profile,loadProfile());hub.badge();return;}
+  if(e.key===PROFILE_KEY){Object.assign(profile,loadProfile());syncBlood();hub.badge();return;}
   if(e.key===SAVE_KEY){const a=read();if(a)arcade=a;}
   if(e.key!==keyFor(state.mode))return;
   const saved=modeOf(state)==='arcade'?read():readMode(state.mode);

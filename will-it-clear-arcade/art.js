@@ -413,7 +413,11 @@ function pigeons(d,data,beamX,underside,clock,idle=false){
   }
 }
 // Streak reward: light trails stream off the back of the vehicle (neon at x2, fire at x3).
-export const TRAILS={neon:['#ff4fd8','#5ff7ff','#ffffff'],fire:['#ff4f2f','#ffb03b','#fff46b'],gold:['#ffd267','#fff1b0','#ffffff'],lime:['#8cff6b','#e4ff9a','#ffffff'],rainbow:['#ff4f6d','#ffb03b','#fff46b','#5fffa0','#5ff7ff','#b77bff']};
+export const TRAILS={
+  aurora:['#463eff','#48a2ff','#54ffdc','#ccffed','#54ffdc','#48a2ff','#463eff'],
+  inferno:['#fb235b','#ff5339','#ffa532','#fff2a6','#ffa532','#ff5339','#fb235b'],
+  ultraviolet:['#6015dd','#a74bff','#ff71e1','#fff2fa','#ff71e1','#a74bff','#6015dd'],
+  neon:['#ff4fd8','#5ff7ff','#ffffff'],fire:['#ff4f2f','#ffb03b','#fff46b'],gold:['#ffd267','#fff1b0','#ffffff'],lime:['#8cff6b','#e4ff9a','#ffffff'],rainbow:['#ff4f6d','#ffb03b','#fff46b','#5fffa0','#5ff7ff','#b77bff']};
 function streakTrail(ctx,d,x,base,height,clock,kind){
   const cols=TRAILS[kind]||TRAILS.neon,rows=7;
   ctx.save();
@@ -493,6 +497,7 @@ export function makeScene(canvas,scaleNode,backdrop){
     let x=initial+(stop-initial)*fraction-camera;
     // Can-opener: after the hit the vehicle keeps pushing on under the beam.
     const can=canOpener(data)&&crashTime!==null;
+    const impactX=x;
     if(can)x+=Math.min(CAN.travel,crashTime*CAN.speed);
     // A new round's vehicle rolls in from off the left edge.
     if(introAt!==null){const u=Math.min(1,(performance.now()-introAt)/1000/POLISH.rollIn),e=1-(1-u)**3;x-=(1-e)*(x+140);if(u>=1)introAt=null;}
@@ -553,7 +558,7 @@ export function makeScene(canvas,scaleNode,backdrop){
       drawVisitor(ctx,d,data.surprise,x,base,data.bodyHeight,W,fraction,crashTime,{bonk});
       if(data.surprise==='ape'&&crashTime!==null){const tx=x+54,foot=base-data.bodyHeight*flattenFactor(crashTime);apeBox=[tx-48,foot-104,tx+48,base+4];}
     }else if(crashTime!==null){
-      drawCrash(ctx,d,data,x,base,beamX,W,H,crashTime,bottom);
+      drawCrash(ctx,d,data,x,base,beamX,W,H,crashTime,bottom,impactX);
     }
     if(reveal&&!early){
       const mark=Math.round(Math.min(W-12,Math.max(beamX+4,x+39))),y1=Math.round(top),y2=Math.round(bottom),color=data.inches<0?'#fd927d':'#adf6bb';

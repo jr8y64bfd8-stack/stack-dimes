@@ -2,7 +2,7 @@
 const scope=self.registration.scope;
 const prefix='will-it-clear@'+scope+'|';
 // Bump with each shell release so addAll installs the entire build atomically.
-const CACHE=prefix+'v20';
+const CACHE=prefix+'v21';
 const FILES=['index.html','watch.html','style.css','app.js','platform.js','rush.js','sidegames.js','engine.js','meta.js','hub.js','art.js','backdrop.js','goo.js','crash.js','surprises.js','audio.js','icons.js','arcade.woff','icon.png','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png','manifest.webmanifest'];
 // The directory, explicit index and challenge links all use the same document.
 // Keep watch.html separate. Only static files in this game's scope are eligible.

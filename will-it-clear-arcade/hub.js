@@ -1,7 +1,7 @@
 // The menu: pick a mode, check missions, achievements and your rank, and shop the Garage.
 // It also shows the reward pop-ups (achievements, missions, rank-ups) at the top of the screen.
 import {icon} from './icons.js';
-import {ACHIEVEMENTS,MISSION_BONUS,GARAGE,todaysMissions,dayStreak,dailyDone,unseenAch,rollDay,saveProfile,rankOf,owns,buy,tripTotal,routeStars,routeOpen} from './meta.js';
+import {dailyTarget,DAILY_BONUS,shiftStatus,ACHIEVEMENTS,MISSION_BONUS,GARAGE,todaysMissions,dayStreak,dailyDone,unseenAch,rollDay,saveProfile,rankOf,owns,buy,tripTotal,routeStars,routeOpen} from './meta.js';
 import {dailyNumber,msToNextDaily,DAILY_ROUNDS,TRIP_ROUTES,TRIP_BRIDGES,TRIP_UNLOCK,locations} from './engine.js';
 import {vehiclePreview,scenePreview,TRAILS} from './art.js';
 
@@ -36,12 +36,13 @@ export function createHub({profile,runs,actions,sound,canInstall}){
   function renderPlay(){
     const {arcade,daily,trip,quick}=runs(),n=dailyNumber(),done=dailyDone(profile),streak=dayStreak(profile);
     const aBusy=!arcade.over&&(arcade.round>1||arcade.total>0||arcade.phase==='result');
+    const target=dailyTarget(profile,n);
     const dBusy=!!daily&&daily.daily===n&&!daily.over;
     const qBusy=!!quick&&!quick.over&&(quick.round>1||quick.phase==='result');
     const list=[
       card({icon:'calendar',cls:'daily'+(done?' done':''),title:'DAILY RUN #'+n,
         sub:done?'Done · '+fmt(profile.daily.results[n]?.score??0)+' pts':dBusy?'Bridge '+daily.round+' of '+DAILY_ROUNDS+' · '+fmt(daily.total)+' pts':'10 bridges · same for everyone · 1 try',
-        extra:done?'Next daily in '+countdown(msToNextDaily()):streak>0?'🔥 '+streak+'-day streak. Play today to keep it.':null,
+        extra:done?'Next daily in '+countdown(msToNextDaily()):target!==null?'Target '+fmt(target)+' pts · +'+DAILY_BONUS+' bolts':streak>0?'🔥 '+streak+'-day streak. Play today to keep it.':null,
         cta:done?'Results':dBusy?'Resume':'Play',onClick:actions.daily}),
       card({icon:'heart',cls:'arcade',title:'ARCADE',
         sub:arcade.over?'Run over · '+fmt(arcade.total)+' pts':aBusy?'Round '+arcade.round+' · '+fmt(arcade.total)+' pts':'Endless bridges · 3 hearts',
@@ -62,7 +63,33 @@ export function createHub({profile,runs,actions,sound,canInstall}){
     $('install-help').textContent=inst==='ipad'?'On iPad: tap the Share button at the top of Safari, then “Add to Home Screen”.':'On iPhone: tap the Share button, then “Add to Home Screen”.';
   }
   $('hub-install').addEventListener('click',()=>{if(['ios','ipad'].includes(canInstall())){showHelp=true;renderPlay();}else actions.install();});
+  function renderShift(){
+    const {index,counts,stamps,prize}=shiftStatus(profile);
+    const done=stamps>=3,earned=counts[index]===3;
+    const progress=earned?'Stamped today':counts[index]+'/3 today';
+    const title=done?'Bonus earned':stamps+'/3 stamps';
+    $('shift-link').textContent='★ Night Shift · '+title+' · '+progress;
+    const card=$('shift-card'),strip=el('div','shift-days');
+    [...'MTWTFSS'].forEach((day,i)=>{
+      const slot=el('span',i===index?'today':'');
+      if(counts[i]===3)slot.classList.add('earned');
+      slot.append(el('small',null,day),el('b',null,counts[i]===3?'★':i===index?counts[i]+'/3':'·'));
+      strip.append(slot);
+    });
+    const heading=el('div','shift-head');
+    heading.append(el('strong',null,'NIGHT SHIFT'),el('span',null,title));
+    const copy=el('p',null,'Earn a stamp and 10 bolts with 3 calls within 1″, correct Quick Calls or tight clears in a finished Beam Rush. Mix any of them.');
+    const goal=el('div','shift-goal');
+    if(done)goal.textContent='Weekly bonus earned! Daily stamps still pay 10 bolts.';
+    else{
+      if(prize)goal.append(preview(prize,false));
+      goal.append(el('b',null,'Any 3 days → 50 bonus bolts'+(prize?' + '+prize.name+' trail':'')));
+    }
+    card.replaceChildren(heading,strip,goal,copy,el('small',null,'Resets Monday · Keep unlocked trails in the Garage.'));
+  }
+  $('shift-link').addEventListener('click',()=>{show('missions');tabs.missions.focus();});
   function renderMissions(){
+    renderShift();
     const list=todaysMissions(profile);
     $('hub-missions').replaceChildren(...list.map(m=>{
       const li=el('li','mission'+(m.done?' done':''));
@@ -115,10 +142,11 @@ export function createHub({profile,runs,actions,sound,canInstall}){
         const tag=el('span','g-tag');
         if(on)tag.append(ic('check'),el('span',null,'Equipped'));
         else if(have)tag.textContent=kind==='ride'||kind==='scene'?'In your Arcade':'Tap to equip';
+        else if(item.weekly)tag.textContent='Night Shift ★';
         else if(arm)tag.textContent=short>0?'Need '+fmt(short)+' more':'Tap to buy';
         else tag.append(boltTag(item.price,false));
         b.append(tag);
-        b.setAttribute('aria-label',item.name+'. '+(on?'Equipped.':have?'Owned.':item.price+' bolts.'));
+        b.setAttribute('aria-label',item.name+'. '+(on?'Equipped.':have?'Owned.':item.weekly?'Earn in Night Shift.':item.price+' bolts.'));
         b.addEventListener('click',()=>tap(item));
         grid.append(b);
       }
@@ -128,6 +156,7 @@ export function createHub({profile,runs,actions,sound,canInstall}){
   }
   function tap(item){
     note='';
+    if(item.weekly&&!owns(profile,item)){show('missions');tabs.missions.focus();return;}
     if(item.kind==='horn')actions.hear(item.key);
     if(owns(profile,item)){
       if(item.kind==='ride'||item.kind==='scene')note=item.name+' is in your Arcade rotation.';
@@ -170,6 +199,7 @@ export function createHub({profile,runs,actions,sound,canInstall}){
   }
   function show(name){
     for(const [k,b] of Object.entries(tabs)){const on=k===name;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;$('pane-'+k).hidden=!on;}
+    if(name==='missions')renderMissions();
     if(name==='missions'&&!profile.missions.seen){profile.missions.seen=true;saveProfile(profile);}
     if(name==='awards'&&unseenAch(profile)){profile.seenAch=Object.keys(profile.ach).length;saveProfile(profile);}
     dots();
