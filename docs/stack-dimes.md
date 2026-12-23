@@ -1,12 +1,59 @@
 # Stack Dimes (TIG welding game) status
 
-Updated 2026-12-20
+Updated 2026-12-23
 
-- **Play it:** https://jr8y64bfd8-stack.github.io/stack-dimes/ (test 9, look for Trials)
-- **Code:** repo root, served by GitHub Pages from main
+- **Live game:** https://jr8y64bfd8-stack.github.io/stack-dimes/ (test 9, look for Trials). Code is the repo root
+- **Test 10, the redesign:** https://jr8y64bfd8-stack.github.io/stack-dimes/next/ . Code is `next/`. It replaces the live game only after the owner says so
+- **Play test 10 as a brand new player:** the same link with `#new` on the end. It keeps its own saves and starts clean every time the link is opened
 - **Older flat game:** `archive/stack-dimes-flat/`
 
-## In it now
+## Test 10 • The clipboard (in `next/`)
+
+The owner picked a clipboard for the jobs and results, and a real machine face for anything that runs the welder.
+
+- **Start:** one work order on a clipboard and one button. Pulse, torch cups, tilt, sound and shop are behind the slider icon.
+- **Ten orders,** each opens the next at 65: First bead, Butt, T, Lap, Outside corner, Edge, V-groove, V weave, T walked, Exhaust. The first one runs the torch for you. Each order after that takes one piece of help away. Cups, medal runs, scrap plate, pulse, weave, walking and words open along the way. Rules are in `path.js`.
+- **Weld test:** a T joint and a V-groove, 75 on both, opens everything. Anyone with a record or medal from the old version already has everything open.
+- **Red pencil marks** every .085", drawn on the part. Tap Filler when one reaches the puddle. They go away once that order is passed, and there are none on a test or medal run.
+- **Strike and Stop** replace easing the heat to zero. Stop tapers off by itself in 1.6 s. Heat still stays where it's set, with a green line at the number on the order.
+- **Low camera** (`stand` in `joints.js`), so the cup covers far less of the bead.
+- **Results:** a slip with the score, a stamp, every dab drawn to scale, and the one thing to fix. It says which way it was off, with your real in/min and amps (`coach.js`). Your best weld of each kind keeps its picture in My welds.
+- **No filler can't pass.** A dry pass used to score 100. Now it tops out at 35. Free weld with no rod on purpose is still graded on tracing.
+- **Pause** holds the arc until a control is touched, so a phone call doesn't burn a hole.
+- **Works with no signal.** three.js and the fonts are in the folder and `sw.js` keeps a copy on the phone.
+- **Hidden frame counter:** tap the green readout three times.
+
+Cut: the Coming tiles, the settings panel start screen, the puddle readout, the always-on Reset view (it shows up only after you move the view), the Watch it run button (tap the photo instead).
+
+The weld math is untouched: `sim, bead, fast, fastb, holes, tube, motion, trials, cups, look` are byte for byte the same as the root, and a test checks it.
+
+### Files that are new
+
+`path.js` orders, unlocks, old saves. `coach.js` every word on the weld screen and slip. `state.js` saves and settings. `hands.js` filler, heat, strike, stick, tilt, keyboard. `paper.js` clipboard, slip, My welds. `machine.js` machine face. `play.js` runs the weld and grades it. `style.css`. `sw.js` offline copy. `three.js` the bundle.
+
+Saves: `dimes.path` and `dimes.set` are new. `dimes.records`, `dimes.trials` and `dimes.hand` are shared with the live game. `dimes.mc3` is read once and never written.
+
+### When you change something
+
+Bump `V` in `next/sw.js` and every `?v=` in `next/` to the same number, or phones keep the old copy. Add new files to the list in `sw.js`. `tests/next.mjs` fails if either gets missed.
+
+three.js is 0.186.0, trimmed to what the game uses. To rebuild it, make `entry.js` with one `export { ... } from 'three'` line for every `THREE.` name in the code plus `OrbitControls` and `mergeGeometries` from `three/addons`, then:
+
+`npx esbuild entry.js --bundle --minify --format=esm --target=safari15 --legal-comments=none --outfile=three.js`
+
+### Checked
+
+`node --test tests/*.mjs`: 36 pass, 17 of them new (unlocks, weld test, old and damaged saves, no-filler score, advice points the right way, offline list). Played start to finish with simulated touches at 390, 402 and 320 wide and sideways: strike to results, pause, app switch, tilt allowed and refused, reduced motion, server shut off, 3D memory lost. Same look in WebKit. Math and drawing prep time match the live game, and a frame costs about 5% more to draw because the picture is bigger.
+
+Simulated first-timers, median of nine: butt 78, T 74, lap 63, corner 72, edge 75, V 68. The old version had them at 36 to 49. These are made-up hands, not people.
+
+Not checked: anything on a real iPhone.
+
+### Putting it live, after the owner's OK
+
+Copy `next/` over the root, delete `logbook.js` and `start.jpg`, take the `noindex` line out of `index.html`, change `KIND` in `sw.js`, bump the version, delete `next/`. The test file finds the root by itself once `next/` is gone.
+
+## In the live game now
 - Six joints: butt, V-groove, T, lap, outside corner, edge. Stringer, weave, walk the cup, multiple passes, saw cut
 - Free weld on a 5x3 plate: circle, square, heart, star, blank, or a word up to 6 letters
 - Jobs: exhaust tube, 2" stainless, 16 gauge, tacked and on a positioner. About 60 A, one weld all the way around, tie in about 3/16 past the start
@@ -50,6 +97,5 @@ Chromium with software WebGL and simulated phone touches passed setup, touch can
 
 ## Still to come
 - Bike frame job (coped tube), then roll cage (coped and out of position)
-- Unlocks
-- Real-device playtesting and difficulty tuning after the test 8 audit
+- Real-device playtesting and difficulty tuning of test 10
 - Later: weaving and walking the cup on tube, vertical, horizontal and overhead, aluminum on AC

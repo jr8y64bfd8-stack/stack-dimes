@@ -1,0 +1,138 @@
+// The clipboard version: what opens when, old saves, no-filler scoring, the shop talk and the offline copy.
+// Run from the repo root with Node 22.12+ using node --test tests/next.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+
+// next/ while it's the test version, the root once it takes over
+const DIR = existsSync(new URL('../next/path.js', import.meta.url)) ? '../next/' : '../';
+const at = f => new URL(DIR + f, import.meta.url), text = f => readFileSync(at(f), 'utf8');
+globalThis.window = globalThis;
+for (const file of ['sim', 'fast', 'bead', 'fastb']) await import(DIR + file + '.js');
+const { Weld, Bot } = window.TIG;
+const P = await import(DIR + 'path.js'), { fault } = await import(DIR + 'coach.js'), { Deposits } = await import(DIR + 'deposits.js'), { CUPS } = await import(DIR + 'cups.js');
+
+/* ---------- progression ---------- */
+test('a new player gets one order at a time and each one opens what it says', () => {
+  let p = P.fresh();
+  P.ORDERS.forEach((o, i) => {
+    assert.equal(P.current(p), i);
+    P.ORDERS.forEach((_, n) => assert.equal(P.reach(p, n), n <= i, `order ${n + 1} while on ${i + 1}`));
+    const low = P.finish(p, o.id, P.PASS - 1);
+    assert.equal(low.first, false); assert.deepEqual(low.opened, []); assert.equal(P.reach(low.p, i + 1), false);
+    const r = P.finish(p, o.id, P.PASS);
+    assert.equal(r.first, true); assert.deepEqual(r.opened, o.opens);
+    p = r.p;
+  });
+  assert.equal(P.count(p), P.ORDERS.length); assert.equal(p.open, true);
+});
+test('a worse weld never takes a score or an unlock away', () => {
+  const a = P.finish(P.fresh(), 'first', 90).p, b = P.finish(a, 'first', 12);
+  assert.equal(b.p.best.first, 90); assert.equal(b.better, false); assert.equal(b.first, false); assert.equal(P.reach(b.p, 1), true);
+});
+test('the help comes off one piece at a time', () => {
+  const p = P.fresh(), keys = id => Object.keys(P.help(p, P.ORDERS[P.at(id)])).sort();
+  assert.deepEqual(keys('first'), ['arc', 'heat', 'stop', 'torch']); assert.deepEqual(keys('travel'), ['arc', 'heat', 'stop']); assert.deepEqual(keys('tee'), ['heat', 'stop']); assert.deepEqual(keys('lap'), []); assert.deepEqual(keys('vee'), []);
+  assert.deepEqual(P.help({ ...p, open: true }, P.ORDERS[P.at('tee')]), {});
+});
+test('everything an order can open is real, and nothing opens twice', () => {
+  const all = P.ORDERS.flatMap(o => o.opens); assert.equal(new Set(all).size, all.length);
+  assert.deepEqual([...all].sort(), Object.keys(P.TOOLS).sort());
+  for (const c of Object.keys(CUPS)) assert.ok(c === 'std' || all.includes(c), c + ' never opens');
+  assert.deepEqual(P.cups(P.fresh()), ['std']); assert.equal(P.cups({ ...P.fresh(), open: true }).length, Object.keys(CUPS).length);
+});
+test('the weld test needs both halves, and passing it opens everything', () => {
+  let r = P.test(P.fresh(), 'tee', P.TEST); assert.equal(r.p.open, false); assert.deepEqual(r.left, ['vee']);
+  r = P.test(r.p, 'vee', P.TEST - 1); assert.equal(r.ok, false);
+  r = P.test(r.p, 'tee', 20); assert.equal(r.p.test.tee, P.TEST, 'a bad second run keeps the good one');
+  r = P.test(r.p, 'vee', 90); assert.equal(r.hired, true); assert.ok(P.ORDERS.every((_, i) => P.reach(r.p, i)));
+  assert.equal(P.test(r.p, 'vee', 95).hired, false, 'you only get hired once');
+});
+
+/* ---------- saves ---------- */
+const OLD = { records: { tee: 91, butt: 88, circle: 81 }, trials: { lap: { rank: 2, score: 84, chain: 8 }, day: 20000, streak: 3 }, best: { exhaust: 78 } };
+test('records, medals and the exhaust from the old version carry over with nothing locked', () => {
+  const p = P.carry(OLD);
+  assert.deepEqual(p.best, { first: 88, travel: 88, tee: 91, lap: 84, exhaust: 78 }); assert.equal(p.open, true);
+  assert.equal(P.carry({ records: { tee: 20 } }).open, true, 'even one bad weld in the old version keeps it all open');
+  for (const none of [undefined, {}, { records: {}, trials: {}, best: {} }, { records: null, trials: 'x', best: [] }]) assert.deepEqual(P.carry(none), P.fresh());
+});
+test('a damaged save turns into something safe', () => {
+  for (const bad of [null, undefined, 7, 'x', [], { best: 3 }, { best: { tee: '96' } }, { open: 'yes' }, { best: { tee: NaN, lap: -5, nope: 90 } }]) assert.deepEqual(P.repair(bad), P.fresh());
+  assert.deepEqual(P.repair({ open: true, best: { tee: 400, lap: 70.4 }, test: { tee: 80, butt: 90 } }), { v: 1, open: true, best: { tee: 100, lap: 70 }, test: { tee: 80 } });
+});
+let load = 0;
+async function phone(saved, { hash = '', broken = false } = {}) {     // state.js on a phone that already has these saves
+  const box = new Map(Object.entries(saved).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
+  const api = { getItem: k => { if (broken) throw new Error('blocked'); return box.has(k) ? box.get(k) : null; }, setItem: (k, v) => { if (broken) throw new Error('full'); box.set(k, String(v)); }, removeItem: k => { box.delete(k); } };
+  const store = new Proxy(api, { ownKeys: () => [...box.keys()], getOwnPropertyDescriptor: (_, k) => box.has(k) ? { enumerable: true, configurable: true, value: box.get(k) } : undefined });
+  Object.defineProperty(globalThis, 'localStorage', { value: store, configurable: true, writable: true }); globalThis.location = { hash };
+  return { state: await import(DIR + 'state.js?load=' + ++load), box };
+}
+test('opening the new version on a phone with old saves keeps them, and never rewrites the old settings', async () => {
+  const mc3 = { cup: 'glass', cap: 'short', sound: 'High', best: { exhaust: 78 }, plan: 'word', word: 'WELD', heat: 'junk' };
+  const { state, box } = await phone({ 'dimes.records': OLD.records, 'dimes.trials': OLD.trials, 'dimes.mc3': mc3, 'dimes.hand': 'Left' });
+  assert.equal(state.path.p.open, true); assert.equal(state.path.p.best.exhaust, 78); assert.equal(state.path.p.best.tee, 91);
+  assert.equal(state.mc.cup, 'glass'); assert.equal(state.mc.picked, true); assert.equal(state.mc.cap, 'short'); assert.equal(state.mc.sound, 'High'); assert.equal(state.mc.word, 'WELD'); assert.deepEqual(state.mc.heat, {});
+  state.mc.cup = 'std'; state.save();
+  assert.deepEqual(JSON.parse(box.get('dimes.records')), OLD.records); assert.deepEqual(JSON.parse(box.get('dimes.trials')), OLD.trials); assert.deepEqual(JSON.parse(box.get('dimes.mc3')), mc3);
+});
+test('welds made in the old version after trying the new one still count', async () => {
+  const { state } = await phone({ 'dimes.path': { v: 1, open: false, best: { first: 70, tee: 99 }, test: {} }, 'dimes.records': { tee: 80, corner: 92 } });
+  assert.equal(state.path.p.best.tee, 99); assert.equal(state.path.p.best.corner, 92); assert.equal(state.path.p.open, true);
+});
+test('junk in the saves, or no saves allowed at all, still starts', async () => {
+  const a = await phone({ 'dimes.records': '{{{', 'dimes.trials': '[]', 'dimes.mc3': 'null', 'dimes.set': '{"cup":7,"hz":"fast","weld":9999,"way":{"tee":"sideways"}}', 'dimes.path': '"x"' });
+  assert.equal(a.state.path.p.open, false); assert.equal(a.state.mc.cup, 'std'); assert.equal(a.state.mc.hz, 1.5); assert.equal(a.state.mc.weld, 250); assert.deepEqual(a.state.mc.way, {});
+  const b = await phone({}, { broken: true }); assert.equal(b.state.path.p.open, false); assert.equal(b.state.store.set('x', 1), false);
+});
+test('the #new link is a clean slate that never touches the real saves', async () => {
+  const { state, box } = await phone({ 'dimes.records': OLD.records, 'dimes.new.path': { open: true, best: { tee: 99 } } }, { hash: '#new' });
+  assert.equal(state.path.p.open, false); assert.deepEqual(state.path.p.best, {}); state.keepPath(P.finish(state.path.p, 'first', 80).p); state.save();
+  assert.deepEqual(JSON.parse(box.get('dimes.records')), OLD.records); assert.equal(box.has('dimes.path'), false); assert.equal(box.has('dimes.set'), false);
+});
+test('a cup you haven’t earned yet stays in the box', async () => {
+  const { state } = await phone({ 'dimes.set': { cup: 'bowl' } }); assert.equal(state.cupNow(), 'std');
+  state.keepPath({ ...state.path.p, open: true }); assert.equal(state.cupNow(), 'bowl');
+});
+
+/* ---------- scoring ---------- */
+function weld(joint, pitch) {
+  const m = new Weld('line', joint), d = new Deposits(m), bot = new Bot({ joint, amps: m.J.amps, jitter: .12, pitch }), dt = 1 / 60; m.gasR = .56;
+  for (let i = 0; i < 120 * 60; i++) { bot.drive(m, dt); m.step(); m.step(); m.surface(dt); d.step(dt); m.events.length = 0; if (m.everOn && !m.on && m.offT > 2.7) { d.finish(); return d.grade(); } }
+  assert.fail('weld never finished');
+}
+test('a weld with no filler can’t pass, and a good one with filler still gets 100', () => {
+  const dry = weld('tee', 0), good = weld('tee', .085);
+  assert.equal(dry.starved, true); assert.ok(dry.total <= 35, `scored ${dry.total}`);
+  assert.ok(!good.starved); assert.equal(good.total, 100);
+});
+const R = { hole: false, part: 1, dips: 0, sTung: 1, sDimes: 1, sSize: 1, sProf: 1, sRoot: 1, sColor: 1, crater: 1, n: 30, mg: .085, size: .2, prof: .02 }, C = { ask: 130, amps: 130, ipm: 5, gas: .56, bigger: false, joint: 'tee', way: 'line', dabs: [], len: 2.5, size: [.1, .3], prof: [-.01, .05], fillet: true, slow: 5 };
+const says = (r, c) => fault({ ...R, ...r }, { ...C, ...c })?.text ?? null;
+test('the one thing to fix points the right way', () => {
+  assert.equal(says({}, {}), null);
+  assert.match(says({ sRoot: .2 }, { ipm: 8 }), /You ran 8 in\/min\. Slow to about 5/); assert.match(says({ sRoot: .2 }, { amps: 95 }), /heat up to about 130/);
+  assert.match(says({ sColor: .3 }, { amps: 160 }), /Drop the heat to about 130/); assert.match(says({ sColor: .3 }, { ipm: 2.5 }), /Pick it up to about 5/);
+  assert.match(says({ part: .8 }, {}), /1\/2 inch short/); assert.match(says({ starved: true }, {}), /No filler/); assert.match(says({ hole: true }, { slow: .4 }), /sat still/); assert.match(says({ hole: true }, { amps: 160 }), /Too hot/);
+  assert.match(says({ sDimes: .3, mg: .16 }, {}), /Tap sooner/); assert.match(says({ sDimes: .3, mg: .04 }, {}), /too close/); assert.match(says({ dips: 2, sTung: .2 }, {}), /dipped the tungsten 2 times/);
+  const wv = { way: 'weave', joint: 'vee' }; assert.match(says({ sProf: 0, over: true }, { ...wv, ipm: 1 }), /Pick it up to about 3/); assert.match(says({ sProf: 0, over: true }, { ...wv, ipm: 3 }), /Hold Filler/); assert.match(says({ sRoot: 0 }, { ...wv, ipm: 5 }), /Slow to about 3/);
+});
+test('it only suggests a bigger cup if you own one', () => {
+  assert.doesNotMatch(says({ sColor: .7 }, { gas: .42 }), /cup/); assert.match(says({ sColor: .7 }, { gas: .42, bigger: true }), /bigger cup/);
+});
+
+/* ---------- files ---------- */
+test('the weld math is the same file the live game uses', { skip: DIR === '../' }, () => {
+  for (const f of ['sim', 'bead', 'fast', 'fastb', 'holes', 'tube', 'motion', 'trials', 'cups', 'look']) assert.ok(readFileSync(at(f + '.js')).equals(readFileSync(new URL(`../${f}.js`, import.meta.url))), f + '.js was changed');
+});
+test('the offline copy has every file, all on the same version, and nothing comes off the internet', () => {
+  const sw = text('sw.js'), v = sw.match(/const V = (\d+)/)[1], list = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(q => q[1]), has = f => assert.ok(list.includes(f), f + ' is missing from sw.js');
+  for (const f of list) if (f !== './') assert.ok(existsSync(at(f.split('?')[0])), f + ' is in sw.js but not in the folder');
+  const code = list.filter(f => /\.js\?/.test(f)).map(f => f.split('?')[0]), own = code.filter(f => f !== 'three.js'), page = text('index.html'), css = text('style.css');
+  for (const f of own) for (const [, q] of text(f).matchAll(/from '\.\/([^']+)'/g)) has(q);
+  for (const [, q] of page.matchAll(/(?:src|href)="([^"#]+)"/g)) has(q); for (const [, q] of css.matchAll(/url\(([^)#]+)\)/g)) has(q);
+  for (const f of own) for (const [, q] of text(f).matchAll(/'([\w-]+\.(?:jpg|png|webp))'/g)) has(q);
+  for (const j of [...P.JOINTS, 'tube']) has(`parts/${j}.jpg`);
+  for (const s of [sw, page, css, ...own.map(text)]) for (const [, n] of s.matchAll(/\?v=(\d+)/g)) assert.equal(n, v, 'mixed versions');
+  for (const s of [page, css, ...own.map(text)]) assert.doesNotMatch(s.replaceAll('http://www.w3.org/', ''), /https?:\/\//);
+});
