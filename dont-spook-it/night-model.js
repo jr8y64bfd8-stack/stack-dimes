@@ -14,13 +14,30 @@ class NightModel {
     this.love=love??(i=>pals?.[i]?.love??0);
     if(Array.isArray(saved))this.team=Array.from({length:5},(_,i)=>{
       const s=saved[i];
-      return {strength:count(s?.strength,99999),legacy:count(s?.legacy,4),guards:count(s?.guards,99999),
+      return {strength:count(s?.strength,99999),legacy:count(s?.legacy,4),guards:count(s?.guards,99999),beat:count(s?.beat,31),
         day:typeof s?.day==='string'?s.day:'',earned:count(s?.earned,NightModel.DAILY_STRENGTH)};
     });
     else this.team=this.older(load,count,pals);
+    /* Saves from before the board don't say who beat which beast */
+    this.unsaid=!(Array.isArray(saved)&&saved.some(s=>Number.isInteger(s?.beat)));
     this.snapshot=JSON.stringify(saved);
     this.select(0);
   }
+  /* `beat` has one bit for every beast that friend has beaten. Older saves only know how many nights each one won,
+     so those are handed out in order, starting with whoever stood guard the most. Nobody loses a night */
+  credit(nights){
+    if(!this.unsaid)return;
+    this.unsaid=false;let k=0;const last=Math.min(5,nights);
+    if(!last)return;
+    for(const t of [...this.team].sort((a,b)=>b.guards-a.guards))for(let n=0;n<t.guards&&k<last;n++)t.beat|=1<<k++;
+    this.save();
+  }
+  /* Did this friend just beat this beast for the first time? */
+  mark(i,beast){this.refresh();const bit=1<<beast-1,t=this.team[i];if(t.beat&bit)return false;t.beat|=bit;this.save();return true}
+  met(i,beast){return!!(this.team[i].beat>>beast-1&1)}
+  /* How many friends have beaten this beast, and how many of the 25 pairs are done */
+  count(beast){return this.team.filter((_,i)=>this.met(i,beast)).length}
+  get pairs(){let n=0;for(let b=1;b<=5;b++)n+=this.count(b);return n}
   /* Saves from before the trail. The numbers are bigger now, so the same care is worth twice as much,
      and nobody shrinks: how a friend looked is kept as the least it can be */
   older(load,count,pals){
@@ -33,7 +50,7 @@ class NightModel {
       const hearts=Math.floor(Math.max(0,Math.min(50,Number(this.love(i))||0))/10);
       let stage=entry?.legacy===undefined?[1,3,6,10].filter(n=>strength>=n).length:count(entry.legacy,4);
       while(stage<4&&strength>=[1,5,12,20][stage]&&hearts>=[1,2,3,5][stage])stage++;
-      return {strength:strength*2,legacy:stage,guards:count(entry?.wins,5),
+      return {strength:strength*2,legacy:stage,guards:count(entry?.wins,5),beat:0,
         day:typeof entry?.day==='string'?entry.day:'',earned:count(entry?.earned,NightModel.DAILY_STRENGTH)};
     });
   }
@@ -70,8 +87,8 @@ class NightModel {
     return gain;
   }
   /* The meal after a round. Its favorite fills it up for the whole amount, whenever it comes.
-     Without it, three snacks get you all but the last one */
-  meal(i,{top=4}={}){
+     Without it, three snacks get you all but the last one. `extra` comes on top of either once it's full */
+  meal(i,{top=4,extra=0}={}){
     let eaten=0,total=0,full=false;
     return {
       get full(){return full},
@@ -79,9 +96,9 @@ class NightModel {
       take:favorite=>{
         if(full)return null;
         eaten++;
-        const gain=this.add(i,favorite?top-total:total<top-1?1:0);
-        total+=gain;
         full=favorite||eaten>=NightModel.MEAL_SIZE;
+        const gain=this.add(i,(favorite?top-total:total<top-1?1:0)+(full?extra:0));
+        total+=gain;
         return gain;
       }
     };
@@ -105,6 +122,6 @@ class NightModel {
     return {stage,extra,label,strength,hearts,from,next,goal};
   }
   get strength(){return this.pet.strength}
-  /* Whoever is best placed to stand guard */
-  strongest(among=5){let best=0;for(let i=1;i<among;i++)if(this.team[i].strength>this.team[best].strength)best=i;return best}
+  /* Whoever is best placed to stand guard. `help` is what each one brings on top of its strength */
+  strongest(among=5,help=()=>0){const of=i=>this.team[i].strength+help(i);let best=0;for(let i=1;i<among;i++)if(of(i)>of(best)||of(i)===of(best)&&help(i)>help(best))best=i;return best}
 }

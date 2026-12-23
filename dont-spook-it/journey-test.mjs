@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const store=new Map(),read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
-const {Journey,CHARMS,TWISTS,TEMPERS}=new Function('localStorage',read('journey-model.js')+';return {Journey,CHARMS,TWISTS,TEMPERS}')({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)});
+const {Journey,CHARMS,KNACKS,TWISTS,TEMPERS}=new Function('localStorage',read('journey-model.js')+';return {Journey,CHARMS,KNACKS,TWISTS,TEMPERS}')({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)});
 const fresh=(o)=>{store.clear();return new Journey(o)},at=j=>[j.nights,j.step];
 /* A round or a night that starts and ends with nobody else around */
 const round=j=>j.advance(j.mark()),win=j=>j.win(j.mark()),lose=j=>j.lose(j.mark());
@@ -22,9 +22,23 @@ for(let night=1;night<=8;night++){
   assert.deepEqual([j.day,j.step,j.tries,j.level],[night+1,0,0,night*5]);
   assert.equal(j.saved,night>=5);
   CHARMS.forEach((c,k)=>assert.equal(j.has(c.id),night>k,c.id));
-  assert.equal(j.arrive(),night%5,'The next forest');
+  assert.equal(j.arrive(),night<5?night:[5,0,1,2,3,4][(night-5)%6],'The next forest, and a new one after the last beast');
   assert.equal(j.arrive(),-1,'Only once a day');
 }
+
+// A keepsake turns gold once all five friends have beaten its beast, and helps more
+{ let golden=[];const g=fresh({everyone:b=>golden.includes(b)});g.nights=5;g.save();
+  const plain=g.round(30,10);assert.deepEqual([g.tier('antler'),plain.warn,plain.soft,plain.spare,g.treat,g.hunt(6).calm],[1,.16,.8,1,1,.9]);
+  golden=[1,2,3,4,5];const gold=g.round(30,10);
+  assert.ok(gold.warn>plain.warn&&gold.soft<plain.soft&&gold.spare===2&&g.treat===2&&g.hunt(6).calm<.9);
+  golden=[1];assert.deepEqual([g.tier('antler'),g.tier('mask')],[2,1]);
+  const none=fresh({everyone:()=>true});assert.deepEqual([none.tier('antler'),none.treat,none.round(0).spare],[0,0,0],'Nothing before the beast is beaten once');
+}
+// Picking a guard: every friend has a knack for one beast, and it's worth more than a day of meals
+assert.deepEqual(KNACKS.map(k=>k.beast),[1,2,3,4,5]);
+const brings=(n,i,met)=>Journey.help(n,i,met).reduce((v,h)=>v+h.n,0);
+for(let n=1;n<=20;n++)for(let i=0;i<5;i++){const best=Journey.beast(n)===i+1;assert.equal(brings(n,i)>0,best);if(best&&n>1)assert.ok(brings(n,i)>=5,`night ${n}`);
+  assert.equal(brings(n,i,false)>brings(n,i),n>5,'Surprise only counts once the beast has been here before')}
 
 // Everyone once a day, in an order that never changes
 assert.deepEqual(Journey.order(1),[0,1,2,3,4]);

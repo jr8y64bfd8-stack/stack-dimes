@@ -76,7 +76,8 @@ with sync_playwright() as pw:
     assert 'Bold at 8' in page.inner_text('#growth')
     click('pdone')
     assert page.evaluate('__spook.s.phase')=='camp'
-    assert 'Bramble: 2 strength' in page.inner_text('#nPower')
+    # Two from the snack, two because it has a knack for this beast.
+    assert 'Bramble: 4 strength' in page.inner_text('#nPower') and '+2 hears it coming back' in page.inner_text('#nHelp')
     page.evaluate('__spook.tick(.02)')
     snap('camp')
     # Every button on screen has to say something.

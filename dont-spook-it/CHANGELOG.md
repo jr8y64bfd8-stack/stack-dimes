@@ -1,4 +1,11 @@
 # trail-polish branch, not live
+## Reasons to keep going
+- The Copycat's mask pays its extra strength on every finished meal. Without a favorite it used to pay nothing.
+- Beating the last beast ends in a sunrise. Dawn is a new forest with First Light playing, everybody walks in, and each friend gets 5 strength.
+- After that there's a board to fill: five friends, five beasts. Get all five past one and its keepsake turns gold, helps more, and lights a lantern in Dawn's old tree.
+- Every friend has a knack for one beast, and camp shows who. The strongest one isn't always the right one anymore.
+- From night 6 a beast that has never met your friend is easier to surprise.
+- Camp says what strength does tonight, and the bar goes past "ready" because more still helps.
 ## Signs
 - A sign by your thumb says what to do right now, with a pair of ears that twitch and go up with the animal's. You don't have to look away from the job.
 - A warning stays on screen until the animal is done looking. "Head down. Follow along." could show up right before a look. That can't happen anymore.

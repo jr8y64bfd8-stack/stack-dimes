@@ -1,6 +1,6 @@
 /* What the game is for and how far you've come: the goal screen, the trail map, the day titles,
    the strength bar on the win screen and the morning after the last beast. The rules are in journey-model.js */
-function createTrailUI({Journey,journey,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,calm,onReplay,onFocus}){
+function createTrailUI({Journey,journey,night,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,calm,onReplay,onFocus}){
   /* Little pictures, drawn as squares */
   const FACES=[
     /* The Hollow, The Listener, The Twins, The Lurker, The Copycat */
@@ -20,7 +20,11 @@ function createTrailUI({Journey,journey,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,cal
       mask:[['1........1','11......11','1111111111','1221111221','1231111321','1111111111','.11111111.','..111111..','....11....','..........'],{1:'#4c3f6b',2:'#ff3340',3:'#ffc0a0'}]};
   const pic=(rows,ink,cls='')=>`<svg class="pic ${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">`+rows.map((r,y)=>[...r].map((k,x)=>k==='.'||!ink[k]?'':`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${ink[k]}"/>`).join('')).join('')+'</svg>',
     face=(n,seen=true)=>pic(FACES[Journey.beast(n)-1],seen?FACE_INK:{1:'#3f3558',2:'#3f3558',3:'#3f3558',4:'#3f3558',5:'#3f3558'}),
-    charm=id=>pic(...TOKENS[id]);
+    /* a keepsake, or the same one in gold */
+    GOLD=['#c98a1e','#ffd45e','#fff3b8'],charm=(id,gold=false)=>{const[rows,ink]=TOKENS[id];return gold?pic(rows,Object.fromEntries(Object.keys(ink).map((k,i)=>[k,Object.keys(ink).length===1?GOLD[1]:GOLD[i]])),'gold'):pic(rows,ink)},
+    hexOf=n=>'#'+n.toString(16).padStart(6,'0'),
+    /* a friend's face, dim until it's true */
+    mini=(i,on)=>{const k=COATS[i],ink={1:hexOf(k.fur),2:k.kind==='raccoon'?'#ffffff':'#1d1426',3:'#ff8fa0',4:hexOf(k.pale),5:k.kind==='fawn'?'#8a6a58':k.kind==='squirrel'?hexOf(k.dark):'#3a2a3c'};return pic(PIX[k.kind],on?ink:{1:'#5a4c74',2:'#3a3050',3:'#5a4c74',4:'#6a5c86',5:'#4a3f62'},'mini')};
 
   const make=(id,label,html)=>{const s=document.createElement('section');s.id=id;s.className='sheet';s.hidden=true;s.setAttribute('aria-label',label);s.innerHTML=html;document.querySelector('main').append(s);return s};
   /* ---------- What the game is for ---------- */
@@ -60,9 +64,9 @@ function createTrailUI({Journey,journey,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,cal
     <div class="acts"><button class="go" id="tPlay"></button><div class="tRow"><button class="go alt" id="tHow">How it works</button><button class="go alt" id="tBack">Back</button></div></div>`);
   function showMap(play){
     journey.refresh();const{nights,day}=journey,left=Journey.ROUNDS-journey.step,rounds=left===1?'1 more round':left+' more rounds';
-    $('tSay').textContent=journey.saved?`The woods are safe, ${nights} nights and counting. ${BEASTS[Journey.beast(day)-1].name} is coming back, and it's meaner.`:nights?`${nights} of 5 beasts beaten. Stop all five to save the woods.`:'Beat all five beasts to save the woods.';
+    $('tSay').textContent=journey.saved?night.pairs>=25?'Every friend has beaten every beast. All five lanterns are lit.':`${night.pairs} of 25. Get all five friends past a beast and its keepsake turns gold.`:nights?`${nights} of 5 beasts beaten. Stop all five to save the woods.`:'Beat all five beasts to save the woods.';
     $('tList').innerHTML=CHARMS.map((c,k)=>{const n=k+1,done=nights>=n,here=day===n;
-      return`<li class="${done?'done':here?'here':'far'}">${done?`<button data-night="${n}" aria-label="Night ${n}: ${BEASTS[k].name}, beaten. Play it again">`:'<div>'}${done?charm(c.id):face(n,here)}<span><b>${done||here?`Night ${n}: ${BEASTS[k].name}`:`Night ${n}`}</b><small>${done?c.name+'. '+c.does:here?(journey.due?'Tonight.':rounds+' until dark.'):HINTS[k]}</small></span>${done?'<i>Again</i></button>':'</div>'}</li>`}).join('');
+      return`<li class="${done?'done':here?'here':'far'}">${done?`<button data-night="${n}" aria-label="Night ${n}: ${BEASTS[k].name}, beaten${journey.saved?` by ${COATS.filter((_,i)=>night.met(i,n)).map(x=>x.name).join(', ')||'nobody yet'}`:''}. Play it again">`:'<div>'}${done?charm(c.id,journey.tier(c.id)>1):face(n,here)}<span><b>${done||here?`Night ${n}: ${BEASTS[k].name}`:`Night ${n}`}</b><small>${done?(journey.tier(c.id)>1?c.gold:journey.saved?c.does:c.name+'. '+c.does):here?(journey.due?'Tonight.':rounds+' until dark.'):HINTS[k]}</small>${done&&journey.saved?`<em aria-hidden="true">${COATS.map((_,i)=>mini(i,night.met(i,n))).join('')}</em>`:''}</span>${done?'<i>Again</i></button>':'</div>'}</li>`}).join('');
     $('tPlay').textContent=nextName();$('tPlay').onclick=()=>{map.hidden=true;play()};
     track();map.hidden=false;map.scrollTop=0;onFocus('trail');
   }
@@ -93,9 +97,14 @@ function createTrailUI({Journey,journey,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,cal
   /* From day 6 on it's two tricks you already know, so their names are enough */
   const dayTitle=day=>{const t=Journey.twists(day);return[t.map(x=>x.name).join(' + '),t.length>1?'':t[0].does]};
 
-  /* ---------- After the last beast ---------- */
-  const saved=make('saved','The woods are safe',`<div><h2>You saved the woods</h2><p>All five beasts are gone, and everybody came out to say so.</p><div id="sCharms">${CHARMS.map(c=>charm(c.id)).join('')}</div></div>
-    <div class="acts"><button class="go" id="sGo"></button><button class="go alt" id="sHome">Back to the start</button><small>The beasts will be back, and meaner. Your friends can keep getting stronger too.</small></div>`);
+  /* ---------- After the last beast: the sun comes up and everybody walks in ---------- */
+  const saved=make('saved','The woods are safe',`<div id="sTop"><h2>You saved the woods</h2><p>Everybody came to watch the sun come up.</p></div>
+    <div class="acts"><ol id="sFriends"></ol><div id="sNews"><b>A new forest: Dawn</b><p>Get all five friends past a beast to light its lantern in the old tree.</p></div><button class="go" id="sGo"></button><button class="go alt" id="sHome">Back to the start</button></div>`);
+  /* `team` in the order they come in */
+  function ending(team,calm){saved.classList.toggle('done',calm);
+    $('sFriends').innerHTML=team.map(t=>`<li data-i="${t.i}" class="${calm?'on':''}">${mini(t.i,true)}<b></b><small>${t.strength} <i>+5</i></small></li>`).join('');
+    team.forEach((t,q)=>{$('sFriends').children[q].querySelector('b').textContent=t.name});saved.inert=!calm;saved.hidden=false}
+  const arrives=i=>$('sFriends').querySelector(`[data-i="${i}"]`)?.classList.add('on'),ended=()=>{saved.inert=false;saved.classList.add('done')};
   const close=()=>{goal.hidden=map.hidden=saved.hidden=true;after=null;hush()};
-  return{goal:showGoal,map:showMap,track,gain,splash,hush,dayTitle,nextName,face,charm,close,saved,get open(){return!goal.hidden||!map.hidden}};
+  return{goal:showGoal,map:showMap,track,gain,splash,hush,dayTitle,nextName,face,charm,close,saved,ending,arrives,ended,get open(){return!goal.hidden||!map.hidden}};
 }

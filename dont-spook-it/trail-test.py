@@ -74,7 +74,7 @@ with sync_playwright() as pw:
     page.click('#goThumb')
     assert 'Save the woods' in page.inner_text('#goal')
     page.click('#goalGo')
-    worlds, champion, seen = [page.evaluate('__spook.world')], 0, []
+    worlds, champion, seen, guards = [page.evaluate('__spook.world')], 0, [], []
     for day in range(1, 7):
         friends, darkness = [], []
         for r in range(1, 6):
@@ -127,7 +127,10 @@ with sync_playwright() as pw:
         if day == 6:
             break
         champion = page.evaluate('__spook.night.coat')
-        assert page.evaluate('Math.max(...__spook.night.team.map(t=>t.strength))===__spook.night.team[__spook.night.coat].strength'), 'The strongest steps forward'
+        # Whoever is best for tonight's beast steps forward, knack included. The number under each face is tonight's.
+        assert page.evaluate("(()=>{const n=[...document.querySelectorAll('[data-friend] small')].map(e=>+e.textContent);return n[__spook.night.coat]===Math.max(...n)&&n.every((v,i)=>v>=__spook.night.team[i].strength)})()")
+        assert page.locator('[data-knack=true]').get_attribute('data-friend') == str(day-1)
+        guards.append(champion)
         if day == 2:
             # Losing teaches it something, and the next try is a little easier.
             page.click('#nStart')
@@ -158,23 +161,33 @@ with sync_playwright() as pw:
             page.click('#huntAgain')
             page.wait_for_timeout(450)
         else:
-            assert page.inner_text('#huntHead') == 'You saved the woods.'
+            # The last win, then a sunrise that says something new. Everybody walks in and gets a share.
+            assert page.inner_text('#huntHead') == 'The last one is gone.'
+            shares = page.evaluate('__spook.night.team.map(t=>t.strength)')
             page.click('#huntAgain')
-            page.wait_for_timeout(450)
+            page.wait_for_timeout(650)
             assert phase() == 'saved' and page.is_visible('#saved') and page.evaluate('__spook.friends.length') == 5
-            page.evaluate('run(120)')
+            page.evaluate('run(60)')
+            assert page.evaluate("document.getElementById('saved').inert") and 1 <= page.locator('#sFriends .on').count() < 5 and page.evaluate('__spook.light') > .5
+            snap(page, 'sunrise')
+            page.evaluate('run(220)')
+            assert not page.evaluate("document.getElementById('saved').inert") and page.locator('#sFriends .on').count() == 5 and page.evaluate('__spook.light') == 0
+            assert page.inner_text('#saved h2') == 'You saved the woods' and 'Dawn' in page.inner_text('#sNews')
+            assert [int(t.split()[0]) for t in page.locator('#sFriends small').all_inner_texts()] == [shares[int(i)] for i in page.evaluate("[...document.querySelectorAll('#sFriends li')].map(l=>l.dataset.i)")]
+            page.wait_for_timeout(700)
             snap(page, 'saved')
             page.click('#sGo')
         worlds.append(page.evaluate('__spook.world'))
-    assert worlds == ['Dusk', 'Snow', 'Autumn', 'Mushroom', 'Moonlight', 'Dusk'], worlds
+    assert worlds == ['Dusk', 'Snow', 'Autumn', 'Mushroom', 'Moonlight', 'Dawn'], worlds
     assert len(set(seen)) == 5, seen
     team = page.evaluate('__spook.night.team.map((t,i)=>[t.strength,__spook.night.growth(i).label])')
     print('Six days, five nights:', team, 'keepsakes:', seen)
-    # Five nights as guard has to show.
-    assert team[champion][0] >= 40 and team[champion][1] in ('Guardian', 'Legendary') and min(t[0] for t in team) >= 20
+    # Everybody grows, and going along with who steps forward uses more than one of them.
+    assert min(t[0] for t in team) >= 28 and len(set(guards)) >= 3, (team, guards)
+    print('Stood guard:', guards)
     page.click('#nBack')
     page.click('#goTrail')
-    assert page.locator('#tList .done button').count() == 5
+    assert page.locator('#tList .done button').count() == 5 and page.inner_text('#tSay').startswith('5 of 25')
     snap(page, 'map')
     page.click('#tHow')
     page.click('#goalGo')
@@ -183,7 +196,35 @@ with sync_playwright() as pw:
     assert page.is_hidden('#trail')
     # The World button is still yours, and the title plays what you pick.
     page.click('#world')
-    assert page.evaluate('__spook.world') == 'Snow' and abs(page.evaluate('__spook.light')-.49) < .001
+    assert page.evaluate('__spook.world') == 'Dusk' and abs(page.evaluate('__spook.light')-.49) < .001
+    # The board. A friend that hasn't met this beast gets paid for its first win, once, and the fifth one turns the keepsake gold.
+    def stand(friend, night):
+        page.click('#goTrail')
+        page.click(f'#tList [data-night="{night}"]')
+        page.evaluate("i=>document.querySelector(`[data-friend='${i}']`).click()", friend)
+        page.click('#nStart')
+        for tries in range(6):
+            page.evaluate('guard()')
+            if page.evaluate('__spook.hunt.m.state') == 'won': break
+            page.click('#huntAgain')
+        got = [page.inner_text(q) for q in ('#huntHead', '#huntGain', '#prize')]
+        page.click('#huntHome')
+        page.click('#nBack')
+        return got
+    page.evaluate('__spook.night.team.forEach((t,i)=>{t.strength+=40;t.beat=i<3?t.beat|1:t.beat&~1});__spook.night.save()')
+    warn = 'Object.values(__spook.journey.round(30,20)).length&&__spook.journey.round(30,20).warn'
+    usual = page.evaluate(warn)
+    head, gain, prize = stand(3, 1)
+    assert '+4 strength' in gain and '4 of 5 friends' in prize and 'One more' in prize, (head, gain, prize)
+    head, gain, prize = stand(3, 1)
+    assert '+1 strength' in gain, gain
+    head, gain, prize = stand(4, 1)
+    assert head == 'The antler turned gold.' and 'Golden antler' in prize, (head, gain, prize)
+    assert page.evaluate(warn) > usual
+    page.click('#goTrail')
+    assert page.locator('#tList .pic.gold').count() == 1
+    snap(page, 'map-gold')
+    page.keyboard.press('Escape')
     # A save from before the trail: nobody loses a friend, a look or the night they had reached.
     old = visit(browser.new_context(**phone), spook_won='5', spook_level='12', spook_world='2',
                 spook_trail_v2=[{'food': 12, 'wins': 2, 'legacy': 0}, {'food': 3, 'wins': 1}, {'food': 0}, {'food': 20, 'wins': 0}, {'food': 5}],

@@ -47,13 +47,25 @@
 #huntCard>div:first-child{max-width:370px}
 #huntCard p{padding:0 4px}
 #huntGain{display:block;margin-top:8px;font:700 21px/1.2 var(--pix);color:#8ce4ac;text-shadow:0 2px 3px #160e21,0 0 9px #160e21}#huntGain:empty{display:none}
-#saved{background:linear-gradient(#1a1026b3,#1a102633 34%,transparent 58%,#160f23d9);justify-content:space-between}
+/* a keepsake in gold */
+.pic.gold{filter:drop-shadow(0 0 5px #ffd45e99)}#prize.gold{border-color:#ffd45e;box-shadow:0 0 0 3px #ffd45e55,0 0 26px #ffd45e55}
+#trail li em{display:flex;gap:5px;margin-top:6px}.pic.mini{width:20px;height:22px}
+/* The ending. Nothing covers the woods until the sun is up */
+#saved{background:linear-gradient(#1a102699,#1a102600 26%,transparent 52%,#160f23cc 78%);justify-content:space-between}
 #saved p{text-shadow:0 2px 3px #160e21,0 0 9px #160e21}
-#sCharms{display:flex;justify-content:center;gap:8px;margin-top:14px}#sCharms svg{width:46px;height:46px;padding:7px;background:#211a31e6;border-radius:8px}
+#saved #sTop,#sNews,#saved .go{opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s cubic-bezier(.23,1,.32,1)}
+#saved.done #sTop,#saved.done #sNews,#saved.done .go{opacity:1;transform:none}#saved.done #sNews{transition-delay:.12s}#saved.done .go{transition-delay:.24s}
+#sFriends{display:flex!important;justify-content:center;gap:6px!important;margin-bottom:10px!important}
+#sFriends li{flex:1;max-width:70px;min-width:0;padding:7px 2px 6px;display:grid;justify-items:center;gap:3px;background:#211a31e6;border:1px solid #fff1d633;border-radius:9px;text-align:center;opacity:0;transform:translateY(12px) scale(.94);transition:opacity .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+#sFriends li.on{opacity:1;transform:none}
+#sFriends .pic{width:30px;height:33px}#sFriends b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/1.1 var(--txt)}#sFriends small{font:700 15px/1 var(--pix);color:#9cc4ff}#sFriends i{color:#8ce4ac;font-style:normal}
+#sNews{padding:9px 13px;margin-bottom:10px;background:#211a31ec;border:1px solid #ffda7466;border-radius:10px;text-align:left}#sNews b{font:700 18px/1.15 var(--pix);color:#ffda74}#sNews p{margin:4px 0 0;font:500 14px/1.35 var(--txt);text-shadow:none;max-width:none}
+@media (prefers-reduced-motion:reduce){#saved *{transition:none!important}}
 @media (max-height:670px){
   .sheet p{font-size:15px;margin-top:6px}
   #goal li{grid-template-columns:84px 1fr;gap:10px;font-size:14px;line-height:1.3}#goal canvas{width:84px;height:57px}#goal li b{font-size:18px;margin-bottom:2px}
-  #trail li>*{min-height:50px;padding:5px 10px}#trail li b{font-size:16px}#trail li small{font-size:13px;margin-top:1px}#trail .pic{width:32px;height:32px}
+  #trail li>*{min-height:50px;padding:5px 10px}#trail li b{font-size:16px}#trail li small{font-size:13px;margin-top:1px}#trail .pic{width:32px;height:32px}#trail .pic.mini{width:16px;height:18px}#trail li em{margin-top:4px}
+  #sFriends .pic{width:24px;height:27px}#sFriends li{padding:5px 1px}#sFriends b{font-size:12px;letter-spacing:-.02em}#sFriends{margin-bottom:7px!important}#sNews{padding:6px 11px;margin-bottom:7px}#sNews b{font-size:16px}#sNews p{font-size:13px;line-height:1.25;margin-top:2px}#saved .go{min-height:42px;padding-block:8px}
   #dayTrack{padding:4px 10px}#gain{margin-top:8px;padding:7px 12px}#prize{margin-top:8px;padding:7px 12px}
 }
 @media (orientation:landscape) and (max-height:540px){

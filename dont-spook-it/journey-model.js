@@ -2,13 +2,21 @@
    After that the nights keep coming, and get meaner. No drawing in here, so it can be tested on its own.
    Strength and growth live in night-model.js. */
 
-/* Each beast leaves something behind the first time you beat it. It helps for good */
+/* Each beast leaves something behind the first time you beat it. It helps for good.
+   Once all five friends have beaten that beast it turns gold, and helps more */
 const CHARMS=[
-  {id:'antler',name:'Hollow antler',    does:'Ears twitch sooner before they go up.'},
-  {id:'hush',  name:"Listener's hush",  does:'Slips scare your friends less.'},
-  {id:'fangs', name:'Twin fangs',       does:'One second chance in every round.'},
-  {id:'lamp',  name:"Lurker's lantern", does:'Your friends stay calmer at night.'},
-  {id:'mask',  name:"Copycat's mask",   does:'Every meal gives 1 more strength.'}];
+  {id:'antler',name:'Hollow antler',   short:'antler', does:'Ears twitch sooner before a look.',    gold:'Ears twitch a lot sooner.'},
+  {id:'hush',  name:"Listener's hush", short:'hush',   does:'Slips scare your friends less.',        gold:'Slips hardly scare anyone.'},
+  {id:'fangs', name:'Twin fangs',      short:'fangs',  does:'A second chance in every round.',       gold:'Two second chances a round.'},
+  {id:'lamp',  name:"Lurker's lantern",short:'lantern',does:'Your friends stay calmer at night.',    gold:'Much calmer nights.'},
+  {id:'mask',  name:"Copycat's mask",  short:'mask',   does:'Full meals give 1 more strength.',     gold:'Full meals give 2 more strength.'}];
+/* Every friend has a knack for one beast. In the same order as the animals */
+const KNACKS=[
+  {beast:1,why:'hears it coming back'},
+  {beast:2,why:'has the softest feet'},
+  {beast:3,why:'can watch both sides'},
+  {beast:4,why:'sees in the dark'},
+  {beast:5,why:"can't be copied"}];
 /* What the animals do differently each day. Each one is a taste of that night's beast, and none of them is just a longer wait */
 const TWISTS=[
   {id:'',     name:'A quiet day',  does:'Get to know everyone.'},
@@ -31,9 +39,10 @@ class Journey{
   static LIGHT=[0,.1,.2,.31,.43,.49];
   /* Rounds won before there was a trail pay for this many of a later day's five, so every day still has a visit in it */
   static CREDIT=4;
-  /* `level` is every round ever won and `wins` the most nights any one friend had won. Both are only for older saves */
-  constructor({canSave=()=>true,level=0,wins=0}={}){
-    this.canSave=canSave;this.credit=0;
+  /* `level` is every round ever won and `wins` the most nights any one friend had won. Both are only for older saves.
+     `everyone` says whether all five friends have beaten a beast */
+  constructor({canSave=()=>true,level=0,wins=0,everyone=()=>false}={}){
+    this.canSave=canSave;this.everyone=everyone;this.credit=0;
     const saved=this.read();
     if(saved){
       Object.assign(this,saved);
@@ -80,6 +89,8 @@ class Journey{
   get saved(){return this.nights>=Journey.NIGHTS}
   get light(){return Journey.LIGHT[this.step]}
   has(id){return this.nights>CHARMS.findIndex(c=>c.id===id)}
+  /* 0, 1 once you have it, 2 once it's gold */
+  tier(id){return this.has(id)?1+(this.everyone(CHARMS.findIndex(c=>c.id===id)+1)?1:0):0}
   /* Take a mark when a round or a night starts and hand it back with the result. The result only counts while the trail
      is still standing there. If this or another tab got past it in the meantime these say no, and the caller pays nothing */
   mark(){this.refresh();return this.nights+':'+this.step}
@@ -93,7 +104,9 @@ class Journey{
   lose(mark){if(!this.holds(mark)||!this.due)return false;this.tries++;this.save();return this.tries<=3}
   tell(){this.refresh();this.told=true;this.save()}
   /* A new day walks you into the next forest, once. After that the World button is yours */
-  arrive(){this.refresh();if(this.arrived>=this.day)return -1;this.arrived=this.day;this.save();return(this.day-1)%5}
+  arrive(){this.refresh();if(this.arrived>=this.day)return -1;this.arrived=this.day;this.save();return Journey.world(this.day)}
+  /* The sixth forest opens when the woods are saved, and day 6 starts there */
+  static world(day){return day<=5?day-1:[5,0,1,2,3,4][(day-6)%6]}
 
   static dayOf(level){return Math.floor(level/Journey.ROUNDS)+1}
   /* Everyone comes by once a day. The first day introduces them, after that the order is shuffled.
@@ -130,14 +143,24 @@ class Journey{
   round(level,strength=0,animal=Journey.friend(level)){
     const day=Journey.dayOf(level),temper=Journey.temper(day,animal);
     return{twist:Journey.twists(day).map(t=>t.id).filter(Boolean),temper,pace:TEMPERS[temper],job:Journey.job(day,animal),brave:Journey.brave(strength),armor:Journey.brave(strength),
-      warn:this.has('antler')?.16:0,soft:this.has('hush')?.8:1,spare:this.has('fangs')?1:0};
+      warn:[0,.16,.28][this.tier('antler')],soft:[1,.8,.6][this.tier('hush')],spare:this.tier('fangs')};
   }
+  /* What the mask adds to a meal once it's finished, whatever was in it */
+  get treat(){return this.tier('mask')}
 
   /* Nights past the fifth bring the same beasts back, faster */
   static beast(night){return(night-1)%5+1}
   static fierce(night){return night<=5?night:Math.min(7,5+Math.ceil((night-5)/5))}
   /* Set right where one friend lands on after-round meals and guarding alone, so a little extra feeding always pays */
-  static need(night){return night<=5?[5,14,24,35,48][night-1]:48+12*(night-5)}
-  hunt(night){return{need:Journey.need(night),calm:this.has('lamp')?.9:1,mercy:night===this.day?Math.min(1,this.tries/6):0}}
+  static need(night){return night<=5?[5,14,24,35,48][night-1]:48+8*(night-5)}
+  /* What a friend brings besides its strength: a knack for this beast, and surprise once the beast has met others but not this one.
+     Big enough that the strongest friend isn't always the best one */
+  static help(night,friend,met=true){
+    const need=Journey.need(night),k=KNACKS[friend],out=[];
+    if(k.beast===Journey.beast(night))out.push({n:Math.round(need*.4),why:k.why,knack:true});
+    if(night>5&&!met)out.push({n:Math.round(need*.25),why:'is new to it'});
+    return out;
+  }
+  hunt(night){return{need:Journey.need(night),calm:[1,.9,.8][this.tier('lamp')],mercy:night===this.day?Math.min(1,this.tries/6):0}}
 }
-if(typeof module!=='undefined')module.exports={Journey,CHARMS,TWISTS,TEMPERS};
+if(typeof module!=='undefined')module.exports={Journey,CHARMS,KNACKS,TWISTS,TEMPERS};

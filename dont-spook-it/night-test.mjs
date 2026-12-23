@@ -18,8 +18,10 @@ assert.equal(load().remaining(0),4);
 assert.equal(load().team[0].strength,4);
 
 // The meal after a round. No daily cap. The favorite fills it up whenever it comes.
-for(const [snacks,top,total] of [[[1],4,4],[[0,1],4,4],[[0,0,1],4,4],[[0,0,0],4,3],[[1],5,5],[[0,0,0],5,3],[[1],2,2],[[0,1],2,2],[[0,0,0],2,1]]){
-  const before=load().team[2].strength,meal=load().meal(2,{top});
+// `extra` is the Copycat's mask: 1 on every finished meal, favorite or not, first time or replay. 2 once it's gold.
+for(const [snacks,top,extra,total] of [[[1],4,0,4],[[0,1],4,0,4],[[0,0,1],4,0,4],[[0,0,0],4,0,3],[[1],2,0,2],[[0,1],2,0,2],[[0,0,0],2,0,1],
+  [[1],4,1,5],[[0,1],4,1,5],[[0,0,1],4,1,5],[[0,0,0],4,1,4],[[1],2,1,3],[[0,1],2,1,3],[[0,0,0],2,1,2],[[1],4,2,6],[[0,0,0],4,2,5]]){
+  const before=load().team[2].strength,meal=load().meal(2,{top,extra});
   for(const favorite of snacks){assert.ok(!meal.full);meal.take(!!favorite)}
   assert.ok(meal.full);
   assert.equal(meal.take(true),null);
@@ -43,6 +45,8 @@ for(let i=0;i<5;i++){
   assert.equal(at(65,50).label,'Legendary +1');
   assert.equal(at(86,50).goal,'Legendary +3 at 105');
 }
+// Walking away from a half-eaten meal keeps what was eaten, but the mask only pays for a full one.
+{const before=load().team[3].strength,meal=load().meal(3,{top:4,extra:1});meal.take(false);assert.deepEqual([meal.full,meal.total,load().team[3].strength-before],[false,1,1])}
 console.log('Daily snacks, meals and growing up passed.');
 
 // Older saves: the same care is worth twice as much now, and nobody shrinks or loses anything.
@@ -79,6 +83,20 @@ assert.equal(crew.strongest(),3);
 assert.equal(crew.strongest(3),1);
 assert.equal(crew.guarded(1,5),5);
 assert.deepEqual([load().team[1].strength,load().team[1].guards],[14,1]);
+
+// Who beat which beast. Each pair counts once.
+assert.equal(load().mark(2,4),true);
+assert.equal(load().mark(2,4),false);
+assert.deepEqual([load().met(2,4),load().met(2,3),load().count(4),load().pairs],[true,false,1,1]);
+assert.equal(load().strongest(5,i=>i===4?40:0),4,'What a friend brings tonight counts too');
+// Saves from before the board only know how many nights each friend won. Nobody loses one.
+const board=m=>m.team.map(t=>t.beat);
+const before=(guards,extra={})=>{store.clear();store.set('spook-trail-v3',JSON.stringify(guards.map(guards=>({strength:9,guards,...extra}))));return load()};
+let kept=before([0,3,0,0,1]);kept.credit(4);
+assert.deepEqual(board(load()),[0,0b111,0,0,0b1000]);
+kept=before([9,2,0,0,0]);kept.credit(6);assert.deepEqual(board(kept),[31,0,0,0,0],'Only five beasts, however many nights');
+kept=before([1,1,1,0,0]);kept.credit(0);assert.deepEqual(board(kept),[0,0,0,0,0]);
+kept=before([1,1,1,0,0],{beat:0});kept.credit(3);assert.deepEqual(board(kept),[0,0,0,0,0],'A save that has the board is left alone');
 
 // Two live games share the same storage. An earlier reader must not roll anything back.
 store.clear();

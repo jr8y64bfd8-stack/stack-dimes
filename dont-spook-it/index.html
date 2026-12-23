@@ -781,7 +781,7 @@ gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.toneMappin
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(46,1,.1,90);
 const HAZE=0xd98a86;scene.fog=new THREE.Fog(HAZE,8,27);
 let skyTexture=null;
-function paintSky(stops,cold=false){const warm=!cold&&(worldIndex===0||worldIndex===2);const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);stops.forEach(s=>g.addColorStop(...s));x.fillStyle=g;x.fillRect(0,0,512,512);const glow=x.createRadialGradient(215,174,4,215,174,190);glow.addColorStop(0,warm?'#fff4c9ee':'#dceaff88');glow.addColorStop(.12,warm?'#fff0b9dd':'#e3edff88');glow.addColorStop(.35,warm?'#ffd58b88':'#c5d9ff44');glow.addColorStop(1,'#ffffff00');x.fillStyle=glow;x.fillRect(0,0,512,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(skyTexture)skyTexture.dispose();skyTexture=t;scene.background=t}
+function paintSky(stops,cold=false){const warm=!cold&&warmWorld();const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);stops.forEach(s=>g.addColorStop(...s));x.fillStyle=g;x.fillRect(0,0,512,512);const glow=x.createRadialGradient(215,174,4,215,174,190);glow.addColorStop(0,warm?'#fff4c9ee':'#dceaff88');glow.addColorStop(.12,warm?'#fff0b9dd':'#e3edff88');glow.addColorStop(.35,warm?'#ffd58b88':'#c5d9ff44');glow.addColorStop(1,'#ffffff00');x.fillStyle=glow;x.fillRect(0,0,512,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(skyTexture)skyTexture.dispose();skyTexture=t;scene.background=t}
 scene.add(new THREE.HemisphereLight(0xb9a5ff,0x4a6b57,1.55));
 const sun=new THREE.DirectionalLight(0xffc08a,3.4);sun.position.set(-7,5,-12);sun.target.position.set(0,0,-3);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:40});sun.shadow.bias=-.0012;sun.shadow.normalBias=.03;sun.shadow.radius=2;scene.add(sun,sun.target);
@@ -799,9 +799,11 @@ const WORLDS=[
  {name:'Snow',fog:0x9ab9c8,sky:[[0,'#101c3b'],[.32,'#354d78'],[.58,'#8baac4'],[.72,'#d5e7ed'],[1,'#9ab9c8']],hemi:0xd8e7ff,ground:0x738c9b,sun:0xe4f1ff,front:0xd3e6ff,power:2.7,fill:1.65,exposure:1.02,particle:0xe5f7ff},
  {name:'Autumn',fog:0xb87863,sky:[[0,'#35254e'],[.3,'#78405c'],[.52,'#d16d56'],[.68,'#ffc078'],[1,'#b87863']],hemi:0xffd0a0,ground:0x68503f,sun:0xffad65,front:0xffd4a0,power:3,fill:1.5,exposure:1.13,particle:0xffc470},
  {name:'Mushroom',fog:0x667b8b,sky:[[0,'#111b3a'],[.3,'#35365f'],[.55,'#69758d'],[.72,'#b58b9e'],[1,'#667b8b']],hemi:0xb9c5ff,ground:0x354f55,sun:0x9ab7d8,front:0xc3b6ef,power:2.3,fill:1.7,exposure:1.14,particle:0xb0ffdb},
- {name:'Moonlight',fog:0x505b7d,sky:[[0,'#090f2c'],[.35,'#1d315b'],[.58,'#53658b'],[.76,'#a0a9c0'],[1,'#505b7d']],hemi:0xaebcff,ground:0x26374e,sun:0xa9c4ff,front:0xc6d7ff,power:2.15,fill:1.75,exposure:1.14,particle:0xd6eaff}
+ {name:'Moonlight',fog:0x505b7d,sky:[[0,'#090f2c'],[.35,'#1d315b'],[.58,'#53658b'],[.76,'#a0a9c0'],[1,'#505b7d']],hemi:0xaebcff,ground:0x26374e,sun:0xa9c4ff,front:0xc6d7ff,power:2.15,fill:1.75,exposure:1.14,particle:0xd6eaff},
+ {name:'Dawn',fog:0xf2c4ac,sky:[[0,'#3f6fb5'],[.28,'#86b4e0'],[.47,'#f4c3c0'],[.57,'#ffd9a6'],[.64,'#fff2cf'],[1,'#f2c4ac']],hemi:0xfff0e2,ground:0x86b47c,sun:0xffd994,front:0xfff2e0,power:3.4,fill:1.8,exposure:1.12,particle:0xfff3b0}
 ];
-const WORLD_TRACKS=[0,1,3,2,6];
+/* Dawn plays First Light, which isn't one of the numbered tracks. See currentScore() */
+const WORLD_TRACKS=[0,1,3,2,6,0],DAWN=5;
 const COLOR_GROUPS=[
  [0x3f8d6c,0x4a9a70,0x3a8066,0x5aa873],[0x8a6a58,0x7b5c50,0x6a4a48],
  [0xe8694f,0xf08560,0xf2a24b,0xf7bd62,0xa8456b,0xc25c7c],
@@ -813,7 +815,8 @@ const BIOME_SWATCHES=[
  [[0xc4dce2,0xe6f2f2,0xb0c9d1,0xd6e9e9],[0xb5bdc3,0x9daab4,0x879aa8],[0x82a6b3,0xdcecef,0xa8c4ca,0xf0f5f4,0x7598ac,0xc7dbe1],[0x456e7b,0xbdd9df,0x628b98,0xd6e9eb,0x7891ac,0xc2d7e2],[0x596274,0x444c60],[0xa1b4c0],[0xb4ccd5,0x7899aa,0xe6f5ff,0xbfd4ec]],
  [[0xa17945,0xbd9852,0x8f743e,0xc3a454],[0x94694c,0x80583c,0x69463a],[0xbd4e3b,0xe77c42,0xe39e41,0xf0c46a,0x9f4a50,0xc45c54],[0x47735a,0x6e865a,0x7f754c,0xa38855,0x9c4e48,0xcb7651],[0x68423d,0x513333],[0x89716a],[0xc2a45d,0xa37f48,0xffdf9b,0xe58b4f]],
  [[0x3f776d,0x548f83,0x37685f,0x78a99a],[0x696b82,0x565a70,0x424b63],[0x75569c,0x9e79c4,0x547f91,0x80b1b6,0x8862a8,0xb287cb],[0x35666d,0x569ba0,0x3b7b71,0x61a49a,0x76549a,0xa675be],[0x51445e,0x3d344e],[0x777eab],[0x77b0a0,0x4a8b87,0xc7eae2,0xe1a0da]],
- [[0x304c60,0x3d6372,0x294455,0x507787],[0x64667e,0x55576f,0x42485d],[0x435977,0x6b819d,0x536b87,0x8498ad,0x504b76,0x72729e],[0x274859,0x426b79,0x315c6a,0x537e86,0x495577,0x6c7797],[0x47465e,0x36364e],[0x77859e],[0x6f9ca3,0x426d7a,0xd6e9f2,0x9cafd6]]
+ [[0x304c60,0x3d6372,0x294455,0x507787],[0x64667e,0x55576f,0x42485d],[0x435977,0x6b819d,0x536b87,0x8498ad,0x504b76,0x72729e],[0x274859,0x426b79,0x315c6a,0x537e86,0x495577,0x6c7797],[0x47465e,0x36364e],[0x77859e],[0x6f9ca3,0x426d7a,0xd6e9f2,0x9cafd6]],
+ [[0x6fb75c,0x86c96a,0x62a957,0x9ad67a],[0xc9a27c,0xb8906c,0x9a7358],[0xffd1dc,0xfff0f3,0xffe2b0,0xfff4d6,0xf4a8bd,0xffc4d2],[0x4f9f74,0x67b981,0x58a87a,0x74c48a,0xf08fa8,0xffb3c4],[0x7a5148,0x684238],[0xb7b3c4],[0x8fd67a,0x6fbf66,0xfffbe6,0xffb0c0]]
 ];
 BIOME_SWATCHES[0]=[COLOR_GROUPS[0],COLOR_GROUPS[1],[0xb777a8,0xd498bc,0xe8b0c9,0xf1c6d6,0x885b91,0xaa79a7],COLOR_GROUPS[3],COLOR_GROUPS[4],COLOR_GROUPS[5],COLOR_GROUPS[6]];
 const WORLD_MAPS=BIOME_SWATCHES.map(swatches=>{const m=new Map();if(swatches)COLOR_GROUPS.forEach((group,i)=>group.forEach((c,j)=>m.set(c,swatches[i][j])));return m});
@@ -822,6 +825,8 @@ function worldColor(i,c){return WORLD_MAPS[i].get(c)??c}
 function chosenTrack(choice,i){return choice==='auto'?WORLD_TRACKS[i]:choice==='off'?0:Number(choice)}
 /* ---------- Biome scene ---------- */
 let worldIndex=0,worldDecor=null,baseTrees=null;
+function warmWorld(){return worldIndex===0||worldIndex===2||worldIndex===DAWN}
+const ORBS=[0xffe6b2,0xe1f5ff,0xffcc8e,0xd3e9ff,0xc5e6ff,0xfff2c0];
 const TREE_SPOTS=[[-5.2,-2,9,4.2,0],[5.4,-3.6,10,4.4,1],[-6.6,-7,11,4.8,2],[6.4,-8,11,4.6,0],[-4.6,-12,10,4.2,3],[4.6,-13,10,4.3,2],[-8.6,-11,12,5,4],[8.8,-12.5,12,5,4],
   [-4.4,-17.5,11,4.6,4],[3.6,-18.5,12,4.8,0],[-7.2,-20,12,4.8,1],[6.6,-17.5,12,5,3],[9.6,-6,12,4.6,2],[-9.8,-5,12,4.6,1],[-9.5,-18,13,5,0],[10.4,-19,13,5,4],[7.4,.6,9,3.6,4],[-7.6,1.4,9,3.8,3]];try{const n=Number(localStorage.getItem('spook-world'));if(Number.isInteger(n))worldIndex=clamp(n,0,WORLDS.length-1)}catch{}
 const decorGlowMat=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
@@ -834,12 +839,13 @@ function decorateWorld(i){if(worldDecor)releaseObject(worldDecor);const g=new Bl
    if(i===1){g.box(x-4,y,z-3,8,1,6,0xe3f0f3).box(x-2,y+1,z-2,5,1,4,0xf6fbff)}
    if(i===2){for(let a=0;a<8;a++){const dx=Math.floor(hash(k,a,1)*10)-5,dz=Math.floor(hash(k,a,2)*8)-4;g.box(x+dx,y,z+dz,2,1,1,[0xd88346,0xe7b253,0xa95140][a%3])}}
    if(i===3){for(let a=0;a<3;a++){const dx=a*4-4,dz=Math.round(hash(k,a)*5)-2,n=4+Math.floor(hash(k,a,9)*5),r=a===1?3:2;g.box(x+dx,y,z+dz,2,n,2,0xc2b5c8);g.box(x+dx-r,y+n,z+dz-r,r*2+2,2,r*2+2,[0x6c8db3,0xa57dbb,0x559b92][(k+a)%3]);for(let q=0;q<3;q++)glow.put(x+dx-r+q*2,y+n+2,z+dz+(q%2),0xc9ffd9)}}
+   if(i===DAWN){for(let a=0;a<7;a++){const dx=Math.floor(hash(k,a,1)*13)-6,dz=Math.floor(hash(k,a,2)*9)-4,n=2+a%3,c=[0xffffff,0xffd45e,0xff9fb4,0xffc4d2][(k+a)%4];g.box(x+dx,y,z+dz,1,n,1,0x4f9f5c).box(x+dx-1,y+n,z+dz,3,1,1,c).box(x+dx,y+n,z+dz-1,1,1,3,c).put(x+dx,y+n+1,z+dz,c===0xffffff?0xffd45e:0xfff6da)}}
    if(i===4){for(let a=0;a<3;a++){const dx=a*3-3,dz=Math.round(hash(k,a)*5)-2,n=2+Math.floor(hash(k,a,8)*4);g.box(x+dx,y,z+dz,1,n,1,0x82a7b6);glow.put(x+dx,y+n,z+dz,0xd8efff)}}
- });worldDecor=new THREE.Group();const G=[];buildScenery(i,G).forEach(m=>worldDecor.add(m));if(baseTrees)baseTrees.visible=i===0;if(fxHalos){fxHalos.geometry.dispose();fxHalos.removeFromParent()}fxHalos=haloPoints(G);scene.add(fxHalos);setWorldFx(i);if(g.m.size){const m=g.mesh(v,furMat,{jit:.025});m.castShadow=false;worldDecor.add(m)}if(glow.m.size){const m=glow.mesh(v,decorGlowMat,{jit:0});m.castShadow=m.receiveShadow=false;worldDecor.add(m)}scene.add(worldDecor)}
+ });worldDecor=new THREE.Group();const G=[];buildScenery(i,G).forEach(m=>worldDecor.add(m));if(baseTrees)baseTrees.visible=i===0||i===DAWN;if(fxHalos){fxHalos.geometry.dispose();fxHalos.removeFromParent()}fxHalos=haloPoints(G);scene.add(fxHalos);setWorldFx(i);if(g.m.size){const m=g.mesh(v,furMat,{jit:.025});m.castShadow=false;worldDecor.add(m)}if(glow.m.size){const m=glow.mesh(v,decorGlowMat,{jit:0});m.castShadow=m.receiveShadow=false;worldDecor.add(m)}scene.add(worldDecor)}
 function setWorld(i){worldIndex=(i+WORLDS.length)%WORLDS.length;const w=WORLDS[worldIndex];paintSky(w.sky);
-  orbMat.color.setHex([0xffe6b2,0xe1f5ff,0xffcc8e,0xd3e9ff,0xc5e6ff][worldIndex]);
+  orbMat.color.setHex(ORBS[worldIndex]);
   for(const {mat,shade} of ridges)mat.color.setHex(w.fog).lerp(new THREE.Color(w.sky[0][1]),shade);
-  $('atmosphere').style.setProperty('--halo',['#ffd18b66','#d7eaff38','#ffc17c66','#c7a2ff44','#9bbdff44'][worldIndex]);$('atmosphere').style.setProperty('--ray',['#ffce8530','#d7eaff18','#ffc17c30','#c7a2ff12','#9bbdff18'][worldIndex]);sun.position.set(-7,worldIndex===0||worldIndex===2?5:9,-12);front.intensity=worldIndex===0||worldIndex===2?.55:.8;scene.fog.color.setHex(w.fog);sun.color.setHex(w.sun);sun.intensity=w.power*(worldIndex===0||worldIndex===2?1.16:1.06);front.color.setHex(w.front);const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(w.hemi);hemi.groundColor.setHex(w.ground);hemi.intensity=w.fill}gl.toneMappingExposure=w.exposure;land.color.setHex(0xffffff);recolorWorld(worldIndex);decorateWorld(worldIndex);flies.material.color.setHex(w.particle);haloMat.uniforms.tint.value.setHex(w.particle);$('world').textContent='World: '+w.name;$('world').setAttribute('aria-label','World: '+w.name+'. Tap for the next forest.');try{saveValue('spook-world',worldIndex)}catch{}applyMusicChoice();skyLit=w.exposure;skyBack=1;if(light>0)huntSky(light)}
+  $('atmosphere').style.setProperty('--halo',['#ffd18b66','#d7eaff38','#ffc17c66','#c7a2ff44','#9bbdff44','#ffe2a066'][worldIndex]);$('atmosphere').style.setProperty('--ray',['#ffce8530','#d7eaff18','#ffc17c30','#c7a2ff12','#9bbdff18','#ffe6b030'][worldIndex]);sun.position.set(-7,warmWorld()?5:9,-12);front.intensity=warmWorld()?.55:.8;scene.fog.color.setHex(w.fog);sun.color.setHex(w.sun);sun.intensity=w.power*(warmWorld()?1.16:1.06);front.color.setHex(w.front);const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(w.hemi);hemi.groundColor.setHex(w.ground);hemi.intensity=w.fill}gl.toneMappingExposure=w.exposure;land.color.setHex(0xffffff);recolorWorld(worldIndex);decorateWorld(worldIndex);flies.material.color.setHex(w.particle);haloMat.uniforms.tint.value.setHex(w.particle);$('world').textContent='World: '+w.name;$('world').setAttribute('aria-label','World: '+w.name+'. Tap for the next forest.');try{saveValue('spook-world',worldIndex)}catch{}applyMusicChoice();skyLit=w.exposure;skyBack=1;if(light>0)huntSky(light)}
 
 const S=.5,high=(x,z)=>{ /* ground height in blocks: flat clearing, rising into the trees */
   const d=Math.max(Math.abs(x)-5.5-(z<-14?2:0),0)*.42+Math.max(-z-19,0)*.3;return Math.round(d+Math.sin(x*.5+z*.3)*.35*Math.min(1,d))};
@@ -947,6 +953,10 @@ function buildScenery(i,G){const T5=new Blocks(),T25=new Blocks(),L25=new Blocks
  if(i===4){for(let wz=2.4;wz>-16;wz-=v){const cx=2.9+Math.sin(wz*.42)*.5,[x,y,z]=at(cx,wz);for(let d=-3;d<=3;d++)PL.put(x+d,y,z,hash(x+d,z,5)>.92?0xd8eeff:hash(x+d,z,6)>.5?0x3e6fb0:0x345f9c);if(hash(z,1)>.93)P.box(x-1+Math.round(hash(z,2)*2),y+1,z,3,1,3,0x3f8d6c)}
    for(let wz=1.5;wz>-15;wz-=3.4)halo(2.9+Math.sin(wz*.42)*.5,.1,wz,2.2,0x6fa8ff);
    for(const[wx,wz,c]of[[1.6,-3.4,0x8fb6ff],[-2.6,-6.5,0xc0a2ff],[-2.1,-2.4,0x8fb6ff],[-3,-10.5,0xc0a2ff],[1.7,-12.8,0x8fb6ff]]){const[x,y,z]=at(wx,wz);for(const[ox,oz,n]of[[0,0,11],[2,1,7],[-2,1,6],[1,-2,5],[-1,-1,8]])PL.box(x+ox,y,z+oz,2,n,2,(a,yy)=>yy>=y+n-2?0xf2f0ff:c).put(x+ox+(oz>0?1:0),y+n,z+oz,0xffffff);halo(wx,.8,wz,1.9,c)}}
+ if(i===DAWN){/* tulips in rows, and clover that catches the light */
+   for(const[wx,wz]of[[1.8,-2.2],[-2.5,-5.2],[2.4,-6.4],[-2.8,-9.2],[2.9,-10.4],[1.7,1]]){const[x,y,z]=at(wx,wz);for(let k=0;k<6;k++){const dx=(k%3)*3-3,dz=(k>>1)*2-2,n=4+Math.floor(hash(k,wx)*3),c=[0xff8fa8,0xffd45e,0xfff6e0][(k+Math.round(wx*3))%3<0?0:(k+Math.round(wx*3))%3];P.box(x+dx,y,z+dz,1,n,1,0x4f9f5c);PL.box(x+dx-1,y+n,z+dz-1,3,2,3,c).put(x+dx-1,y+n+2,z+dz-1,c).put(x+dx+1,y+n+2,z+dz-1,c).put(x+dx,y+n+2,z+dz+1,c)}halo(wx,.7,wz,1.3,0xffe2a0)}
+   for(const[wx,wz]of[[-1.9,-3.4],[2.2,-4.2],[-2.4,-7.6],[1.9,-8.6]]){const[x,y,z]=at(wx,wz);for(let k=0;k<4;k++){const dx=(k%2)*4-2,dz=(k>>1)*4-2;PL.box(x+dx-1,y+1,z+dz,3,1,1,0x9be37f).box(x+dx,y+1,z+dz-1,1,1,3,0x9be37f)}}
+   for(let wz=2;wz>-15;wz-=4)halo(Math.sin(wz)*2.6,.2,wz,2.8,0xffe9c0)}
  out.push(...backdrop(i,halo));
  for(const[b,s,mat]of[[T5,.5,land],[T25,.25,land],[L25,.25,decorGlowMat],[P,v,land],[PL,v,decorGlowMat]])if(b.m.size){const m=b.mesh(s,mat,{jit:mat===land?.06:0});if(mat!==land)m.castShadow=m.receiveShadow=false;out.push(m)}
  return out}
@@ -964,6 +974,10 @@ function backdrop(i,halo){const q=.15,T=new Blocks(),L=new Blocks(),wx=i===4?-.4
  if(i===4){/* a moon gate of old stone, framing the moon */const R=12;for(let a=0;a<360;a+=2){const t=a*Math.PI/180,x=Math.round(Math.cos(t)*R),y=Math.round(Math.sin(t)*R)+R+2;if(y<0)continue;
      for(let w=-1;w<=1;w++){const xx=Math.round(Math.cos(t)*(R+w)),yy=Math.round(Math.sin(t)*(R+w))+R+2;if(yy<0)continue;(w<0?L:T).box(X+xx,b+yy,Z,1,1,3,w<0?0xbfd6ff:hash(xx,yy)>.6?0x8088a8:0x6b7390)}}
    T.box(X-R-3,b,Z-1,5,3,5,0x6b7390).box(X+R-2,b,Z-1,5,3,5,0x6b7390);halo(wx,(R+2)*q,wz+.6,4.5,0x8fb0ff);halo(wx,(R+2)*q,wz+.6,2,0xdfe8ff)}
+ if(i===DAWN){/* the oldest tree in the woods. A lantern for every beast, lit once its keepsake is gold */const lit=CHARMS.map(c=>journey.tier(c.id)>1);
+   T.box(X-3,b,Z-2,6,24,5,(a,y,c)=>hash(a,y,c)>.5?0x8a6152:0x754e42);for(const s of[-1,1])for(let k=0;k<8;k++)T.box(X+s*(3+k)-(s<0?1:0),b+16+k,Z-1,2,2,2,0x8a6152);
+   T.ball(X,b+31,Z,15,8.5,11,(a,y,c)=>{const h=hash(a,y,c);return h>.8?0xfff6da:h>.42?0xfff0f3:0xffd1dc});T.ball(X-11,b+27,Z+2,7,5,7,(a,y,c)=>hash(a,y,c)>.6?0xfff0f3:0xffd1dc);T.ball(X+11,b+28,Z+1,7,5,7,(a,y,c)=>hash(a,y,c)>.6?0xfff6da:0xffc4d2);
+   [[-16,20],[-11,16],[-5,19],[1,15],[7,18]].forEach(([ox,oy],k)=>{T.box(X+ox,b+oy+3,Z+7,1,4,1,0x754e42).box(X+ox-1,b+oy+2,Z+6,3,1,3,0x5a4a52).box(X+ox-1,b+oy-2,Z+6,3,1,3,0x5a4a52);(lit[k]?L:T).box(X+ox-1,b+oy-1,Z+6,3,3,3,lit[k]?0xffb21c:0x4a4048);if(lit[k]){const at=[(X+ox+.5)*q,(b+oy+.5)*q,(Z+8.5)*q];halo(...at,3.4,0xffa726);halo(...at,1.2,0xfff0a8)}})}
  return[[T,land],[L,decorGlowMat]].filter(([b])=>b.m.size).map(([b,mat])=>{const m=b.mesh(q,mat,{jit:mat===land?.06:0});if(mat!==land)m.castShadow=m.receiveShadow=false;return m})}
 /* Soft glows around lanterns, crystals and caps. One draw, not fogged, so they shine through the haze */
 const fxHaloMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{time:{value:0},pixelScale:{value:1}},vertexShader:`
@@ -988,12 +1002,12 @@ const stars=(()=>{const n=150,p=new Float32Array(n*3);for(let k=0;k<n;k++)p.set(
   const o=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,transparent:true,opacity:.85,fog:false}));o.visible=false;scene.add(o);return o})();
 /* Petals, leaves, spores and sparkles */
 const DRIFT=44,drift=new THREE.InstancedMesh(new THREE.BoxGeometry(.07,.07,.025),new THREE.MeshBasicMaterial({toneMapped:false}),DRIFT);drift.frustumCulled=false;scene.add(drift);
-const WORLD_GLOW=[{horizon:0xffa780,power:.24,drift:[0xffc4d8,0xffa6c4,0xfff0f4]},{horizon:0x8fc8ff,power:.2,drift:null},{horizon:0xff9a50,power:.24,drift:[0xe8692e,0xf2a33a,0xc8432f,0xffcf5a]},{horizon:0x6ff0c8,power:.24,drift:[0x8fffe0,0xc8a0ff,0x6fffd0]},{horizon:0x7fa6ff,power:.22,drift:[0xdfefff,0xb8d0ff,0xffffff]}];
+const WORLD_GLOW=[{horizon:0xffa780,power:.24,drift:[0xffc4d8,0xffa6c4,0xfff0f4]},{horizon:0x8fc8ff,power:.2,drift:null},{horizon:0xff9a50,power:.24,drift:[0xe8692e,0xf2a33a,0xc8432f,0xffcf5a]},{horizon:0x6ff0c8,power:.24,drift:[0x8fffe0,0xc8a0ff,0x6fffd0]},{horizon:0x7fa6ff,power:.22,drift:[0xdfefff,0xb8d0ff,0xffffff]},{horizon:0xffcf98,power:.26,drift:[0xffffff,0xffd6e2,0xfff0c0]}];
 function setWorldFx(i){const W=WORLD_GLOW[i];horizonMat.uniforms.tint.value.setHex(W.horizon);horizonMat.uniforms.power.value=W.power;aurora.visible=i===1;stars.visible=i===1||i===3||i===4;drift.visible=!!W.drift;
   if(W.drift){const c=new THREE.Color();for(let k=0;k<DRIFT;k++){c.setHex(W.drift[k%W.drift.length]);drift.setColorAt(k,c)}drift.instanceColor.needsUpdate=true}}
 function worldFx(dt){const t=calm?0:time,w=worldIndex;fxHaloMat.uniforms.time.value=t;fxHaloMat.uniforms.pixelScale.value=gl.getPixelRatio();auroraMat.uniforms.time.value=t;if(!drift.visible)return;
   for(let k=0;k<DRIFT;k++){const h1=hash(k,11),h2=hash(k,12),h3=hash(k,13),sp=.25+h3*.35;let x=(h1-.5)*12,z=-1-h2*11,y,s=1,rx=0,ry=0;
-    if(w===0||w===2){const f=((t*sp*(w===2?1.25:.8)+h3*5)%5)/5;y=5.4-f*5.6;x+=Math.sin(t*.9+k)*.6+f*1.4;z+=Math.cos(t*.7+k)*.3;rx=t*2.2+k;ry=t*1.4+k;s=(w===2?1.5:1.1)*Math.min(1,y*3)}
+    if(w===0||w===2||w===DAWN){const f=((t*sp*(w===2?1.25:.8)+h3*5)%5)/5;y=5.4-f*5.6;x+=Math.sin(t*.9+k)*.6+f*1.4;z+=Math.cos(t*.7+k)*.3;rx=t*2.2+k;ry=t*1.4+k;s=(w===2?1.5:1.1)*Math.min(1,y*3)}
     else if(w===3){const f=((t*sp*.45+h3*4)%4)/4;y=f*4.6;x+=Math.sin(t*.6+k*1.7)*.35;s=(1-f)*1.2+.15;rx=ry=t+k}
     else{y=.3+h3*3.2;x+=Math.sin(t*.3+k)*.3;s=Math.max(0,Math.sin(t*1.9+k*2.3))*1.35;ry=.8}
     fo.position.set(x,y,z);fo.rotation.set(rx,ry,0);fo.scale.setScalar(Math.max(0,s));fo.updateMatrix();drift.setMatrixAt(k,fo.matrix)}fo.rotation.set(0,0,0);drift.instanceMatrix.needsUpdate=true}
@@ -1145,7 +1159,7 @@ function syncMusicChoice(){tunes=musicMode!=='off';tr=chosenTrack(musicMode,worl
 syncMusicChoice();
 /* First Light is the title's own music. Tap World or the music button there and you hear what you picked */
 let picked=false;
-function currentScore(){return phase==='title'&&!picked?FIRST_LIGHT:TRACKS[tr]}
+function currentScore(){return phase==='saved'||phase==='title'&&!picked||musicMode==='auto'&&worldIndex===DAWN?FIRST_LIGHT:TRACKS[tr]}
 function syncScore(){if(music&&tunes&&music.track!==currentScore())music.set(currentScore())}
 function applyMusicChoice(){syncMusicChoice();syncScore();mood='';musText()}
 /* Stop the audio clock with the simulation. WebKit may require a new user gesture after a call. */
@@ -1182,7 +1196,7 @@ function wake(){
   if(ac.state!=='running')resumeAudio()
 }
 /* ---------- Nature sounds for each world, made from noise and tones, so the quiet between songs is never empty ---------- */
-const BEDS=[['lowpass',520,.7,.011],['bandpass',520,.8,.05],['highpass',2600,.5,.013],['lowpass',150,.7,.05],['bandpass',1300,1.4,.026]];
+const BEDS=[['lowpass',520,.7,.011],['bandpass',520,.8,.05],['highpass',2600,.5,.013],['lowpass',150,.7,.05],['bandpass',1300,1.4,.026],['lowpass',620,.7,.012]];
 class Amb{
   constructor(ac,dest){this.ac=ac;this.out=ac.createGain();this.out.gain.value=.9;this.out.connect(dest);
     const s=ac.createBufferSource();s.buffer=wake.noise;s.loop=true;this.f=ac.createBiquadFilter();this.bed=ac.createGain();this.bed.gain.value=0;s.connect(this.f).connect(this.bed).connect(this.out);s.start();
@@ -1193,6 +1207,7 @@ class Amb{
   setWorld(w){const[t,f,q,lv]=BEDS[w],now=this.ac.currentTime;this.w=w;this.f.type=t;this.f.frequency.setTargetAtTime(f,now,.4);this.f.Q.value=q;this.bed.gain.setTargetAtTime(lv,now,.8);this.next=now+.5}
   event(w,at){const R=Math.random;
     if(w===0){/* birds */const n=2+Math.floor(R()*4),f=2500+R()*1300;for(let k=0;k<n;k++)this.tone(f*(1+(k%2)*.08),f*1.38,.07,.016,'sine',at+k*.12);return 5+R()*8}
+    if(w===DAWN){/* the whole wood waking up */const n=3+Math.floor(R()*5),f=2100+R()*2100,up=R()<.5?1.32:.8;for(let k=0;k<n;k++)this.tone(f*(1+(k%3)*.06),f*up,.05+R()*.05,.013,'sine',at+k*(.09+R()*.05));return 1.6+R()*3.4}
     if(w===1){/* old trees creak in the wind */if(R()<.5)this.tone(78,58,.55,.018,'triangle',at);else this.hiss(5200,.6,1.2,.006,at,.5);return 8+R()*10}
     if(w===2){/* light rain, and leaves rustling now and then */this.hiss(3500+R()*3500,2.5,.016,.01+R()*.008,at);if(R()<.02)this.hiss(2200,.7,.55,.028,at,.18);return .05+R()*.13}
     if(w===3){/* cave drips with an echo */const f=1300+R()*700;this.tone(f,f*.55,.07,.035,'sine',at);this.tone(f,f*.55,.07,.02,'sine',at,this.echo);return 1.4+R()*3.6}
@@ -1231,7 +1246,8 @@ function woodlandCall(){
   else if(worldIndex===4){const f=380+r*65;note(f,.32,.026,'sine',0,f*.89);note(f,.52,.018,'sine',.43,f*.81)}
   else for(let i=0;i<3+Math.floor(r*3);i++)note(3700+520*r,.036,.012,'sine',i*(.05+r*.014),3950+520*r)
 }
-const tuned=f=>f*2**((tunes?TRACKS[tr].key:0)/12);
+const tuned=f=>f*2**((tunes?currentScore().key:0)/12);
+const trackName=()=>musicMode==='auto'&&worldIndex===DAWN?FIRST_LIGHT.name:TRACKS[tr].name;
 let lastPop=-1;
 function pop(){
   if(!effectsOn()||ac.currentTime-lastPop<.12)return;
@@ -1266,7 +1282,7 @@ function den(){$('collection').textContent=won+'/5 friends · '+favs.length+'/5 
 $('nerves').innerHTML='<b id="guard" aria-hidden="true" hidden></b>'+'<i></i>'.repeat(10);const pips=[...$('nerves').querySelectorAll('i')];
 /* The bar at the top: n is how close it is to running. `held` is what your friend's strength just took for you */
 function bar(n,held=0){const on=Math.ceil(n*10-.05),to=Math.ceil((n+held)*10-.05);pips.forEach((p,i)=>p.className=i<on?(n>.75?'max':n>.4?'hot':'on'):i<to?'held':'');$('guard').classList.toggle('lit',to>on)}
-function badge(i){const s=night.team[i].strength;$('guard').hidden=!s;$('guard').textContent=s}
+function badge(i,extra=0){const s=night.team[i].strength+extra;$('guard').hidden=!s;$('guard').textContent=s}
 /* ---------- Thumb challenges: one per rabbit. Same rule every time: gentle when its head is down, dead still when its ears are up ---------- */
 const touch={down:false,touched:false,x:0,y:0,px:0,py:0,vx:0,vy:0,speed:0,dx:0,dy:0,gone:0,id:null};
 const area=()=>{const w=innerWidth,h=innerHeight;return{w,h,cx:w/2,cy:h*.755,rw:Math.min(w/2-14,230),rh:clamp(h*.105,44,100)}};
@@ -1473,7 +1489,7 @@ function saveFavorites(){
 }
 let favs=[];try{const a=JSON.parse(localStorage.getItem('spook-favs2'));if(Array.isArray(a))favs=[...new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<COATS.length))]}catch{}
 const feast={id:'feed',
-  start(){this.t=0;this.idle=0;this.held=-1;this.eat=null;this.meal=night.meal(round.coat,{top:(round.replay?2:4)+(journey.has('mask')?1:0)});this.done=0;this.msg='';this.tray=EATS[round.coat].map((k,i)=>({f:FOOD[k],i,gone:false,x:0,y:0}));const r=[...this.tray];for(let i=r.length;i--;){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}this.tray=r;this.home(1)},
+  start(){this.t=0;this.idle=0;this.held=-1;this.eat=null;this.meal=night.meal(round.coat,{top:round.replay?2:4,extra:journey.treat});this.done=0;this.msg='';this.tray=EATS[round.coat].map((k,i)=>({f:FOOD[k],i,gone:false,x:0,y:0}));const r=[...this.tray];for(let i=r.length;i--;){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}this.tray=r;this.home(1)},
   slot(i){const a=area(),n=this.tray.length,w=Math.min(a.w*.235,104);return[a.cx+(i-(n-1)/2)*w,a.h*.835]},
   home(k){this.tray.forEach((t,i)=>{if(i===this.held)return;const[x,y]=this.slot(i);t.x+=(x-t.x)*k;t.y+=(y-t.y)*k})},
   mouth(){const v=rabbit.nose.getWorldPosition(tmp).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight+8]},
@@ -1757,7 +1773,7 @@ $('ppet').onclick=()=>{petBy(261);toast(COATS[woods.sel].name+' likes that')};$(
 $('pfood').onclick=e=>{const b=e.target.closest('button[data-food]');if(b)give(b.dataset.food)};
 $('pname').onchange=$('pname').onblur=()=>{const i=woods.sel;if(i<0)return;syncPals();const n=cleanName($('pname').value,i);COATS[i].name=n;pal(i).name=n;savePals();$('pname').value=n;$('ppet').textContent='Pet '+n};$('pname').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 const sndText=()=>{$('snd').textContent=loud?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',loud)};sndText();
-const musText=()=>{const n=tunes?(musicMode==='auto'?'Auto · ':'')+TRACKS[tr].name:'Music off';$('mus').lastChild.textContent=n;$('mus').setAttribute('aria-label',n+'. Next level music option')};musText();
+const musText=()=>{const n=tunes?(musicMode==='auto'?'Auto · ':'')+trackName():'Music off';$('mus').lastChild.textContent=n;$('mus').setAttribute('aria-label',n+'. Next level music option')};musText();
 function volumeControl(input,label,key,value,apply){
   const slider=$(input);
   function display(v){slider.value=v;slider.setAttribute('aria-valuetext',v+'%');$(label).textContent=v+'%'}
@@ -1864,9 +1880,10 @@ const explorer=createLook(forestEnv);
 $('goLook').onclick=()=>{closeAudioPanel();explorer.start()};
 const night=new NightModel({canSave:currentSave,day:today,love:i=>pal(i).love});
 /* The trail: which day it is, how many rounds are done, how many beasts are gone */
-const journey=new Journey({canSave:currentSave,level:oldLevel,wins:Math.max(...night.team.map(t=>t.guards))});
+const journey=new Journey({canSave:currentSave,level:oldLevel,wins:Math.max(...night.team.map(t=>t.guards)),everyone:b=>night.count(b)===COATS.length});
+night.credit(journey.nights);
 won=Math.max(won,Math.min(COATS.length,journey.level));
-const trail=createTrailUI({Journey,journey,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,calm,onReplay:n=>{sheet('');openCamp(n)},onFocus:id=>sheet(id)});
+const trail=createTrailUI({Journey,journey,night,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,calm,onReplay:n=>{sheet('');openCamp(n)},onFocus:id=>sheet(id)});
 let nightUI,campNight=1;
 /* ---------- Night: the same woods after dark ---------- */
 const deep=new THREE.Color(0x060817),mixHex=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k),ridgeDay=()=>ridges.forEach(({mat,shade})=>{const w=WORLDS[worldIndex];mat.color.setHex(w.fog).lerp(new THREE.Color(w.sky[0][1]),shade)});
@@ -1876,14 +1893,14 @@ let light=0,gloom=0,sink=null,cheer=0;
 /* k = 1 is full night, 0 is the world exactly as it is by day */
 function huntSky(k,restore=false){
   const haze=$('atmosphere');if(restore){skyDark=null;scene.backgroundIntensity=1;scene.fog.near=8;scene.fog.far=27;haze.hidden=false;haze.style.opacity='';setWorld(worldIndex);return}
-  const w=WORLDS[worldIndex],hemi=scene.children.find(o=>o.isHemisphereLight),warm=worldIndex===0||worldIndex===2,L=(a,b)=>lerp(a,b,k),dark=k>.5;
+  const w=WORLDS[worldIndex],hemi=scene.children.find(o=>o.isHemisphereLight),warm=warmWorld(),L=(a,b)=>lerp(a,b,k),dark=k>.5;
   if(skyDark!==dark){skyDark=dark;if(dark)paintSky(w.sky.map(([at,c])=>[at,'#'+mixHex(c,0x060b2a,at<.5?.93:.86).getHexString()]),true);else paintSky(w.sky);stars.visible=dark||worldIndex===1||worldIndex===3||worldIndex===4}
   scene.backgroundIntensity=skyBack=dark?1:1-.75*k*2*.6;
   scene.fog.color.copy(mixHex(w.fog,0x0a1130,L(0,.97)));scene.fog.near=L(8,5.5);scene.fog.far=L(27,21);
   sun.color.copy(mixHex(w.sun,0x7fa4ff,k));sun.intensity=L(w.power*(warm?1.16:1.06),2.1);sun.position.y=L(warm?5:9,8.5);
   if(hemi){hemi.color.copy(mixHex(w.hemi,0x4a63c8,k));hemi.groundColor.copy(mixHex(w.ground,0x0b1024,k));hemi.intensity=L(w.fill,.62)}
   front.color.copy(mixHex(w.front,0x4a5ca8,k));front.intensity=L(warm?.55:.8,.22);
-  skyLit=L(w.exposure,1.12);gl.toneMappingExposure=skyLit;orbMat.color.copy(mixHex([0xffe6b2,0xe1f5ff,0xffcc8e,0xd3e9ff,0xc5e6ff][worldIndex],0xaec4f4,k));
+  skyLit=L(w.exposure,1.12);gl.toneMappingExposure=skyLit;orbMat.color.copy(mixHex(ORBS[worldIndex],0xaec4f4,k));
   ridges.forEach(({mat,shade})=>mat.color.copy(mixHex(w.fog,w.sky[0][1],shade)).lerp(deep,.93*k));
   horizonMat.uniforms.power.value=WORLD_GLOW[worldIndex].power*L(1,.16);haze.hidden=dark;haze.style.opacity=k?Math.max(0,1-k*1.7):'';
 }
@@ -1897,7 +1914,9 @@ const projected=new THREE.Vector3(),hunt=createHunt({THREE,scene,Blocks,Critter,
 /* The Listener's lesson only comes until you've got it once */
 let taught=false;
 function stood(name){toast(name+"'s strength held!",2.2);buzz('heavy');[392,523,659].forEach((f,i)=>note(tuned(f),.25,.15,'triangle',i*.06))}
-const careOf=i=>({hearts:night.hearts(i),strength:night.team[i].strength});
+/* What a friend brings tonight on top of its strength: a knack for this beast, or a beast that has never seen it */
+const helpOf=(i,n)=>Journey.help(n,i,night.met(i,Journey.beast(n))),extraOf=(i,n)=>helpOf(i,n).reduce((v,h)=>v+h.n,0);
+const careOf=(i,n)=>({hearts:night.hearts(i),strength:night.team[i].strength+extraOf(i,n)});
 /* Put a friend on the stump */
 function guard(i){herd(false);clearScare();cast(i);rabbit.grow(i);snack.visible=false;return rabbit}
 let huntAt=[0,1],practice=false,huntMark=null;
@@ -1905,25 +1924,34 @@ function startHunt(i=0,n=1,opts={}){
   catchUp();nightUI?.close();trail.close();closeAudioPanel();wake();mode='thumb';round=null;game=null;sink=null;guard(i);huntWon=false;huntAt=[i,n];practice=!!opts.practice;
   /* Only tonight's night moves the trail. Old ones and practice don't */
   huntMark=!practice&&n===journey.day&&journey.due?journey.mark():null;
-  for(const id of['huntCard','start','over','woods'])$(id).hidden=true;show(null);phase='hunt';$('tips').hidden=false;$('world').hidden=true;$('quit').hidden=true;$('pause').hidden=false;$('nerves').hidden=false;badge(i);$('nlab').textContent='How much it has noticed';padHide(false);
+  for(const id of['huntCard','start','over','woods'])$(id).hidden=true;show(null);phase='hunt';$('tips').hidden=false;$('world').hidden=true;$('quit').hidden=true;$('pause').hidden=false;$('nerves').hidden=false;badge(i,extraOf(i,n));$('nlab').textContent='How much it has noticed';padHide(false);
   Object.assign(touch,{down:false,touched:false,gone:0,speed:0,vx:0,vy:0,dx:0,dy:0,id:null});puffs.length=0;said='';stayAwake();swell();
-  hunt.start(rabbit,COATS[i],{night:Journey.beast(n),level:Journey.fierce(n),name:COATS[i].name,care:{...careOf(i),...journey.hunt(n)},teach:huntMark!==null&&n===2&&!taught,onEnd:endHunt,...opts});
+  hunt.start(rabbit,COATS[i],{night:Journey.beast(n),level:Journey.fierce(n),name:COATS[i].name,care:{...careOf(i,n),...journey.hunt(n)},teach:huntMark!==null&&n===2&&!taught,onEnd:endHunt,...opts});
   if(typing){document.activeElement?.blur();toast(KB_HOW.hunt,6)}
 }
 function endHunt(held,m){
   $('hud').hidden=padHide(true);releaseWake();const[i,n]=huntAt,c=COATS[i].name,b=m.beast.name,kind=m.night;catchUp();
   /* Settled before any strength is paid. If another tab got past tonight first, this one was only practice */
   const first=held&&huntMark!==null&&journey.win(huntMark),stale=huntMark!==null&&held&&!first,was=night.growth(i).stage;let gain=0;
-  if(held){huntWon=true;if(!practice)gain=night.guarded(i,first?5:1);
-    if(first){befriend(i,6);light=0;try{saveValue('spook-level',journey.total)}catch{}}}
+  /* A friend's first win against a beast fills in a square on the board, and pays extra once the first five nights are done */
+  const beastNo=Journey.beast(n),charm=CHARMS[beastNo-1];let pair=false,gold=false;
+  if(held){huntWon=true;
+    if(!practice){pair=night.mark(i,beastNo);gold=pair&&journey.tier(charm.id)>1;gain=night.guarded(i,(first?5:1)+(pair&&!(first&&n<=5)?3:0))}
+    if(first){befriend(i,6);light=0;try{saveValue('spook-level',journey.total)}catch{}
+      /* The woods are saved: everybody gets a share */if(n===5)COATS.forEach((_,j)=>night.add(j,5))}}
   else if(huntMark!==null&&journey.lose(huntMark))gain=night.add(i,1);
-  swell();const g=night.growth(i),plus=gain?`${c} +${gain} strength${g.stage>was?' · '+g.label+'!':''}`:'',prize=first&&n<=5?CHARMS[n-1]:null;
-  $('huntHead').textContent=first&&n===5?'You saved the woods.':held?'You made it.':m.why==='panic'?`${c} panicked.`:m.why==='loud'?'It heard you.':'It found you.';
-  $('huntText').textContent=stale?`Night ${n} was already won in another tab, so this one was practice.`:(held?(m.caught?`${b} caught you moving ${m.caught} ${m.caught===1?'time':'times'}, but ${c} broke it to pieces.`:`${c} broke ${b} to pieces, and it never caught you moving.`):
-    m.why==='panic'?`${c} got too scared and ran, but it's safe. Pet it whenever nothing is looking.`:m.why==='slow'?`${c} was ready. Lift your thumb when it says LET GO.`:m.why==='loud'?`${b} hears a hurried hand. Pet ${c} slowly.`:`You moved while it was ${kind===2?'listening':'staring'}. ${kind===4?'Freeze when the lantern flickers.':`Freeze as soon as ${c}'s ears go up.`}`);$('huntGain').textContent=plus;
-  $('prize').hidden=!prize;$('prize').innerHTML=prize?`${trail.charm(prize.id)}<span><b>${prize.name}</b><small>${prize.does}</small></span>`:'';
-  $('huntAgain').textContent=first?(n===5?'See the woods':'Day '+journey.day):held?'Play it again':'Try again';
-  $('huntAgain').onclick=()=>first?(n===5?finale():newDay()):startHunt(i,n,{practice});
+  swell();const g=night.growth(i),plus=gain?`${c} +${gain} strength${g.stage>was?' · '+g.label+'!':''}`:'',prize=first&&n<=5?charm:null,last=first&&n===5,seen=night.count(beastNo),
+    /* who else could have gone */k=beastNo-1,tip=!held&&!stale&&k!==i&&k<won?` ${COATS[k].name} ${KNACKS[k].why}.`:'';
+  $('huntHead').textContent=last?'The last one is gone.':gold?night.pairs===25?'Every lantern is lit.':'The '+charm.short+' turned gold.':held?'You made it.':m.why==='panic'?`${c} panicked.`:m.why==='loud'?'It heard you.':'It found you.';
+  $('huntText').textContent=stale?`Night ${n} was already won in another tab, so this one was practice.`:(last?`${c} broke ${b} to pieces. And look, it's getting light.`:held?(m.caught?`${b} caught you moving ${m.caught} ${m.caught===1?'time':'times'}, but ${c} broke it to pieces.`:`${c} broke ${b} to pieces, and it never caught you moving.`):
+    m.why==='panic'?`${c} got too scared and ran, but it's safe. Pet it whenever nothing is looking.`:m.why==='slow'?`${c} was ready. Lift your thumb when it says LET GO.`:m.why==='loud'?`${b} hears a hurried hand. Pet ${c} slowly.`:`You moved while it was ${kind===2?'listening':'staring'}. ${kind===4?'Freeze when the lantern flickers.':`Freeze as soon as ${c}'s ears go up.`}`)+tip;$('huntGain').textContent=plus;
+  /* A new keepsake, one that just turned gold, or how close this one is */
+  const board=held&&!practice&&!prize&&journey.saved;$('prize').hidden=!prize&&!board;$('prize').classList.toggle('gold',gold);
+  $('prize').innerHTML=prize||gold?`${trail.charm(charm.id,gold)}<span><b>${gold?'Golden '+charm.short:charm.name}</b><small>${gold?charm.gold:charm.does}</small></span>`:
+    board?`${trail.charm(charm.id,seen===5)}<span><b>${seen} of 5 friends</b><small>${seen===5?`Everybody has beaten ${b}.`:`have beaten ${b}. ${seen===4?'One more':5-seen+' more'} and the ${charm.short} turns gold.`}</small></span>`:'';
+  if(gold){[523,659,784,1047,1319,1568].forEach((f,q)=>note(tuned(f),.6,.13,'triangle',.5+q*.11));buzz('win')}
+  $('huntAgain').textContent=first?(n===5?'Watch the sun come up':'Day '+journey.day):held?'Play it again':'Try again';
+  $('huntAgain').onclick=()=>first?(n===5?finale(i):newDay()):startHunt(i,n,{practice});
   $('huntHome').hidden=first&&n===5;$('huntHome').textContent=first||stale?'Back to the start':'Back';$('huntHome').onclick=()=>first?newDay(false):stale?(clearHunt(),title(),swell()):leaveHunt();
   $('huntCard').hidden=false;kbFocus('huntCard');
 }
@@ -1935,12 +1963,32 @@ function morning(go){
     requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.transition='';e.style.opacity=0}))},200);
 }
 function newDay(play1=true){morning(play1?()=>{mode='thumb';play()}:title)}
-/* All five beasts gone: everybody comes out */
-function finale(){morning(()=>{
-  for(const id of['start','over','woods'])$(id).hidden=true;show('saved');$('tips').hidden=true;round=null;if(rabbit){releaseObject(rabbit.root,true);rabbit=null}
-  phase='saved';herd(true);cheer=.6;trail.saved.hidden=false;$('sGo').textContent=`Day ${journey.day}: keep going`;kbFocus('saved');
-  [523,698,880,1047,1397,1760].forEach((f,k)=>note(tuned(f),.7,.14,'triangle',k*.14))})}
-$('sGo').onclick=()=>{wake();trail.close();mode='thumb';play()};$('sHome').onclick=()=>title();
+/* All five beasts gone. The sun comes up over a forest you haven't seen, and everybody walks in to look at it.
+   `dawn` is how far into that we are. A tap skips to the end */
+let dawn=null;const LINEUP=[[-.12,-3.1,0],[-1.25,-3.5,.25],[1.02,-3.5,-.25],[-.72,-5,.15],[.46,-5,-.15]];
+function finale(guardian=night.coat){
+  if(turning)return;turning=true;const e=$('dayWash');e.style.transition='opacity .5s';e.style.background='#0b0918';e.style.opacity=1;
+  setTimeout(()=>{const w=journey.arrive();if(w>=0)worldIndex=w;night.chosen=false;clearHunt();turning=false;trail.hush();
+    for(const id of['start','over','woods'])$(id).hidden=true;show('saved');$('tips').hidden=true;round=null;if(rabbit){releaseObject(rabbit.root,true);rabbit=null}
+    phase='saved';picked=false;herd(true);setWorld(worldIndex);light=1;huntSky(1);cheer=.6;
+    /* whoever stood guard last is already there, the rest come in one by one */
+    const order=[guardian,...COATS.map((_,k)=>k).filter(k=>k!==guardian)].filter(k=>friends[k]);
+    dawn={t:0,next:0,order};order.forEach((k,q)=>{const f=friends[k],[x,z,yaw]=LINEUP[q];f.idx=k;f.at=new THREE.Vector3(x,0,z);f.yaw=f.wantYaw=yaw;f.turnIn=99;f.mood('snug');if(q&&!calm)f.p.set(x+(q%2?-4.6:4.6),0,z-.8);else f.p.copy(f.at)});
+    trail.ending(order.map(k=>({i:k,name:COATS[k].name,strength:night.team[k].strength})),calm);
+    $('sGo').textContent=`Day ${journey.day}: keep going`;swell();e.style.transition='opacity 1.2s';e.style.opacity=0;setTimeout(()=>{e.style.transition=e.style.background=''},1300);
+    if(calm)dawnSkip();
+  },520)}
+const DAWN_LEN=8;
+function dawnSkip(){if(!dawn)return;for(;dawn.next<dawn.order.length;)arrivesAt(dawn.next++,true);dawn=null;light=0;huntSky(0);trail.ended();kbFocus('saved')}
+/* One friend walks in, says hello, and gets its share */
+function arrivesAt(q,now=false){const k=dawn.order[q],f=friends[k];if(now||!q){f.hops=null;f.p.copy(f.at);f.mood('snug');f.wantYaw=LINEUP[q][2]}
+  else{f.mood('hop');f.go([f.at]);f.ondone=()=>{f.ondone=null;f.mood('snug');f.wantYaw=LINEUP[q][2];f.binky=1;heartsAt(f.p,6);voice(COATS[k].kind)}}
+  trail.arrives(k);if(!now){pop();note(tuned([523,587,659,784,1047][q]),.5,.12,'triangle',.05)}}
+function dawnTick(dt){if(!dawn)return;const d=dawn;d.t+=dt;const k=clamp(d.t/DAWN_LEN);light=1-k*k*(3-2*k);huntSky(light);
+  if(d.next<d.order.length&&d.t>1+d.next*1.05)arrivesAt(d.next++);
+  if(d.t>=DAWN_LEN){dawn=null;light=0;huntSky(0);trail.ended();kbFocus('saved')}}
+for(const n of['pointerdown','keydown'])addEventListener(n,e=>{if(dawn&&dawn.t>.6&&!e.repeat){dawn.t=Math.max(dawn.t,DAWN_LEN-.01);while(dawn.next<dawn.order.length)arrivesAt(dawn.next++,true)}},{capture:true,passive:true});
+$('sGo').onclick=()=>{wake();trail.close();mode='thumb';play()};$('sHome').onclick=()=>{dawn=null;title()};
 /* Five rounds done: the last of the light goes, then camp. A tap skips ahead, with a beat to lift your thumb before the menu opens */
 function nightfall(){
   if(sink||hunt.active)return;closeAudioPanel();trail.close();clearScare();sheet('');phase='dusk';round=null;touch.down=false;touch.id=null;
@@ -1955,7 +2003,7 @@ function leaveHunt(){const n=huntAt[1];clearHunt();$('hud').hidden=padHide(true)
 function openCamp(n=journey.day){
   catchUp();sink=null;trail.hush();campNight=n=Math.min(n,journey.day);
   closeAudioPanel();wake();round=null;game=null;
-  nightUI??=createNightUI({night,journey,Journey,COATS,BEASTS,$,getWon:()=>won,
+  nightUI??=createNightUI({night,journey,Journey,CHARMS,COATS,BEASTS,$,getWon:()=>won,helpOf,extraOf,charm:trail.charm,
     onPick:i=>{if(phase==='camp')hunt.rest(guard(i),COATS[i],COATS[i].name)},
     onStart:(i,n)=>startHunt(i,n),
     onExit:()=>{nightUI.close();clearHunt();title();swell()},
@@ -1969,6 +2017,7 @@ const lurker=new Blocks().box(-3,0,0,2,1,1,0xff2434).box(1,0,0,2,1,1,0xff2434).m
 const LURKS=[[3.6,1.55,-11.5],[-3.9,1.9,-12],[1.5,2.3,-14.5],[-2.2,1.5,-13.5]];
 function daylight(dt){
   const night=hunt.active||phase==='camp'||phase==='hunt';lurker.visible=false;if(night)return;
+  if(phase==='saved'&&dawn){dawnTick(dt);return}
   if(sink){sink.t+=dt;const k=clamp(sink.t/(calm?.6:2.3));light=Math.min(.49,Math.max(light,k));huntSky(lerp(sink.from,1,k*k*(3-2*k)));if(sink.t>(calm?1.2:3)){openCamp();return}}
   else{const goal=phase==='saved'?0:journey.light;if(light!==goal){light+=(goal-light)*ease(dt,.8);if(Math.abs(goal-light)<.004)light=goal;huntSky(light)}}
   /* On a day of dark spells, the light goes when the ears do */
@@ -1976,7 +2025,7 @@ function daylight(dt){
   if(gloom>0||out){gloom+=(out-gloom)*ease(dt,out?.07:.28);if(!out&&gloom<.01)gloom=0;gl.toneMappingExposure=skyLit*(1-.86*gloom);/* you can always find your friend: moonlit fur, and eyes that shine when they're on you */moon.value=1.9*gloom*gloom;eyeGlow.opacity=.38*gloom;if(rabbit)rabbit.shine=phase==='play'&&round.mood==='alert'?gloom:0;scene.backgroundIntensity=skyBack*(1-.82*gloom);decorGlowMat.color.setScalar(1-.75*gloom);$('atmosphere').style.opacity=gloom?1-gloom:light?Math.max(0,1-light*1.7):''}
   /* Late in the day something watches from the trees. It only ever blinks */
   if((light>.28||sink)&&phase!=='woods'&&phase!=='saved'){const t=time/6.5,n=Math.floor(t),f=t-n,at=LURKS[n%LURKS.length];lurker.visible=f>.35&&f<.92&&!(f>.6&&f<.625);lurker.position.set(...at);lurker.lookAt(cam.position)}
-  if(phase==='saved'){if(!calm&&Math.random()<dt*16)toss(tmp.set((Math.random()-.5)*5,4.2,-4+Math.random()*4),new THREE.Vector3((Math.random()-.5)*.6,-.3,0),[0xff7a9a,0xffda74,0x8ce4ac,0xfff1d6,0xb79be0][Math.floor(Math.random()*5)],1.1,3.4,.5);cheer-=dt;if(cheer<0&&friends.length){cheer=.3+Math.random()*.5;const k=Math.floor(Math.random()*friends.length),f=friends[k];if(!f.binky){f.binky=1;heartsAt(f.p,5);if(Math.random()<.45)voice(COATS[k].kind)}}}
+  if(phase==='saved'&&!dawn){if(!calm&&Math.random()<dt*16)toss(tmp.set((Math.random()-.5)*5,4.2,-4+Math.random()*4),new THREE.Vector3((Math.random()-.5)*.6,-.3,0),[0xff7a9a,0xffda74,0x8ce4ac,0xfff1d6,0xb79be0][Math.floor(Math.random()*5)],1.1,3.4,.5);cheer-=dt;if(cheer<0&&friends.length){cheer=.3+Math.random()*.5;const k=Math.floor(Math.random()*friends.length),f=friends[k];if(!f.binky){f.binky=1;heartsAt(f.p,5);if(Math.random()<.45)voice(COATS[k].kind)}}}
 }
 function tick(dt){
   kbTick(dt);time+=dt;worldFx(dt);daylight(dt);let move=1;
@@ -1996,7 +2045,7 @@ function tick(dt){
   if(live&&round.mood==='alert'){beat-=dt*(1.25+n*1.6);if(beat<=0){beat=1;note(62,.16,.55,'sine',0,42);note(55,.14,.35,'sine',.17,40)}}
   cricket-=dt;if(cricket<0&&ac&&(worldIndex===0||worldIndex===2)){cricket=1.4+Math.random()*3;if(!(live&&round.mood==='alert')&&natureLevel>.3)for(let i=0;i<4;i++)note(4300,.03,.018,'sine',i*.055)}
   if(rabbit){if(phase==='title'){rabbit.turnIn-=dt;if(rabbit.turnIn<0){rabbit.mood(rabbit.m==='graze'?'alert':'graze');rabbit.turnIn=rabbit.m==='graze'?1.8:5}}rabbit.update(dt,time)}
-  if(phase==='woods')woodsTick(dt);else for(const f of friends){f.turnIn-=dt;if(f.turnIn<0){const up=f.m==='graze';f.mood(up?'alert':'graze');f.turnIn=up?1.4:2.5+Math.random()*4}f.update(dt,time)}
+  if(phase==='woods')woodsTick(dt);else for(const f of friends){if(dawn){f.update(dt,time);continue}f.turnIn-=dt;if(f.turnIn<0){const up=f.m==='graze';f.mood(up?'alert':'graze');f.turnIn=up?1.4:2.5+Math.random()*4}f.update(dt,time)}
   if(phase==='won'||phase==='feed'){if(rabbit.m==='snug'&&Math.random()<dt*(phase==='won'?4:1.2))toss(tmp.set((Math.random()-.5)*.9,STUMP[1]+.9+Math.random()*.4,STUMP[2]+.2),new THREE.Vector3((Math.random()-.5)*.5,1.1,.1),[0xff7a9a,0xff9b7a,0xfff1d6][Math.floor(Math.random()*3)],1.1,1.5,-.2)}
   runScare(dt);if(phase==='hunt'){feel(dt);hunt.tick(dt);if(phase==='hunt')drawPad(dt,false)}if(phase==='feed'){feel(dt);if(rabbit.m==='snug'&&!rabbit.hops)feast.step(dt)}syncClover();if(on||phase==='feed')drawPad(dt,al);
   for(let i=0;i<FLY;i++){const t=calm?0:time,a=i*2.4,s=Math.sin(t*(.9+hash(i,3))+i*3);if(worldIndex===1){const y=3.8-((t*.38+hash(i,2)*3.8)%3.8);fo.position.set((hash(i,1)-.5)*11+Math.sin(t*.5+i)*.4,y,-1-hash(i,4)*10);fo.scale.setScalar(.7+hash(i,5)*.55)}else{fo.position.set(Math.sin(a+t*.11)*(1.6+hash(i,1)*5.5),.5+hash(i,2)*2.1+Math.sin(t*.7+i)*.25,-1.5-hash(i,4)*9+Math.cos(a+t*.13));fo.scale.setScalar(Math.max(0,s)*(1-.6*n)*flyGlow)}fo.updateMatrix();flies.setMatrixAt(i,fo.matrix);haloPos.set([fo.position.x,fo.position.y,fo.position.z],i*3);haloAlpha[i]=worldIndex===1?.16:Math.min(1,fo.scale.x)*.85}flies.instanceMatrix.needsUpdate=true;haloGeo.attributes.position.needsUpdate=true;haloGeo.attributes.strength.needsUpdate=true;haloMat.uniforms.pixelScale.value=gl.getPixelRatio();
@@ -2004,7 +2053,7 @@ function tick(dt){
   /* Camera: your own fidgeting shakes it, and it leans in when the rabbit trusts you */
   dolly+=((phase==='won'||phase==='feed'?1:phase==='title'||phase==='lost'?0:clamp(round?round.at/round.stops:0)*.35)-dolly)*ease(dt,.7);
   const j=calm?0:(fuss.value*.05+shake*.09);eye.set(lerp(0,.35,dolly>.5?dolly:0)+(calm?0:Math.sin(time*.23)*.06),lerp(2.25,2.05,dolly),lerp(6.3,4.95,dolly));eye.x+=Math.sin(time*47)*j;eye.y+=Math.cos(time*53)*j;cam.position.copy(eye);
-  rise+=((mode==='hand'&&phase!=='title'?.62:0)-rise)*ease(dt,.4);look.set(0,lerp(phase==='title'?1.25:1.18,1.42,dolly)+rise*lerp(1,.45,dolly),lerp(-1.6,.6,dolly));cam.lookAt(look);if(phase==='woods'){cam.position.copy(woods.eye);cam.lookAt(woods.look)}
+  rise+=((mode==='hand'&&phase!=='title'?.62:0)-rise)*ease(dt,.4);/* the ending keeps the friends clear of the cards below */look.set(0,lerp(phase==='saved'?.74:phase==='title'?1.25:1.18,1.42,dolly)+rise*lerp(1,.45,dolly),lerp(-1.6,.6,dolly));cam.lookAt(look);if(phase==='woods'){cam.position.copy(woods.eye);cam.lookAt(woods.look)}
   if(explorer.active)explorer.tick(dt);if(hunt.active)hunt.camera(cam,baseFov);
   uiT-=dt;if(uiT<0){uiT=.06;if(music){swell();if(tunes&&musicVolume>0&&loud&&!audioPaused&&ac.state==='running')music.pump();if(amb&&loud&&effectsVolume>0&&!audioPaused&&ac.state==='running')amb.pump(worldIndex)}if(live||phase==='settle'||phase==='feed'){hudText();bar(n,round?.block)}if(phase!=='hunt')$('dread').style.opacity=live||phase==='lost'?clamp(n*.95+(round.mood==='alert'?.14:0)):0}}
 function size(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),r=w/h;gl.setDrawingBufferSize(w,h,Math.min(2,devicePixelRatio||1)*quality);cam.aspect=r;baseFov=cam.fov=r<.8?clamp(46*(.46/r)**.35,40,56):38;cam.updateProjectionMatrix()}
@@ -2019,7 +2068,7 @@ function frame(now){
   if(document.hidden||$('paused').open)return;const raw=(now-prev)/1000;prev=now;if(raw>0&&raw<.5){fps=lerp(fps,1/raw,.05);if(fps<42){slow+=raw;fast=0}else if(fps>56){fast+=raw;slow=0}else{fast=slow=0}
     if(slow>2&&quality>.6){quality=Math.max(.6,quality-.15);slow=0;size()}else if(fast>8&&quality<1){quality=Math.min(1,quality+.15);fast=0;size()}}
   if(!held){tick(clamp(raw||.016,.001,.05));renderView()}}
-$('world').onclick=()=>{picked=true;musicMode='auto';try{saveValue('spook-music-v2','auto')}catch{}setWorld(worldIndex+1);toast('World: '+WORLDS[worldIndex].name+' · '+TRACKS[tr].name)};
+$('world').onclick=()=>{picked=true;musicMode='auto';try{saveValue('spook-music-v2','auto')}catch{}setWorld((worldIndex+1)%(journey.saved?WORLDS.length:DAWN));toast('World: '+WORLDS[worldIndex].name+' · '+trackName())};
 await boot.step(.92);
 addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();light=journey.light;{const w=journey.arrive();if(w>=0)worldIndex=w}setWorld(worldIndex);title();
 boot.onMovie(null);
