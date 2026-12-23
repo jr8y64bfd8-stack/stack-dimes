@@ -110,61 +110,75 @@ const boot=(()=>{
     fromPage=['help','privacy','terms','licenses'].some(p=>document.referrer===new URL(p+'.html',base).href);
     back=fromPage||performance.getEntriesByType('navigation')[0]?.type!=='navigate';
   }catch{}
+  /* `?intro` in the address always plays the opening. Help links to it. It's taken out right away, so a reload is an ordinary visit */
+  let asked=false;
+  try{const u=new URL(location.href);asked=u.searchParams.has('intro');if(asked){u.searchParams.delete('intro');history.replaceState(null,'',u)}}catch{}
   // Leave the normal menu visible on the return trip. Failures and slow loads still show.
-  if(fromPage)el.hidden=true;
-  let cancelFilm=null,playing=false,onMovie=null;
-  function startFilm(){
-    if(broke||over)return;
-    try{
-      if(localStorage.getItem('spook-intro-seen')||localStorage.getItem('spook-world')!==null)return;
-      localStorage.setItem('spook-intro-seen','1');
-    }catch{return} // Don't repeat the clip when storage is blocked.
-    if(back||calm||document.hidden)return;
+  if(fromPage&&!asked)el.hidden=true;
 
-    const film=document.createElement('video'),skip=document.createElement('button');
-    const hint=document.createElement('span');
-    film.id='bootFilm';film.muted=true;film.defaultMuted=true;
-    film.playsInline=true;film.autoplay=true;
-    film.setAttribute('aria-hidden','true');
-    skip.id='bootSkip';skip.setAttribute('aria-label','Skip intro');
-    hint.textContent='Tap to skip';hint.hidden=true;skip.append(hint);
-    el.append(film,skip);
-    let ended=false,hintTimer,deadline;
-    const finish=()=>{
-      if(ended)return;
-      ended=true;playing=false;cancelFilm=null;
-      clearTimeout(startup);clearTimeout(deadline);clearTimeout(hintTimer);
-      skip.remove();$('bootMusic')?.remove();film.pause();
-      const release=()=>{
-        el.classList.remove('playing');
-        film.removeAttribute('src');film.load();film.remove();
-      };
-      if(over){leave();setTimeout(release,260)} // Keep the final frame during the title fade.
-      else release();
-    };
-    cancelFilm=finish;
-    // A busy 3D setup can delay both JS callbacks while the decoder keeps going.
-    // Count time to the first frame, including time already played off the main thread.
-    const started=performance.now();
-    const show=()=>{
-      if(ended||playing)return;
-      const elapsed=performance.now()-started;
-      if(elapsed>=5000||elapsed-film.currentTime*1000>1000)return finish();
-      clearTimeout(startup);playing=true;el.classList.add('playing');
-      hintTimer=setTimeout(()=>hint.hidden=false,1000);
-      deadline=setTimeout(finish,5000-elapsed);
-      onMovie?.();
-    };
-    const startup=setTimeout(()=>{
-      if(!film.paused&&film.currentTime>0&&film.readyState>=2)show();
-      else finish();
-    },1000);
-    film.onplaying=show;
-    film.onended=film.onerror=skip.onclick=finish;
-    // The engine modules are already preloading. Only request a movie for eligible players.
-    film.src='art/intro.mp4?v=polish1';
-    try{film.play().catch(finish)}catch{finish()}
+  /* ---------- The five-second opening ----------
+     It's for people who haven't won a round yet. It counts as seen once it has really been running on screen, or when somebody skips it.
+     A slow connection, a blocked video or a hidden tab leaves it for the next visit, three times at most */
+  const FILM={lead:6000 /* how long it may take to start */,grace:2500 /* how long a finished game waits for it */,tries:3};
+  let cancelFilm=null,playing=false,onMovie=null,waitFilm=null;
+  function due(){
+    if(asked)return true;
+    if(back||calm||document.hidden)return false;
+    try{
+      const n=k=>Number(localStorage.getItem(k))||0;
+      return !localStorage.getItem('spook-intro-seen')&&!n('spook-won')&&!n('spook-level')&&n('spook-intro-tries')<FILM.tries;
+    }catch{return false} // Don't repeat the clip when storage is blocked.
   }
+  /* Runs the movie over `host`. `shown` fires on the first picture. `over(seen,clear)` fires once, and `clear` takes it off the screen */
+  function film(host,{shown,over,early=false}){
+    const v=document.createElement('video'),skip=document.createElement('button'),hint=document.createElement('span');
+    v.id='bootFilm';v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;v.setAttribute('aria-hidden','true');
+    skip.id='bootSkip';skip.setAttribute('aria-label','Skip intro');hint.textContent='Tap to skip';hint.hidden=true;skip.append(hint);
+    host.append(v);if(early)host.append(skip); // Nothing to skip until it's on, unless you asked for it.
+    let on=false,ended=false,seen=false,hintTimer,endTimer;
+    const stop=()=>{
+      if(ended)return;
+      ended=true;clearTimeout(lead);clearTimeout(hintTimer);clearTimeout(endTimer);
+      skip.remove();v.pause();
+      over(seen,()=>{host.classList.remove('playing');v.removeAttribute('src');v.load();v.remove()});
+    };
+    const show=()=>{
+      if(ended||on)return;
+      on=true;clearTimeout(lead);
+      // Building the woods can keep this from being noticed while the picture is already moving. Nobody should miss the start.
+      if(v.currentTime>.35)try{v.currentTime=0}catch{}
+      host.classList.add('playing');host.append(skip);
+      hintTimer=setTimeout(()=>hint.hidden=false,1000);
+      // It always gets its full five seconds. The extra covers a decoder that never says it's done.
+      endTimer=setTimeout(()=>{seen=true;stop()},5600);
+      shown?.();
+    };
+    /* Moving, whether or not the event has come through yet */
+    const moving=()=>!v.paused&&v.currentTime>0&&v.readyState>=2;
+    const giveUp=()=>{if(!on&&moving())show();else if(!on)stop()};
+    const lead=setTimeout(giveUp,FILM.lead);
+    v.onplaying=show;
+    v.ontimeupdate=()=>{if(on&&v.currentTime>.5)seen=true};
+    v.onended=()=>{seen=on;stop()};v.onerror=stop;skip.onclick=()=>{seen=on;stop()};
+    // The engine modules are already preloading. Only request a movie for people who will see it.
+    v.src='art/intro.mp4?v=polish1';
+    try{v.play().catch(e=>{if(!on)stop()})}catch{stop()}
+    return{stop,giveUp};
+  }
+  function startFilm(){
+    if(!due())return;
+    try{localStorage.setItem('spook-intro-tries',(Number(localStorage.getItem('spook-intro-tries'))||0)+1)}catch{}
+    const f=film(el,{
+      shown(){playing=true;clearTimeout(waitFilm);onMovie?.()},
+      over(seen,clear){
+        playing=false;cancelFilm=null;clearTimeout(waitFilm);$('bootMusic')?.remove();
+        if(seen)try{localStorage.setItem('spook-intro-seen','1');localStorage.removeItem('spook-intro-tries')}catch{}
+        if(over){leave();setTimeout(clear,260)} // Keep the final frame during the title fade.
+        else clear();
+      }});
+    cancelFilm=f.stop;giveUpFilm=f.giveUp;
+  }
+  let giveUpFilm=null;
   startFilm();
   return{to,fail,retry,get failed(){return broke},
     onMovie(fn){onMovie=fn;if(playing)fn?.()},
@@ -172,14 +186,29 @@ const boot=(()=>{
     step:v=>{to(v);return new Promise(r=>{setTimeout(r,80);requestAnimationFrame(()=>setTimeout(r,0))})},
     done(now){
       if(over||broke)return;
-      if(now||!playing)cancelFilm?.();
+      if(now)cancelFilm?.();
       if(now)el.dispatchEvent(new Event('bootfailed'));
       el.classList.add('see');to(1);over=true;timers.forEach(clearTimeout);
       try{if(!now)sessionStorage.removeItem('spook-retry')}catch{}
       if(playing)return; // Only the movie or a skip can reveal this ready game.
-      if(now||fromPage)return leave();
+      if(now||fromPage&&!asked)return leave();
+      /* A game that loads fast doesn't get to cancel a movie that's on its way. The sun is up, so it waits a moment. A tap goes straight in */
+      el.onclick=()=>{if(!playing)cancelFilm?.();leave()};
+      if(cancelFilm){waitFilm=setTimeout(()=>giveUpFilm(),FILM.grace);return}
       document.querySelector('main').inert=false;
-      el.onclick=leave;setTimeout(leave,back?60:calm?250:560);
+      setTimeout(leave,back?60:calm?250:560);
+    },
+    /* Watching it again on purpose, from How it works. `after(false)` means it never started */
+    replay(after){
+      if($('boot'))return;
+      const host=document.createElement('div'),main=document.querySelector('main');
+      host.id='boot';host.setAttribute('role','region');host.setAttribute('aria-label','Intro');
+      host.innerHTML='<div id="bootFoot"><p id="bootSay" role="status">One moment.</p></div>';
+      document.body.append(host);main.inert=true;
+      film(host,{early:true,over(seen,clear){
+        main.inert=false;host.classList.add('gone');setTimeout(()=>{clear();host.remove()},260);after?.(seen||host.classList.contains('playing'));
+      }});
+      host.querySelector('#bootSkip')?.focus({preventScroll:true});
     }}
 
 })();
@@ -1159,7 +1188,9 @@ function syncMusicChoice(){tunes=musicMode!=='off';tr=chosenTrack(musicMode,worl
 syncMusicChoice();
 /* First Light is the title's own music. Tap World or the music button there and you hear what you picked */
 let picked=false;
-function currentScore(){return phase==='saved'||phase==='title'&&!picked||musicMode==='auto'&&worldIndex===DAWN?FIRST_LIGHT:TRACKS[tr]}
+/* The movie is on screen again */
+let cinema=false;
+function currentScore(){return cinema||phase==='saved'||phase==='title'&&!picked||musicMode==='auto'&&worldIndex===DAWN?FIRST_LIGHT:TRACKS[tr]}
 function syncScore(){if(music&&tunes&&music.track!==currentScore())music.set(currentScore())}
 function applyMusicChoice(){syncMusicChoice();syncScore();mood='';musText()}
 /* Stop the audio clock with the simulation. WebKit may require a new user gesture after a call. */
@@ -1883,7 +1914,7 @@ const night=new NightModel({canSave:currentSave,day:today,love:i=>pal(i).love});
 const journey=new Journey({canSave:currentSave,level:oldLevel,wins:Math.max(...night.team.map(t=>t.guards)),everyone:b=>night.count(b)===COATS.length});
 night.credit(journey.nights);
 won=Math.max(won,Math.min(COATS.length,journey.level));
-const trail=createTrailUI({Journey,journey,night,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,calm,onReplay:n=>{sheet('');openCamp(n)},onFocus:id=>sheet(id)});
+const trail=createTrailUI({Journey,journey,night,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,calm,onReplay:n=>{sheet('');openCamp(n)},onFocus:id=>sheet(id),onFilm:()=>watchIntro()});
 let nightUI,campNight=1;
 /* ---------- Night: the same woods after dark ---------- */
 const deep=new THREE.Color(0x060817),mixHex=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k),ridgeDay=()=>ridges.forEach(({mat,shade})=>{const w=WORLDS[worldIndex];mat.color.setHex(w.fog).lerp(new THREE.Color(w.sky[0][1]),shade)});
@@ -2071,7 +2102,12 @@ function frame(now){
 $('world').onclick=()=>{picked=true;musicMode='auto';try{saveValue('spook-music-v2','auto')}catch{}setWorld((worldIndex+1)%(journey.saved?WORLDS.length:DAWN));toast('World: '+WORLDS[worldIndex].name+' · '+trackName())};
 await boot.step(.92);
 addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();light=journey.light;{const w=journey.arrive();if(w>=0)worldIndex=w}setWorld(worldIndex);title();
-boot.onMovie(null);
+/* While the movie covers the game nothing is being drawn, so the music needs a clock of its own */
+function filmScore(){const run=()=>{if(music&&tunes&&loud&&musicVolume>0&&ac?.state==='running')music.pump(6)};wake();swell();run();const t=setInterval(run,1000);return()=>clearInterval(t)}
+/* The movie can still start after the game is ready. Then the music is already ours */
+boot.onMovie(()=>{const e=$('boot'),stop=filmScore();e.addEventListener('bootleft',stop,{once:true});
+  if(!$('bootMusic')&&ac&&ac.state!=='running'&&loud&&tunes&&musicVolume>0){const b=document.createElement('button');b.id='bootMusic';b.textContent='♪ Play music';b.onclick=ev=>{ev.stopPropagation();wake()};e.append(b);ac.addEventListener('statechange',()=>{b.hidden=ac.state==='running'})}});
+function watchIntro(){closeAudioPanel();cinema=true;const stop=filmScore();boot.replay(ok=>{cinema=false;stop();syncScore();if(!ok)toast("The movie didn't load. Try again with a better connection.",3);kbFocus('goal')})}
 if(!boot.failed&&(openingMixer||(loud&&tunes&&musicVolume>0))){wake();swell()}
 renderView();
 // Give the compositor a turn before measuring the final sunrise and revealing the title.

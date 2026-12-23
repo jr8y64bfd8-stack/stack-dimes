@@ -1,6 +1,6 @@
 /* What the game is for and how far you've come: the goal screen, the trail map, the day titles,
    the strength bar on the win screen and the morning after the last beast. The rules are in journey-model.js */
-function createTrailUI({Journey,journey,night,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,calm,onReplay,onFocus}){
+function createTrailUI({Journey,journey,night,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,calm,onReplay,onFocus,onFilm}){
   /* Little pictures, drawn as squares */
   const FACES=[
     /* The Hollow, The Listener, The Twins, The Lurker, The Copycat */
@@ -35,7 +35,7 @@ function createTrailUI({Journey,journey,night,CHARMS,TWISTS,BEASTS,COATS,PIX,ART
       <li><canvas width="56" height="38" aria-hidden="true"></canvas><div><b>Make them strong</b>Feed your friend after every round. The stronger it is, the harder it is to scare.</div></li>
       <li><canvas width="56" height="38" aria-hidden="true"></canvas><div><b>Stand guard</b>After five rounds it gets dark and a beast comes. Keep your friend calm until morning.</div></li>
     </ol>
-    <div class="acts"><small id="goalMoved" hidden></small><button class="go" id="goalGo">Let's go</button></div>`);
+    <div class="acts"><small id="goalMoved" hidden></small><button class="go" id="goalGo">Let's go</button><button class="go alt" id="goalFilm" hidden>Watch the intro</button></div>`);
   function scenes(){
     const [a,b,c]=[...goal.querySelectorAll('canvas')].map(k=>k.getContext('2d')),box=(x,c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)};
     const stamp=(x,rows,ink,X,Y,s=1)=>rows.forEach((r,j)=>[...r].forEach((k,i)=>{if(k!=='.'&&ink[k])box(x,ink[k],X+i*s,Y+j*s,s,s)}));
@@ -52,9 +52,10 @@ function createTrailUI({Journey,journey,night,CHARMS,TWISTS,BEASTS,COATS,PIX,ART
     disc(c,'#ffb35a55',15,28,9);disc(c,'#ffb35a66',15,28,6);stamp(c,PIX.rabbit,coat(0),9,22,1);box(c,'#ffd98a',20,28,3,4);box(c,'#4c3947',19,27,5,1);box(c,'#4c3947',19,32,5,1)}
   let after=null;
   $('goalGo').onclick=()=>{goal.hidden=true;const f=after;after=null;f?.()};
+  $('goalFilm').onclick=()=>onFilm();
   let drawn=false;
   /* `moved` is what came over from a save older than the trail */
-  function showGoal(next,moved){if(!drawn){drawn=true;scenes()}after=next;map.hidden=true;goal.hidden=false;goal.scrollTop=0;$('goalGo').textContent=journey.told?'Got it':"Let's go";
+  function showGoal(next,moved){if(!drawn){drawn=true;scenes()}after=next;map.hidden=true;goal.hidden=false;goal.scrollTop=0;$('goalGo').textContent=journey.told?'Got it':"Let's go";$('goalFilm').hidden=!journey.told;
     $('goalMoved').hidden=!moved;if(moved)$('goalMoved').textContent=`Your friends came with you, and so did your ${moved.rounds===1?'round':moved.rounds+' rounds'}${moved.nights?` and ${moved.nights===1?'night':moved.nights+' nights'}`:''}. You're on day ${journey.day}.`;
     onFocus('goal')}
 

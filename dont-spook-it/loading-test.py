@@ -72,6 +72,7 @@ with sync_playwright() as pw:
 
     # Use controlled media events for races, including a late play.
     fake = """
+      window.memo=k=>localStorage.getItem('spook-intro-'+k);
       Object.defineProperty(HTMLMediaElement.prototype,'src',{set(v){window.movie=this}});
       HTMLMediaElement.prototype.play=function(){
         this.dispatchEvent(new Event('playing'));return Promise.resolve()
@@ -121,6 +122,56 @@ with sync_playwright() as pw:
 
     # Policy rejection, a missing file, or a response arriving after the deadline.
     never = fake.split("HTMLMediaElement.prototype.play=")[0]
+    # It only counts as seen once it's really on screen. Anything else leaves it for next time.
+    late = never+'HTMLMediaElement.prototype.play=()=>new Promise(()=>{});'
+    page = loader(late)
+    page.touchscreen.tap(195,300)
+    assert page.evaluate("!!document.querySelector('video') && memo('seen')===null && memo('tries')==='1'"), 'Tapping the sunrise is not a skip'
+    # The game is ready first. It waits, the movie starts late, and it still gets its full five seconds.
+    page.evaluate('boot.done()')
+    page.wait_for_timeout(900)
+    assert page.evaluate("!!document.getElementById('boot') && document.querySelector('main').inert"), 'A fast game may not cancel the movie'
+    page.evaluate("window.began=performance.now();movie.dispatchEvent(new Event('playing'))")
+    assert page.evaluate("document.getElementById('boot').classList.contains('playing')")
+    page.wait_for_timeout(4500)
+    assert page.evaluate("document.getElementById('boot').classList.contains('playing')"), 'All five seconds, however late it started'
+    page.wait_for_function(GONE)
+    assert page.evaluate("memo('seen')==='1' && memo('tries')===null && !window.started"), page.errors
+    # Ready first and the movie never comes: a short wait, then the title. Next visit tries again, three times at most.
+    page = loader(late)
+    for attempt in (1, 2, 3):
+        page.evaluate('window.readyAt=performance.now();boot.done()')
+        page.wait_for_function(GONE)
+        waited = page.evaluate('performance.now()-readyAt')
+        assert 2000 < waited < 4200 and page.evaluate(f"memo('seen')===null && memo('tries')==='{attempt}'"), (attempt, waited)
+        page.goto(url,wait_until='domcontentloaded')
+    assert page.evaluate("!window.movie && !document.querySelector('video')"), 'Three tries is enough'
+    ready(page)
+    # Ready first, no patience: a tap goes straight in, and the movie is still there next time.
+    page = loader(late)
+    page.evaluate('boot.done()')
+    page.touchscreen.tap(195,300)
+    page.wait_for_function(GONE,timeout=1500)
+    assert page.evaluate("memo('seen')===null && !window.started")
+    # A decoder that got going while the page was busy: it notices, and starts over from the first frame.
+    page = loader(never+'''HTMLMediaElement.prototype.play=function(){let t=2.2;Object.defineProperty(this,'paused',{get:()=>false});Object.defineProperty(this,'readyState',{get:()=>4});
+        Object.defineProperty(this,'currentTime',{get:()=>t,set:v=>{t=v;window.rewound=v}});return new Promise(()=>{})};''')
+    page.evaluate('boot.done()')
+    page.wait_for_selector('#boot.playing')
+    assert page.evaluate('rewound')==0
+    # Asking for it plays it, whatever has been seen or won. The address is clean again afterwards.
+    page = loader("localStorage.setItem('spook-intro-seen','1');localStorage.setItem('spook-won','5');"+fake)
+    assert page.evaluate('!window.movie')
+    page.route('**/?intro=1', lambda r:r.fulfill(content_type='text/html',body=shell))
+    page.goto(url+'?intro=1',wait_until='domcontentloaded')
+    assert page.evaluate("!!window.movie && !location.search && document.getElementById('boot').classList.contains('playing')")
+    ready(page)
+    # Watching it again from inside the game.
+    page.evaluate("window.movie=null;boot.replay(ok=>window.replayed=ok)")
+    assert page.evaluate("!!movie && document.querySelector('main').inert")
+    page.touchscreen.tap(195,400)
+    page.wait_for_function("window.replayed===true && !document.getElementById('boot')")
+    assert page.evaluate("!document.querySelector('main').inert && !window.started")
     for mode in ('blocked','missing','slow'):
         if mode=='missing':
             Server.broken='intro.mp4'
@@ -130,15 +181,21 @@ with sync_playwright() as pw:
         else:
             response="Promise.reject(new DOMException('blocked','NotAllowedError'))" if mode=='blocked' else "new Promise(()=>{})"
             page=loader(never+'HTMLMediaElement.prototype.play=()=>'+response)
-            page.wait_for_function("!document.querySelector('video')")
+            page.wait_for_function("!document.querySelector('video')",timeout=9000)
             page.evaluate("movie.dispatchEvent(new Event('playing'))")
         assert page.is_visible('#bootBar') and page.is_hidden('#bootRetry'), mode
+        assert page.evaluate("localStorage.getItem('spook-intro-seen')===null"), mode+' is not the same as seen'
         ready(page)
+    # Reduce Motion, somebody who saw it, and somebody who already has a friend never get it unasked.
     for script,options in [(fake,{'reduced_motion':'reduce'}),(seen+fake,{}),
-                           ("localStorage.setItem('spook-world','0');"+fake,{})]:
+                           ("localStorage.setItem('spook-won','1');"+fake,{}),("localStorage.setItem('spook-level','12');"+fake,{})]:
         page=loader(script,**options)
         assert page.evaluate("!window.movie && !document.querySelector('video')")
         ready(page)
+    # Having looked at the title once is not progress. The forest it saved used to use up the only chance.
+    page = loader("localStorage.setItem('spook-world','0');"+fake)
+    assert page.evaluate("!!window.movie")
+    ready(page)
     print('Clip skips, completion, fallback, retry, repeat visits and Reduce Motion passed',flush=True)
 
     # Actual H.264 decoding, independently of the simulated media events above.
@@ -187,6 +244,20 @@ with sync_playwright() as pw:
     page.click('#goalGo')
     page.wait_for_function("__spook.music.track.name==='Dusk Woods'")
     print('Same music through intro and title, level music on Play')
+    # How it works can play the movie again, over the same music, and puts you back where you were.
+    page.evaluate("__spook.title();document.getElementById('world').click()")
+    assert page.evaluate("__spook.music.track.name") != 'First Light'
+    page.evaluate("__spook.trail.goal(()=>{window.done=true})")
+    page.click('#goalFilm')
+    page.wait_for_selector('#boot.playing')
+    assert page.evaluate("__spook.music.track.name==='First Light' && document.querySelector('main').inert")
+    page.wait_for_selector('#bootSkip span:not([hidden])')
+    snap(page, 'replay')
+    page.wait_for_function("!document.getElementById('boot')", timeout=9000)
+    assert page.is_visible('#goal') and page.evaluate("__spook.music.track.name!=='First Light' && !document.querySelector('main').inert")
+    page.click('#goalGo')
+    assert page.evaluate('window.done===true') and not page.errors, page.errors
+    print('Replayed the clip from How it works')
     # Fast sunrise-only visit. Measure in-page so slow host polling isn't timed.
     page = visit(script=seen + '''
       const observer=new MutationObserver(()=>{

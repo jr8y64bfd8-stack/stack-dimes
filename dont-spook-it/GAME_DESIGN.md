@@ -41,6 +41,13 @@ The order never changes: a look, then ears that might mean one, then everything 
 
 A rising piano fifth opens the first visit. Keep the melody going across the title reveal and Skip. Let the chosen level track take over when the player starts, and bring First Light back on returning home. No sound is required to play.
 
+## The opening movie
+Five seconds, muted, with First Light played by the game. It's for people who haven't won a round yet.
+- It counts as seen once it has really been running on screen for half a second, or when somebody skips it. Starting to load it doesn't count. The live game marks it before it plays, so a movie that's 0.8 seconds late is gone for good.
+- It may take 6 seconds to start. A game that's ready first waits up to 2.5 seconds for it, and a tap goes straight in. However late it starts, it gets all five seconds, from the first frame.
+- If it can't play, the sunrise loader carries on by itself and the next visit tries again, three times at most.
+- How it works has Watch the intro, and Help links to it (`?intro` in the address). Asking for it always plays it, even with Reduce Motion on.
+
 ## Look around
 Look around opens an optional title panorama. Start by dragging. Only Use motion requests orientation permission. Drag only turns it off. Linger toward either edge for a watcher with blinking red eyes. Center resets the camera. Sensor readings stay in memory and require no camera or location access.
 

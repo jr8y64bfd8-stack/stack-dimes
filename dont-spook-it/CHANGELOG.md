@@ -1,4 +1,9 @@
 # trail-polish branch, not live
+## Intro
+- A movie that arrives late still plays, in full. Before, anything over a second meant never seeing it.
+- It counts as seen once it's really on screen or you skip it. If it can't play, the next visit tries again, up to three times.
+- A game that loads fast waits a moment for the movie instead of cancelling it.
+- Watch the intro any time from How it works, or from Help.
 ## Reasons to keep going
 - The Copycat's mask pays its extra strength on every finished meal. Without a favorite it used to pay nothing.
 - Beating the last beast ends in a sunrise. Dawn is a new forest with First Light playing, everybody walks in, and each friend gets 5 strength.
