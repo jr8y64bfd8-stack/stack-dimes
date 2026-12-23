@@ -45,6 +45,14 @@ html,body{height:100%;overflow:hidden;background:#0e0822;color:#fff0ce;font-fami
 .say.on{-webkit-animation:say 1s ease-out both;animation:say 1s ease-out both}
 @-webkit-keyframes say{0%{opacity:0;-webkit-transform:scale(.5)}15%{opacity:1;-webkit-transform:scale(1.15)}30%{-webkit-transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 @keyframes say{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+/* v22 neon: sunset buttons and a glowing logo, same sizes as before. */
+html,body{background:#0e0822 radial-gradient(ellipse 120% 60% at 50% -10%,#4a1670 0%,rgba(74,22,112,0) 70%)}
+.hit{background:linear-gradient(180deg,#ffa38a,#ff4f6d);box-shadow:0 0 3vw rgba(255,79,109,.45)}
+.clear{background:linear-gradient(180deg,#a8ffd0,#3df0c0);box-shadow:0 0 3vw rgba(61,240,192,.4)}
+.go{background:linear-gradient(180deg,#fff46b,#ffb03b 52%,#ff5a7a);box-shadow:0 0 4vw rgba(255,79,216,.5)}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .panel h1 span{color:transparent;background:linear-gradient(180deg,#fff46b 0%,#ffb03b 48%,#ff5a7a 55%,#fff46b 100%);-webkit-background-clip:text;background-clip:text}
+}
 /* Opened on a phone instead of a watch: offer the way back to the full game. */
 .full{display:none}
 @media (min-width:300px){.full{display:block;margin-top:3vh;font-size:4vw;font-weight:700;color:#c9a8ff;text-decoration:none;letter-spacing:.04em}}

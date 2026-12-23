@@ -77,5 +77,6 @@ The owner found the rounds monotonous and round 10 unrewarding, asked for night 
 - One more reason to come back each day (see ROADMAP.md)
 - In-hand test on the play link
 - More animals past the first five
-- Signed iPhone app and TestFlight, once the Apple account is set up. Watch later
+- Signed iPhone app and TestFlight, once the Apple account is set up. He'll get it when the game is close to done (Dec 23)
+- Apple Watch after the iPhone launch. He has one to test on (Dec 23)
 - Other round ideas: two clovers with two thumbs, catch a falling feather, pet a sleeping fox

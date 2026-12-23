@@ -4,6 +4,7 @@ import {icon} from './icons.js';
 import {dailyTarget,DAILY_BONUS,shiftStatus,ACHIEVEMENTS,MISSION_BONUS,GARAGE,todaysMissions,dayStreak,dailyDone,unseenAch,rollDay,saveProfile,rankOf,owns,buy,tripTotal,routeStars,routeOpen} from './meta.js';
 import {dailyNumber,msToNextDaily,DAILY_ROUNDS,TRIP_ROUTES,TRIP_BRIDGES,TRIP_UNLOCK,locations} from './engine.js';
 import {vehiclePreview,scenePreview,TRAILS} from './art.js';
+import {drawHorizon} from './themes.js';
 
 // Pop-up timing in milliseconds.
 const TOAST={hold:2300,busy:1700,rush:1200,out:260};
@@ -13,7 +14,7 @@ export function countdown(ms){const m=Math.max(1,Math.ceil(ms/60000)),h=Math.flo
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function ic(name,cls){const i=el('i',cls);icon(i,name);return i;}
 function boltTag(n,plus=true){const s=el('span','bolt-tag');s.append(ic('bolt'),el('b',null,(plus?'+':'')+fmt(n)));return s;}
-const SECTIONS=[['ride','RIDES','join your next Arcade run'],['paint','PAINT JOBS','for every vehicle'],['horn','HORNS','honk when you clear'],['trail','TRAILS','on a 5-call streak'],['scene','SCENES','join your next Arcade run']];
+const SECTIONS=[['theme','NEON THEMES','recolor the whole cabinet'],['ride','RIDES','join your next Arcade run'],['paint','PAINT JOBS','for every vehicle'],['horn','HORNS','honk when you clear'],['trail','TRAILS','on a 5-call streak'],['scene','SCENES','join your next Arcade run']];
 
 export function createHub({profile,runs,actions,sound,canInstall}){
   const dlg=$('hub'),tabs={play:$('tab-play'),missions:$('tab-missions'),awards:$('tab-awards'),garage:$('tab-garage')};
@@ -104,6 +105,7 @@ export function createHub({profile,runs,actions,sound,canInstall}){
     $('hub-reset').textContent='New missions in '+countdown(msToNextDaily());
   }
   function renderAwards(){
+    records();
     const got=ACHIEVEMENTS.filter(a=>profile.ach[a.id]).length;
     $('hub-awards-count').textContent=got+' of '+ACHIEVEMENTS.length+' unlocked';
     $('hub-awards').replaceChildren(...ACHIEVEMENTS.map(a=>{
@@ -111,6 +113,25 @@ export function createHub({profile,runs,actions,sound,canInstall}){
       body.append(el('b',null,a.name),el('small',null,a.desc));
       li.append(ic(on?a.icon:'lock'),body,boltTag(a.bolts));return li;
     }));
+  }
+
+  // Personal records, read from the profile and the saved runs.
+  function records(){
+    const s=profile.stats,{arcade}=runs(),avg=s.calls?(s.missTenths/s.calls/10):null;
+    const rows=[
+      ['ARCADE BEST',fmt(Math.max(s.arcadeBest,arcade?.best||0)),'pts'],
+      ['LONGEST STREAK',fmt(s.longest),'calls'],
+      ['PERFECT CALLS',fmt(s.perfect),'exact'],
+      ['AVERAGE MISS',avg==null?'–':avg.toFixed(1)+'″','per call'],
+      ['DAILY BEST',fmt(profile.daily.best),'best streak '+profile.daily.bestStreak],
+      ['BEAM RUSH',fmt(profile.rushBest),'pts'],
+      ['QUICK CALL',fmt(profile.quick.best),'in a row'],
+      ['ROAD TRIP',fmt(tripTotal(profile)),'of '+fmt(TRIP_ROUTES*TRIP_BRIDGES*3)+' ★'],
+      ['BRIDGES',fmt(s.rounds),'called'],
+    ];
+    const list=el('dl','records-grid');
+    for(const [k,v,sub] of rows){const d=el('div','record');d.append(el('dt',null,k),el('dd',null,v),el('small',null,sub));list.append(d);}
+    $('hub-records').replaceChildren(el('h3','records-head','HIGH SCORES'),list);
   }
 
   // ---- Garage ----
@@ -123,6 +144,7 @@ export function createHub({profile,runs,actions,sound,canInstall}){
     if(item.kind==='ride'){c=el('canvas');vehiclePreview(c,item.key,paint,!have);}
     else if(item.kind==='paint'){c=el('canvas');vehiclePreview(c,0,item.key,false);}
     else if(item.kind==='scene'){c=el('canvas');scenePreview(c,item.key,!have);}
+    else if(item.kind==='theme'){c=el('canvas');c.width=300;c.height=116;drawHorizon(c.getContext('2d'),300,116,item.key,2.2,{horizon:.6,sun:1.1});if(!have)c.classList.add('g-locked');}
     else if(item.kind==='trail'){
       c=el('canvas');c.width=120;c.height=60;const x=c.getContext('2d'),cols=TRAILS[item.key];
       for(let i=0;i<7;i++){const g=x.createLinearGradient(0,0,120,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,cols[i%cols.length]);x.fillStyle=g;x.fillRect(0,6+i*7,120,4);}

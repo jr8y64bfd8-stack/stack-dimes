@@ -1,6 +1,6 @@
 # App Store setup, no Mac (GitHub cloud Macs)
 
-Updated 2026-12-20
+Updated 2026-12-23
 
 GitHub's cloud Macs build, sign and upload the apps. The owner's part is web pages (any computer browser, a 2015 Mac's is fine) and his iPhone. The AI writes the code and the build setup.
 
@@ -9,7 +9,11 @@ GitHub's cloud Macs build, sign and upload the apps. The owner's part is web pag
 - GitHub cloud Mac builds: free, no limit, on public repos (this one is public). A private repo uses the monthly free allowance, roughly 200 Mac minutes (verify), about 15 to 20 builds.
 
 ## Decide before enrolling
-- **As yourself or as the LLC.** As yourself: your legal name is the seller, fastest. As the LLC: the LLC name shows on every app and you need a free D-U-N-S number first (about a week, verify).
+- **Who enrolls decides the name on the store.**
+  - As yourself: your legal name shows under every app. A maker name isn't possible. No D-U-N-S number, fastest.
+  - As a company: it has to be a legal entity. Needs a free D-U-N-S number (up to 5 business days, then up to 2 more before Apple sees it), a working public website and a work email on that site's domain. Apple won't enroll a DBA by itself, but a company account can show a registered DBA as its developer name. The legal name is still listed as the seller.
+  - The developer name goes in the Company Name field when the very first app is added, and can't be changed later. So whichever game goes first has to use the maker name.
+- **When.** Before the final testing, not after it: the account is what puts the real app on an iPhone through TestFlight. Apple gives no promised time for checking a company, so allow about a month (our estimate). A company pays the $99 after Apple approves it, not before.
 - **Selling in Europe.** A paid app or Remove Ads in the EU makes you a "trader". Apple then shows an address or P.O. box, phone and email on your EU listing. Use a P.O. box and a business number, or leave EU countries off at first.
 
 ## Steps

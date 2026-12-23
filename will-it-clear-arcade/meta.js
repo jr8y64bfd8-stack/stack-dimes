@@ -3,6 +3,18 @@
 // Every reward is earned by playing. Nothing here is random.
 import {random,dailyNumber,TRIP_ROUTES,TRIP_BRIDGES,TRIP_UNLOCK,EXTRA_VEHICLES,EXTRA_PLACES} from './engine.js';
 
+// Side A of the tape deck: every song in the game (see music.js), in deck order.
+export const TAPE=['overpass','highway','clearance','rush','horizon'];
+export const SONG_IDS=TAPE;
+// Mixtape: hear every song at least once.
+export function hearSong(p,id){
+  const out=[];
+  if(!SONG_IDS.includes(id)||p.heard[id])return out;
+  p.heard[id]=true;
+  if(SONG_IDS.every(s=>p.heard[s]))unlock(p,'mixtape',out);
+  saveProfile(p);return out;
+}
+
 export const PROFILE_KEY='will-it-clear.profile.v1';
 
 // id, name, how to get it, icon, bolts
@@ -37,7 +49,10 @@ export const ACHIEVEMENTS=[
   ['rush5','Thread the Needle','Make 5 tight clears in one Beam Rush.','flame',50],
   ['quick15','Quick Draw','Make 15 Quick Calls in a row.','flame',50],
   ['collector','Collector','Buy 5 things in the Garage.','bolt',40],
-  ['whisperer','Bridge Whisperer','Reach the Bridge Whisperer rank.','trophy',150]
+  ['whisperer','Bridge Whisperer','Reach the Bridge Whisperer rank.','trophy',150],
+  ['mixtape','Mixtape','Hear all five songs on the soundtrack.','note',25],
+  ['stylist','Night Stylist','Put on a neon theme from the Garage.','palette',20],
+  ['nightowl','Midnight Driver','Make a call between midnight and 4 AM.','star',15]
 ].map(([id,name,desc,icon,bolts])=>({id,name,desc,icon,bolts}));
 
 // Three missions a day: one easy, one medium, one hard. Same three for everyone on a given day.
@@ -99,9 +114,15 @@ export const GARAGE=[
   {id:'limetrail',kind:'trail',name:'Slime',price:100,key:'lime'},
   {id:'rainbowtrail',kind:'trail',name:'Rainbow',price:200,key:'rainbow'},
   {id:'moon',kind:'scene',name:'Moonlight Drive',price:350,key:8},
-  {id:'vapor',kind:'scene',name:'Vapor Plaza',price:450,key:9}
+  {id:'vapor',kind:'scene',name:'Vapor Plaza',price:450,key:9},
+  // Neon themes recolor the whole cabinet: frames, buttons, glow and the title screen.
+  {id:'sunset',kind:'theme',name:'Sunset Strip',price:0,key:'sunset'},
+  {id:'miami',kind:'theme',name:'Miami Nights',price:150,key:'miami'},
+  {id:'grid',kind:'theme',name:'Laser Grid',price:200,key:'grid'},
+  {id:'vaporwave',kind:'theme',name:'Vaporwave',price:250,key:'vaporwave'},
+  {id:'outrun',kind:'theme',name:'Outrun Red',price:300,key:'outrun'}
 ];
-const EQUIP=['paint','horn','trail'];
+const EQUIP=['paint','horn','trail','theme'];
 export const owns=(p,item)=>item.price===0||!!p.owned[item.id];
 export function equipped(p,kind){return GARAGE.find(x=>x.kind===kind&&x.id===p.equip[kind])||GARAGE.find(x=>x.kind===kind&&x.price===0);}
 // What a new Arcade run adds to the rotation.
@@ -118,6 +139,7 @@ export function buy(p,id){
     if(GARAGE.filter(it=>it.price>0&&p.owned[it.id]).length>=5)unlock(p,'collector',out);
   }
   if(EQUIP.includes(item.kind))p.equip[item.kind]=item.id;
+  if(item.kind==='theme'&&item.price>0)unlock(p,'stylist',out);
   saveProfile(p);return {ok:true,out};
 }
 export const tripTotal=p=>Object.values(p.trip).reduce((a,list)=>a+list.reduce((b,n)=>b+n,0),0);
@@ -138,8 +160,9 @@ export function missionsFor(day){
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 function blank(){
-  return {v:1,bolts:0,xp:0,owned:{},equip:{paint:'factory',horn:'beep',trail:'neon'},rushBest:0,trip:{},quick:{best:0},ach:{},seenAch:0,active:'arcade',challenge:null,ended:[],
-    blood:true,shift:{week:0,counts:Array(7).fill(0)},pace:'fast', receipts:{}, stats:{runs:0,rounds:0,perfect:0,good:0,optimist:0,dailies:0},
+  return {v:1,bolts:0,xp:0,owned:{},equip:{paint:'factory',horn:'beep',trail:'neon',theme:'sunset'},rushBest:0,trip:{},quick:{best:0},ach:{},seenAch:0,active:'arcade',challenge:null,ended:[],
+    blood:true,crt:true,tape:{mode:'radio',track:'overpass'},heard:{},shift:{week:0,counts:Array(7).fill(0)},pace:'fast', receipts:{},
+    stats:{runs:0,rounds:0,perfect:0,good:0,optimist:0,dailies:0,calls:0,missTenths:0,longest:0,arcadeBest:0},
     daily:{last:0,streak:0,bestStreak:0,best:0,results:{}},
     missions:{day:0,prog:{},done:{},bonus:false,seen:true}};
 }
@@ -149,6 +172,12 @@ export function loadProfile(){
   try{raw=JSON.parse(localStorage.getItem(PROFILE_KEY));}catch{}
   if(!obj(raw)||raw.v!==1)return p;
   p.blood=raw.blood!==false;
+  p.crt=raw.crt!==false;
+  if(obj(raw.tape)){
+    if(raw.tape.mode==='loop')p.tape.mode='loop';
+    if(TAPE.includes(raw.tape.track))p.tape.track=raw.tape.track;
+  }
+  if(obj(raw.heard))for(const id of SONG_IDS)if(raw.heard[id]===true)p.heard[id]=true;
   const shift=raw.shift;
   if(obj(shift)&&int(shift.week)&&Array.isArray(shift.counts)&&shift.counts.length===7&&
     shift.counts.every(n=>int(n)&&n<=3))p.shift={week:shift.week,counts:shift.counts.slice()};
@@ -251,7 +280,7 @@ export function earnShift(p,amount,out,day=dailyNumber()){
   const bolts=award?60:10;
   p.bolts+=bolts;
   if(award&&prize)p.owned[prize.id]=true;
-  const title=award?(prize?prize.name+' trail unlocked!':'Weekly bonus!'):'Stamp earned · '+(stamps+1)+'/7';
+  const title=award?(prize?prize.name+' trail unlocked!':'Weekly bonus!'):stamps<2?'Stamp '+(stamps+1)+' of 3 this week':'Stamp earned';
   out.push({kind:'info',icon:award?'trophy':'star',label:'NIGHT SHIFT',title,bolts});
 }
 
@@ -265,6 +294,11 @@ export function onSettled(p,s,data){
   const daily=s.mode==='daily',trip=s.mode==='trip';
   gainXp(p,g.points,out);
   p.stats.rounds++;if(g.good)p.stats.good++;if(g.err===0)p.stats.perfect++;
+  // For the Records card: how far off calls land on average, and the longest streak ever.
+  if(Number.isFinite(g.err)){p.stats.calls++;p.stats.missTenths+=Math.round(Math.abs(g.err)*10);}
+  if(Number.isFinite(g.streak))p.stats.longest=Math.max(p.stats.longest,g.streak);
+  if(!daily&&!trip)p.stats.arcadeBest=Math.max(p.stats.arcadeBest,s.total);
+  const hour=new Date().getHours();if(hour<4)unlock(p,'nightowl',out);
   if(s.guess>0&&data.inches<0&&++p.stats.optimist>=5)unlock(p,'optimist',out);
   if(data.surprise==='pterodactyl')unlock(p,'snack',out);
   if(g.err===0)unlock(p,'bullseye',out);

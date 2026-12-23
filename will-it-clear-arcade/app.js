@@ -1,13 +1,16 @@
 import {readMix,writeMix,haptic} from './platform.js';
 import {poolMask,poolFromMask,currentRound,locations,vehicles,interrupted,hasIncident,flyingLoo,nearMiss,closeCall,fresh,freshDaily,freshTrip,freshQuick,settleQuick,tripStars,PACES,quickTime,canOpener,valid,migrate,settle,advance,bonkApe,multiplier,crashReal,medalIndex,dailyNumber,msToNextDaily,MEDALS,CLOSE,DAILY_ROUNDS,TRIP_ROUTES,TRIP_BRIDGES,MAX_LIVES,SAVE_KEY,OLD_SAVE_KEY,DAILY_KEY} from './engine.js';
 import {createRush} from './rush.js';
+import {createTitle} from './title.js';
+import {renderCard} from './card.js';
+import {SONGS} from './music.js';
 import {makeScene} from './art.js';
 import {icon} from './icons.js';
 import {createGameAudio,preferPlayback} from './audio.js';
 import {gags,canGags,looGag} from './crash.js';
 import {surpriseGags,BITE_TIME,setBloodEnabled} from './surprises.js';
 import {createGoo} from './goo.js';
-import {shiftStatus,dailyTarget,DAILY_BONUS,loadProfile,saveProfile,onRush,onSettled,onRunEnd,onBonk,onQuick,dayStreak,dailyDone,extrasFor,equipped,routeStars,routeOpen,receiptKey,PROFILE_KEY} from './meta.js';
+import {TAPE,hearSong,shiftStatus,dailyTarget,DAILY_BONUS,loadProfile,saveProfile,onRush,onSettled,onRunEnd,onBonk,onQuick,dayStreak,dailyDone,extrasFor,equipped,routeStars,routeOpen,receiptKey,PROFILE_KEY} from './meta.js';
 import {createHub,countdown} from './hub.js';
 import {createSideGames} from './sidegames.js';
 
@@ -80,6 +83,16 @@ const scoreOf=s=>s.mode==='trip'?tripStars(s):s.total;
 let rollNext=false;
 let state=startState(),rolling=false,attempt=null,shownScore=scoreOf(state),shownLives=state.lives;
 const audio=createGameAudio();
+// ---- Neon theme and CRT look ----
+const themeKey=()=>equipped(profile,'theme').key;
+function applyTheme(){
+  const key=themeKey(),root=document.documentElement;
+  if(root.dataset.theme!==key)root.dataset.theme=key;
+  root.classList.toggle('no-crt',!profile.crt);
+  const meta=document.querySelector('meta[name=theme-color]');
+  if(meta)meta.content=getComputedStyle(root).getPropertyValue('--page').trim()||'#0b0420';
+}
+applyTheme();
 const mix=readMix();
 function applyMix(){
   audio.setVolumes(mix.music/100,mix.effects/100);
@@ -98,7 +111,17 @@ for(const key of ['music','effects']){
   slider.addEventListener('change',()=>writeMix(mix));
 }
 applyMix();
-preferPlayback(state.sound);
+// ---- Sound choice ----
+// Players who never chose get sound on, but the iPhone's silent switch still mutes it.
+// Once someone taps a sound button themselves, their choice wins, silent switch or not.
+const SOUND_KEY='will-it-clear.sound.v1';
+function soundChoice(){try{return localStorage.getItem(SOUND_KEY);}catch{return null;}}
+function chooseSound(on){try{localStorage.setItem(SOUND_KEY,on?'on':'off');}catch{}}
+function session(){preferPlayback(state.sound&&soundChoice()!==null);}
+// Sound on from before this version was the player's own choice.
+if(soundChoice()===null&&state.sound)chooseSound(true);
+state={...state,sound:soundChoice()!=='off'};
+session();
 function syncAudio(){
   audio.stop();
   if(!state.sound||document.hidden||!attempt)return;
@@ -110,7 +133,75 @@ function cue(kind,arg){if(state.sound&&!document.hidden)audio.cue(kind,arg);}
 const musicWanted=()=>state.sound&&state.music!==false&&!document.hidden;
 function syncMusic(){audio.music(musicWanted());musicFollow();}
 // The music gets busier as your streak grows and strips back after a miss.
-function musicFollow(){const g=state.last;audio.musicLevel(g?.lifeLost?0:state.streak>=5?3:state.streak>=3?2:1);}
+function musicFollow(){
+  if(musicContext==='title'){audio.musicLevel(2);return;}
+  if(musicContext==='rush')return;
+  const g=state.last;audio.musicLevel(g?.lifeLost?0:state.streak>=5?3:state.streak>=3?2:1);
+}
+// ---- Soundtrack: which song the deck plays ----
+// The title has its own theme and Beam Rush has its own; everything else plays the tape.
+let musicContext='title';
+const trackFor=()=>musicContext==='title'?'horizon':musicContext==='rush'?'rush':profile.tape.track;
+audio.setTrack(trackFor());
+function setContext(next){musicContext=next;audio.setTrack(trackFor());musicFollow();refreshDeck();}
+function tapeTo(id){
+  if(!TAPE.includes(id))return;
+  profile.tape.track=id;saveProfile(profile);
+  if(musicContext==='play')audio.setTrack(id);
+  refreshDeck();
+}
+function tapeStep(step){const i=TAPE.indexOf(profile.tape.track);tapeTo(TAPE[(i+step+TAPE.length)%TAPE.length]);}
+audio.hooks.track=id=>{
+  nowPlaying(id);refreshDeck();
+  const got=hearSong(profile,id);if(got.length){reward(got,true);hub.badge();}
+};
+// Radio mode: after a song plays through twice, the next one comes on.
+audio.hooks.loop=(id,pass)=>{if(musicContext==='play'&&profile.tape.mode==='radio'&&pass%2===0)tapeStep(1);};
+// The cabinet's neon edge breathes with the kick drum (an opacity fade, so it costs no layout).
+const beatGlow=$('beat-glow');
+audio.hooks.beat=(delay,down)=>{
+  if(reducedMotion()||document.hidden||!profile.crt||!beatGlow.animate)return;
+  setTimeout(()=>beatGlow.animate([{opacity:down?.9:.45},{opacity:0}],{duration:down?560:380,easing:'cubic-bezier(.2,.9,.3,1)'}),Math.max(0,delay*1000));
+};
+let osdTimer=0;
+function nowPlaying(id){
+  const osd=$('osd'),song=SONGS[id];if(!song||!osd)return;
+  const t=$('title-track');if(t)t.textContent='▶ '+song.name.toUpperCase();
+  // The title screen shows its own track line.
+  if(musicContext==='title')return;
+  $('osd-track').textContent=song.name.toUpperCase();
+  try{if(!osd.matches(':popover-open'))osd.showPopover();}catch{}
+  osd.classList.remove('show');void osd.offsetWidth;osd.classList.add('show');
+  clearTimeout(osdTimer);osdTimer=setTimeout(()=>{osd.classList.remove('show');setTimeout(()=>{try{osd.hidePopover();}catch{}},400);},2600);
+}
+let deckDrawn='';
+function refreshDeck(){
+  const id=profile.tape.track,song=SONGS[id],i=TAPE.indexOf(id);
+  if(!$('deck-title'))return;
+  const playing=musicWanted()&&audio.playing;
+  // Skip the work when nothing on the deck changed (this runs whenever a song starts).
+  const drawn=[id,playing,musicWanted(),musicContext,profile.tape.mode,state.sound,state.music].join('|');
+  if(drawn===deckDrawn)return;deckDrawn=drawn;
+  $('deck-title').textContent=song.name;$('deck-label').textContent=song.name;
+  $('deck-meta').textContent=song.bpm+' BPM · '+song.key;
+  $('deck-side').textContent='SIDE A · '+(i+1)+'/'+TAPE.length;
+  $('cassette').classList.toggle('spinning',playing&&musicContext!=='title');
+  const play=$('deck-play');play.setAttribute('aria-pressed',String(musicWanted()));play.setAttribute('aria-label',musicWanted()?'Pause music':'Play music');
+  icon(play.firstElementChild,musicWanted()?'pause':'playL');
+  const mode=$('deck-mode');mode.textContent=profile.tape.mode==='radio'?'Radio':'Loop';mode.setAttribute('aria-pressed',String(profile.tape.mode==='radio'));
+  $('deck-list').replaceChildren(...TAPE.map((t,n)=>{
+    const li=document.createElement('li'),b=document.createElement('button');b.type='button';
+    b.className='deck-track'+(t===id?' on':'');
+    b.append(Object.assign(document.createElement('b'),{textContent:String(n+1).padStart(2,'0')}),
+      Object.assign(document.createElement('span'),{textContent:SONGS[t].name}),
+      Object.assign(document.createElement('small'),{textContent:t==='horizon'?'Title theme':t==='rush'?'Beam Rush':SONGS[t].bpm+' BPM'}));
+    b.setAttribute('aria-current',String(t===id));
+    b.addEventListener('click',()=>{cue('tape');tapeTo(t);if(!musicWanted())setMusic(true);});
+    li.append(b);return li;
+  }));
+  $('deck-note').textContent=!state.sound?'Sound is off. Tap play or the speaker to turn it on.':state.music===false?'Music is off. Tap play to start the tape.':'Songs are made live on your device. No downloads.';
+}
+
 function musicButton(){
   const on=state.music!==false&&state.sound,btn=$('music'),label=on?'Turn music off':'Turn music on';
   btn.title=label;btn.setAttribute('aria-label',label);btn.setAttribute('aria-pressed',String(on&&state.sound));
@@ -303,7 +394,13 @@ function confetti(){
 function shake(){
   if(reducedMotion())return;
   const v=$('view');v.classList.remove('shake');void v.offsetWidth;v.classList.add('shake');
+  if(profile.crt)scene.glitch(300);
   haptic('impact');
+}
+// A perfect call: the frame flashes with the theme's neon.
+function neonFlash(){
+  if(reducedMotion())return;
+  const f=document.createElement('i');f.className='neon-flash';fx(f,900);
 }
 // Close calls: zoom in on the gap for the slow-motion finish, muffle the music, then snap back.
 function zoom(on){
@@ -316,12 +413,12 @@ function celebrate(ctx={}){
   const data=currentRound(state);
   if(data.surprise==='pterodactyl'&&!reducedMotion()&&!ctx.waited){later(()=>celebrate({...ctx,waited:true}),afterBite());return;}
   musicFollow();
-  if(!g.quick&&!g.voided&&g.err===0)haptic('perfect');
+  if(!g.quick&&!g.voided&&g.err===0){haptic('perfect');neonFlash();}
   if(g.voided){stamp('DO-OVER!','gold');return;}
   if(g.quick){
     if(g.right){if(state.total%5===0)haptic('perfect');stamp(state.total%5===0?state.total+' IN A ROW!':'+1',state.total%5===0?'gold':'good');cue('chime',Math.min(14,state.total-1));}
     else{stamp(g.timedOut?'TOO SLOW!':'WRONG CALL','bad');cue('life');haptic('miss');}
-    if(state.over)later(()=>{if(dialogOpen())return;cue('over');openOver();},1300);
+    if(state.over)later(()=>{if(dialogOpen())return;cue('gameover');openOver();},1300);
     return;
   }
   if(state.mode==='trip'){
@@ -355,7 +452,7 @@ function celebrate(ctx={}){
   if(state.challenge&&prev<=state.challenge&&state.total>state.challenge)later(()=>{stamp('CHALLENGE BEATEN!','gold');confetti();cue('best');},POLISH.medalDelay*slot++);
   nudgeSound();
   if(g.peekGained&&slot===1)later(()=>stamp('+1 PEEK','good'),900);
-  if(state.over)later(()=>{if(dialogOpen())return;cue(state.mode==='daily'?'medal':'over');openOver();},1300);
+  if(state.over)later(()=>{if(dialogOpen())return;cue(state.mode==='daily'?'medal':'gameover');openOver();},1300);
 }
 
 // What the driver shouts when the vehicle gets to the bridge.
@@ -644,9 +741,33 @@ function openOver(s=state){
   const marks=trip?[...(s.stars||'')].map(c=>starEmoji[c]):[...h].map(c=>emoji[c]);
   $('over-grid').replaceChildren(...marks.map((t,i)=>{const e=document.createElement('span');e.textContent=t;e.style.animationDelay=(.45+i*POLISH.gridStagger/1000)+'s';return e;}));
   [...box.querySelectorAll('.over-head,.over-score,.over-pay,.over-medal,.over-target,.over-stats,.over-quip,.over-actions,.over-next')].forEach((el,i)=>el.style.animationDelay=(i*POLISH.overStagger/1000)+'s');
+  audio.muffle(true);
+  // The share picture is drawn once the results have settled in, so it never stutters the count-up.
+  setTimeout(()=>{if(box.open&&overRun===s)prepareCard(s);},1200);
   box.showModal();$('again').focus();hub.raise();
   // The final score counts up from zero.
   if(!reducedMotion()){const target=scoreOf(s),t0=performance.now();(function tick(now){const u=Math.min(1,(now-t0)/900);$('over-score').textContent=Math.round(target*(1-(1-u)**3)).toLocaleString('en-US');if(u<1&&box.open)requestAnimationFrame(tick);})(t0);}
+}
+// ---- Share card ----
+let cardFile=null,cardFor=null;
+function cardResult(s){
+  const mode=modeOf(s),n=v=>v.toLocaleString('en-US'),h=s.history.slice(-s.round);
+  if(mode==='trip')return {title:'Road Trip · Route '+s.route,score:String(tripStars(s)),unit:'STARS OF '+TRIP_BRIDGES*3,history:[...(s.stars||'')].map(c=>'XOGP'[c]||'X').join(''),lines:['Every bridge, rated in stars']};
+  if(mode==='quick')return {title:'Quick Call',score:n(s.total),unit:'CALLS IN A ROW',history:h,lines:['Best ever '+n(Math.max(profile.quick.best,s.total))]};
+  if(mode==='daily'){const st=dayStreak(profile);return {title:'Daily Run #'+s.daily,score:n(s.total),unit:'POINTS',history:h,lines:[st>1?st+'-day streak':'Ten bridges, the same for everyone']};}
+  const mi=medalIndex(s.total);
+  return {title:'Arcade run',score:n(s.total),unit:'POINTS',history:h,lines:[(mi>=0?MEDALS[mi][0]+' medal · ':'')+s.round+' bridges · best streak '+s.bestStreak]};
+}
+async function prepareCard(s){
+  cardFile=null;cardFor=s;
+  // Only devices that can share a picture need one.
+  if(!navigator.canShare)return;
+  try{
+    const blob=await renderCard(cardResult(s),themeKey());
+    if(cardFor!==s||!blob)return;
+    const file=new File([blob],'will-it-clear.png',{type:'image/png'});
+    if(navigator.canShare({files:[file]}))cardFile=file;
+  }catch{}
 }
 $('share').addEventListener('click',async()=>{
   // Arcade shares carry a challenge link: friends who open it get the same bridges and your score to beat.
@@ -655,7 +776,11 @@ $('share').addEventListener('click',async()=>{
   const link=base&&(dare?base+'#c-'+s.seed.toString(36)+'-'+s.total.toString(36)+(pool?'-'+pool.toString(16):''):base);
   const text=shareText(s)+(dare&&link?'\nCan you beat it? Same bridges:':'');
   try{
-    if(navigator.share){await navigator.share({title:'Will It Clear?',text,url:link||undefined});$('share-status').textContent='Shared!';return;}
+    if(navigator.share){
+      const payload={title:'Will It Clear?',text,url:link||undefined};
+      if(cardFile&&cardFor===s&&navigator.canShare?.({files:[cardFile]}))payload.files=[cardFile];
+      await navigator.share(payload);$('share-status').textContent='Shared!';return;
+    }
   }catch(e){if(e?.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(text+(link?'\n'+link:''));$('share-status').textContent=dare&&link?'Copied! The link dares friends to beat you.':'Copied to clipboard!';}
   catch{
@@ -681,6 +806,8 @@ $('again').addEventListener('click',()=>{
   else newRun();
 });
 $('over-next').addEventListener('click',()=>{$('over').close();overNext?.();});
+// The music comes back up from under water when the results close.
+$('over').addEventListener('close',()=>audio.muffle(false));
 
 // ---- Modes: Arcade and the Daily Run ----
 // Switching waits for the current drive to finish.
@@ -739,7 +866,7 @@ const hub=createHub({profile,
     trip:r=>startTrip(r),
     quick:()=>{hub.close();startQuick();},
     rush:()=>{hub.close();launchRush();},
-    look:()=>scene.setLook({paint:look().paint}),
+    look:()=>{scene.setLook({paint:look().paint});applyTheme();title.retheme();},
     hear:k=>audio.horn(k),
     install:async()=>{if(!installPrompt)return;installPrompt.prompt();try{await installPrompt.userChoice;}catch{}installPrompt=null;hub.refresh();},
     daily:()=>{hub.close();startDaily();},
@@ -752,6 +879,7 @@ const sideGames=createSideGames({
   playAudio:(data)=>{if(state.sound&&!document.hidden){const start=performance.now();audio.round(data,()=>(performance.now()-start)/1000,reducedMotion(),look().horn);}},
   stopAudio:()=>audio.stop()
 });
+let rushRewards=null;
 const openRush=createRush({
   profile,look,cue,
   play:data=>{
@@ -760,13 +888,15 @@ const openRush=createRush({
     audio.round(data,()=>(performance.now()-start)/1000,reducedMotion(),look().horn);
   },
   stop:()=>audio.stop(),
-  level:chain=>chain===null?musicFollow():audio.musicLevel(Math.min(3,1+chain)),
-  finish:result=>{reward(onRush(profile,result),true);hub.badge();}
+  level:chain=>chain===null?setContext('play'):audio.musicLevel(Math.min(3,1+chain)),
+  // The record is saved as the last beam stops; its rewards wait for that truck to arrive.
+  finish:result=>{rushRewards=onRush(profile,result);hub.badge();},
+  reveal:()=>{if(rushRewards){reward(rushRewards,true);rushRewards=null;}}
 });
 function launchRush(){
   idle(()=>{
     if(dialogOpen())return;
-    attempt=null;audio.stop();openRush();
+    attempt=null;audio.stop();setContext('rush');openRush();
   });
 }
 $('launch-rush').addEventListener('click',launchRush);
@@ -883,18 +1013,26 @@ $('guess').addEventListener('pointerdown',()=>wrap.classList.add('dragging'));
 for(const ev of ['pointerup','pointercancel','blur'])$('guess').addEventListener(ev,()=>wrap.classList.remove('dragging'));
 $('action').addEventListener('click',act);
 $('sound').addEventListener('click',()=>{
-  state={...state,sound:!state.sound};save();soundButton();musicButton();preferPlayback(state.sound);
+  state={...state,sound:!state.sound};chooseSound(state.sound);save();soundButton();musicButton();session();
   if(state.sound&&!attempt)audio.ping();else syncAudio();
-  syncMusic();
+  syncMusic();refreshDeck();
 });
-$('music').addEventListener('click',()=>{
-  // Turning music on while everything is muted turns sound on too.
-  const on=!(state.music!==false&&state.sound);
-  state={...state,music:on,sound:on?true:state.sound};save();soundButton();musicButton();preferPlayback(state.sound);
-  syncMusic();
-});
+// Turning music on while everything is muted turns sound on too.
+function setMusic(on){
+  if(on&&!state.sound)chooseSound(true);
+  state={...state,music:on,sound:on?true:state.sound};save();soundButton();musicButton();session();
+  syncMusic();refreshDeck();
+}
+$('music').addEventListener('click',()=>setMusic(!(state.music!==false&&state.sound)));
+// ---- Tape deck buttons (Menu → Play) ----
+$('deck-play').addEventListener('click',()=>{cue('tape');setMusic(!musicWanted());});
+$('deck-prev').addEventListener('click',()=>{cue('tape');tapeStep(-1);if(!musicWanted())setMusic(true);});
+$('deck-next').addEventListener('click',()=>{cue('tape');tapeStep(1);if(!musicWanted())setMusic(true);});
+$('deck-mode').addEventListener('click',()=>{cue('tape');profile.tape.mode=profile.tape.mode==='radio'?'loop':'radio';saveProfile(profile);refreshDeck();});
+const crtSwitch=$('crt');crtSwitch.checked=profile.crt;
+crtSwitch.addEventListener('change',()=>{profile.crt=crtSwitch.checked;saveProfile(profile);applyTheme();});
 // Browsers only start audio after a tap, so a returning player's music starts on their first touch.
-document.addEventListener('pointerdown',()=>{if(musicWanted())syncMusic();},{once:true,capture:true});
+document.addEventListener('pointerdown',()=>{if(!title.isOpen&&musicWanted())syncMusic();},{once:true,capture:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushGuess();syncAudio();syncMusic();});
 window.addEventListener('pageshow',e=>{
   if(e.persisted){qt.last=performance.now();syncAudio();syncMusic();scheduleQuickNext();}
@@ -925,4 +1063,40 @@ window.addEventListener('storage',e=>{
   const saved=modeOf(state)==='arcade'?read():readMode(state.mode);
   if(saved){clearTimeout(guessTimer);guessTimer=null;rolling=false;attempt=null;audio.stop();quickStop();state=saved;shownScore=scoreOf(state);shownLives=state.lives;paint();}
 });
-saveProfile(profile);save();paint();hub.badge();takeChallenge();
+// ---- Title screen ----
+const title=createTitle({dialog:$('title'),canvas:$('title-art'),theme:themeKey,reduced:reducedMotion,onStart:fromTitle,
+  onClose:()=>{if(musicContext==='title')setContext('play');}});
+function titleLabels(){
+  const s=state,mode=modeOf(s),busy=!s.over&&(s.round>1||s.total>0);
+  $('title-start-label').textContent=!busy?'PRESS START':'CONTINUE · '+(mode==='daily'?'DAILY '+s.round+'/'+DAILY_ROUNDS:mode==='trip'?'ROUTE '+s.route:mode==='quick'?'QUICK CALL':'ROUND '+s.round);
+  const hi=Math.max(arcade.best||0,profile.stats.arcadeBest||0);
+  $('title-hi').textContent=hi?'HI-SCORE '+hi.toLocaleString('en-US'):'HOW LOW CAN YOU GO?';
+  const on=state.sound;
+  $('title-sound').setAttribute('aria-pressed',String(on));$('title-sound-label').textContent=on?'SOUND ON':'SOUND OFF';
+  icon($('title-sound').firstElementChild,on?'volume':'mute');
+  $('title-daily-label').textContent=dailyDone(profile)?'DAILY ✓':'DAILY RUN';
+}
+function fromTitle(choice){
+  save();cue('start');
+  setContext('play');
+  // The tape starts as the warp clears, so the start chord rings on its own first.
+  setTimeout(()=>{if(musicWanted())syncMusic();refreshDeck();},reducedMotion()?0:450);
+  setTimeout(()=>{
+    if(choice==='daily')startDaily();
+    takeChallenge();nudgeSound();
+  },reducedMotion()?0:700);
+}
+$('title-start').addEventListener('click',()=>title.start('play'));
+$('title-daily').addEventListener('click',()=>title.start('daily'));
+$('title-sound').addEventListener('click',()=>{
+  state={...state,sound:!state.sound};chooseSound(state.sound);save();session();soundButton();musicButton();titleLabels();
+  if(state.sound){audio.ping();syncMusic();}else audio.music(false);
+  refreshDeck();
+});
+// Tapping the attract screen wakes the cabinet: the title theme comes on. (A click, because
+// iPhones only let sound start from a finished tap.)
+$('title').addEventListener('click',e=>{if(!e.target.closest('button')&&musicWanted())syncMusic();});
+saveProfile(profile);save();paint();hub.badge();refreshDeck();titleLabels();
+// A friend's challenge link, or ?play, skips straight to the game.
+if(location.hash.startsWith('#c-')||new URLSearchParams(location.search).has('play')){setContext('play');takeChallenge();}
+else title.open();

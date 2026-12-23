@@ -1,5 +1,7 @@
 import {approachSeconds, flyingLoo, hasIncident, nearMiss, crashReal, closeCall, driveTime, canOpener, CLOSE} from './engine.js';
 import {BITE_TIME} from './surprises.js';
+import {createSynthwave,SONGS,SONG} from './music.js';
+export {createSynthwave,SONGS,SONG};
 
 // Horns from the Garage play when a vehicle clears the bridge. "Beep Beep" is the original clear sound.
 // Each one is written against note(time, length, startHz, endHz, volume, wave, filter).
@@ -171,198 +173,7 @@ export function preferPlayback(on){
   try{if(navigator.audioSession)navigator.audioSession.type=on?'playback':'auto';}catch{}
 }
 
-// ---- Synthwave soundtrack ----
-// "Midnight Overpass" — 32 bars, D minor. Each chord has a bass note
-// and a close upper voicing. Common tones carry between bars.
-export const SONG={bpm:104,volume:.38,duckTo:.35};
-const Dm=[38,[57,60,64,65]],Bb=[34,[57,58,62,65]],F=[41,[57,60,65,67]],
-      C=[36,[55,60,62,64]],Gm=[43,[58,62,65,69]],A7=[33,[55,61,64,69]],
-      CE=[40,[55,60,64,67]],Asus=[33,[55,62,64,69]];
-const PROG=[Dm,Bb,F,C,Dm,Bb,Gm,A7, F,CE,Dm,Bb,Gm,Bb,Asus,A7,
-            Bb,C,Dm,Dm,Bb,C,Asus,A7, Dm,Bb,F,C,Gm,Bb,Asus,A7];
-// [sixteenth, MIDI note, length in sixteenths]. The pickup to the
-// octave D answers a descending A–F–E, then returns over the final lift.
-const HOOK=[
-  [[2,69,2],[5,65,2],[8,64,3],[12,65,2],[14,69,2]],
-  [[0,74,6],[8,72,2],[11,69,4]],
-  [[2,69,2],[5,65,2],[8,67,3],[12,69,2],[14,72,2]],
-  [[0,67,7],[10,64,3]],
-  [[2,69,2],[5,65,2],[8,64,3],[12,65,2],[14,69,2]],
-  [[0,74,6],[8,76,2],[10,77,5]],
-  [[0,74,5],[6,70,3],[10,69,2],[12,67,3]],
-  [[0,64,4],[6,61,3],[10,64,3]]
-];
-const LIFT=[
-  [[0,72,6],[8,69,2],[10,72,2],[13,77,3]],
-  [[0,76,7],[10,72,4]],
-  [[2,69,2],[5,72,2],[8,74,5],[14,76,2]],
-  [[0,77,8],[10,74,4]],
-  [[0,70,3],[4,69,2],[7,67,4],[12,74,3]],
-  [[0,72,6],[8,69,3],[12,65,3]],
-  [[0,64,3],[4,67,3],[8,69,6]],
-  [[0,73,8]]
-];
-const PULSE=[0,3,6,8,10,12,14],DRIVE=[0,2,4,6,8,10,12,14];
-const ARP=[0,2,1,3,2,1,3,1],REVERSE=[3,1,2,0,1,3,2,1];
-const mtof=m=>440*2**((m-69)/12);
-function impulse(ctx,sec,decay){
-  const len=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,len,ctx.sampleRate);
-  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay);}
-  return b;
-}
-export function createSynthwave(ctx,dest){
-  const S16=60/SONG.bpm/4,noise=noiseBuffer(ctx);
-  const bus=ctx.createGain();bus.gain.value=0;
-  // Muffles the whole track during slow motion.
-  const muff=ctx.createBiquadFilter();muff.type='lowpass';muff.frequency.value=20000;muff.Q.value=.5;
-  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;comp.attack.value=.01;comp.release.value=.25;
-  bus.connect(muff);muff.connect(comp);comp.connect(dest);
-  // Intensity follows your streak: 0 = stripped back, 1 = theme, 2 = extended lead, 3 = full drive.
-  let level=1;
-  const hall=ctx.createConvolver();hall.buffer=impulse(ctx,1.85,2.2);const hallOut=ctx.createGain();hallOut.gain.value=.3;hall.connect(hallOut);hallOut.connect(bus);
-  // The 80s snare: a short room whose tail is chopped off ("gated").
-  const room=ctx.createConvolver();room.buffer=impulse(ctx,.8,1.1);const gate=ctx.createGain();gate.gain.value=0;room.connect(gate);gate.connect(bus);
-  const echo=ctx.createDelay(1);echo.delayTime.value=3*S16;const fb=ctx.createGain();fb.gain.value=.38;
-  const tone=ctx.createBiquadFilter();tone.type='lowpass';tone.frequency.value=2400;
-  echo.connect(tone);tone.connect(fb);fb.connect(echo);const echoOut=ctx.createGain();echoOut.gain.value=.29;tone.connect(echoOut);
-  // Share stereo strips across voices. Keep kick, snare and bass centered.
-  const strip=(pan,out)=>{
-    const p=ctx.createStereoPanner();p.pan.value=pan;p.connect(out);return p;
-  };
-  const swell=ctx.createGain();swell.connect(bus);swell.connect(hall);
-  const left=strip(-.63,swell),right=strip(.63,swell);
-  const west=strip(-.37,bus),east=strip(.37,bus);
-  echoOut.connect(east);
-  function env(g,t,a,peak,d,sus,rel,end){
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);
-    g.gain.exponentialRampToValueAtTime(Math.max(.0001,sus),t+a+d);g.gain.setValueAtTime(Math.max(.0001,sus),end);
-    g.gain.exponentialRampToValueAtTime(.0001,end+rel);
-  }
-  function osc(type,freq,t,end,dest,detune=0){const o=ctx.createOscillator();o.type=type;o.frequency.value=freq;o.detune.value=detune;o.connect(dest);o.start(t);o.stop(end);return o;}
-  function kick(t){
-    // Let the pad swell in the spaces between the kick transients.
-    swell.gain.setValueAtTime(1,t);swell.gain.linearRampToValueAtTime(.42,t+.012);
-    swell.gain.linearRampToValueAtTime(1,t+.22);
-    const o=ctx.createOscillator(),g=ctx.createGain();
-    o.frequency.setValueAtTime(186,t);o.frequency.exponentialRampToValueAtTime(67,t+.038);o.frequency.exponentialRampToValueAtTime(49,t+.16);
-    g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.34);o.connect(g);g.connect(bus);o.start(t);o.stop(t+.36);
-  }
-  function snare(t){
-    const n=ctx.createBufferSource();n.buffer=noise;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1900;f.Q.value=.7;
-    const g=ctx.createGain();g.gain.setValueAtTime(.42,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);
-    n.connect(f);f.connect(g);g.connect(bus);g.connect(room);n.start(t);n.stop(t+.22);
-    const og=ctx.createGain();og.gain.setValueAtTime(.24,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);
-    const o=osc('triangle',200,t,t+.12,og);o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(140,t+.08);og.connect(bus);
-    gate.gain.cancelScheduledValues(t);gate.gain.setValueAtTime(.6,t);gate.gain.setValueAtTime(.6,t+.24);gate.gain.linearRampToValueAtTime(0,t+.29);
-  }
-  function hat(t,accent){
-    const n=ctx.createBufferSource();n.buffer=noise;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7500;
-    const g=ctx.createGain();g.gain.setValueAtTime(accent?.09:.04,t);g.gain.exponentialRampToValueAtTime(.001,t+(accent?.07:.035));
-    n.connect(f);f.connect(g);g.connect(accent?east:west);n.start(t,Math.random()*.4);n.stop(t+.09);
-  }
-  function tom(t,m,out){
-    const g=ctx.createGain(),hz=mtof(m);
-    g.gain.setValueAtTime(.27,t);g.gain.exponentialRampToValueAtTime(.0001,t+.34);
-    g.connect(out);g.connect(hall);
-    const o=osc('triangle',hz,t,t+.35,g);
-    o.frequency.setValueAtTime(hz*1.9,t);o.frequency.exponentialRampToValueAtTime(hz,t+.07);
-  }
-  function bass(t,m,dur){
-    const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=2;
-    f.frequency.setValueAtTime(840,t);f.frequency.exponentialRampToValueAtTime(180,t+dur);
-    const g=ctx.createGain();env(g,t,.007,.215,.085,.14,.045,t+dur);f.connect(g);g.connect(bus);
-    // Focused fundamental with a bright attack audible on phone speakers.
-    osc('triangle',mtof(m),t,t+dur+.05,g);
-    osc('sawtooth',mtof(m),t,t+dur+.05,f,4);
-  }
-  function pad(t,notes,dur,quiet){
-    const stereo=[left,right];
-    for(let i=0;i<2;i++){
-      const f=ctx.createBiquadFilter();
-      f.frequency.setValueAtTime(530,t);f.frequency.linearRampToValueAtTime(quiet?920:1780,t+dur*.68);
-      f.frequency.linearRampToValueAtTime(640,t+dur);
-      const g=ctx.createGain();env(g,t,.17,.054,.2,.043,.42,t+dur);f.connect(g);g.connect(stereo[i]);
-      for(const m of notes)osc('sawtooth',mtof(m),t,t+dur+.45,f,i?8:-8);
-    }
-  }
-  function pluck(t,m,v){
-    const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(700,t+.16);
-    const g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
-    f.connect(g);g.connect(west);g.connect(echo);osc('square',mtof(m),t,t+.22,f);
-  }
-  function lead(t,m,dur){
-    const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(2750,t);f.frequency.exponentialRampToValueAtTime(1280,t+dur);
-    const g=ctx.createGain();env(g,t,.018,.079,.12,.057,.14,t+dur);f.connect(g);g.connect(bus);g.connect(echo);g.connect(hall);
-    const lfo=ctx.createOscillator();lfo.frequency.value=5.2;const depth=ctx.createGain();depth.gain.setValueAtTime(0,t);depth.gain.linearRampToValueAtTime(9,t+.3);lfo.connect(depth);
-    for(const [type,det] of [['sawtooth',-5],['square',5]]){const o=osc(type,mtof(m),t,t+dur+.2,f,det);depth.connect(o.detune);
-      o.detune.setValueAtTime(det-45,t);o.detune.linearRampToValueAtTime(det,t+.055);}
-    lfo.start(t);lfo.stop(t+dur+.2);
-  }
-  function step(s,t){
-    const bar=Math.floor(s/16)%PROG.length,b=s%16,[root,chord]=PROG[bar];
-    const bridge=bar>=16&&bar<22,fill=bar%8===7&&b>=12;
-    const drive=level>=2||bar>=24||(bar>=8&&bar<16);
-    if(b===0)pad(t,chord,16*S16,bridge||level===0);
-    // Drop out for six bars. Leave a delayed response to the chorus.
-    if(bridge&&level<3){
-      if(b===0||b===10)bass(t,root,S16*4.6);
-      if(bar>=20&&b%8===0)kick(t);
-      if(level&&b%4===2)pluck(t,chord[ARP[b/2]]+12,.047);
-      return;
-    }
-    if(fill){
-      if(level&&b!==13)tom(t,b===12?57:b===14?52:45,b===12?west:b===14?bus:east);
-      return;
-    }
-    if(b===0||b===8||(b===10&&bar%2)||(b===14&&level===3))kick(t);
-    if(b===4||b===12)snare(t);
-    if(b%4===2||(level&&b%2===0)||(level===3&&b%4===3))hat(t,b%4===2);
-    if((drive?DRIVE:PULSE).includes(b)){
-      const note=b===6?root+12:b===14?PROG[(bar+1)%PROG.length][0]+12:root;
-      bass(t+(b%8===0?.027:0),note,S16*1.62);
-    }
-    if(!level)return;
-    if(level===3||b%2===0){
-      const pattern=bar%2?REVERSE:ARP;
-      pluck(t,chord[pattern[level===3?b%8:b/2]]+12,b%2?.021:.037);
-    }
-    // Even a new player hears the theme. Longer streaks fill the rests.
-    if(drive||bar%8<2||bar%8===4){
-      const line=(bar>=8&&bar<24||bar>=28?LIFT:HOOK)[bar%8];
-      for(const [start,m,length] of line)if(start===b)lead(t,m,S16*(length-.24));
-    }
-  }
-  let timer=0,next=0,count=0,running=false;
-  const tick=()=>{
-    // Skip missed beats after an interruption instead of firing them all at once.
-    const now=ctx.currentTime;
-    if(next<now){
-      const missed=Math.ceil((now-next)/S16);
-      count+=missed;next+=missed*S16;
-    }
-    while(next<now+.25){step(count,next);next+=S16;count++;}
-  };
-  return {
-    start(){
-      if(running)return;running=true;count=Math.ceil(count/16)*16;next=ctx.currentTime+.08;
-      const t=ctx.currentTime;bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(bus.gain.value,t);bus.gain.linearRampToValueAtTime(SONG.volume,t+1.2);
-      tick();timer=setInterval(tick,75);
-    },
-    stop(){
-      if(!running)return;running=false;clearInterval(timer);
-      const t=ctx.currentTime;bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(bus.gain.value,t);bus.gain.linearRampToValueAtTime(0,t+.4);
-    },
-    // Dip the music under a crash, then bring it back.
-    duck(){
-      if(!running)return;const t=ctx.currentTime;bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(bus.gain.value,t);
-      bus.gain.linearRampToValueAtTime(SONG.volume*SONG.duckTo,t+.05);bus.gain.linearRampToValueAtTime(SONG.volume,t+1.2);
-    },
-    // For offline rendering in tests: schedule a fixed number of 16th-note steps from time t0.
-    setLevel(n){level=Math.max(0,Math.min(3,n));},
-    muffle(on){const t=ctx.currentTime;muff.frequency.cancelScheduledValues(t);muff.frequency.setValueAtTime(muff.frequency.value,t);muff.frequency.exponentialRampToValueAtTime(on?650:20000,t+(on?.15:.35));},
-    render(steps,t0=0){bus.gain.setValueAtTime(SONG.volume,0);for(let i=0;i<steps;i++)step(i,t0+i*S16);}
-  };
-}
+// ---- Synthwave soundtrack: the songs and their engine live in music.js ----
 
 export function createGameAudio(){
   let ctx,output,buffer,generation=0;
@@ -373,7 +184,10 @@ export function createGameAudio(){
     for(const source of sources){try{source.stop();}catch{}}
     sources.clear();
   }
-  let song=null,songWanted=false,level=1,muffled=false;
+  // One engine per song, made the first time it plays. `track` is the song the deck wants.
+  let songs={},track='overpass',song=null,songWanted=false,level=1,muffled=false;
+  // beat(seconds from now, downbeat), loop(song id, pass), track(song id) — set by the game.
+  const hooks={beat:null,loop:null,track:null};
   let lastTick=-Infinity;
   let musicBus,effectsBus,musicVolume=1,effectsVolume=1;
   // User gain sits after the score's ducking and filters. All stings use the
@@ -405,7 +219,7 @@ export function createGameAudio(){
     const Audio=window.AudioContext||window.webkitAudioContext;
     if(!Audio)return false;
     if(!ctx||ctx.state==='closed'){
-      ctx=new Audio();buffer=noiseBuffer(ctx);song=null;
+      ctx=new Audio();buffer=noiseBuffer(ctx);song=null;songs={};
       musicBus=channel(musicVolume);effectsBus=channel(effectsVolume*.82);
     }
     if(ctx.state!=='running')await ctx.resume();
@@ -428,21 +242,40 @@ export function createGameAudio(){
     }catch{}
   }
   // The soundtrack has its own output, so stopping sound effects never cuts the music.
+  function engine(id){
+    if(!songs[id])songs[id]=createSynthwave(ctx,musicBus,SONGS[id],{
+      beat:(t,down)=>{if(song===songs[id])hooks.beat?.(t-ctx.currentTime,down);},
+      loop:pass=>{if(song===songs[id])hooks.loop?.(id,pass);}
+    });
+    return songs[id];
+  }
   async function music(on){
     songWanted=on;
     if(!on||!musicVolume){song?.stop();return;}
     try{
       if(!await ensure()||!songWanted||!musicVolume||document.hidden)return;
-      if(!song){
-        song=createSynthwave(ctx,musicBus);
-        song.setLevel(level);
-        if(muffled)song.muffle(true);
+      const next=engine(track);
+      if(song===next&&next.running)return;
+      // Changing tapes: the old song fades out as the new one starts from its first bar,
+      // then its voices and reverbs are let go.
+      if(song&&song!==next){
+        const old=song;old.stop(.7);next.rewind();
+        setTimeout(()=>{if(song===old)return;old.dispose();for(const k in songs)if(songs[k]===old)delete songs[k];},1000);
       }
+      song=next;song.setLevel(level);song.muffle(muffled);
       song.start();
+      hooks.track?.(track);
     }catch{}
   }
+  function setTrack(id){
+    if(!SONGS[id]||id===track)return;
+    track=id;
+    if(songWanted&&song?.running)music(true);
+  }
   return {
-    stop,music,setVolumes,
+    stop,music,setVolumes,setTrack,hooks,
+    get track(){return track;},
+    get playing(){return !!song?.running;},
     duck(){song?.duck();},
     musicLevel(n){level=n;song?.setLevel(n);},
     muffle(on){muffled=on;song?.muffle(on);},
@@ -469,7 +302,15 @@ export function createGameAudio(){
         streak:m=>{[440,554,659].forEach((f,i)=>m.note(i*.07,.1,f,f*1.06,.11,'square',2800));},
         life:m=>{m.note(0,.18,330,250,.15,'square',1500);m.note(.2,.34,247,150,.15,'square',1200);},
         bonk:m=>{m.note(0,.1,700,160,.18,'square',2000);m.noise(0,.06,.2,1600,'bandpass');m.note(.1,.32,260,520,.08,'sine');[392,370,349,311].forEach((f,i)=>m.note(.42+i*.16,.15,f,f*.97,.09,'triangle'));},
-        over:m=>{[392,330,262,196].forEach((f,i)=>m.note(i*.2,.22,f,f*.97,.14,'square',1600));}
+        over:m=>{[392,330,262,196].forEach((f,i)=>m.note(i*.2,.22,f,f*.97,.14,'square',1600));},
+        // Game over: a falling arpeggio into a held minor chord, like the end of a VHS tape.
+        gameover:m=>{[784,698,622,523,466,392].forEach((f,i)=>m.note(i*.11,.2,f,f*.98,.09,'square',2600));
+          for(const f of [196,233,294])m.note(.68,1.5,f,f*.995,.07,'sawtooth',1400);m.note(.68,1.5,98,97,.08,'triangle');},
+        // Pressing START: a rising sweep into a big chord.
+        start:m=>{m.noise(0,.55,.09,2400,'bandpass');m.note(0,.5,220,880,.06,'sawtooth',3000);
+          for(const f of [330,415,494,659])m.note(.5,.9,f,f,.06,'sawtooth',3200);m.note(.5,.9,165,165,.1,'triangle');},
+        // A cassette button: a click and a little motor whirr.
+        tape:m=>{m.noise(0,.025,.12,3000,'bandpass');m.note(.02,.12,180,260,.04,'square',900);}
       };
       if(tunes[kind])return layer(m=>tunes[kind](m));
     },
