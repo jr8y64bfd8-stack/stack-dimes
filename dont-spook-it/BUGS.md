@@ -4,12 +4,12 @@
 - Fixed. A blank button showed on the morning card. check-night.py now looks for buttons with no label.
 - Fixed. Pixel font digits and joined letters were misread (5 as S, "first" as "Arst").
 - Fixed Dec 23. Slow players won few or none of the rounds from about 13 on.
-- Fixed on trail-polish, not live. Two tabs could erase a night, count one twice or skip a round.
-- Fixed on trail-polish, not live. Rounds won before the trail were dropped if they didn't fit in a day.
-- Fixed on trail-polish, not live. "Head down. Follow along." could show right before a stare.
-- Fixed on trail-polish, not live. Days 3, 6 and 10 dragged, up to 61 seconds a round and 59% of it standing still.
-- Fixed on trail-polish, not live. The Copycat's mask paid nothing without a favorite in the meal.
-- Fixed on trail-polish, not live. A movie that loaded slowly never played and counted as seen.
+- Fixed Dec 23. Two tabs could erase a night, count one twice or skip a round.
+- Fixed Dec 23. Rounds won before the trail were dropped if they didn't fit in a day.
+- Fixed Dec 23. "Head down. Follow along." could show right before a stare.
+- Fixed Dec 23. Days 3, 6 and 10 dragged, up to 61 seconds a round and 59% of it standing still.
+- Fixed Dec 23. The Copycat's mask paid nothing without a favorite in the meal.
+- Fixed Dec 23. A movie that loaded slowly never played and counted as seen.
 - Watch. Day 6 is where a clumsy player loses about half of the first tries. It gets kinder after each loss.
 - Watch. After the 25 squares are full there's nothing brand new, just harder nights.
 - High, release gate. No real iPhone check of heat, battery, frame rate, vibration or motion. No signed build.

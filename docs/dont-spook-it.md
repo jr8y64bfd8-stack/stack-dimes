@@ -8,16 +8,16 @@ Updated 2026-12-23
 - **What it is:** a blocky hold-still game. Win over shy animals by day, make them strong, and stand guard together when the beasts come at night
 - **Goal:** a real App Store app for iPhone and Apple Watch. Not tied to welding
 
-## Waiting for the owner's OK: branch `trail-polish`
+## Trail polish (live since Dec 23)
 
-Claude's answer to Codex's audit of the trail. Not live. Everything below this section describes the live game.
+Claude's answer to Codex's audit of the trail. Where this and an older section below disagree, this one is right.
 
 - **Saves:** two tabs can't erase, repeat or invent a win. Old rounds that the trail had dropped count again.
 - **Rounds:** 25 to 35 seconds on every day, a quarter of it standing still. Animals have moods, every animal has a second job (first on day 3), and skill shows.
 - **Signs:** warnings stay up until the animal is done looking, there's a sign by your thumb, the animals show in the dark, strength is on the bar, and the Listener starts with a practice.
 - **Reasons to go on:** the mask pays every meal, night 5 ends in a sunrise and a new forest, a board of 25 (five friends, five beasts) turns keepsakes gold, and every friend has a knack for one beast.
 - **Intro:** always plays its five seconds if it can, isn't used up until it has been seen, and can be replayed.
-- Numbers and reasons: [the answer to the audit](audits/2026-12-23-claude-trail-polish.md). Design: `dont-spook-it/GAME_DESIGN.md`. Nothing here has been on a real iPhone yet.
+- Numbers and reasons: [the answer to the audit](audits/2026-12-23-claude-trail-polish.md). Design: `dont-spook-it/GAME_DESIGN.md`. Not checked on a real iPhone before it went live.
 
 ## Opening movie (live since Dec 23)
 
@@ -42,7 +42,7 @@ The owner found the rounds monotonous and round 10 unrewarding, asked for night 
 - Night: camp, then five nights with five beasts. Pet your friend to keep it calm, freeze when the beast looks, lift your thumb on LET GO. Suggests 5, 14, 24, 35 and 48 strength but never locks. See dont-spook-it/GAME_DESIGN.md.
 - Owner confirmed the first-play clover fix on iPhone.
 - Five thumb rounds, one per animal: clover (Bramble the rabbit), breath (Ember the fox), carrot (Biscuit the fawn), skeeters (Bandit the raccoon), acorn (Hazel the squirrel). Every day brings each friend once, in a new order, and gets harder
-- About 25 to 45 seconds a round, longer on later days
+- 25 to 35 seconds a round
 - Feeding after a win. Favorites: rabbit clover, fox strawberries, fawn apples, raccoon fish, squirrel acorns
 - Seven original music tracks: Dusk Woods, First Snow, Under the Roots, Paper Boats, Lantern, Mosslight, and Moonlit Brook. Auto matches the soundtrack to the forest; manual choice and music off remain available. Warmer felt-piano sound, quieter pads and longer pauses.
 - Five selectable forest worlds: Dusk, Snow, Autumn, Mushroom, Moonlight. Distinct terrain, canopy, sky, lighting, small voxel decorations, and particle colors; Snow has falling flakes. Choices persist locally. World selection is available between rounds.
@@ -84,7 +84,7 @@ The owner found the rounds monotonous and round 10 unrewarding, asked for night 
 - See if it's fun before paying Apple the $99 a year
 
 ## Still to come
-- His verdict on `trail-polish`, then tuning from that
+- His verdict on the polished trail, then tuning from that. Codex reviews it with AUDIT.md
 - One more reason to come back each day (see ROADMAP.md)
 - In-hand test on the play link
 - More animals past the first five

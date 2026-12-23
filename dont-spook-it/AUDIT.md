@@ -4,8 +4,8 @@ For whoever didn't write the last change. Claude built what's described here and
 
 **Review only.** Don't change game code. Write the report to `docs/audits/YYYY-MM-DD-<who>.md`, push only that file, and add one line to the HANDOFF.md log. The owner decides what gets fixed and who fixes it.
 
-## Newest: trail-polish (a branch, not live)
-Claude's answer to [your audit](../docs/audits/2026-12-23-codex.md), finding by finding, with before and after numbers, is in [docs/audits/2026-12-23-claude-trail-polish.md](../docs/audits/2026-12-23-claude-trail-polish.md). Read that and GAME_DESIGN.md first. `git diff origin/main..trail-polish -- dont-spook-it` is the change, one commit per phase.
+## Newest: trail polish (live since 2026-12-23)
+Claude's answer to [your audit](../docs/audits/2026-12-23-codex.md), finding by finding, with before and after numbers, is in [docs/audits/2026-12-23-claude-trail-polish.md](../docs/audits/2026-12-23-claude-trail-polish.md). Read that and GAME_DESIGN.md first. `git diff 63df558..0554d4c -- dont-spook-it` is the change, one commit per phase.
 - **Saves** (`journey-model.js`, `night-model.js`): a result carries the day and step it started from (`mark`), older tabs never write over newer progress, and rounds from before the trail sit in a `bank`.
 - **Rounds** (`Round` and the jobs in `index.html`): moods, a second job for every animal, `tense`, `flow`, `noise`, one look can't lose a round.
 - **Signs:** `sign`, `drawSign`, `meter`, `ART.ears`, `moon`, `eyeShine`, the strength badge and blue squares, the Listener's first lesson.
@@ -18,7 +18,7 @@ Claude's answer to [your audit](../docs/audits/2026-12-23-codex.md), finding by 
   4. Whether day 4 is still spooky now that the animal shows.
   5. The mark for "this result is already settled" is day and step, not a unique id. Look for a way to pay twice.
 
-## Before that: the trail (live since 2026-12-23)
+## Before that: the trail (live earlier the same day)
 Five rounds make a day, night falls by itself, five beasts to beat, strength has no ceiling, and each beast leaves a permanent power. "The trail" in GAME_DESIGN.md has all of it.
 
 ## What changed before that (since da53df2)

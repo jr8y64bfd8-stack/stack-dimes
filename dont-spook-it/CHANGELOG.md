@@ -1,4 +1,4 @@
-# trail-polish branch, not live
+# 2026-12-23, live: trail polish
 ## Intro
 - A movie that arrives late still plays, in full. Before, anything over a second meant never seeing it.
 - It counts as seen once it's really on screen or you skip it. If it can't play, the next visit tries again, up to three times.

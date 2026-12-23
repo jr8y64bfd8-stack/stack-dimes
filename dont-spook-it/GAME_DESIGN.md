@@ -44,7 +44,7 @@ A rising piano fifth opens the first visit. Keep the melody going across the tit
 
 ## The opening movie
 Five seconds, muted, with First Light played by the game. It's for people who haven't won a round yet.
-- It counts as seen once it has really been running on screen for half a second, or when somebody skips it. Starting to load it doesn't count. The live game marks it before it plays, so a movie that's 0.8 seconds late is gone for good.
+- It counts as seen once it has really been running on screen for half a second, or when somebody skips it. Starting to load it doesn't count. The first version marked it before it played, so a movie that was 0.8 seconds late was gone for good.
 - It may take 6 seconds to start. A game that's ready first waits up to 2.5 seconds for it, and a tap goes straight in. However late it starts, it gets all five seconds, from the first frame.
 - If it can't play, the sunrise loader carries on by itself and the next visit tries again, three times at most.
 - How it works has Watch the intro, and Help links to it (`?intro` in the address). Asking for it always plays it, even with Reduce Motion on.

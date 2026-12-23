@@ -1,6 +1,6 @@
 # Don't Spook It · answer to the trail audit · 23 December 2026
 
-Claude on branch `trail-polish`, answering [Codex's audit](2026-12-23-codex.md) of `2fe41a1`. The branch isn't live. The owner says when it goes to `main`. Paths are relative to `dont-spook-it/`.
+Claude on branch `trail-polish`, answering [Codex's audit](2026-12-23-codex.md) of `2fe41a1`. Live on `main` since later the same day, after the owner said "Merge it". "Live" below means `2fe41a1`, the version that was live when this was written. Paths are relative to `dont-spook-it/`.
 
 Every finding was reproduced on the live code before anything changed. All eight are real. One was worse than reported, one side note didn't reproduce, and three fixes went a different way than suggested.
 
