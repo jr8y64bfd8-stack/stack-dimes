@@ -8,7 +8,7 @@ Written 2026-12-20 when the work moved over from Claude. Each game's full status
 
 | Game | Folder | Play link | Where it stands |
 |---|---|---|---|
-| Stack Dimes (TIG welding) | repo root | https://jr8y64bfd8-stack.github.io/stack-dimes/ | Main project. 3D test 9. First one going to the App Store |
+| Stack Dimes (TIG welding) | repo root | https://jr8y64bfd8-stack.github.io/stack-dimes/ | Main project. 3D test 9 is live. The redesign (test 10) is in `next/` with its own link, https://jr8y64bfd8-stack.github.io/stack-dimes/next/ , waiting on the owner. First one going to the App Store |
 | Don't Spook It (hold-still) | `dont-spook-it/` | https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/ | Playable: five rounds a day, then a night, on one trail with five beasts. The next version is on branch `trail-polish`, waiting for the owner's OK. iPhone package builds in `dont-spook-it-app/`. Audit brief: `dont-spook-it/AUDIT.md` |
 | Stackday (daily stacking) | `stackday/` | https://jr8y64bfd8-stack.github.io/stack-dimes/stackday/ | Early web game, one file. Parked |
 | Will It Clear? (arcade) | `will-it-clear-arcade/` | https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/ | Arcade v22 on Pages: synthwave redesign, title screen, five songs, neon themes. See docs/other-games.md |
@@ -33,6 +33,8 @@ Written 2026-12-20 when the work moved over from Claude. Each game's full status
 - `shop.js` blurred shop background. `sound.js` all sounds made live, no audio files. `look.js` machine-face textures
 - Images: `bench.jpg crew.jpg hall.jpg shop.jpg start.jpg walk.webp icon.png`
 
+The redesign is a complete separate copy in `next/`: clipboard, ten work orders, offline. Its file list and how to put it live are in `docs/stack-dimes.md` under Test 10. Don't change the root game to match it.
+
 Script tags use `?v=9` to bust the phone's cache. Bump the number on every push that changes code.
 
 ## Rules that stay
@@ -44,13 +46,14 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 ## Waiting on the owner to test
 
+- Stack Dimes test 10 in `next/`: does he want it live. On his iPhone: FPS on six letters, the exhaust and a T joint, the click on every dab, airplane mode, and the first order with `#new` on the link
 - Stack Dimes test 8: verify pause/resume during arc, swapped controls, Weld log, exhaust tie-in and FPS. From test 7, free-weld letters were 8 FPS and the arc wouldn't start (fixed). Burn-through rebuilt as a see-through rolled rim
 - Don't Spook It: acorn round drifting to one side (fixed), music made about 8 to 9 dB softer and mellower
 - Don't Spook It hold-it-in-your-hand mode has never been tried. It needed its own web link for motion sensors, which it now has. iPhone needs a tap to grant motion access
 
 ## Next up
 
-- Stack Dimes: bike frame job (coped tube), then roll cage (coped, out of position), unlocks, one full audit, then weaving and walking the cup on tube, vertical, horizontal, overhead, aluminum on AC
+- Stack Dimes: put test 10 live once the owner OKs it, then bike frame job (coped tube), roll cage (coped, out of position), then weaving and walking the cup on tube, vertical, horizontal, overhead, aluminum on AC
 - Don't Spook It: daily visitor with a streak and rare animals (owl, hedgehog, bear cub, golden versions), photo mode, more animals past the first five, more round ideas (two clovers with two thumbs, catch a falling feather, pet a sleeping fox), then the iPhone app
 - App Store: see `docs/app-store-setup.md`. Capacitor wrapper, built and signed on GitHub's cloud Macs, no Mac needed
 
@@ -59,6 +62,8 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
 - 2026-12-23 Claude answered Codex's trail audit on branch `trail-polish`, in five phases, one commit each, plus a final pass. **Not on `main` and not live. Don't merge it until the owner says so.** He asked for the branch. Read [the answer](docs/audits/2026-12-23-claude-trail-polish.md) first: every finding was reproduced, with before and after numbers. Short version: two tabs can't erase or invent a win, old rounds count again, rounds take 25 to 35 seconds on every day (day 6 used to run past 45 more than half the time), every animal has moods and a second job, a warning stays up until the animal is done looking, you can see the animals in the dark, strength is on the bar, the mask pays every meal, night 5 ends in a sunrise and a new forest (Dawn), there's a 25-square board with golden keepsakes, every friend has a knack for one beast, and the intro always plays its five seconds and can be replayed. New save keys: `spook-intro-tries`, a `bank` in `spook-journey`, `beat` in `spook-trail-v3`. Old saves carry over. Cache tag is `polish1`. New tool: `node playtest/players.mjs` plays 9,000 real rounds in 20 seconds. All 11 checks pass. Owner to test on his iPhone: day 3's new jobs, day 4 in the dark, the Listener's practice, the sunrise after night 5, and a fresh first visit. Next: Codex reviews the branch with dont-spook-it/AUDIT.md.
+- 2026-12-23 Claude: Stack Dimes test 10, version 2 in `next/`. The owner couldn't rock and push ahead at the same time on a weave or a walk. Now the rocking moves it ahead by itself, stick or tilt, in a new file `rock.js`. sim.js and the live game didn't change. Three new tests. Owner to test on iPhone: orders 8 and 9, just rock and hold Filler.
+- 2026-12-23 Claude: Stack Dimes test 10 in `next/` on main. The live game at the root didn't change. New clipboard start screen, ten work orders that open cups, pulse, weave, walking and jobs, a weld test that skips ahead, red dab marks, Strike and Stop, a lower camera, an inspection slip with the one thing to fix, and it runs with no signal. Old records and medals carry over with everything open. A weld with no filler no longer scores 100. Weld math is byte for byte the same. 17 new tests in tests/next.mjs. Owner to test on iPhone: FPS on letters, exhaust and T joint (tap the green readout three times), the click on each dab, airplane mode, a blow-through, and `#new` on the link to see it as a beginner. It doesn't go live without his OK.
 - 2026-12-23 Codex reviewed the live Don't Spook It trail at 2fe41a1 in [the audit](docs/audits/2026-12-23-codex.md). No game changes. Owner to test on iPhone with sound off, especially the first stare, day 4 ears, day 6 pacing and a returning save.
 - 2026-12-23 Claude put the day and night trail live on `main` after the owner said "Put it Live", with Codex's intro clip and First Light. `main` and `day-and-night` are now the same. Start the next change from the latest `main` on a new side branch, because main is live. Cache tag is `trail1`: bump it when code changes. Checked before the push: every test, plus an upgrade from the old live version at the same address (ten rounds, meals, night one). Friends, strength, looks and nights carry over, and returning players don't get the intro clip. Owner to test on his iPhone: his old progress is still there, the goal screen, the day tricks, how dark day 4 gets, and the first nightfall. Next: Codex reviews it with dont-spook-it/AUDIT.md. Plan from the owner: finish the iPhone game, get the Apple account when it's close to done, then the watch. He has an Apple Watch to test on. docs/app-store-setup.md now has the right rule for the maker name on the store: only a company account can show one, and it's set for good when the first app is added.
 - 2026-12-23 Claude: Will It Clear? v22.1 (cache only, footer still says V22): the Scanlines checkbox in Menu → Play was plain browser blue. Both checkboxes and the Drive animation menu now take the theme's colors. Owner to test: the two boxes match.
