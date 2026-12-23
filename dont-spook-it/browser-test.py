@@ -93,6 +93,10 @@ with sync_playwright() as pw:
         return out}''')
     print('Pixels the animal covers in the dark at 31 feet, and how much they stand out:', dark)
     assert all(n>=60 and d>=25 for n,d in dark), dark
+    # Losing says what went wrong in that job, not just that you fidgeted.
+    page.evaluate('''()=>{const s=__spook;s.setWon(10);const lv=10+s.Journey.order(3).indexOf(1);s.journey.step=lv-10;s.play(lv);s.press(195,640);for(let i=0;i<120;i++)s.tick(1/60);s.round.spare=0;s.round.mood='graze';s.round.nerve=1.2;s.tick(1/60)}''')
+    page.wait_for_function("!document.getElementById('over').hidden")
+    assert "ring's rhythm" in page.inner_text('#otext'), page.inner_text('#otext')
     assert not errors, errors
     print('Passed',world,page.evaluate('__spook.s'))
     browser.close()

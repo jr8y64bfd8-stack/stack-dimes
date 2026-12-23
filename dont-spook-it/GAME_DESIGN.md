@@ -1,7 +1,7 @@
 # A quiet approach
 The animal sets the tempo. Act while it grazes, freeze at raised ears and earn a chance to feed it. Preserve direct round selection, five animal-specific thumb challenges, and optional hand steadiness. Keep scares brief and readable without sound. Favorite snacks reward curiosity without streaks or timers. Original voxel silhouettes, seasonal light, sparse instrumentation and ambient wildlife should leave the animal easy to read.
 
-After a loss from day 2 onward, a gentler retry keeps the same animal and round at its first-encounter pace. Winning advances normally. A regular retry brings back the same animal, and each miss in a row makes it 8% harder to spook, up to five times.
+After a loss from day 2 onward, a gentler retry keeps the same animal and round at its first-encounter pace. Winning advances normally. A regular retry brings back the same animal, and each miss in a row makes it 14% harder to spook, up to five times.
 
 ## The trail
 The owner's words after playing to round 10: "it's kinda monotonous playing thru the levels... it's not rewarding getting to level 10." Rounds, feeding and nights were three separate things, so none of them led anywhere. Now they're one loop. All the numbers are in `journey-model.js`.
@@ -25,10 +25,11 @@ Aim for 25 to 35 seconds, nine in ten under 45. Waiting is about a quarter of it
 - **Moods.** Easygoing (5 looks), skittish (7 quick ones), bold (4 longer ones), moody (5, no two alike). They take about as long as each other, but the rhythm is different. Day 1 is all easygoing. After that nobody is in the same mood two days running, or in the same one as whoever came just before. The settle screen says who's in what mood.
 - **Every animal has two jobs.** Day 1 teaches the first ones. Day 3 brings the second: chase the clover, breathe together, zigzag carrot, mind the fireflies, windy acorn. From day 6 everyone swaps daily, so no day repeats the one before.
 - **Skill moves the clock.** Do the job well and it eats faster and calms down faster (`flow`). Freeze clean and the look ends sooner. Fidget and it drags on a bit, once.
-- **No single mistake loses a round.** One look can take the nerves up by 62% at the most. Losing takes a second mistake.
-- **The ears always say so.** They twitch at least half a second before every look, and through the whole gap in a double take. Which stops get the trick is settled when the round starts, so luck never decides how long it takes.
+- **No single mistake loses a round.** One look can fill the bar 72% at the most, less with a strong friend. Losing takes a second mistake. The card then says what went wrong in that job, not just that you fidgeted.
+- **The ears always say so.** They twitch before every look (0.7 seconds on day 1, never under 0.38) and through the whole gap in a double take. Which stops get the trick is settled when the round starts, so luck never decides how long it takes.
 - **Harder means sharper, not longer.** `Journey.jumpy` and `Journey.hard` climb until about day 6. Strength pushes back.
-- **Breath is a skill too.** You can hold it for less time each day, so fill up while the ears twitch.
+- **Breath is a skill too.** You can hold it for less time each day, so fill up while the ears twitch. In Breathe together the ring goes yellow when you slip off it and red when it starts to cost you.
+- **Sharp ears let an acorn save go.** Catching it takes a quick thumb, so that job counts as 30% quieter.
 
 ## Signs
 The order never changes: a look, then ears that might mean one, then everything else. `Round.tense` is true from the first twitch until the ears go up, through a double take, and for a false alarm. While it's true nothing on screen may tell you to carry on, and no job may push you to. browser-test.py checks every frame of that.

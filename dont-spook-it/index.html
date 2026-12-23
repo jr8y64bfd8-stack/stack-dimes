@@ -764,7 +764,7 @@ addEventListener('storage',e=>{
     reset.showModal();
   }
 });
-let worldShown=false,toastT=0;const toast=(t,sec=1.4)=>{const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),sec*1000)};
+let worldShown=false,toastT=0;const toast=(t,sec=1.4)=>{const e=document.getElementById('toast');if(!e)return;clearTimeout(toastT);if(!t)return e.classList.remove('on');e.textContent=t;e.classList.add('on');toastT=setTimeout(()=>e.classList.remove('on'),sec*1000)};
 
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=(dt,s)=>1-Math.exp(-dt/s);
@@ -1398,7 +1398,7 @@ const GAMES=[
 {id:'breath',tag:'Breath',jobs:[
     {name:'Breathe easy',how:'Hold to breathe in, let go to breathe out. When its ears go up, keep holding.',calm:'Head down. Breathe easy.'},
     {name:'Breathe together',how:'Hold while the ring grows, let go while it shrinks. Ears up: keep holding.',calm:'Head down. Breathe with it.'}],
-  freeze:'Hold your breath!',ready:'Ears twitching. Fill up!',why:'You let your breath go while its ears were up.',heal:.35,
+  freeze:'Hold your breath!',ready:'Ears twitching. Fill up!',why:'You let your breath go while its ears were up.',rush:['Too many quick breaths while it ate.',"You lost the ring's rhythm while it ate."],heal:.35,
   start(){this.L=.45;this.G=.45;this.p=1.35;this.full=this.low=this.al=this.gulp=0;this.flip=1;this.was=false;this.m=.55;this.sore=0;this.noise=0;this.flow=1},
   step(dt,al,q){const h=touch.down,was=this.al,tense=!!round?.tense;this.al=al?this.al+dt:0;this.flip+=dt;this.sore=Math.max(0,this.sore-dt);this.noise*=Math.exp(-dt/.14);let m=.55;
     if(h!==this.was){if(h)this.gulp=.75/q**1.6;if(this.flip<.2&&!al)m=4;if(this.flip<.28)this.noise=1.6;this.flip=0;this.was=h;if(!al)puff(h?900:600,.45,.07,.6)}
@@ -1406,7 +1406,7 @@ const GAMES=[
     if(this.job&&!al){/* the ring breathes by itself. After a look it picks up from wherever you are */
       if(was)this.p=Math.acos(clamp((.53-this.L)/.36,-1,1));
       const k=1+(q-1)*.7,way=h?1:-1;/* ears twitching: the ring fills right up, and so should you */if(tense){this.G+=(.95-this.G)*ease(dt,.3);this.p=Math.acos(clamp((.53-Math.min(.88,this.G))/.36,-1,1))}else{this.p+=dt*1.5*k;this.G=.53-.36*Math.cos(this.p)}this.L=clamp(this.L+way*dt*.38*k*(1+2.4*clamp((this.G-this.L)*way,-.25,.5)),.04,1);
-      const off=Math.abs(this.L-this.G);this.flow=off<.15?1.25:off<.3?1:.65;m=Math.max(m,.55+Math.max(0,off-.2)*13);return this.m+=(m-this.m)*ease(dt,.05)}
+      const off=Math.abs(this.L-this.G);this.flow=off<.15?1.25:off<.3?1:.65;/* the ring turns yellow well before being off it costs you anything */m=Math.max(m,.55+Math.max(0,off-.25)*11);return this.m+=(m-this.m)*ease(dt,.05)}
     this.flow=this.sore>0?.5:this.L>.12&&this.L<.97?1.15:.9;
     /* You can only hold a breath so long, and less each day. Filling up while the ears twitch is what gets you through */
     if(al){if(h)this.gulp-=dt;if(h&&this.gulp>0&&this.L<.97)this.L=Math.min(1,this.L+dt/.9);else this.L-=dt/(h?7/q**1.3:2);if(!h&&this.al>.85)m=4.2;if(this.L<.05){this.L=.4;this.sore=.5;slip(.3,'You ran out of breath. Fill up when the ears twitch.')}/* a moment to let go afterwards */this.full=this.low=-.35}
@@ -1415,7 +1415,7 @@ const GAMES=[
   draw(t,al){const a=area(),R=a.rh*.98,r=lerp(.2,.96,this.L)*R;blob(a.cx,a.cy,R+9,'#2b1b34b0');const brace=al||!!round?.tense;blob(a.cx,a.cy,R+9,this.L<=.88?'#fff1d655':brace?'#ffd45e':'#ff7a59',6,R+2);
     blob(a.cx,a.cy,r,this.sore>0||this.L<.2&&!this.job||(this.L>.95&&!brace)||(al&&!touch.down)?'#ff7a59':al&&!(this.gulp>0&&this.L<.97)?'#ffd45e':'#8fd6e8');blob(a.cx,a.cy,r*.62,'#ffffff2e');
     /* the ring to breathe with, on top so it never hides behind your own */
-    if(this.job&&!al){const g=lerp(.2,.96,this.G)*R;blob(a.cx,a.cy,g+7,Math.abs(this.L-this.G)<.17?'#a5f5a0':'#ffd45e',6,g-1)}
+    if(this.job&&!al){const g=lerp(.2,.96,this.G)*R,off=Math.abs(this.L-this.G);blob(a.cx,a.cy,g+7,off<.17?'#a5f5a0':off<.34?'#ffd45e':'#ff7a59',6,g-1)}
     this.sign=[a.cx,a.cy-R-32]},
   /* says what to do next, a moment before you need to do it */
   words(al,tense){const h=touch.down;return al?(h?'Hold it...':'Press and hold!'):tense?(h?'Fill up...':'Hold! Fill up'):!touch.touched?'Hold to breathe in':this.job?(Math.sin(this.p)>0?(h?'Breathe in...':'Hold'):(h?'Let go':'Breathe out...')):h?(this.L>.72?'Let go':'Breathe in...'):this.L<.42?'Hold':'Breathe out...'},
@@ -1424,7 +1424,7 @@ const GAMES=[
 {id:'carrot',tag:'Carrot',jobs:[
     {name:'Slide the carrot',how:'Drag it along the path, nice and slow. Ears up: stop. Mind the thorns.',calm:'Slide it slow'},
     {name:'Zigzag carrot',how:'Same carrot, sharp corners. Take the turns slowly. Ears up: stop.',calm:'Round the corners'}],
-  freeze:'Ears up. Stop!',stop:'Stop!',why:'The carrot moved while its ears were up.',heal:.35,
+  freeze:'Ears up. Stop!',stop:'Stop!',why:'The carrot moved while its ears were up.',rush:['You rushed the carrot.','You rushed the corners.'],heal:.35,
   lane(){const r=Math.random,s=r()<.5?-1:1;this.f=[.8+r()*.45,r()*6.28,1.7+r()*.8,r()*6.28];this.z=[0,s*(.36+r()*.26),-s*(.36+r()*.26),s*(.36+r()*.26),-s*(.36+r()*.26),0];this.seed=r()*99;this.pic=null},
   mid(u){const a=area();if(this.job){const at=[0,.16,.39,.62,.85,1];let i=4;while(i&&at[i]>u)i--;return a.cy+lerp(this.z[i],this.z[i+1],clamp((u-at[i])/(at[i+1]-at[i])))*a.rh*.78}
     const w=clamp(u/.14)*clamp((1-u)/.14),f=this.f;return a.cy+(Math.sin(u*6.28*f[0]+f[1])*.62+Math.sin(u*6.28*f[2]+f[3])*.22)*a.rh*.78*w},
@@ -1472,6 +1472,8 @@ const GAMES=[
   freeze:'Ears up. Steady!',ready:'Ears twitching. Level it!',stop:'Steady!',get:'Level it',why:'You moved while its ears were up.',heal:.5,
   start(){this.a=.1*(Math.random()<.5?-1:1);this.v=0;this.t=0;this.out=0;this.al=0;this.m=.55;this.clock=Math.random()*20;this.flow=1;this.gust=0;this.calmFor=1.4;this.way=Math.random()<.5?-1:1},
   reach(){return area().rw*.66},
+  /* Saving an acorn takes a quick thumb, so sharp ears let some of that go */
+  get noise(){return loudness()*.7},
   step(dt,al,q){const tense=!!round?.tense;this.al=al?this.al+dt:0;this.clock+=dt;
     /* Where your thumb is sets the tilt, so the middle is always level. Let go and the log levels itself */
     const x=touch.down?clamp((touch.x-area().cx)/this.reach(),-1,1):0,want=Math.abs(x)<.1?0:(x-Math.sign(x)*.1)/.9;this.level=want===0;this.t+=(want-this.t)*ease(dt,.05);
@@ -1743,8 +1745,7 @@ function onward(){catchUp();if(mode==='thumb'&&journey.due)nightfall();else play
 function play(lv=journey.level,force=-1,gentle=false){catchUp();closeAudioPanel();trail.close();
   const thumbs=mode==='thumb';nowLv=thumbs?lv:Math.min(won,COATS.length-1);if(failLv!==nowLv){failLv=nowLv;fails=0}
   const c=force>=0?force:thumbs?Journey.friend(lv):nowLv,at=gentle?c:nowLv,strength=night.team[c].strength,extra=journey.round(at,strength,c);
-  /* Every miss in a row makes the next try a little kinder */
-  extra.brave*=1-.08*Math.min(5,fails);if(!thumbs){extra.twist=[];delete extra.pace}
+  extra.brave*=Journey.kinder(fails);if(!thumbs){extra.twist=[];delete extra.pace}
   lastG=thumbs?c:-1;game=thumbs?GAMES[c]:null;
   herd(false);round=thumbs?new Round(Journey.jumpy(at),Math.random,game.heal,extra):new Round(COATS[c].jumpy,Math.random,1,extra);
   round.coat=c;round.day=Journey.dayOf(at);round.temper=thumbs?extra.temper:'';round.replay=!thumbs||lv<journey.level;round.mark=round.replay?null:journey.mark();round.was=night.growth(c).stage;round.q=thumbs?Journey.hard(at):1;
@@ -1766,10 +1767,10 @@ function end(ok){if(!ok){fails++;$('pause').hidden=true}$('cloverTarget').hidden
   round.steady=!round.replay&&round.clean===round.looks&&round.peak<.5&&!round.close;if(round.steady)night.add(c,1);
   if(!round.replay){befriend(c,2);try{saveValue('spook-level',journey.total)}catch{}}
   phase='feed';rabbit.grow(round.coat,true);$('quit').hidden=false;snack.visible=false;feast.start();padHide(false);$('nerves').hidden=true;$('nlab').textContent=!thumbs?'It climbed on':round.replay?'Replay won':`Round ${nowLv%5+1} won`;$('quit').textContent='Skip';said=''}
-function card(ok){$('pause').hidden=true;phase=ok?'won':'lost';releaseWake();$('hud').hidden=$('quit').hidden=padHide(true);den();const i=round.coat,c=COATS[i],thumbs=mode==='thumb',ft=feet(),dusk=ok&&thumbs&&journey.due;
+function card(ok){if(!ok)toast('');$('pause').hidden=true;phase=ok?'won':'lost';releaseWake();$('hud').hidden=$('quit').hidden=padHide(true);den();const i=round.coat,c=COATS[i],thumbs=mode==='thumb',ft=feet(),dusk=ok&&thumbs&&journey.due;
   $('ohead').textContent=ok?(fresh?`${c.name} moved in.`:round.steady?'Steady hands.':'Good visit.'):ft<7?'So close.':'Spooked it.';
   $('otext').textContent=ok?(round.stale?`You already won this round in another tab, so it's a visit. ${c.name} still liked the snack.`:dusk?"The sun is almost gone, and something is moving in the trees.":fresh?`The ${c.what} lives in your woods now.`:favs.includes(i)?`${c.name} loves ${fav(i).n}.`:`You still haven't found ${c.name}'s favorite snack.`)
-    :`It got within ${ft} feet. ${round.why?round.why:thumbs&&round.cause==='alert'?GAMES[lastG].why:round.cause==='alert'?'You moved while its ears were up.':round.cause==='peek'?'It never left the bushes.':round.cause==='hop'?'You moved while it was hopping over.':'Too much fidgeting while it ate.'}`;
+    :`It got within ${ft} feet. ${round.why?round.why:thumbs&&round.cause==='alert'?GAMES[lastG].why:round.cause==='alert'?'You moved while its ears were up.':round.cause==='peek'?'It never left the bushes.':round.cause==='hop'?'You moved while it was hopping over.':thumbs&&GAMES[lastG].rush?.[GAMES[lastG].job]||'Too much fidgeting while it ate.'}`;
   const now=night.growth(i);/* what this round paid, not what another tab did meanwhile */trail.gain(ok?{was:now.strength-(feast.meal.total+(round.steady?1:0)),now,name:c.name,grew:now.stage>round.was,steady:round.steady}:null);
   $('oTrack').hidden=!thumbs;trail.track();$('toast').classList.remove('on');
   $('gentle').hidden=ok||!thumbs||nowLv<5;
@@ -1961,7 +1962,7 @@ function startHunt(i=0,n=1,opts={}){
   if(typing){document.activeElement?.blur();toast(KB_HOW.hunt,6)}
 }
 function endHunt(held,m){
-  $('hud').hidden=padHide(true);releaseWake();const[i,n]=huntAt,c=COATS[i].name,b=m.beast.name,kind=m.night;catchUp();
+  /* A pop-up from the fight would sit on top of the buttons */toast('');$('hud').hidden=padHide(true);releaseWake();const[i,n]=huntAt,c=COATS[i].name,b=m.beast.name,kind=m.night;catchUp();
   /* Settled before any strength is paid. If another tab got past tonight first, this one was only practice */
   const first=held&&huntMark!==null&&journey.win(huntMark),stale=huntMark!==null&&held&&!first,was=night.growth(i).stage;let gain=0;
   /* A friend's first win against a beast fills in a square on the board, and pays extra once the first five nights are done */

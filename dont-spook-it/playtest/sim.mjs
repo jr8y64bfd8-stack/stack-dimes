@@ -24,7 +24,7 @@ export function load(dir,{w=390,h=844,seed=1}={}){
   const night={team:Array.from({length:5},()=>({strength:0}))},journey=new Journey({});
   const api={touch,press,drag,lift,GAMES,Journey,journey,night,log:{},setMode(m){mode=m},get fails(){return fails},set fails(v){fails=v},
     get round(){return round},get game(){return game},get s(){return{phase}},
-    play(lv,force=-1){nowLv=lv;const c=force>=0?force:Journey.friend(lv),extra=journey.round(lv,night.team[c].strength,c);extra.brave*=1-.08*Math.min(5,fails);
+    play(lv,force=-1){nowLv=lv;const c=force>=0?force:Journey.friend(lv),extra=journey.round(lv,night.team[c].strength,c);extra.brave*=Journey.kinder(fails);
       game=GAMES[c];round=new Round(Journey.jumpy(lv),Math.random,game.heal,extra);round.coat=c;round.q=Journey.hard(lv);round.lv=lv;
       phase='settle';settle=1.5;Object.assign(touch,{down:false,touched:false,gone:0,speed:0,vx:0,vy:0,dx:0,dy:0,id:null});puffs.length=0;jolted=0;
       game.job=extra.job||0;game.start(round.q);api.log={alert:0,peak:0,looks:[]};look=0},

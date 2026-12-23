@@ -43,3 +43,10 @@
   #nBond{padding:6px 0}#nBar{margin:5px 0}#nBeast{font-size:25px}
   #nFx{margin-top:4px}#nTip,#nIntro{font-size:14px}
 }
+/* A phone on its side: who goes on the left, how they'd do on the right */
+@media (orientation:landscape) and (max-height:540px){
+  #nightUI .nPanel{width:min(100%,680px);margin:auto;grid-template-columns:1fr 1fr;column-gap:18px;align-content:center}
+  #nWhen,#nBeast,#nTip,#nFriends,#nBoard{grid-column:1}#nTip{align-self:start}
+  #nBond{grid-column:2;grid-row:1/4;align-self:center;border-block:0}
+  #nStart{grid-column:2;grid-row:4;align-self:center}#nightUI .nRow{grid-column:2;grid-row:5}
+}

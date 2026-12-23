@@ -18,10 +18,11 @@
 - After a false alarm it says so. After a clean freeze too.
 - The first look comes up over the bush, eyes and all. On day 4 the woods go dark but the animal doesn't: moonlit fur, and eyes that shine when they're on you.
 - Lifting your thumb off the clover during a look is a freeze like any other.
+- Camp, the map and the ending fit on a phone turned sideways, and pop-ups from a fight don't sit on the buttons after it.
 - Sharp ears and the Listener show how loud your hand is. The first Listener night starts with a safe practice.
 - Your friend's strength is on the bar, in blue. When it takes a hit for you, you see how much. When it saves the round, it says so.
 ## Rounds
-- Most rounds take 25 to 35 seconds now, on every day. Days 3 and 6 used to run past 45 about half the time.
+- Most rounds take 25 to 35 seconds now, on every day. Day 6 used to run past 45 more than half the time, day 3 about one in five.
 - Standing still is about a quarter of a round. It was up to 59%.
 - Day 2's trick is sharp ears instead of longer looks: move softly, they can hear a hurried thumb. Double takes are a quick second glance, and the ears twitch right through the gap.
 - Animals have moods: easygoing, skittish, bold, moody. Different every day.
@@ -29,6 +30,8 @@
 - Doing the job well brings the animal over sooner. A clean freeze ends the look sooner. One bad look can't lose the round by itself anymore.
 - The day's order never repeats from one day to the next.
 - Steady hands means every freeze was clean.
+- Losing a few times in a row makes the next try kinder than it used to.
+- The card says what went wrong in that job: lost the ring's rhythm, rushed the carrot.
 - A frozen thumb is safe wherever it stopped. On the clover it could still count against you.
 - Fixed: on the carrot, staying still through a double take held the round up and told you to keep moving, right before the second look.
 

@@ -139,6 +139,8 @@ assert.equal(store.size,0);
 for(let l=1;l<80;l++)assert.ok(Journey.jumpy(l)>=Journey.jumpy(l-1)&&Journey.hard(l)>=Journey.hard(l-1)&&Journey.jumpy(l)<=9&&Journey.hard(l)<=2);
 for(let s=1;s<200;s++)assert.ok(Journey.brave(s)<=Journey.brave(s-1)&&Journey.brave(s)>=.49);
 for(let n=1;n<40;n++){assert.ok(Journey.need(n+1)>Journey.need(n));assert.ok(Journey.fierce(n)<=7&&Journey.beast(n)>=1&&Journey.beast(n)<=5)}
+/* Losing in a row makes the next try kinder, up to a point, and never by itself wins the round */
+assert.deepEqual([0,1,2,5,40].map(n=>+Journey.kinder(n).toFixed(2)),[1,.86,.72,.3,.3]);
 console.log('Days, nights, keepsakes, order, old saves, tabs and difficulty passed.');
 
 // The day's trick and the keepsakes, in a real round

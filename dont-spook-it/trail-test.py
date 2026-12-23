@@ -65,6 +65,15 @@ with sync_playwright() as pw:
         if folder := os.getenv('SPOOK_CAPTURE_DIR'):
             page.wait_for_timeout(450)
             page.screenshot(path=Path(folder)/(name+'.png'))
+    def sideways(page, *ids):
+        # Turned on its side, everything still fits and can be tapped.
+        page.set_viewport_size({'width': 844, 'height': 390})
+        page.wait_for_timeout(250)
+        for q in ids:
+            box = page.locator(q).bounding_box()
+            assert box and box['y'] >= 0 and box['y']+box['height'] <= 390, (q, box)
+        page.set_viewport_size({'width': 390, 'height': 844})
+        page.wait_for_timeout(250)
     phase = lambda: page.evaluate('__spook.s.phase')
     trail = lambda: page.evaluate('[__spook.journey.nights,__spook.journey.step]')
     phone = dict(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
@@ -137,6 +146,8 @@ with sync_playwright() as pw:
             had = page.evaluate('__spook.night.strength')
             page.evaluate('guard(false)')
             assert page.is_visible('#huntCard') and page.inner_text('#huntAgain') == 'Try again'
+            # Nothing left over from the fight sits on the buttons.
+            assert not page.evaluate("document.getElementById('toast').classList.contains('on')")
             assert page.evaluate('__spook.night.strength') == had+1 and '+1 strength' in page.inner_text('#huntGain')
             assert trail() == [1, 5] and page.evaluate('__spook.journey.hunt(2).mercy') > .1
             page.click('#huntAgain')
@@ -176,6 +187,7 @@ with sync_playwright() as pw:
             assert [int(t.split()[0]) for t in page.locator('#sFriends small').all_inner_texts()] == [shares[int(i)] for i in page.evaluate("[...document.querySelectorAll('#sFriends li')].map(l=>l.dataset.i)")]
             page.wait_for_timeout(700)
             snap(page, 'saved')
+            sideways(page, '#saved h2', '#sGo', '#sHome')
             page.click('#sGo')
         worlds.append(page.evaluate('__spook.world'))
     assert worlds == ['Dusk', 'Snow', 'Autumn', 'Mushroom', 'Moonlight', 'Dawn'], worlds
@@ -185,8 +197,10 @@ with sync_playwright() as pw:
     # Everybody grows, and going along with who steps forward uses more than one of them.
     assert min(t[0] for t in team) >= 28 and len(set(guards)) >= 3, (team, guards)
     print('Stood guard:', guards)
+    sideways(page, '#nWhen', '#nFriends', '#nBoard', '#nStart', '#nBack')
     page.click('#nBack')
     page.click('#goTrail')
+    sideways(page, '#tSay', '#tList li:first-child', '#tList li:last-child', '#tHow')
     assert page.locator('#tList .done button').count() == 5 and page.inner_text('#tSay').startswith('5 of 25')
     snap(page, 'map')
     page.click('#tHow')

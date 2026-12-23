@@ -137,6 +137,8 @@ class Journey{
   /* How jumpy the animal is, and how fast the round's job goes */
   static jumpy(level){return level<5?level*.6:Math.min(9,2.4+(level-4)*.3)}
   static hard(level){return level<5?1:Math.min(2,1+(level-4)*.042)}
+  /* Every miss in a row makes the next try kinder. A shaky thumb needs two or three goes on the hardest days, not ten */
+  static kinder(misses){return 1-.14*Math.min(5,misses)}
   /* Strength by day: a stronger friend takes longer to spook */
   static brave(strength){return 1-.35*Math.min(1,strength/30)-.15*Math.min(1,Math.max(0,strength-30)/70)}
   /* Everything that shapes a round besides how jumpy the animal is */

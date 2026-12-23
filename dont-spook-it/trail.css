@@ -69,7 +69,10 @@
   #dayTrack{padding:4px 10px}#gain{margin-top:8px;padding:7px 12px}#prize{margin-top:8px;padding:7px 12px}
 }
 @media (orientation:landscape) and (max-height:540px){
-  #goal,#trail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-content:center;justify-content:center;gap:10px 22px}#goal[hidden],#trail[hidden]{display:none}
+  #goal,#trail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-content:center;align-content:safe center;justify-content:center;gap:10px 22px}#goal[hidden],#trail[hidden]{display:none}
   #goal>*,#trail>*{max-width:none}#goal ol,#trail ol{grid-column:2;grid-row:1/3;gap:6px}
-  #splash{top:26dvh}
+  #trail li>*{min-height:44px;padding:3px 10px}#trail li em{margin-top:3px}
+  #splash{top:26dvh}#start #note:not(:empty){width:fit-content;margin-inline:auto;padding:2px 9px;border-radius:6px;background:#211a31cc}
+  #saved{gap:6px}#saved>*{max-width:540px}#saved h2{font-size:26px}#saved p{max-width:none;margin-top:3px}#sNews p{margin:2px 0 0}
+  #saved .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}#sFriends,#sNews{grid-column:1/-1;margin-bottom:0!important}
 }
