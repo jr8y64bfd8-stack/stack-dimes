@@ -13,7 +13,8 @@ Small and large phone if you have both.
 
 ## 2026-12-23 first-visit movie on intro-clip
 
-- FFprobe found one H.264 video stream, 720 × 720 at 30 fps, 150 frames, 5.000 s and 1,854,225 bytes. No audio stream. The app web build copied it unchanged. The private preview served a byte-range request with HTTP 206.
+- Restored the Hollow behind the brush. Checked the encoded phone crop around 2.5, 3.3 and 4 seconds. Reran all nine audit checks. The movie-only revision used two runs per cell in the simulator (90 daytime attempts and all 25 night pairings). All pairings won.
+- FFprobe found one H.264 video stream, 720 × 720 at 30 fps, 150 frames, 5.000 s and 1,914,490 bytes. No audio stream. The app web build copied it unchanged. The private preview served a byte-range request with HTTP 206.
 - Chromium decoded the movie while both Three.js downloads were held. It returned to the sunrise progress bar and reached a working title after release. With the simulation competing for CPU, decoding sometimes missed the one-second limit and the sunrise took over. Run the timed loading checks separately from the simulation.
 - Controlled media events checked autoplay rejection, late playback, completion before readiness, taps before and after readiness, stalled playback, retry, repeat visits and Reduce Motion. A failing HTTP response covered the missing file. Full loading checks also passed for failed scripts, lost 3D, retry, Help and no WebGL. The sunrise-only exit took 822 ms after readiness in this run.
 - Node smoke, night and hunt passed. Browser, audio, night and keyboard checks passed. Checked 320, 390 and 430 CSS pixels. No unexpected console errors in browser and night checks.
