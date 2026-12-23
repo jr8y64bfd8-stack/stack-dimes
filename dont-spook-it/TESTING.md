@@ -4,7 +4,11 @@ Commands and what each one covers are in AUDIT.md. Run the four node tests on ev
 ## By hand on an iPhone
 Small and large phone if you have both.
 - Start fresh. Is the goal clear before the first round? Play five rounds into the first night without being told what to do.
-- Days 2 to 5: is each day's trick clear, and is it fun or annoying? Does the light going out on day 4 leave enough to see?
+- Watch the movie on a truly fresh visit (a private Safari tab), once on Wi-Fi and once on cellular. Then again from Your trail, How it works, Watch the intro.
+- Days 2 to 5: is each day's trick clear, and is it fun or annoying? Can you still see the animal when the lights go out on day 4, and is it still spooky?
+- Day 3 has the second job for every animal. Which ones are fun, which ones are work? Breathe together most of all.
+- Night 2 starts with a practice. Does it make the Listener clear?
+- Turn the sound off for a whole day. The sign by your thumb should be enough.
 - Tap once while the sun goes down. Camp should open without pressing a button in it.
 - Play all five rounds and feed each animal. Try two fingers at once and sliding off target.
 - Leave the app in the middle of a hold, a meal and a stare, answer a call, then resume.
@@ -13,6 +17,19 @@ Small and large phone if you have both.
 - Look around: no motion prompt on Play. Allow it, deny it, then drag.
 - Mute, both sliders, the vibration switch, and every world's own track.
 - Ten minutes in Snow and ten at night: heat, battery and smoothness.
+
+## 2026-12-23 trail-polish, a branch that isn't live
+
+- All eleven checks passed on the final code. New in them: two real tabs racing for the same round and night, words that never argue with the animal (every frame, every animal, six days), animals you can see in the dark, late and missing movies, knacks, the board, the sunrise, sideways screens, and all five second jobs by keyboard.
+- `node playtest/players.mjs 60` at 390x844, days 1 to 10, 9,000 rounds. Half of the rounds end within 27.4, 27.8 and 28.5 seconds for good, average and sloppy players, 90% within 30.6, 31.1 and 32.3, the longest took 39.3. 91 to 96% are between 25 and 35. Standing still is 22 to 29%. Wins: 100, 99 and 83%. At 320x568: 100, 99 and 87%, and nothing over 40 seconds.
+- The sloppy player's worst first-try days are 6 (53%), 10 (67%) and 3 (76%). With the help after each loss it needs 1.7, 1.4 and 1.4 tries on average there, five at most.
+- hunt-test hasn't moved: 88, 83, 68, 73 and 69% for an average player with what the night asks for.
+- playtest, two games a cell: good and ok won everything, and all 25 careful friend and beast pairs won.
+- Update from the live version at the same address: three days, three nights and two more rounds played with the live code, then this version. Same place, strength, hearts, names, keepsakes and nights. No movie for a returning player. No errors. Saves from before the trail with 23, 31 and 40 rounds, opened once on the live version, got their dropped rounds back (18, 26 and 35).
+- Work per frame is the same as the live version in every forest, under 0.3 ms of game code on the test machine. Dawn draws less than Mushroom. The page is 47 KB bigger.
+- iPhone build on GitHub, run 51412862144 (the end of Phase 5): built, opened, goal screen up, first round started, 43 fps on a simulated iPhone.
+- Looked at every changed screen on 320x568, 390x844 and 844x390.
+- Not checked: a real iPhone. See the list above.
 
 ## 2026-12-23 going live
 

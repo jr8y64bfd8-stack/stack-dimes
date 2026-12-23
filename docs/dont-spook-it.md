@@ -8,6 +8,17 @@ Updated 2026-12-23
 - **What it is:** a blocky hold-still game. Win over shy animals by day, make them strong, and stand guard together when the beasts come at night
 - **Goal:** a real App Store app for iPhone and Apple Watch. Not tied to welding
 
+## Waiting for the owner's OK: branch `trail-polish`
+
+Claude's answer to Codex's audit of the trail. Not live. Everything below this section describes the live game.
+
+- **Saves:** two tabs can't erase, repeat or invent a win. Old rounds that the trail had dropped count again.
+- **Rounds:** 25 to 35 seconds on every day, a quarter of it standing still. Animals have moods, every animal has a second job (first on day 3), and skill shows.
+- **Signs:** warnings stay up until the animal is done looking, there's a sign by your thumb, the animals show in the dark, strength is on the bar, and the Listener starts with a practice.
+- **Reasons to go on:** the mask pays every meal, night 5 ends in a sunrise and a new forest, a board of 25 (five friends, five beasts) turns keepsakes gold, and every friend has a knack for one beast.
+- **Intro:** always plays its five seconds if it can, isn't used up until it has been seen, and can be replayed.
+- Numbers and reasons: [the answer to the audit](audits/2026-12-23-claude-trail-polish.md). Design: `dont-spook-it/GAME_DESIGN.md`. Nothing here has been on a real iPhone yet.
+
 ## Opening movie (live since Dec 23)
 
 The first visit can show a five-second movie with the First Light theme over the working sunrise loader. Bramble eats clover and looks up as the antlered Hollow crosses behind the brush. Safari may show Play music to unlock sound without skipping. Tap elsewhere to skip. First Light continues through the menu and the selected level music takes over on Play. When loading takes longer, the progress bar comes back. The title stays inactive until the movie is gone and the game is ready. See [the clip guide](intro-clip.md).
@@ -73,7 +84,7 @@ The owner found the rounds monotonous and round 10 unrewarding, asked for night 
 - See if it's fun before paying Apple the $99 a year
 
 ## Still to come
-- Tune the trail from what he and Codex say: day tricks, how dark day 4 gets, round length
+- His verdict on `trail-polish`, then tuning from that
 - One more reason to come back each day (see ROADMAP.md)
 - In-hand test on the play link
 - More animals past the first five
