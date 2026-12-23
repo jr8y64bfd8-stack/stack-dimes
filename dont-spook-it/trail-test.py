@@ -25,6 +25,7 @@ HELP = """() => {
     if(s.s.phase!=='play')throw Error('Round never started: '+s.s.phase);
     s.round.nerve=0;s.round.at=s.round.stops;s.round.mood='hop';s.round.left=.01;s.touch.down=false;
     for(let i=0;i<120&&s.s.phase!=='feed';i++){s.round.nerve=0;s.tick(1/30)}
+    window.label=document.getElementById('nlab').textContent;
     run(45);
     for(const t of [...s.feast.tray].sort((a,b)=>(favorite?1:-1)*(Number(b.f===s.fav(s.round.coat))-Number(a.f===s.fav(s.round.coat))))){if(s.feast.meal.full)break;s.feast.give(t);run(42)}
     run(70);return s.s.phase};
@@ -89,6 +90,7 @@ with sync_playwright() as pw:
                 assert page.evaluate('__spook.round.coat') == friends[-1]
             before = page.evaluate('__spook.night.team[__spook.round.coat].strength')
             assert page.evaluate('win()') == 'won'
+            assert page.evaluate('label') == f'Round {r} won'
             gained = page.evaluate('__spook.night.team[__spook.round.coat].strength')-before
             assert gained in ((5, 6) if day == 6 else (4, 5)) and page.inner_text('#gPlus') == f'+{gained}', (day, r, gained)
             assert trail() == [day-1, r]
@@ -177,7 +179,8 @@ with sync_playwright() as pw:
     page.click('#tHow')
     page.click('#goalGo')
     assert page.is_visible('#trail')
-    page.click('#tBack')
+    page.keyboard.press('Escape')
+    assert page.is_hidden('#trail')
     # The World button is still yours, and the title plays what you pick.
     page.click('#world')
     assert page.evaluate('__spook.world') == 'Snow' and abs(page.evaluate('__spook.light')-.49) < .001

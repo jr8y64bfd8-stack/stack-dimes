@@ -1574,7 +1574,7 @@ function end(ok){if(!ok){fails++;$('pause').hidden=true}$('cloverTarget').hidden
   /* Never got close to spooking it: one extra strength */
   round.steady=!round.replay&&round.peak<.5&&!round.close;if(round.steady)night.add(c,1);
   if(!round.replay){journey.advance();befriend(c,2);try{saveValue('spook-level',journey.level)}catch{}}
-  phase='feed';rabbit.grow(round.coat,true);$('quit').hidden=false;snack.visible=false;feast.start();padHide(false);$('nerves').hidden=true;$('nlab').textContent=thumbs?`Round ${nowLv+1} won`:'It climbed on';$('quit').textContent='Skip';said=''}
+  phase='feed';rabbit.grow(round.coat,true);$('quit').hidden=false;snack.visible=false;feast.start();padHide(false);$('nerves').hidden=true;$('nlab').textContent=!thumbs?'It climbed on':round.replay?'Replay won':`Round ${nowLv%5+1} won`;$('quit').textContent='Skip';said=''}
 function card(ok){$('pause').hidden=true;phase=ok?'won':'lost';releaseWake();$('hud').hidden=$('quit').hidden=padHide(true);den();const i=round.coat,c=COATS[i],thumbs=mode==='thumb',ft=feet(),dusk=ok&&thumbs&&journey.due;
   $('ohead').textContent=ok?(fresh?`${c.name} moved in.`:round.steady?'Steady hands.':'Good visit.'):ft<7?'So close.':'Spooked it.';
   $('otext').textContent=ok?(dusk?"The sun is almost gone, and something is moving in the trees.":fresh?`The ${c.what} lives in your woods now.`:favs.includes(i)?`${c.name} loves ${fav(i).n}.`:`You still haven't found ${c.name}'s favorite snack.`)

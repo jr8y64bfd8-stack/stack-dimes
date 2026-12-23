@@ -65,6 +65,7 @@ function createTrailUI({Journey,journey,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,cal
   }
   $('tList').onclick=e=>{const b=e.target.closest('button[data-night]');if(b){map.hidden=true;onReplay(+b.dataset.night)}};
   $('tBack').onclick=()=>{map.hidden=true;onFocus('start')};
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!map.hidden)$('tBack').click()});
   $('tHow').onclick=()=>showGoal(()=>{map.hidden=false;onFocus('trail')});
   /* What the big button does next */
   const nextName=()=>journey.due?`Night ${journey.day}: ${BEASTS[Journey.beast(journey.day)-1].name}`:journey.level?`Day ${journey.day}, round ${journey.step+1}`:'Play';
