@@ -68,14 +68,23 @@ with sync_playwright() as pw:
         page.route(url, lambda r:r.fulfill(content_type='text/html',body=shell))
         if script: page.add_init_script(script)
         page.goto(url,wait_until='domcontentloaded')
+        filming(page)
         return page
+    # The clip is fetched before it starts, so give a pretend one a moment to turn up
+    filming = lambda page: page.wait_for_function("window.movie || !window.memo || !document.querySelector('video')")
 
     # Use controlled media events for races, including a late play.
     fake = """
       window.memo=k=>localStorage.getItem('spook-intro-'+k);
       Object.defineProperty(HTMLMediaElement.prototype,'src',{set(v){window.movie=this}});
+      /* The picture moves in real time once it's rolling, and can freeze the way it does on a slow connection */
+      window.roll=(m,from=0)=>{m.stuck=null;m.since=performance.now()-from*1000};
+      window.freeze=m=>{m.stuck=m.currentTime};
+      Object.defineProperty(HTMLMediaElement.prototype,'currentTime',{set(v){if(this.since)roll(this,v)},
+        get(){return this.stuck??(this.since?Math.min(5,(performance.now()-this.since)/1000):0)}});
+      Object.defineProperty(HTMLMediaElement.prototype,'paused',{get(){return !this.since}});
       HTMLMediaElement.prototype.play=function(){
-        this.dispatchEvent(new Event('playing'));return Promise.resolve()
+        if(!this.since)roll(this);this.dispatchEvent(new Event('playing'));return Promise.resolve()
       };
     """
     def ready(page):
@@ -85,7 +94,7 @@ with sync_playwright() as pw:
 
     # Skip both sides of readiness, including a tap right over Play.
     page = loader(fake,width=320)
-    assert page.evaluate("movie.muted&&movie.autoplay&&movie.playsInline&&!movie.controls")
+    assert page.evaluate("movie.muted&&movie.playsInline&&!movie.controls")
     page.evaluate('boot.to(.82)')
     page.touchscreen.tap(160,465)
     assert page.is_visible('#bootBar') and page.evaluate(progress)==82
@@ -131,7 +140,7 @@ with sync_playwright() as pw:
     page.evaluate('boot.done()')
     page.wait_for_timeout(900)
     assert page.evaluate("!!document.getElementById('boot') && document.querySelector('main').inert"), 'A fast game may not cancel the movie'
-    page.evaluate("window.began=performance.now();movie.dispatchEvent(new Event('playing'))")
+    page.evaluate("roll(movie);movie.dispatchEvent(new Event('playing'))")
     assert page.evaluate("document.getElementById('boot').classList.contains('playing')")
     page.wait_for_timeout(4500)
     assert page.evaluate("document.getElementById('boot').classList.contains('playing')"), 'All five seconds, however late it started'
@@ -145,6 +154,7 @@ with sync_playwright() as pw:
         waited = page.evaluate('performance.now()-readyAt')
         assert 2000 < waited < 4200 and page.evaluate(f"memo('seen')===null && memo('tries')==='{attempt}'"), (attempt, waited)
         page.goto(url,wait_until='domcontentloaded')
+        filming(page)
     assert page.evaluate("!window.movie && !document.querySelector('video')"), 'Three tries is enough'
     ready(page)
     # Ready first, no patience: a tap goes straight in, and the movie is still there next time.
@@ -159,27 +169,78 @@ with sync_playwright() as pw:
     page.evaluate('boot.done()')
     page.wait_for_selector('#boot.playing')
     assert page.evaluate('rewound')==0
+    # A slow connection: the picture stops halfway until the rest arrives. Nothing gets cut off.
+    page = loader(fake)
+    page.evaluate('boot.done()')
+    page.wait_for_timeout(1800)
+    page.evaluate('freeze(movie)')
+    page.wait_for_timeout(1900)
+    assert page.evaluate("document.getElementById('boot').classList.contains('playing')"), 'A pause is not the end'
+    page.evaluate('roll(movie,movie.currentTime)')
+    page.wait_for_timeout(2500)
+    assert page.evaluate("document.getElementById('boot').classList.contains('playing') && movie.currentTime<5"), 'It still gets all five seconds'
+    page.wait_for_function(GONE)
+    assert page.evaluate("memo('seen')==='1' && !window.started")
+    # It freezes on the first picture and never moves again. Nobody stares at that for long, and it isn't the same as seen.
+    page = loader(fake)
+    page.evaluate('freeze(movie);boot.done()')
+    page.wait_for_function(GONE,timeout=5000)
+    assert page.evaluate("memo('seen')===null && !document.querySelector('main').inert && !window.started")
+    # Low Power Mode won't start a movie without a tap, so there's a button for it. A tap on it plays the whole thing.
+    low = never+'''addEventListener('pointerdown',()=>window.tapped=true,true);HTMLMediaElement.prototype.play=function(){
+        if(!window.tapped)return Promise.reject(new DOMException('no tap','NotAllowedError'));
+        if(!this.since)roll(this);this.dispatchEvent(new Event('playing'));return Promise.resolve()};'''
+    for width in (320, 390):
+        page = loader(low,width=width)
+        page.wait_for_selector('#bootPlay')
+        assert page.inner_text('#bootPlay')=='Play the intro' and page.is_visible('#bootBar') and page.evaluate("memo('seen')===null")
+        if folder := os.getenv('SPOOK_CAPTURE_DIR'): page.screenshot(path=Path(folder)/f'low-power-{width}.png')
+        page.evaluate('boot.done()')
+        assert page.inner_text('#bootSay')=='Or tap anywhere to start.'
+        page.wait_for_timeout(3200)
+        assert page.evaluate("!!document.getElementById('boot') && document.querySelector('main').inert"), 'Waits longer when it needs a tap'
+        page.tap('#bootPlay')
+        page.wait_for_selector('#boot.playing')
+        assert not page.locator('#bootPlay').count()
+        page.wait_for_timeout(4300)
+        assert page.evaluate("document.getElementById('boot').classList.contains('playing')")
+        page.wait_for_function(GONE)
+        assert page.evaluate("memo('seen')==='1' && !window.started")
+    # A tap anywhere else goes straight in, and no tap at all doesn't leave anybody stuck.
+    page = loader(low)
+    page.wait_for_selector('#bootPlay')
+    page.evaluate('boot.done()')
+    page.touchscreen.tap(195,200)
+    page.wait_for_function(GONE,timeout=1500)
+    assert page.evaluate("memo('seen')===null && !window.started")
+    page.goto(url,wait_until='domcontentloaded')
+    page.wait_for_selector('#bootPlay')
+    page.evaluate('boot.done()')
+    page.wait_for_function(GONE,timeout=11000)
+    assert not page.errors, page.errors
     # Asking for it plays it, whatever has been seen or won. The address is clean again afterwards.
     page = loader("localStorage.setItem('spook-intro-seen','1');localStorage.setItem('spook-won','5');"+fake)
     assert page.evaluate('!window.movie')
     page.route('**/?intro=1', lambda r:r.fulfill(content_type='text/html',body=shell))
     page.goto(url+'?intro=1',wait_until='domcontentloaded')
+    filming(page)
     assert page.evaluate("!!window.movie && !location.search && document.getElementById('boot').classList.contains('playing')")
     ready(page)
     # Watching it again from inside the game.
     page.evaluate("window.movie=null;boot.replay(ok=>window.replayed=ok)")
+    filming(page)
     assert page.evaluate("!!movie && document.querySelector('main').inert")
     page.touchscreen.tap(195,400)
     page.wait_for_function("window.replayed===true && !document.getElementById('boot')")
     assert page.evaluate("!document.querySelector('main').inert && !window.started")
-    for mode in ('blocked','missing','slow'):
+    for mode in ('odd','missing','slow'):
         if mode=='missing':
             Server.broken='intro.mp4'
             page=loader()
             page.wait_for_function("!document.querySelector('video')")
             Server.broken=None
         else:
-            response="Promise.reject(new DOMException('blocked','NotAllowedError'))" if mode=='blocked' else "new Promise(()=>{})"
+            response="Promise.reject(new DOMException('no','AbortError'))" if mode=='odd' else "new Promise(()=>{})"
             page=loader(never+'HTMLMediaElement.prototype.play=()=>'+response)
             page.wait_for_function("!document.querySelector('video')",timeout=9000)
             page.evaluate("movie.dispatchEvent(new Event('playing'))")
