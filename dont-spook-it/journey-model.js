@@ -22,50 +22,71 @@ class Journey{
   static NIGHTS=5;
   /* How far the sun has gone down before each round, and just before night. 1 is night */
   static LIGHT=[0,.1,.2,.31,.43,.49];
-  /* Only for saves from before the trail: `level` is rounds won, `wins` the most nights any one friend had won */
+  /* Rounds won before there was a trail pay for this many of a later day's five, so every day still has a visit in it */
+  static CREDIT=4;
+  /* `level` is every round ever won and `wins` the most nights any one friend had won. Both are only for older saves */
   constructor({canSave=()=>true,level=0,wins=0}={}){
-    this.canSave=canSave;
+    this.canSave=canSave;this.credit=0;
     const saved=this.read();
-    if(saved)Object.assign(this,saved);
-    else{
+    if(saved){
+      Object.assign(this,saved);
+      /* The first trail threw away rounds that didn't fit in the day. The old round count still knows about them */
+      if(saved.bank===null){this.bank=Math.max(0,level-this.level);if(this.bank)this.save()}
+    }else{
       /* Rounds won say which day it is. Even someone who had held all five nights gets to play the ending */
-      const nights=Math.min(wins,Math.floor(level/Journey.ROUNDS),Journey.NIGHTS-1);
-      Object.assign(this,{nights,step:Math.min(Journey.ROUNDS,level-nights*Journey.ROUNDS),told:false,tries:0,arrived:nights+1});
-      if(level||wins)this.save();
+      const nights=Math.min(wins,Math.floor(level/Journey.ROUNDS),Journey.NIGHTS-1),left=level-nights*Journey.ROUNDS,step=Math.min(Journey.ROUNDS,left);
+      Object.assign(this,{nights,step,bank:left-step,told:false,tries:0,arrived:nights+1});
+      if(level||wins){this.moved={rounds:level,nights};this.save()}
     }
   }
   read(){
     let s;try{s=JSON.parse(localStorage.getItem('spook-journey'))}catch{}
     if(!s||typeof s!=='object')return null;
     const n=(v,max=9999)=>Number.isSafeInteger(v)&&v>=0?Math.min(v,max):0;
-    return{nights:n(s.nights),step:n(s.step,Journey.ROUNDS),told:s.told===true,tries:n(s.tries),arrived:n(s.arrived)};
+    return{nights:n(s.nights),step:n(s.step,Journey.ROUNDS),bank:s.bank===undefined?null:n(s.bank),told:s.told===true,tries:n(s.tries),arrived:n(s.arrived)};
   }
-  save(){
-    if(!this.canSave())return;
-    const{nights,step,told,tries,arrived}=this;
-    try{localStorage.setItem('spook-journey',JSON.stringify({nights,step,told,tries,arrived}))}catch{}
-  }
-  /* Another tab may be further along. Never go backwards */
+  /* How much further along `s` is than this copy. Below zero means it's older */
+  lead(s){return s.nights-this.nights||s.step-this.step}
+  /* Takes in whatever another tab has saved since. Never goes backwards */
   refresh(){
     const s=this.canSave()&&this.read();
     if(!s)return;
-    if(s.nights>this.nights||s.nights===this.nights&&s.step>this.step)Object.assign(this,s);
-    else this.told||=s.told;
+    s.bank??=this.bank;
+    const lead=this.lead(s);
+    if(lead>0)Object.assign(this,s);
+    else if(!lead){this.told||=s.told;this.tries=Math.max(this.tries,s.tries);this.arrived=Math.max(this.arrived,s.arrived);this.bank=Math.min(this.bank,s.bank)}
+  }
+  /* An old copy never writes over a newer one */
+  save(){
+    if(!this.canSave())return;
+    const s=this.read();
+    if(s&&this.lead(s)>0){this.refresh();return}
+    const{nights,step,bank,told,tries,arrived}=this;
+    try{localStorage.setItem('spook-journey',JSON.stringify({nights,step,bank,told,tries,arrived}))}catch{}
   }
   /* The rounds are numbered straight through: day 2 starts at 5 */
   get level(){return this.nights*Journey.ROUNDS+this.step}
+  /* Every round this player has won, counted or still waiting to count. `credit` is how many of today's five came from before */
+  get total(){return this.level+this.bank}
   get day(){return this.nights+1}
   get due(){return this.step>=Journey.ROUNDS}
   get saved(){return this.nights>=Journey.NIGHTS}
   get light(){return Journey.LIGHT[this.step]}
   has(id){return this.nights>CHARMS.findIndex(c=>c.id===id)}
-  advance(){this.refresh();if(!this.due){this.step++;this.save()}}
-  win(){this.refresh();this.nights++;this.step=0;this.tries=0;this.save()}
+  /* Take a mark when a round or a night starts and hand it back with the result. The result only counts while the trail
+     is still standing there. If this or another tab got past it in the meantime these say no, and the caller pays nothing */
+  mark(){this.refresh();return this.nights+':'+this.step}
+  holds(mark){return mark===this.mark()}
+  advance(mark){if(!this.holds(mark)||this.due)return false;this.step++;this.save();return true}
+  win(mark){
+    if(!this.holds(mark)||!this.due)return false;
+    this.nights++;this.step=this.credit=Math.min(Journey.CREDIT,this.bank);this.bank-=this.step;this.tries=0;this.save();return true;
+  }
   /* Losing teaches your friend something, up to three times a night. Each try after that is a little easier too */
-  lose(){this.tries++;this.save();return this.tries<=3}
-  tell(){this.told=true;this.save()}
+  lose(mark){if(!this.holds(mark)||!this.due)return false;this.tries++;this.save();return this.tries<=3}
+  tell(){this.refresh();this.told=true;this.save()}
   /* A new day walks you into the next forest, once. After that the World button is yours */
-  arrive(){if(this.arrived===this.day)return -1;this.arrived=this.day;this.save();return(this.day-1)%5}
+  arrive(){this.refresh();if(this.arrived>=this.day)return -1;this.arrived=this.day;this.save();return(this.day-1)%5}
 
   static dayOf(level){return Math.floor(level/Journey.ROUNDS)+1}
   /* Everyone comes by once a day. The first day introduces them, after that the order is shuffled.

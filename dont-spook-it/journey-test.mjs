@@ -4,19 +4,21 @@ import {readFileSync} from 'node:fs';
 const store=new Map(),read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
 const {Journey,CHARMS,TWISTS}=new Function('localStorage',read('journey-model.js')+';return {Journey,CHARMS,TWISTS}')({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)});
 const fresh=(o)=>{store.clear();return new Journey(o)},at=j=>[j.nights,j.step];
+/* A round or a night that starts and ends with nobody else around */
+const round=j=>j.advance(j.mark()),win=j=>j.win(j.mark()),lose=j=>j.lose(j.mark());
 
 // A new player: five rounds, then night, then the next day
 let j=fresh();
 assert.equal(store.size,0,'Just looking saves nothing');
 assert.deepEqual([j.day,j.level,j.due,j.saved,j.told],[1,0,false,false,false]);
 for(let night=1;night<=8;night++){
-  for(let k=1;k<=5;k++){assert.ok(!j.due);j.advance();assert.equal(j.step,k)}
+  for(let k=1;k<=5;k++){assert.ok(!j.due);assert.equal(win(j),false,'No night before five rounds');assert.equal(round(j),true);assert.equal(j.step,k)}
   assert.ok(j.due);
-  j.advance();assert.equal(j.step,5,'Rounds wait for the night');
+  assert.equal(round(j),false);assert.equal(j.step,5,'Rounds wait for the night');
   assert.equal(new Journey().due,true,'Closing the game keeps the night waiting');
-  assert.deepEqual([j.lose(),j.lose(),j.lose(),j.lose()],[true,true,true,false],'Three lessons a night');
+  assert.deepEqual([lose(j),lose(j),lose(j),lose(j)],[true,true,true,false],'Three lessons a night');
   assert.ok(j.hunt(night).mercy>.5&&j.hunt(night-1).mercy===0,'Tries make tonight easier, not old nights');
-  j.win();
+  assert.equal(win(j),true);
   assert.deepEqual([j.day,j.step,j.tries,j.level],[night+1,0,0,night*5]);
   assert.equal(j.saved,night>=5);
   CHARMS.forEach((c,k)=>assert.equal(j.has(c.id),night>k,c.id));
@@ -41,15 +43,67 @@ for(const [level,wins,want] of [[0,0,[0,0]],[3,0,[0,3]],[5,0,[0,5]],[12,0,[0,5]]
   assert.deepEqual(at(fresh({level,wins})),want,`level ${level}, ${wins} nights`);
 fresh({level:12,wins:3});
 assert.deepEqual(at(new Journey({level:99,wins:5})),[2,2],'Old numbers only count once');
+// Rounds that didn't fit in a day wait for the next one. Every day keeps at least one visit
+j=fresh({level:12});
+assert.deepEqual([...at(j),j.bank,j.total],[0,5,7,12]);
+win(j);assert.deepEqual([...at(j),j.bank,j.total,j.credit],[1,4,3,12,4]);
+assert.equal(new Journey({level:12}).bank,3,'What is left is saved');
+round(j);win(j);assert.deepEqual([...at(j),j.bank,j.total],[2,3,0,13],'All twelve counted, plus the one just played');
+round(j);round(j);win(j);assert.deepEqual([...at(j),j.credit],[3,0,0]);
+for(let level=0;level<=40;level++)for(let wins=0;wins<=5;wins++){
+  const k=fresh({level,wins});let played=0;
+  assert.equal(k.total,level,'Nothing is lost on the way in');
+  while(k.nights<12){if(k.due)win(k);else{round(k);played++}assert.equal(k.total,level+played)}
+}
+// The first trail already threw some away. The old round count brings them back, once
+store.clear();store.set('spook-journey','{"nights":0,"step":5,"told":true,"tries":0,"arrived":1}');
+assert.equal(new Journey({level:12}).bank,7);
+assert.equal(new Journey({level:12}).bank,7,'and only once');
+store.set('spook-journey','{"nights":2,"step":3,"told":true,"tries":0,"arrived":3}');
+assert.equal(new Journey({level:13}).bank,0,'Nobody gets rounds they never played');
 for(const broken of ['no','null','7','{"nights":-3,"step":77}','{"nights":"5"}']){store.clear();store.set('spook-journey',broken);const b=new Journey();assert.ok(b.nights===0&&b.step>=0&&b.step<=5,broken)}
 
-// Two tabs, and a game that was erased
-const a=fresh(),b=new Journey();
-a.advance();a.advance();b.advance();
-assert.equal(new Journey().step,3);
-a.refresh();assert.equal(a.step,3);
+/* Two tabs. Each test starts the same thing twice and finishes it in both orders. These are the audit's cases:
+   an erased victory, a beast nobody fought, and one round that counted twice */
+const saved=()=>{const k=JSON.parse(store.get('spook-journey'));return[k.nights,k.step,k.tries]};
+const two=(nights,step)=>{const a=fresh();Object.assign(a,{nights,step,arrived:nights+1});a.save();return[a,new Journey()]};
+{ // one tab wins the night, then the other loses it
+  const[a,b]=two(0,5),A=a.mark(),B=b.mark();
+  assert.equal(a.win(A),true);assert.equal(b.lose(B),false,'A late loss pays nothing');
+  assert.deepEqual(saved(),[1,0,0],'and never takes the win back');assert.deepEqual(at(b),[1,0],'The slow tab catches up');
+}
+{ // the loss lands first
+  const[a,b]=two(0,5),A=a.mark(),B=b.mark();
+  assert.equal(b.lose(B),true);assert.equal(a.win(A),true);assert.deepEqual(saved(),[1,0,0]);
+}
+{ // both win the same night
+  const[a,b]=two(0,5),A=a.mark(),B=b.mark();
+  assert.deepEqual([a.win(A),b.win(B)],[true,false]);assert.deepEqual(saved(),[1,0,0],'One beast, one night');
+}
+{ // both win the same round, and a third starts after it
+  const[a,b]=two(0,0),A=a.mark(),B=b.mark();
+  assert.deepEqual([a.advance(A),b.advance(B)],[true,false]);assert.deepEqual(saved(),[0,1,0],'One round, one step');
+  assert.equal(b.advance(b.mark()),true,'A new round in the same tab counts again');assert.deepEqual(saved(),[0,2,0]);
+}
+{ // a round left open while the other tab finishes the whole day
+  const[a,b]=two(2,3),B=b.mark();
+  round(a);round(a);win(a);assert.equal(b.advance(B),false);assert.deepEqual(saved(),[3,0,0]);
+}
+{ // two losses are two losses
+  const[a,b]=two(0,5),A=a.mark(),B=b.mark();a.lose(A);b.lose(B);assert.deepEqual(saved(),[0,5,2]);
+}
+{ // the little saves (goal screen seen, new forest) can't roll anything back either
+  const[a,b]=two(0,5);win(a);b.nights=0;b.step=5;b.tell();b.arrive();b.save();
+  assert.deepEqual(saved(),[1,0,0]);assert.equal(JSON.parse(store.get('spook-journey')).told,true);
+  const old=new Journey();old.nights=0;old.step=2;old.save();assert.deepEqual(saved(),[1,0,0],'An old copy never writes over a newer one');
+}
+{ // a tab still running the first trail saves without the reserve
+  const c=fresh({level:12});store.set('spook-journey',JSON.stringify({nights:0,step:5,told:true,tries:1,arrived:1}));
+  c.refresh();assert.deepEqual([c.bank,c.tries],[7,1]);
+}
+// A game that was erased stays erased
 let live=true;const stale=new Journey({canSave:()=>live});live=false;store.clear();
-stale.advance();stale.win();stale.tell();stale.lose();
+round(stale);win(stale);stale.tell();lose(stale);stale.arrive();
 assert.equal(store.size,0);
 
 // Harder by the day, and strength pushes back

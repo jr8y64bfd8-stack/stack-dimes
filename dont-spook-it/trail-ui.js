@@ -31,7 +31,7 @@ function createTrailUI({Journey,journey,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,cal
       <li><canvas width="56" height="38" aria-hidden="true"></canvas><div><b>Make them strong</b>Feed your friend after every round. The stronger it is, the harder it is to scare.</div></li>
       <li><canvas width="56" height="38" aria-hidden="true"></canvas><div><b>Stand guard</b>After five rounds it gets dark and a beast comes. Keep your friend calm until morning.</div></li>
     </ol>
-    <button class="go" id="goalGo">Let's go</button>`);
+    <div class="acts"><small id="goalMoved" hidden></small><button class="go" id="goalGo">Let's go</button></div>`);
   function scenes(){
     const [a,b,c]=[...goal.querySelectorAll('canvas')].map(k=>k.getContext('2d')),box=(x,c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)};
     const stamp=(x,rows,ink,X,Y,s=1)=>rows.forEach((r,j)=>[...r].forEach((k,i)=>{if(k!=='.'&&ink[k])box(x,ink[k],X+i*s,Y+j*s,s,s)}));
@@ -49,7 +49,10 @@ function createTrailUI({Journey,journey,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,cal
   let after=null;
   $('goalGo').onclick=()=>{goal.hidden=true;const f=after;after=null;f?.()};
   let drawn=false;
-  function showGoal(next){if(!drawn){drawn=true;scenes()}after=next;map.hidden=true;goal.hidden=false;goal.scrollTop=0;$('goalGo').textContent=journey.told?'Got it':"Let's go";onFocus('goal')}
+  /* `moved` is what came over from a save older than the trail */
+  function showGoal(next,moved){if(!drawn){drawn=true;scenes()}after=next;map.hidden=true;goal.hidden=false;goal.scrollTop=0;$('goalGo').textContent=journey.told?'Got it':"Let's go";
+    $('goalMoved').hidden=!moved;if(moved)$('goalMoved').textContent=`Your friends came with you, and so did your ${moved.rounds===1?'round':moved.rounds+' rounds'}${moved.nights?` and ${moved.nights===1?'night':moved.nights+' nights'}`:''}. You're on day ${journey.day}.`;
+    onFocus('goal')}
 
   /* ---------- The trail so far ---------- */
   const map=make('trail','Your trail',`<div><h2>Your trail</h2><p id="tSay"></p><div class="track" data-track></div></div>

@@ -33,7 +33,9 @@ Each beast breaks one habit. The Hollow walks off and comes back. The Listener i
 
 Any friend can stand guard. Camp offers the strongest one first.
 
-Saves: `spook-journey` is the trail, `spook-trail-v3` is strength per friend. The first time a save from before the trail is opened, each friend's old strength counts double and its look is kept as the least it can be. Rounds and nights already won set the day, but never past night 5, so everyone gets to play the ending. `spook-trail-v2` and `spook-night-v1` are only read, never written.
+Saves: `spook-journey` is the trail, `spook-trail-v3` is strength per friend. The first time a save from before the trail is opened, each friend's old strength counts double and its look is kept as the least it can be. Rounds and nights already won set the day, but never past night 5, so everyone gets to play the ending. Rounds that don't fit in that day wait in `bank` and pay for up to four of each later day's five (never all five, so every day still has a visit and a meal). `spook-level` is every round ever won, counted or waiting. `spook-trail-v2` and `spook-night-v1` are only read, never written.
+
+One result, one step: a round or a night takes a mark when it starts (`journey.mark()`), and its result only counts if the trail is still standing there. That's settled before any strength is paid. If another tab got there first, a win is paid like a replay and a loss does nothing. A copy that's behind never writes over one that's ahead.
 
 ## Visible growth
 Young, Bold at 8 strength, Strong at 18, Guardian at 30, Legendary at 45. Legendary also takes all five hearts. Past that the look stays and the number keeps going: Legendary +1 every 20. A friend that guards every night reaches a new stage about once a day, which is the point. Grown friends show up in the daytime rounds too. Ears and paws, tail fullness, antler branches, mask and body width distinguish species. High stages add pale then warm luminous markings. An animal you haven't won yet always looks young.

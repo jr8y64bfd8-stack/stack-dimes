@@ -1,5 +1,5 @@
 """Plays the whole trail with real buttons: a new player, five days, five nights, the ending and the day after.
-Rounds and nights are finished by pretend thumbs. Reloads, a lost night, old saves and Reduce Motion included.
+Rounds and nights are finished by pretend thumbs. Reloads, a lost night, old saves, two tabs and Reduce Motion included.
 Run with Python Playwright and Chromium or Chrome. Set SPOOK_CAPTURE_DIR to keep pictures."""
 import json, os, shutil
 from functools import partial
@@ -194,8 +194,82 @@ with sync_playwright() as pw:
     assert old.evaluate("localStorage.getItem('spook-trail-v2')").startswith('[{"food": 12')
     old.click('#goThumb')
     assert old.is_visible('#goal'), 'Old players get told what is new, once'
+    assert '12 rounds and 2 nights' in old.inner_text('#goalMoved') and 'day 3' in old.inner_text('#goalMoved')
+    snap(old, 'moved-in')
     old.click('#goalGo')
     assert 'Day 3, round 3' in old.inner_text('#nlab')
+    # The name they gave their friend is still on the screen, not just in the save.
+    old.evaluate('__spook.title()')
+    old.click('#goWoods')
+    assert old.inner_text('[data-pal="0"]') == 'Visit Rex'
+    old.evaluate('__spook.pick(0)')
+    assert old.input_value('#pname') == 'Rex'
+    # Twelve rounds and no nights: the seven that don't fit in day 1 count later, and it says so.
+    early = visit(browser.new_context(**phone), spook_won='5', spook_level='12')
+    assert early.evaluate('[__spook.journey.nights,__spook.journey.step,__spook.journey.bank].join()') == '0,5,7'
+    early.evaluate("__spook.journey.tell();__spook.journey.win(__spook.journey.mark());__spook.newDay()")
+    early.wait_for_timeout(450)
+    assert 'Day 2, round 5' in early.inner_text('#nlab') and '4 rounds you won before count today' in early.inner_text('#splash')
+    snap(early, 'saved-rounds')
+
+    # Two tabs. Both start the same thing and both finish it. It counts once, whoever is late.
+    where = lambda p: p.evaluate("(({nights,step,tries})=>[nights,step,tries])(JSON.parse(localStorage.getItem('spook-journey')))")
+    strengths = lambda p: p.evaluate("(JSON.parse(localStorage.getItem('spook-trail-v3'))||[]).map(t=>t.strength)")
+
+    def tabs(**save):
+        for c in browser.contexts: c.close()
+        pair = browser.new_context(**phone)
+        return visit(pair, **save), visit(pair)
+    due = dict(spook_won='5', spook_level='5', spook_journey={'nights': 0, 'step': 5, 'told': True, 'arrived': 1, 'tries': 0},
+               spook_trail_v3=[{'strength': 9}, {'strength': 4}, {'strength': 4}, {'strength': 4}, {'strength': 4}])
+
+    def to_night(p):
+        p.click('#goThumb')
+        p.evaluate('run(100)')
+        p.click('#nStart')
+        assert p.evaluate('__spook.s.phase') == 'hunt'
+
+    def hold(p):
+        for _ in range(8):
+            p.evaluate('guard()')
+            if p.evaluate('__spook.hunt.m.state') == 'won': return
+            p.click('#huntAgain')
+        raise AssertionError('The pretend thumb never won')
+    # The slow tab loses a night that was already won.
+    a, b = tabs(**due)
+    to_night(a), to_night(b)
+    hold(a)
+    assert where(a) == [1, 0, 0]
+    before = strengths(a)
+    b.evaluate('guard(false)')
+    assert b.is_visible('#huntCard') and where(b) == [1, 0, 0], where(b)
+    assert strengths(b) == before and b.inner_text('#huntGain') == '', 'A late loss pays nothing'
+    # The slow tab wins it a second time: practice, not night 2.
+    a, b = tabs(**due)
+    to_night(a), to_night(b)
+    hold(a)
+    before = strengths(a)
+    hold(b)
+    assert where(b) == [1, 0, 0], where(b)
+    assert sum(strengths(b))-sum(before) == 1 and b.is_hidden('#prize') and 'another tab' in b.inner_text('#huntText')
+    snap(b, 'late-night')
+    b.click('#huntHome')
+    assert b.inner_text('#goThumb') == 'Day 2, round 1'
+    # The same first round in both tabs: one friend, one step, and a visit-sized meal the second time.
+    a, b = tabs(spook_journey={'nights': 0, 'step': 0, 'told': True, 'arrived': 1})
+    a.click('#goThumb'), b.click('#goThumb')
+    assert a.evaluate('win()') == 'won' and where(a)[:2] == [0, 1]
+    before = strengths(a)
+    assert b.evaluate('win()') == 'won' and where(b)[:2] == [0, 1], where(b)
+    assert strengths(b)[0]-before[0] == 2 and b.inner_text('#gPlus') == '+2' and b.evaluate("localStorage.getItem('spook-won')") == '1' and 'another tab' in b.inner_text('#otext')
+    snap(b, 'late-round')
+    # A tab sitting on the title keeps up by itself, and starting there continues from the newest place.
+    b.click('#home')
+    a.click('#again')
+    assert a.evaluate('win()') == 'won' and where(a)[:2] == [0, 2]
+    b.wait_for_function("document.getElementById('goThumb').innerText==='Day 1, round 3'")
+    assert b.evaluate('__spook.s.won') == 2
+    print('Two tabs passed')
     # Reduce Motion: the same trail without the long sunset.
     calm = visit(browser.new_context(**phone, reduced_motion='reduce'), spook_won='5', spook_level='5', spook_journey={'nights': 0, 'step': 5, 'told': True})
     calm.click('#goThumb')

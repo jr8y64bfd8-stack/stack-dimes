@@ -1,3 +1,10 @@
+# trail-polish branch, not live
+## Saves
+- Playing in two tabs can't erase a night you won, count one twice or skip a round. The second result is a practice visit and says so.
+- A tab that's behind never writes over newer progress, and one sitting on the title keeps up by itself.
+- Rounds won before the trail existed all count now. The ones that didn't fit in a day pay for up to four rounds of each later day. The first trail had dropped them, so they come back for anyone who already updated.
+- Old players see what came with them on the goal screen.
+
 # 2026-12-23, live: days and nights
 - One trail instead of three separate things. Five rounds make a day, then it gets dark by itself and a beast comes. Beat five and the woods are saved.
 - A goal screen before the first round, a map (Your trail, where Night mode was) and an ending.
