@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const store=new Map(),read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
-const {Journey,CHARMS,TWISTS}=new Function('localStorage',read('journey-model.js')+';return {Journey,CHARMS,TWISTS}')({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)});
+const {Journey,CHARMS,TWISTS,TEMPERS}=new Function('localStorage',read('journey-model.js')+';return {Journey,CHARMS,TWISTS,TEMPERS}')({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)});
 const fresh=(o)=>{store.clear();return new Journey(o)},at=j=>[j.nights,j.step];
 /* A round or a night that starts and ends with nobody else around */
 const round=j=>j.advance(j.mark()),win=j=>j.win(j.mark()),lose=j=>j.lose(j.mark());
@@ -32,10 +32,25 @@ for(let d=1;d<400;d++){
   const o=Journey.order(d);
   assert.deepEqual([...o].sort(),[0,1,2,3,4]);
   assert.deepEqual(o,Journey.order(d));
-  if(d>1)assert.notEqual(o[0],Journey.order(d-1)[4],'Same animal twice in a row on day '+d);
+  if(d<2)continue;
+  const was=Journey.order(d-1),pairs=was.slice(1).map((a,i)=>was[i]+'>'+a);
+  assert.notEqual(o[0],was[4],'Same animal twice in a row on day '+d);
+  o.forEach((a,i)=>{
+    assert.notEqual(a,was[i],`Animal ${a} came at the same time two days running, day ${d}`);
+    if(i)assert.ok(!pairs.includes(o[i-1]+'>'+a),`The same two followed each other again on day ${d}`)});
 }
 assert.ok(new Set(Array.from({length:40},(_,d)=>Journey.order(d+2).join(''))).size>20,'The order has to change');
-assert.deepEqual([1,2,3,4,5].map(d=>Journey.twists(d)[0].id),['','long','twice','dark','lies']);
+assert.deepEqual([1,2,3,4,5].map(d=>Journey.twists(d)[0].id),['','sharp','twice','dark','lies']);
+// Nobody is in the same mood two days running, or in the same one as whoever came just before
+for(let d=1;d<200;d++)for(let i=0;i<5;i++){
+  const a=Journey.order(d)[i],t=Journey.temper(d,a);
+  assert.ok(TEMPERS[t],t);
+  if(d<2)assert.equal(t,'easygoing','Day 1 is for getting to know everyone');
+  else{if(d>2)assert.notEqual(t,Journey.temper(d-1,a));if(i)assert.notEqual(t,Journey.temper(d,Journey.order(d)[i-1]),`Two ${t} ones in a row on day ${d}`)}
+}
+// Everybody's second job shows up on day 3, and from day 6 on it swaps every day
+assert.deepEqual([1,2,3,4,5].map(d=>Journey.job(d,0)),[0,0,1,0,1]);
+for(let d=6;d<40;d++)for(let a=0;a<5;a++){assert.notEqual(Journey.job(d,a),Journey.job(d+1,a));assert.ok(new Set([0,1,2,3,4].map(k=>Journey.job(d,k))).size===2)}
 for(let d=6;d<40;d++){const t=Journey.twists(d);assert.equal(t.length,2);assert.ok(t[0]!==t[1]&&t.every(x=>x.id))}
 
 // Saves from before the trail
@@ -107,7 +122,7 @@ round(stale);win(stale);stale.tell();lose(stale);stale.arrive();
 assert.equal(store.size,0);
 
 // Harder by the day, and strength pushes back
-for(let l=1;l<80;l++)assert.ok(Journey.jumpy(l)>=Journey.jumpy(l-1)&&Journey.hard(l)>=Journey.hard(l-1)&&Journey.jumpy(l)<=6&&Journey.hard(l)<=1.75);
+for(let l=1;l<80;l++)assert.ok(Journey.jumpy(l)>=Journey.jumpy(l-1)&&Journey.hard(l)>=Journey.hard(l-1)&&Journey.jumpy(l)<=6.5&&Journey.hard(l)<=1.9);
 for(let s=1;s<200;s++)assert.ok(Journey.brave(s)<=Journey.brave(s-1)&&Journey.brave(s)>=.49);
 for(let n=1;n<40;n++){assert.ok(Journey.need(n+1)>Journey.need(n));assert.ok(Journey.fierce(n)<=7&&Journey.beast(n)>=1&&Journey.beast(n)<=5)}
 console.log('Days, nights, keepsakes, order, old saves, tabs and difficulty passed.');
@@ -115,18 +130,35 @@ console.log('Days, nights, keepsakes, order, old saves, tabs and difficulty pass
 // The day's trick and the keepsakes, in a real round
 const rules=read('index.html').match(/<script>\s*(\/\* -+ The rules[\s\S]*?)<\/script>/)[1];
 const {Round}=new Function(rules+'\nreturn {Round}')();
-const play=(extra={},move=()=>1,jumpy=2,seed=7)=>{let s=seed;const r=new Round(jumpy,()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296),1,extra),log=[];let stare=0,at=0;
-  for(let i=0;i<20000&&!['won','gone'].includes(r.mood);i++){r.step(1/60,move(r));if(r.mood==='alert')stare+=1/60;while(r.events.length)log.push(r.events.shift())}
+const play=(extra={},move=()=>1,jumpy=2,seed=7,flow=1)=>{let s=seed;const r=new Round(jumpy,()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296),1,{pace:TEMPERS.easygoing,...extra}),log=[];let stare=0,peak=0;
+  for(let i=0;i<20000&&!['won','gone'].includes(r.mood);i++){r.step(1/60,move(r),false,flow,typeof extra.loud==='function'?extra.loud(r):0);if(r.mood==='alert')stare+=1/60;while(r.events.length)log.push(r.events.shift())}
   const n=k=>log.filter(e=>e===k).length;return{r,log,stare,n,sec:r.t}};
-const many=(extra,f)=>{let t=0;for(let k=1;k<=60;k++)t+=f(play(extra,undefined,2,k*97));return t/60};
+const many=(extra,f,flow)=>{let t=0;for(let k=1;k<=60;k++)t+=f(play(extra,undefined,2,k*97,flow));return t/60};
 const base={},none=many(base,p=>p.stare/p.n('alert'));
-assert.ok(many({twist:['long']},p=>p.stare/p.n('alert'))>none+.9,'Long looks stare longer');
 assert.equal(many(base,p=>p.n('alert')-p.r.stops),0);
-assert.ok(many({twist:['twice']},p=>p.n('alert')-p.r.stops)>1.5,'Double takes look again');
+/* Double takes: some look again, and the second one is only a glance */
+assert.equal(many({twist:['twice']},p=>p.n('alert')-p.r.stops),2,'Two of five look twice, every time');
+assert.ok(many({twist:['twice']},p=>p.stare/p.n('alert'))<none,'and the extra looks are short');
 assert.equal(many(base,p=>p.n('warn')-p.n('alert')),0,'Ears tell the truth on other days');
-assert.ok(many({twist:['lies']},p=>p.n('warn')-p.n('alert'))>1.5,'False alarms twitch for nothing');
-for(const twist of [[],['long'],['twice'],['dark'],['lies'],['long','twice'],['twice','dark'],['dark','lies'],['lies','long']])
-  for(let k=1;k<=40;k++){const p=play({twist},undefined,6,k*31);assert.equal(p.r.mood,'won',twist+' steady');assert.ok(p.sec<75,twist+' takes '+p.sec)}
+assert.equal(many({twist:['lies']},p=>p.n('false')),3,'Three false alarms, every time');
+assert.equal(many({twist:['lies']},p=>p.n('warn')-p.n('alert')-p.n('false')),0,'Every twitch is a look or a false alarm');
+/* Everything the animal does with its ears up or twitching says so. Nothing may tell you to carry on right before a look */
+for(const twist of [[],['sharp'],['twice'],['dark'],['lies'],['sharp','twice'],['twice','dark'],['dark','lies'],['lies','sharp']])for(const temper in TEMPERS)
+  for(let k=1;k<=12;k++){let calm=0,least=9;const p=play({twist,pace:TEMPERS[temper],warn:0},r=>{if(r.mood==='graze')calm=r.tense?calm+1/60:0;if(r.mood==='alert'){if(calm)least=Math.min(least,calm);calm=0}return 1},6.5,k*31);
+    assert.equal(p.r.mood,'won',`${twist} ${temper} steady`);assert.ok(p.sec<45,`${twist} ${temper} takes ${p.sec}`);assert.ok(p.stare<p.sec*.4,'More playing than waiting');
+    assert.ok(least>.3,`${twist} ${temper}: only ${least} seconds of warning`)}
+/* Skill moves the clock: do the job well and it comes over sooner */
+assert.ok(many(base,p=>p.sec,1.25)<many(base,p=>p.sec,.65)-4);
+/* Hold still and a look ends sooner. Fidget and it drags */
+assert.ok(many(base,p=>p.stare)<many(base,()=>play({},r=>r.mood==='alert'&&r.held<.2?4:1,2,5).stare));
+/* Someone who freezes when the ears twitch, and stays frozen, is never left waiting for a look that can't come */
+{const r=new Round(5,()=>.5,1,{twist:['twice'],pace:TEMPERS.moody});for(let i=0;i<6000&&r.mood!=='won';i++)r.step(1/60,1,r.tense);assert.equal(r.mood,'won','Obeying the ears never stops the round')}
+/* Sharp ears: only a hurried thumb counts, and only on those days */
+const noisy={loud:r=>r.mood==='graze'&&r.at>=1?1.4:.6};
+assert.equal(play({...noisy,twist:['sharp']}).r.mood,'gone');assert.ok(play({...noisy,twist:['sharp']}).n('loud')>0);assert.equal(play(noisy).r.mood,'won');
+assert.equal(play({loud:()=>.9,twist:['sharp']}).r.peak,0,'Moving softly is free');
+/* One look can frighten it, but never finish it off from calm */
+{const r=new Round(6.5,()=>.5,1,{pace:TEMPERS.easygoing});while(r.mood!=='alert')r.step(1/60,1);while(r.mood==='alert')r.step(1/60,9);assert.notEqual(r.mood,'gone');assert.ok(r.nerve>.5&&r.nerve<.7)}
 const jerk=r=>r.at>=1?12:1;
 assert.equal(play({},jerk).r.mood,'gone');
 const spared=play({spare:1},jerk);

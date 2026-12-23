@@ -90,7 +90,8 @@ function createTrailUI({Journey,journey,CHARMS,TWISTS,BEASTS,COATS,PIX,ART,$,cal
   const card=document.createElement('div');card.id='splash';card.setAttribute('role','status');document.querySelector('main').append(card);let timer=0;
   function splash(head,title,text,sec=3){clearTimeout(timer);card.replaceChildren();for(const[tag,t]of[['b',head],['strong',title],['span',text]])if(t){const e=document.createElement(tag);e.textContent=t;card.append(e)}card.classList.add('on');timer=setTimeout(hush,sec*1000)}
   function hush(){clearTimeout(timer);card.classList.remove('on')}
-  const dayTitle=day=>{const t=Journey.twists(day);return[t.map(x=>x.name).join(' + '),t.map(x=>x.does).join(' ')]};
+  /* From day 6 on it's two tricks you already know, so their names are enough */
+  const dayTitle=day=>{const t=Journey.twists(day);return[t.map(x=>x.name).join(' + '),t.length>1?'':t[0].does]};
 
   /* ---------- After the last beast ---------- */
   const saved=make('saved','The woods are safe',`<div><h2>You saved the woods</h2><p>All five beasts are gone, and everybody came out to say so.</p><div id="sCharms">${CHARMS.map(c=>charm(c.id)).join('')}</div></div>

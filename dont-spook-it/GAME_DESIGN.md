@@ -8,14 +8,24 @@ The owner's words after playing to round 10: "it's kinda monotonous playing thru
 
 - **A day is five rounds, then night falls by itself.** The sun drops a little each round (`Journey.LIGHT`) and late in the day red eyes blink in the trees, so night never comes out of nowhere. The night can wait, but the next day can't start without it.
 - **The goal is five beasts.** Beating the fifth saves the woods and everybody comes out. After that the days go on with two tricks at once and the same beasts, faster, up to level 7.
-- **Every friend visits once a day.** Day 1 introduces them in order. After that the order is shuffled from the day number, so closing the game can't change who's next.
-- **Each day has a trick and its own forest.** Quiet, long looks, double takes, dark spells, false alarms. Each one is a taste of that night's beast.
-- **Strength is the thing you build.** +4 for a meal with its favorite (+3 without it), +1 for steady hands (never more than half spooked), +5 for standing guard all night, and up to 4 a day per friend in Your woods. By day a strong friend takes longer to spook (35% slower at 30 strength, 50% at 100). At night it's braver and the beast takes longer to be sure.
+- **Every friend visits once a day.** Day 1 introduces them in order. After that the order is shuffled from the day number, so closing the game can't change who's next. Nobody keeps their place from the day before, no two follow each other twice, and nobody comes twice in a row across a night.
+- **Each day has a trick and its own forest.** Quiet, sharp ears (a hurried thumb is loud, like with the Listener), double takes, dark spells, false alarms. Each one is a taste of that night's beast. None of them is just a longer wait: day 2 used to be, and half the round was standing still.
+- **Strength is the thing you build.** +4 for a meal with its favorite (+3 without it), +1 for steady hands (every freeze clean, never more than half spooked), +5 for standing guard all night, and up to 4 a day per friend in Your woods. By day a strong friend takes longer to spook (35% slower at 30 strength, 50% at 100). At night it's braver and the beast takes longer to be sure.
 - **Each beast leaves a keepsake that helps for good:** earlier ear twitches, gentler slips, one second chance per round, calmer nights, bigger meals.
 - **Nothing locks.** What a night asks for (5, 14, 24, 35, 48, then +12) is a recommendation. It sits right where one friend lands from its meals and guarding alone, so extra feeding always pays. Losing a night gives +1 strength up to three times, and each try after that is easier (`mercy`).
 - **Replays from the start screen** still feed a friend, at half the strength, and don't move the trail. Old nights can be played again from Your trail for +1.
 
 The first Play opens one screen that says all this in three pictures. It's never forced again. Your trail shows the map and has How it works.
+
+## A round
+Aim for 25 to 35 seconds, nine in ten under 45. Waiting is about a quarter of it. `node playtest/players.mjs` prints all of this for good, average and sloppy pretend players.
+
+- **Moods.** Easygoing (5 looks), skittish (7 quick ones), bold (4 longer ones), moody (5, no two alike). They take about as long as each other, but the rhythm is different. Day 1 is all easygoing. After that nobody is in the same mood two days running, or in the same one as whoever came just before. The settle screen says who's in what mood.
+- **Every animal has two jobs.** Day 1 teaches the first ones. Day 3 brings the second: chase the clover, breathe together, zigzag carrot, mind the fireflies, windy acorn. From day 6 everyone swaps daily, so no day repeats the one before.
+- **Skill moves the clock.** Do the job well and it eats faster and calms down faster (`flow`). Freeze clean and the look ends sooner. Fidget and it drags on a bit, once.
+- **No single mistake loses a round.** One look can take the nerves up by 62% at the most. Losing takes a second mistake.
+- **The ears always say so.** They twitch at least half a second before every look, and through the whole gap in a double take. Which stops get the trick is settled when the round starts, so luck never decides how long it takes.
+- **Breath is a skill too.** You can hold it for less time each day, so fill up while the ears twitch.
 
 ## First Light
 

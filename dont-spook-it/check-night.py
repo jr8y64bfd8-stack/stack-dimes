@@ -148,7 +148,7 @@ with sync_playwright() as pw:
     click('huntAgain')
     page.wait_for_timeout(400)
     assert page.evaluate('[__spook.s.phase,__spook.world,__spook.hunt.active,__spook.light].join()')=='settle,Snow,false,0'
-    assert page.inner_text('#splash b')=='Day 2' and 'Long looks' in page.inner_text('#splash')
+    assert page.inner_text('#splash b')=='Day 2' and 'Sharp ears' in page.inner_text('#splash')
     page.evaluate('__spook.title()')
     # Old nights can be played again from the map. No second keepsake, and the trail stays put.
     click('goTrail')

@@ -1,4 +1,16 @@
 # trail-polish branch, not live
+## Rounds
+- Most rounds take 25 to 35 seconds now, on every day. Days 3 and 6 used to run past 45 about half the time.
+- Standing still is about a quarter of a round. It was up to 59%.
+- Day 2's trick is sharp ears instead of longer looks: move softly, they can hear a hurried thumb. Double takes are a quick second glance, and the ears twitch right through the gap.
+- Animals have moods: easygoing, skittish, bold, moody. Different every day.
+- Every animal has a second job. Chase the clover, breathe together, zigzag carrot, mind the fireflies, windy acorn. First on day 3, then they swap daily from day 6.
+- Doing the job well brings the animal over sooner. A clean freeze ends the look sooner. One bad look can't lose the round by itself anymore.
+- The day's order never repeats from one day to the next.
+- Steady hands means every freeze was clean.
+- A frozen thumb is safe wherever it stopped. On the clover it could still count against you.
+- Fixed: on the carrot, staying still through a double take held the round up and told you to keep moving, right before the second look.
+
 ## Saves
 - Playing in two tabs can't erase a night you won, count one twice or skip a round. The second result is a practice visit and says so.
 - A tab that's behind never writes over newer progress, and one sitting on the title keeps up by itself.

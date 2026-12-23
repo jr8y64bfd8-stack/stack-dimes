@@ -25,11 +25,11 @@ PLAYER = """() => {
   window.kbRound=lv=>{
     s.setMode('thumb');s.play(lv);const G=s.game,late=[];let wait=0;
     for(let i=0;i<9000;i++){
-      const r=s.round;late.push(r.mood==='alert'||r.warned&&r.mood==='graze');const stop=late[Math.max(0,late.length-11)],T=s.touch,W=innerWidth,H=innerHeight;
+      const r=s.round;late.push(r.mood==='alert'||r.tense);const stop=late[Math.max(0,late.length-11)],T=s.touch,W=innerWidth,H=innerHeight;
       if(G.id==='clover'){set(' ',true);if(stop)steer(0,0);else{const x=G.lx-T.x,y=G.ly-T.y;steer(Math.abs(x)>10?x:0,Math.abs(y)>14?y:0)}}
-      if(G.id==='breath'){wait-=1/30;if(r.mood==='alert')set(' ',true);else if(wait<=0){const want=G.L>.8?false:G.L<.5?true:down.has(' ');if(want!==down.has(' ')){set(' ',want);wait=.35}}}
+      if(G.id==='breath'){wait-=1/30;if(r.mood==='alert'||r.tense)set(' ',true);else if(wait<=0||G.job){const want=G.job?Math.sin(G.p-.3)>0:G.L>.8?false:G.L<.5?true:down.has(' ');if(want!==down.has(' ')){set(' ',want);wait=.35}}}
       if(G.id==='carrot'){set(' ',true);const[a,b]=G.span(),u=Math.min(1,Math.max(0,(G.x+G.dir*20-a)/(b-a))),y=G.mid(u)-G.y;if(stop)steer(0,0);else steer(Math.abs(y)>18?0:G.dir,Math.abs(y)>6?y:0)}
-      if(G.id==='bugs'){wait-=1/30;if(!stop&&wait<=0&&(G.list.some(b=>b.p>.25)||!T.touched)){set(' ',true);set(' ',false);wait=.45}}
+      if(G.id==='bugs'){wait-=1/30;if(!stop&&wait<=0&&(G.list.some(b=>!b.fly&&b.p>.25)||!T.touched)){set(' ',true);set(' ',false);wait=.45}}
       if(G.id==='acorn'){const lean=G.a+G.v*.7;steer(stop&&r.mood==='alert'?0:Math.abs(lean)>.1?-lean:(T.touched?0:1),0)}
       s.tick(1/30);if(s.s.phase!=='settle'&&s.s.phase!=='play')break}
     free();return s.s.phase};
@@ -85,6 +85,15 @@ with sync_playwright() as pw:
         won = sum(page.evaluate('kbRound(%d)' % level) == 'feed' for _ in range(5))
         print(f'{name}: {won} of 5 won with keys')
         assert won >= 4, name
+    # Day 3 is the first day with the second version of every job.
+    page.evaluate('__spook.setWon(10)')
+    for level in range(10, 15):
+        won = sum(page.evaluate('kbRound(%d)' % level) == 'feed' for _ in range(5))
+        name = page.evaluate('__spook.game.jobs[__spook.game.job].name')
+        assert page.evaluate('__spook.game.job') == 1, name
+        print(f'{name}: {won} of 5 won with keys')
+        assert won >= 4, name
+    page.evaluate('__spook.setWon(5)')
     assert page.evaluate("kbRound(0)") == 'feed' and page.evaluate('kbFeed()') >= 1
     for night in range(1, 6):
         wins = [page.evaluate('kbNight(%d)' % night) for _ in range(3)]

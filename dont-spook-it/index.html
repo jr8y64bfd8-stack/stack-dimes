@@ -411,48 +411,75 @@ const COATS=[
   {kind:'raccoon', name:'Bandit', what:'raccoon', fur:0xaaa598,dark:0x87827a,pale:0xeee8e2,jumpy:3},
   {kind:'squirrel',name:'Hazel',  what:'squirrel',fur:0xc07a45,dark:0x98572f,pale:0xfbe6c8,jumpy:4}
 ];
+/* Holding the phone still has no job to fill the time with, so there it eats faster */
+const PLAIN={stops:5,graze:[1.35,2.6],stare:[1.1,2.1],hop:.82};
 class Round{
-  /* The last part comes from the trail: the day's trick, how brave your friend is, and what the beasts left behind */
-  constructor(jumpy,rnd=Math.random,heal=1,{twist=[],brave=1,warn=0,soft=1,spare=0}={}){
-    this.twist=twist;this.brave=brave;this.early=warn;this.soft=soft;this.spare=spare;this.again=false;this.peak=0;
-    this.heal=heal;this.why='';this.warned=false;this.fake=0;this.rnd=rnd;this.jumpy=jumpy;this.stops=5+(jumpy>4&&twist.length<2);
-    this.at=0;this.nerve=0;this.t=0;this.mood='peek';this.left=1.3;this.flat=0;this.sum=0;this.n=0;this.worst=0;this.cause='';
-    this.scareAt=2+Math.floor(rnd()*(this.stops-2));this.scared=false;this.events=[];
+  static FRIGHT=.62;
+  /* The last part comes from the trail: the day's trick, the animal's mood, how brave your friend is, and what the beasts left behind */
+  constructor(jumpy,rnd=Math.random,heal=1,{twist=[],brave=1,warn=0,soft=1,spare=0,pace=PLAIN}={}){
+    this.twist=twist;this.brave=brave;this.early=warn;this.soft=soft;this.spare=spare;this.pace=pace;this.stops=pace.stops;
+    this.heal=heal;this.why='';this.rnd=rnd;this.jumpy=jumpy;this.events=[];
+    this.at=0;this.nerve=0;this.peak=0;this.t=0;this.mood='peek';this.left=1.3;this.sum=0;this.n=0;this.worst=0;this.cause='';
+    this.warned=false;this.lie=0;this.lying=0;this.again=false;this.dip=false;this.looks=0;this.clean=0;this.held=0;this.fuss=0;this.fussed=false;this.din=0;this.loud=false;
+    /* Which stops get the trick is settled up front, so luck never decides how long a round takes */
+    const some=n=>{const all=Array.from({length:this.stops},(_,i)=>i),out=new Set();while(out.size<n&&all.length)out.add(all.splice(Math.floor(rnd()*all.length),1)[0]);return out};
+    this.twos=some(twist.includes('twice')?Math.round(this.stops*.4):0);this.lies=some(twist.includes('lies')?Math.round(this.stops*.55):0);
+    this.scareAt=2+Math.floor(rnd()*(this.stops-2));this.scared=false;
   }
   /* How much movement it puts up with right now */
   get limit(){const near=1-.14*this.at/this.stops,j=1-.065*this.jumpy;
     return(this.mood==='alert'?2.15:3.7)*near*j}
   get warning(){return Math.max(.38,.72-.06*this.jumpy)+this.early}
-  jolt(n,why){if(this.mood==='won'||this.mood==='gone'||this.mood==='climb')return;this.nerve=Math.min(1,this.nerve+n*this.soft*this.brave);this.why=why;if(this.nerve>=1)this.broke=true}
-  step(dt,move,table=false){
+  /* Its ears are twitching. A real look may be right behind it, so nothing on screen may tell you to carry on */
+  get tense(){return this.mood==='graze'&&(this.warned||this.dip||this.lying>0)}
+  jolt(n,why){if(this.mood==='won'||this.mood==='gone'||this.mood==='climb')return;const c=n*this.soft*this.brave*(1+.07*this.jumpy);this.nerve=Math.min(1,this.nerve+c);this.fuss+=c;this.why=why;if(this.nerve>=1)this.broke=true}
+  /* `flow` is how well the job is going: do it well and the animal comes over sooner, and calms down sooner too. `noise` only matters when ears are sharp, and 1 is too loud */
+  step(dt,move,table=false,flow=1,noise=0){
     if(this.mood==='won'||this.mood==='gone')return;
-    this.t+=dt;this.left-=dt;this.sum+=move*dt;this.n+=dt;this.worst=Math.max(this.worst,move);
-    const over=move-this.limit,live=this.mood!=='climb';
+    this.t+=dt;this.sum+=move*dt;this.n+=dt;this.worst=Math.max(this.worst,move);
+    const over=move-this.limit,live=this.mood!=='climb',alert=this.mood==='alert',grow=(1+.13*this.jumpy)*this.brave;
     if(live){
-      if(over>0)this.nerve+=Math.min(over,5)*(this.mood==='alert'?.4:.22)*(1+.13*this.jumpy)*this.brave*dt;
-      else this.nerve-=(this.mood==='alert'?.05:.2)*this.heal*dt;
+      let up=over>0?Math.min(over,5)*(alert?.4:.22)*grow*dt:0;
+      if(this.twist.includes('sharp')){
+        this.din+=(Math.min(1.6,noise)-this.din)*(1-Math.exp(-dt/.07));const loud=this.din>1;
+        if(loud){up+=.45*grow*dt;if(!this.loud){this.events.push('loud');this.why='It heard you. Softer.'}}this.loud=loud}
+      /* One look on its own can frighten it, but never all the way. Losing always takes a second mistake */
+      if(alert&&up>0)up=Math.max(0,Math.min(up,Round.FRIGHT-this.fuss));
+      if(up>0){this.nerve+=up;this.fuss+=up}else this.nerve-=(alert?.05:.2*flow)*this.heal*dt;
       this.nerve=Math.max(0,this.nerve);this.peak=Math.max(this.peak,this.nerve);
       if(over>0&&!this.broke)this.why='';
       if((this.nerve>=1||this.broke)&&this.spare>0){this.spare--;this.broke=false;this.nerve=.5;this.events.push('saved')}
       if(this.nerve>=1||this.broke){this.nerve=1;this.cause=this.mood;this.mood='gone';this.events.push('gone');return}
     }
     this.table=table;
+    /* A clean freeze is over sooner. Fidgeting makes it look a little longer, once */
+    if(alert){this.held+=dt;if(this.fuss<.03){if(this.held>.4)this.left-=dt*.5}else if(!this.fussed){this.fussed=true;this.left+=.3}}
+    else if(this.mood==='graze'&&!this.tense)this.left-=dt*(flow-1);
+    this.left-=dt;
     /* Its ears twitch just before they go up. Jumpier ones give less warning, and some days they fake it */
-    if(this.mood==='graze'&&!table){if(!this.warned&&this.left<this.warning){this.warned=true;this.events.push('warn')}
-      if(this.fake&&this.left<this.fake){this.fake=0;this.events.push('warn')}}
+    if(this.mood==='graze'&&!table&&!this.warned){
+      if(this.lying>0&&(this.lying-=dt)<=0)this.events.push('false');
+      if(this.lie&&this.left<this.lie){this.lie=0;this.lying=this.warning;this.events.push('warn')}
+      if(this.left<this.warning){this.warned=true;this.events.push('warn')}}
     if(this.left>0)return;
-    const r=this.rnd;
+    const r=this.rnd,P=this.pace,span=([a,b])=>a+r()*(b-a);
     if(this.mood==='peek'||this.mood==='hop'){
       if(this.at>=this.stops){this.mood='climb';this.left=.95;this.events.push('climb');return}
-      this.mood='graze';this.left=1.35+r()*1.25;this.warned=false;this.fake=0;
-      if(this.twist.includes('lies')&&r()<.6){this.left+=.6;this.fake=this.warning+.55+r()*Math.max(.1,this.left-this.warning-.8)}this.events.push('graze')}
+      this.mood='graze';this.left=span(P.graze);this.warned=this.again=this.dip=false;this.lie=this.lying=0;
+      /* A lie is over well before the real thing starts */
+      if(this.lies.has(this.at)){const end=this.warning+.45;this.left=Math.max(this.left+.3,end+this.warning+.5);this.lie=end+this.warning+r()*(this.left-end-this.warning-.35)}
+      this.events.push('graze')}
     else if(this.mood==='graze'){
-      if(table){this.left=.6;return}
-      this.mood='alert';this.left=1.1+r()*1.15+.1*this.jumpy+(this.twist.includes('long')?1+r()*.5:0);this.events.push('alert');
-      if(!this.scared&&this.at>=this.scareAt){this.scared=true;this.scareIn=.25+r()*.35;this.left+=.6}}
-    /* It looks down, and straight back up */
-    else if(this.mood==='alert'&&this.twist.includes('twice')&&!this.again&&r()<.5){this.again=true;this.mood='graze';this.left=this.warning+.3+r()*.35;this.warned=false;this.fake=0;this.events.push('graze')}
-    else if(this.mood==='alert'){this.again=false;this.at++;this.mood='hop';this.left=.82;this.events.push('hop')}
+      if(table&&!this.tense){this.left=.6;return}
+      /* The second look of a double take is only a glance */
+      this.mood='alert';this.left=this.dip?.6+r()*.35:span(P.stare);this.held=this.fuss=0;this.fussed=this.dip=false;this.looks++;this.events.push('alert');
+      if(!this.scared&&this.at>=this.scareAt){this.scared=true;this.scareIn=.25+r()*.35;this.left+=.45}}
+    else if(this.mood==='alert'){
+      const clean=this.fuss<.03;if(clean)this.clean++;
+      /* It looks down, and straight back up. The ears never stop twitching, so there is something to notice */
+      if(this.twos.has(this.at)&&!this.again){this.again=this.dip=this.warned=true;this.mood='graze';this.left=.5+r()*.35;this.events.push('dip');return}
+      if(clean)this.events.push('clean');
+      this.at++;this.mood='hop';this.left=P.hop;this.events.push('hop')}
     else if(this.mood==='climb'){this.mood='won';this.events.push('won')}
   }
 }
@@ -1221,7 +1248,7 @@ const PIX={rabbit:['.11..11.','.11..11.','.11..11.','.11..11.','.111111.','11211
   raccoon:['11....11','14....41','11111111','44411444','55255255','15511551','.444444.','..4554..','...44...'],squirrel:['5......5','1......1','11....11','11111111','12111121','11111111','.441144.','..4554..','...44...']};
 function den(){$('collection').textContent=won+'/5 friends · '+favs.length+'/5 snacks';const hex=n=>'#'+n.toString(16).padStart(6,'0'),svg=(c,got)=>{const col={1:hex(c.fur),2:c.kind==='raccoon'?'#ffffff':'#1d1426',3:'#ff8fa0',4:hex(c.pale),5:c.kind==='fawn'?'#8a6a58':c.kind==='squirrel'?hex(c.dark):'#3a2a3c'};
     return'<svg viewBox="0 0 8 9" shape-rendering="crispEdges" role="img" aria-label="'+(got?c.name:'Not won yet')+'">'+PIX[c.kind].map((r,y)=>[...r].map((k,x)=>k==='.'?'':`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${got?col[k]:'#7a6394'}" ${got?'':'opacity=".55"'}/>`).join('')).join('')+'</svg>'};
-  document.querySelectorAll('[data-den]').forEach(d=>{const t=d.closest('#start');d.innerHTML=COATS.map((c,i)=>t?`<button data-lv="${i}" data-got="${i<won}" ${i>won?'disabled':''} aria-label="${i>won?'Locked':'Play'} round ${i+1}, ${GAMES[i].tag}: ${GAMES[i].name}">${svg(c,i<won)}${GAMES[i].tag}</button>`:svg(c,i<won)).join('')})}
+  document.querySelectorAll('[data-den]').forEach(d=>{const t=d.closest('#start');d.innerHTML=COATS.map((c,i)=>t?`<button data-lv="${i}" data-got="${i<won}" ${i>won?'disabled':''} aria-label="${i>won?'Locked':'Play'} round ${i+1}, ${GAMES[i].tag}: ${GAMES[i].jobs[0].name}">${svg(c,i<won)}${GAMES[i].tag}</button>`:svg(c,i<won)).join('')})}
 $('nerves').innerHTML='<i></i>'.repeat(10);const pips=[...$('nerves').children];
 /* ---------- Thumb challenges: one per rabbit. Same rule every time: gentle when its head is down, dead still when its ears are up ---------- */
 const touch={down:false,touched:false,x:0,y:0,px:0,py:0,vx:0,vy:0,speed:0,dx:0,dy:0,gone:0,id:null};
@@ -1234,6 +1261,8 @@ function lift(cancel=false){if(!touch.down){touch.id=null;return}touch.down=fals
 /* Whoever is listening to your thumb right now */
 function actor(){return phase==='hunt'?hunt:phase==='feed'?feast:game}
 function feel(dt){const t=touch,k=ease(dt,.06);t.dx=t.down?t.x-t.px:0;t.dy=t.down?t.y-t.py:0;t.px=t.x;t.py=t.y;if(t.down){t.vx+=(t.dx/dt-t.vx)*k;t.vy+=(t.dy/dt-t.vy)*k;t.gone=0}else{t.vx=t.vy=0;t.gone+=dt}t.speed=Math.hypot(t.vx,t.vy)}
+/* How loud a moving thumb is. 1 is too loud. Same line the Listener draws at night */
+const loudness=()=>touch.down?touch.speed*390/Math.max(1,Math.min(innerWidth,520))/380:0;
 /* A slip costs nerves straight away */
 function slip(cost,why){if(phase!=='play'||!round||round.mood==='climb')return;buzz('light');round.jolt(cost,why);jolted=1;shake=Math.max(shake,.35);puff(1500,.14,.5,.8)}
 const art=(rows,pal)=>{const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;const x=c.getContext('2d');rows.forEach((r,j)=>[...r].forEach((k,i)=>{if(pal[k]){x.fillStyle=pal[k];x.fillRect(i,j,1,1)}}));return c};
@@ -1242,6 +1271,7 @@ const ART={
   carrot:art(['..4.44....','.44445....','..444.....','..1112....','..11122...','...1112...','...11122..','....1112..','....1112..','.....112..','.....11...','......1...'],{1:'#ff8f3f',2:'#d96a26',4:'#7fd08a',5:'#4f9f74'}),
   bug1:art(['33.....33','.33...33.','..33133..','...111...','..11211..','.1.111.1.','1...1...1','....1....'],{1:'#a99be6',2:'#ff7a59',3:'#ffffff'}),
   bug2:art(['.........','.........','...313...','3333133..','3.11211.3','.1.111.1.','1...1...1','....1....'],{1:'#a99be6',2:'#ff7a59',3:'#ffffff'}),
+  fly:art(['.3...3.','33.1.33','.31113.','..222..','..222..','...2...'],{1:'#5a3746',2:'#ffe98a',3:'#fff6d0'}),
   hand:art(['..1.1.1.1..','..1.1.1.1..','..1.1.1.1..','..1111111..','1.1111111..','11111211111','.1112222111','..111222111','..11111111.','...1111111.','....33333..','....33333..'],{1:'#f0b48a',2:'#d98f69',3:'#ff7a59'}),
   acorn:art(['....3....','..33333..','.3343433.','333333333','.1111111.','.1211111.','.1211111.','..11111..','...111...','....1....'],{1:'#c98445',2:'#e8b06f',3:'#6b4456',4:'#8a5c69'})};
 const ink=$('pad').getContext('2d');
@@ -1253,80 +1283,136 @@ const stamp=(a,x,y,s,rot=0,al=1)=>{ink.save();ink.translate(Math.round(x),Math.r
 const blob=(cx,cy,r,col,cell=6,hollow=0)=>{ink.fillStyle=col;for(let x=-r;x<r;x+=cell)for(let y=-r;y<r;y+=cell){const d=Math.hypot(x+cell/2,y+cell/2);if(d<r&&d>=hollow)ink.fillRect(Math.round(cx+x),Math.round(cy+y),cell+.5,cell+.5)}};
 const puffs=[];const burst=(x,y,col,n=9)=>{for(let i=0;i<n;i++)puffs.push({x,y,vx:(Math.random()-.5)*260,vy:(Math.random()-.8)*240,t:.5,col})};
 
+/* `jobs` holds the two versions of each job: the one you learn first, and the one that shows up later. `job` says which is on.
+   `flow` is how well it's going (1 is fine). The animal comes over sooner when it goes well. `noise` is how loud, for days with sharp ears */
 const GAMES=[
-{id:'clover',name:'Follow the clover',tag:'Clover',how:'Hold the glowing clover. Follow slowly when it moves; freeze when the ears go up.',calm:'Head down. Follow along.',freeze:'Ears up. Freeze!',why:'You moved while its ears were up.',heal:1,
-  spot(){const a=area();return[a.cx+Math.sin(this.ph*.9)*Math.min(a.w*.27,150),a.cy+Math.sin(this.ph*1.7+1)*a.h*.04]},
-  start(){this.ph=0;this.sp=0;this.m=1;this.lost=false;this.dir=1;this.turn=3;[this.lx,this.ly]=this.spot()},
-  step(dt,al,q){/* later on it doubles back without warning */if(q>1.15&&!al&&phase==='play'&&(this.turn-=dt)<0){this.dir*=-1;this.turn=(1.1+Math.random()*1.8)/q}const want=al||phase==='settle'?0:.78*(1+(q-1)*1.02)*this.dir;this.sp+=(want-this.sp)*ease(dt,want?.2:.07);this.ph+=this.sp*dt;const[a,b]=this.spot(),u=(a-this.lx)/dt,v=(b-this.ly)/dt;this.lx=a;this.ly=b;
-    const off=touch.down?Math.hypot(touch.x-a,touch.y-b):99;this.lost=off>55-(q-1)*22;const m=touch.down?.6+Math.max(0,Math.hypot(touch.vx-u,touch.vy-v)-14)/(58/q**.3)+Math.max(0,off-45+(q-1)*24)/(20*Math.sqrt(q)):touch.gone<.65?1:3.5;return this.m+=(m-this.m)*ease(dt,.08)},
+{id:'clover',tag:'Clover',jobs:[
+    {name:'Follow the clover',how:'Hold the glowing clover. Follow slowly when it moves; freeze when the ears go up.',calm:'Head down. Follow along.'},
+    {name:'Chase the clover',how:'It hops today. Hold it, look where it goes next, and slide along.',calm:'Head down. Slide with it.'}],
+  freeze:'Ears up. Freeze!',why:'You moved while its ears were up.',heal:1,
+  /* wide phones don't get a faster clover */
+  spot(at){const a=area();if(!this.job)return[a.cx+Math.sin(this.ph*.9)*Math.min(a.w*.27,105),a.cy+Math.sin(this.ph*1.7+1)*a.h*.04];
+    const k=at??this.k*this.k*(3-2*this.k),X=Math.min(a.w*.3,117),Y=a.h*.042;return[a.cx+lerp(this.from[0],this.to[0],k)*X,a.cy+lerp(this.from[1],this.to[1],k)*Y]},
+  /* where it hops next: far enough to matter, near enough to follow */
+  next(){this.from=this.to;const x=this.from[0],s=x>.35?-1:x<-.35?1:Math.random()<.5?-1:1;this.to=[clamp(x+s*(.7+Math.random()*.6),-1,1),Math.random()*2-1];this.k=0;this.rest=.4+Math.random()*.4},
+  start(q){this.ph=0;this.sp=0;this.m=1;this.lost=false;this.dir=1;this.turn=3;this.to=[0,0];this.next();[this.lx,this.ly]=this.spot()},
+  step(dt,al,q){const still=al||phase==='settle';let want;
+    if(this.job){want=still?0:1;this.sp+=(want-this.sp)*ease(dt,want?.2:.07);const go=this.sp*dt;
+      if(this.rest>0)this.rest-=go;else{const[x0,y0]=this.spot(0),[x1,y1]=this.spot(1);this.k+=go*118*(1+(q-1)*.8)/Math.max(40,Math.hypot(x1-x0,y1-y0));if(this.k>=1)this.next()}}
+    else{/* later on it doubles back without warning */if(q>1.15&&!still&&(this.turn-=dt)<0){this.dir*=-1;this.turn=(1.1+Math.random()*1.8)/q}want=still?0:.78*(1+(q-1)*.85)*this.dir;this.sp+=(want-this.sp)*ease(dt,want?.2:.07);this.ph+=this.sp*dt}
+    const[a,b]=this.spot(),u=(a-this.lx)/dt,v=(b-this.ly)/dt;this.lx=a;this.ly=b;
+    const off=touch.down?Math.hypot(touch.x-a,touch.y-b):99;this.lost=off>55-(q-1)*15;this.flow=off<26?1.25:!this.lost?1:.65;
+    /* following is about speed, chasing is about being there. With the ears up only moving counts, wherever your thumb stopped */
+    const slide=Math.max(0,Math.hypot(touch.vx-u,touch.vy-v)-14)/(58/q**.3),m=!touch.down?touch.gone<.65?1:3.5:al?.6+slide:this.job?.6+Math.max(0,off-38+(q-1)*12)/15:.6+slide+Math.max(0,off-45+(q-1)*13)/(20*Math.sqrt(q));return this.m+=(m-this.m)*ease(dt,.08)},
   /* drawn on the game canvas like the other rounds, so iPhone always shows it */
   draw(t,al){const x=Math.round(this.lx),y=Math.round(this.ly),held=touch.down&&!this.lost,ring=al?'#ffd45e':held?'#a5f5a0':'#fff1d6';
+    /* the next hop shows up a moment before it goes */
+    if(this.job&&!al){const[x1,y1]=this.spot(1),near=clamp(1-(this.rest-.1)/.35);if(near>0){ink.globalAlpha=near*.75;blob(x1,y1,34,'#fff1d6',4,29);for(let i=1;i<5;i++){const k=i/5;ink.fillStyle='#fff1d6';ink.fillRect(Math.round(lerp(x,x1,k))-3,Math.round(lerp(y,y1,k))-3,6,6)}ink.globalAlpha=1}}
     blob(x,y,62+Math.sin(t*3)*2,al?'#ffd45e30':'#b6ff9930',4);blob(x,y,52,'#142d39aa',4,44);blob(x,y,48,ring,4,42);blob(x,y,43,al?'#645025ee':'#244f40ee',4);stamp(ART.clover,x,y+2,4.6);
-    const words=al?'Freeze!':!touch.down?'Hold here':this.lost?'Slide back':'Follow slowly';ink.font='700 16px "Pixelify Sans","Trebuchet MS",sans-serif';const w=Math.ceil(ink.measureText(words).width)+20,ty=y-74;
+    const words=al?'Freeze!':!touch.down?'Hold here':this.lost?'Slide back':!this.job?'Follow slowly':this.rest>0?'Wait...':'Slide along';ink.font='700 16px "Pixelify Sans","Trebuchet MS",sans-serif';const w=Math.ceil(ink.measureText(words).width)+20,ty=y-74;
     ink.fillStyle='#211a31ee';ink.fillRect(x-w/2,ty-14,w,28);ink.fillStyle=al?'#ffd45e':'#fff1d6';ink.textAlign='center';ink.textBaseline='middle';ink.fillText(words,x,ty+1);ink.textAlign='start';ink.textBaseline='alphabetic'}},
 
-{id:'breath',name:'Breathe easy',tag:'Breath',how:'Hold to breathe in, let go to breathe out. When its ears go up, keep holding.',calm:'Head down. Breathe easy.',freeze:'Hold your breath!',why:'You let your breath go while its ears were up.',heal:.35,
-  start(){this.L=.45;this.full=this.low=this.al=this.gulp=0;this.flip=1;this.was=false;this.m=.55;this.sore=0},
-  step(dt,al,q){const h=touch.down;this.al=al?this.al+dt:0;this.flip+=dt;this.sore=Math.max(0,this.sore-dt);let m=.55;
-    if(h!==this.was){if(h)this.gulp=.75;if(this.flip<.2&&!al)m=4;this.flip=0;this.was=h;if(!al)puff(h?900:600,.45,.07,.6)}
+{id:'breath',tag:'Breath',jobs:[
+    {name:'Breathe easy',how:'Hold to breathe in, let go to breathe out. When its ears go up, keep holding.',calm:'Head down. Breathe easy.'},
+    {name:'Breathe together',how:'Hold while the ring grows, let go while it shrinks. Ears up: keep holding.',calm:'Head down. Breathe with it.'}],
+  freeze:'Hold your breath!',why:'You let your breath go while its ears were up.',heal:.35,
+  start(){this.L=.45;this.G=.45;this.p=1.35;this.full=this.low=this.al=this.gulp=0;this.flip=1;this.was=false;this.m=.55;this.sore=0;this.noise=0;this.flow=1},
+  step(dt,al,q){const h=touch.down,was=this.al,tense=!!round?.tense;this.al=al?this.al+dt:0;this.flip+=dt;this.sore=Math.max(0,this.sore-dt);this.noise*=Math.exp(-dt/.14);let m=.55;
+    if(h!==this.was){if(h)this.gulp=.75/q**1.6;if(this.flip<.2&&!al)m=4;if(this.flip<.28)this.noise=1.6;this.flip=0;this.was=h;if(!al)puff(h?900:600,.45,.07,.6)}
     if(!touch.touched)return m;
-    if(al){if(h)this.gulp-=dt;if(h&&this.gulp>0&&this.L<.97)this.L=Math.min(1,this.L+dt/.9);else this.L-=dt/(h?7:2);if(!h&&this.al>.85)m=4.2;if(this.L<.05){this.L=.4;this.sore=.5;slip(.3,'You ran out of breath. Fill up before the ears go up.')}this.full=this.low=0}
-    else{const k=q**1.35;this.L+=h?dt/1.7*k:-dt/1.95*k;if(this.L>=1){this.L=1;this.full+=dt;if(this.full>.85/k){this.L=.6;this.full=-.6;this.sore=.5;slip(.2*q,'You held in too much and coughed.')}}else if(this.L<=.05){this.L=.05;this.low+=dt;if(this.low>.85/k){this.L=.4;this.low=-.4;this.sore=.5;slip(.2*q,'You ran out of breath.')}}else{this.full=Math.min(0,this.full+dt);this.low=Math.min(0,this.low+dt)}}
+    if(this.job&&!al){/* the ring breathes by itself. After a look it picks up from wherever you are */
+      if(was)this.p=Math.acos(clamp((.53-this.L)/.36,-1,1));
+      const k=1+(q-1)*.7,way=h?1:-1;/* ears twitching: the ring fills right up, and so should you */if(tense){this.G+=(.95-this.G)*ease(dt,.3);this.p=Math.acos(clamp((.53-Math.min(.88,this.G))/.36,-1,1))}else{this.p+=dt*1.5*k;this.G=.53-.36*Math.cos(this.p)}this.L=clamp(this.L+way*dt*.38*k*(1+2.4*clamp((this.G-this.L)*way,-.25,.5)),.04,1);
+      const off=Math.abs(this.L-this.G);this.flow=off<.15?1.25:off<.3?1:.65;m=Math.max(m,.55+Math.max(0,off-.2)*13);return this.m+=(m-this.m)*ease(dt,.05)}
+    this.flow=this.sore>0?.5:this.L>.12&&this.L<.97?1.15:.9;
+    /* You can only hold a breath so long, and less each day. Filling up while the ears twitch is what gets you through */
+    if(al){if(h)this.gulp-=dt;if(h&&this.gulp>0&&this.L<.97)this.L=Math.min(1,this.L+dt/.9);else this.L-=dt/(h?7/q**1.3:2);if(!h&&this.al>.85)m=4.2;if(this.L<.05){this.L=.4;this.sore=.5;slip(.3,'You ran out of breath. Fill up when the ears twitch.')}/* a moment to let go afterwards */this.full=this.low=-.35}
+    else{const k=q**1.35;this.L+=h?dt/(tense?1:1.7)*k:-dt/1.95*k;if(this.L>=1){this.L=1;if(tense)this.full=-.35;else this.full+=dt;if(this.full>.85/k){this.L=.6;this.full=-.6;this.sore=.5;slip(.2*q,'You held in too much and coughed.')}}else if(this.L<=.05){this.L=.05;this.low+=dt;if(this.low>.85/k){this.L=.4;this.low=-.4;this.sore=.5;slip(.2*q,'You ran out of breath.')}}else{this.full=Math.min(0,this.full+dt);this.low=Math.min(0,this.low+dt)}}
     return this.m+=(m-this.m)*ease(dt,.05)},
   draw(t,al){const a=area(),R=a.rh*.98,r=lerp(.2,.96,this.L)*R;blob(a.cx,a.cy,R+9,'#2b1b34b0');blob(a.cx,a.cy,R+9,this.L>.88?'#ff7a59':'#fff1d655',6,R+2);
-    blob(a.cx,a.cy,r,this.sore>0||this.L<.2||(this.L>.95&&!al)||(al&&!touch.down)?'#ff7a59':al&&!(this.gulp>0&&this.L<.97)?'#ffd45e':'#8fd6e8');blob(a.cx,a.cy,r*.62,'#ffffff2e');
+    blob(a.cx,a.cy,r,this.sore>0||this.L<.2&&!this.job||(this.L>.95&&!al)||(al&&!touch.down)?'#ff7a59':al&&!(this.gulp>0&&this.L<.97)?'#ffd45e':'#8fd6e8');blob(a.cx,a.cy,r*.62,'#ffffff2e');
+    /* the ring to breathe with, on top so it never hides behind your own */
+    if(this.job&&!al){const g=lerp(.2,.96,this.G)*R;blob(a.cx,a.cy,g+7,Math.abs(this.L-this.G)<.17?'#a5f5a0':'#ffd45e',6,g-1)}
     /* says what to do next, a moment before you need to do it */
-    const h=touch.down,words=al?(h?'Hold it...':'Press and hold!'):!touch.touched?'Hold to breathe in':h?(this.L>.72?'Let go':'Breathe in...'):this.L<.42?'Hold':'Breathe out...',now=words==='Let go'||words==='Hold'||words==='Press and hold!';
+    const h=touch.down,words=al?(h?'Hold it...':'Press and hold!'):!touch.touched?'Hold to breathe in':this.job?(Math.sin(this.p)>0?(h?'Breathe in...':'Hold'):(h?'Let go':'Breathe out...')):h?(this.L>.72?'Let go':'Breathe in...'):this.L<.42?'Hold':'Breathe out...',now=words==='Let go'||words==='Hold'||words==='Press and hold!';
     ink.font='700 18px "Pixelify Sans","Trebuchet MS",sans-serif';const w=Math.ceil(ink.measureText(words).width)+22,ty=a.cy-R-30;ink.fillStyle=now?'#ffd45e':'#211a31ee';ink.fillRect(Math.round(a.cx-w/2),ty-15,w,30);ink.fillStyle=now?'#2b1b34':'#fff1d6';ink.textAlign='center';ink.textBaseline='middle';ink.fillText(words,a.cx,ty+1);ink.textAlign='start';ink.textBaseline='alphabetic'}},
 
-{id:'carrot',name:'Slide the carrot',tag:'Carrot',how:'Drag it along the path, nice and slow. Ears up: stop. Mind the thorns.',calm:'Slide it slow',freeze:'Ears up. Stop!',why:'The carrot moved while its ears were up.',heal:.35,
-  lane(){const r=Math.random;this.f=[.8+r()*.45,r()*6.28,1.7+r()*.8,r()*6.28];this.seed=r()*99;this.pic=null},
-  mid(u){const a=area(),w=clamp(u/.14)*clamp((1-u)/.14),f=this.f;return a.cy+(Math.sin(u*6.28*f[0]+f[1])*.62+Math.sin(u*6.28*f[2]+f[3])*.22)*a.rh*.78*w},
+{id:'carrot',tag:'Carrot',jobs:[
+    {name:'Slide the carrot',how:'Drag it along the path, nice and slow. Ears up: stop. Mind the thorns.',calm:'Slide it slow'},
+    {name:'Zigzag carrot',how:'Same carrot, sharp corners. Take the turns slowly. Ears up: stop.',calm:'Round the corners'}],
+  freeze:'Ears up. Stop!',why:'The carrot moved while its ears were up.',heal:.35,
+  lane(){const r=Math.random,s=r()<.5?-1:1;this.f=[.8+r()*.45,r()*6.28,1.7+r()*.8,r()*6.28];this.z=[0,s*(.36+r()*.26),-s*(.36+r()*.26),s*(.36+r()*.26),-s*(.36+r()*.26),0];this.seed=r()*99;this.pic=null},
+  mid(u){const a=area();if(this.job){const at=[0,.16,.39,.62,.85,1];let i=4;while(i&&at[i]>u)i--;return a.cy+lerp(this.z[i],this.z[i+1],clamp((u-at[i])/(at[i+1]-at[i])))*a.rh*.78}
+    const w=clamp(u/.14)*clamp((1-u)/.14),f=this.f;return a.cy+(Math.sin(u*6.28*f[0]+f[1])*.62+Math.sin(u*6.28*f[2]+f[3])*.22)*a.rh*.78*w},
   span(){const a=area();return[a.cx-a.rw+18,a.cx+a.rw-18]},
   start(){this.dir=1;this.lane();this.x=this.span()[0];this.y=this.mid(0);this.pace=.2;this.m=.55;this.al=0;this.hurt=0;this.best=0},
   step(dt,al,q){const[x0,x1]=this.span(),hw=this.hw=31-(q-1)*4;this.al=al?this.al+dt:0;this.hurt=Math.max(0,this.hurt-dt);
     this.x=clamp(this.x+touch.dx,x0,x1);this.y+=touch.dy;const u=(this.x-x0)/(x1-x0),c=this.mid(u),go=this.dir>0?u:1-u;
     if(Math.abs(this.y-c)>hw){this.y=c+Math.sign(this.y-c)*hw*.82;if(!this.hurt)slip(.3,'The carrot hit the thorns.');this.hurt=.35}
-    const ran=Math.max(0,go-this.best);this.best=Math.max(this.best,go);if(al)this.pace=.2;else this.pace+=(ran/dt-this.pace)*ease(dt,.9);
+    const ran=Math.max(0,go-this.best);this.best=Math.max(this.best,go);if(al)this.pace=.2;else this.pace+=(ran/dt-this.pace)*ease(dt,.9);this.flow=this.hurt?.6:.8+.45*clamp((this.pace-.08)/.2);
     if(go>.985){this.dir*=-1;this.best=0;this.lane();this.y=c;burst(this.x,this.y,'#ffd45e',7);note(784,.2,.1,'triangle')}
-    const s=touch.speed,m=al?(this.al<.16?.55:.55+Math.max(0,s-8)/13):.55+Math.max(0,s-145/(1+(q-1)*.06))/(22+(q-1)*14);return this.m+=(m-this.m)*ease(dt,.07)},
+    const s=touch.speed,m=al?(this.al<.16?.55:.55+Math.max(0,s-12)/16):.55+Math.max(0,s-145/(1+(q-1)*.06))/(22+(q-1)*14);return this.m+=(m-this.m)*ease(dt,.07)},
   get stall(){return this.pace<.08},
   draw(){const a=area(),[x0,x1]=this.span(),C=10;if(!this.pic||this.pw!==a.w){this.pw=a.w;const c=this.pic=document.createElement('canvas');c.width=a.w;c.height=a.rh*2.6;const g=c.getContext('2d'),top=this.top=a.cy-a.rh*1.3;
       for(let x=x0-20;x<x1+20;x+=C){const u=clamp((x+C/2-x0)/(x1-x0)),m=this.mid(u)-top,e=(this.hw||23)+9;for(let y=Math.floor((m-e-C*2)/C)*C;y<m+e+C*2;y+=C){const d=Math.abs(y+C/2-m),h=hash(x/C+this.seed,y/C);
           g.fillStyle=d<e?(h>.6?'#a67b64':'#936a56'):h>.72?'#ff9bb0':h>.4?'#2f7a68':'#225f55';g.fillRect(x,y,C+.5,C+.5)}}}
     ink.drawImage(this.pic,0,this.top);const end=this.dir>0?x1:x0;blob(end,this.mid(this.dir>0?1:0),15+Math.sin(time*5)*2,'#ffd45e',5,9);stamp(ART.carrot,this.x,this.y,5,this.dir>0?-.9:.6,this.hurt?.6:1)}},
 
-{id:'bugs',name:'Swat the skeeters',tag:'Skeeters',how:"Tap them before they bite. Ears up: don't swat, no matter what.",calm:"Head down. Get 'em.",freeze:"Ears up. Don't swat!",why:'You swatted while its ears were up.',heal:.35,
-  start(){this.list=[];this.next=.3;this.al=0;this.bit=0},
-  add(q){const a=area(),s=Math.random()<.5?-1:1,top=Math.random()<.35;this.list.push({x:top?a.cx+(Math.random()-.5)*a.rw*1.5:a.cx+s*(a.rw+26),y:top?a.cy-a.rh*1.45:a.cy+(Math.random()*1.9-1)*a.rh,p:0,dur:(2.7+Math.random()*.9)/(1+(q-1)*.4),w:Math.random()*6,k:2+Math.random()*2})},
+{id:'bugs',tag:'Skeeters',jobs:[
+    {name:'Swat the skeeters',how:"Tap them before they bite. Ears up: don't swat, no matter what.",calm:"Head down. Get 'em."},
+    {name:'Mind the fireflies',how:"Swat the skeeters, but let the glowing fireflies land. They calm everyone down. Ears up: don't swat.",calm:'Let the fireflies land'}],
+  freeze:"Ears up. Don't swat!",why:'You swatted while its ears were up.',heal:.35,
+  start(){this.list=[];this.next=.3;this.al=0;this.bit=0;this.noise=0;this.run=0;this.glow=0;this.flow=1;this.since=0},
+  add(q){const a=area(),s=Math.random()<.5?-1:1,top=Math.random()<.35,fly=!!this.job&&++this.since>2&&!this.list.some(b=>b.fly)&&Math.random()<.5;if(fly)this.since=0;this.list.push({fly,x:top?a.cx+(Math.random()-.5)*a.rw*1.5:a.cx+s*(a.rw+26),y:top?a.cy-a.rh*1.45:a.cy+(Math.random()*1.9-1)*a.rh,p:0,dur:(2.7+Math.random()*.9)/(1+(q-1)*.4)*(fly?1.15:1),w:Math.random()*6,k:2+Math.random()*2})},
   at(b){const a=area(),tx=a.cx,ty=a.cy+8,f=b.p,dx=tx-b.x,dy=ty-b.y,l=Math.hypot(dx,dy)||1,s=Math.sin(b.w+b.p*b.k*6.28)*24*(1-f)+Math.sin(time*9+b.w)*3;return[b.x+dx*f-dy/l*s,b.y+dy*f+dx/l*s]},
-  step(dt,al,q){this.al=al?this.al+dt:0;this.bit=Math.max(0,this.bit-dt);if(!touch.touched)return .55;
+  step(dt,al,q){this.al=al?this.al+dt:0;this.bit=Math.max(0,this.bit-dt);this.glow=Math.max(0,this.glow-dt);this.run=Math.max(0,this.run-dt);this.noise*=Math.exp(-dt/.45);if(!touch.touched)return .55;
+    /* Every swat buys a little speed. Letting them pile up costs it */
+    this.flow=this.run>0?1.5:this.list.filter(b=>!b.fly).length>2?.8:1;
     if(!al){this.next-=dt;if(this.next<0&&this.list.length<5){this.add(q);this.next=Math.random()<.22?.18:(.66+Math.random()*.5)/(1+(q-1)*.5)}}
     for(const b of this.list){b.p+=dt/b.dur*(al?.1:1);if(al&&b.p>.66)b.p-=dt*.5}
-    const n=this.list.length;this.list=this.list.filter(b=>b.p<1);if(this.list.length<n){this.bit=.4;slip(.3,'A mosquito got you.')}return .55},
-  press(x,y){if(phase!=='play'&&phase!=='settle')return;let hit=null,best=65;for(const b of this.list){const[a,c]=this.at(b),d=Math.hypot(a-x,c-y);if(d<best){best=d;hit=b}}
-    if(hit){this.list.splice(this.list.indexOf(hit),1);const[a,c]=this.at(hit);burst(a,c,'#e9e4ff');puff(1900,.09,.45,1.2)}
-    if(this.al>.24)slip(.36,this.why);else if(!hit&&touch.touched)slip(.09,'Too much wild swatting.')},
-  draw(){const a=area();stamp(ART.hand,a.cx,a.cy+14,7,0,1);if(this.bit)blob(a.cx,a.cy+14,52,'#ff7a5988');for(const b of this.list){const[x,y]=this.at(b);stamp(Math.sin(time*60+b.w)>0?ART.bug1:ART.bug2,x,y,6)}}},
+    const down=this.list.filter(b=>b.p>=1);if(down.length){this.list=this.list.filter(b=>b.p<1);
+      if(down.some(b=>!b.fly)){this.bit=.4;slip(.3,'A mosquito got you.')}
+      if(down.some(b=>b.fly)){this.glow=.9;if(phase==='play'&&round)round.nerve=Math.max(0,round.nerve-.1);const a=area();burst(a.cx,a.cy,'#ffe98a',12);note(tuned(988),.3,.1,'sine');note(tuned(1319),.4,.08,'sine',.1)}}return .55},
+  press(x,y){if(phase!=='play'&&phase!=='settle')return;let hit=null,best=65;/* a mosquito and a firefly in the same spot: you meant the mosquito */for(const b of this.list){const[a,c]=this.at(b),d=Math.hypot(a-x,c-y)+(b.fly?14:0);if(d<best){best=d;hit=b}}
+    this.noise+=.7;
+    if(hit){this.list.splice(this.list.indexOf(hit),1);const[a,c]=this.at(hit);burst(a,c,hit.fly?'#ffe98a':'#e9e4ff');puff(1900,.09,.45,1.2);if(!hit.fly)this.run=.45}
+    if(this.al>.24)slip(.36,this.why);else if(hit?.fly)slip(.26,'That was a firefly. Let those land.');else if(!hit&&touch.touched)slip(.09,'Too much wild swatting.')},
+  draw(t){const a=area();if(this.glow)blob(a.cx,a.cy+14,60,'#ffe98a55');stamp(ART.hand,a.cx,a.cy+14,7,0,1);if(this.bit)blob(a.cx,a.cy+14,52,'#ff7a5988');for(const b of this.list){const[x,y]=this.at(b);
+    if(b.fly){const g=.7+.3*Math.sin(t*5+b.w);blob(x,y,34,'#ffe98a30',5);blob(x,y,22,'#ffe98a55',5);stamp(ART.fly,x,y,6,0,g);continue}
+    stamp(Math.sin(time*60+b.w)>0?ART.bug1:ART.bug2,x,y,6)}}},
 
-{id:'acorn',name:'Balance the acorn',tag:'Acorn',how:'Your thumb tips the log. Middle of the screen is level. Level it before the ears go up.',calm:'Keep it on the log',freeze:'Ears up. Steady!',why:'You moved while its ears were up.',heal:.5,
-  start(){this.a=.1*(Math.random()<.5?-1:1);this.v=0;this.t=0;this.out=0;this.al=0;this.m=.55;this.clock=Math.random()*20},
+{id:'acorn',tag:'Acorn',jobs:[
+    {name:'Balance the acorn',how:'Your thumb tips the log. Middle of the screen is level. Level it before the ears go up.',calm:'Keep it on the log'},
+    {name:'Windy acorn',how:'Your thumb tips the log. Leaves blowing means a gust is coming. Lean into the wind.',calm:'Watch for gusts'}],
+  freeze:'Ears up. Steady!',why:'You moved while its ears were up.',heal:.5,
+  start(){this.a=.1*(Math.random()<.5?-1:1);this.v=0;this.t=0;this.out=0;this.al=0;this.m=.55;this.clock=Math.random()*20;this.flow=1;this.gust=0;this.calmFor=1.4;this.way=Math.random()<.5?-1:1},
   reach(){return area().rw*.66},
   step(dt,al,q){this.al=al?this.al+dt:0;this.clock+=dt;
     /* Where your thumb is sets the tilt, so the middle is always level. Let go and the log levels itself */
     const x=touch.down?clamp((touch.x-area().cx)/this.reach(),-1,1):0,want=Math.abs(x)<.1?0:(x-Math.sign(x)*.1)/.9;this.level=want===0;this.t+=(want-this.t)*ease(dt,.05);
     if(this.out>0){this.out-=dt;this.fy+=this.fv*dt;this.fv+=900*dt;if(this.out<=0){this.a=0;this.v=0}}
-    else if(touch.touched){const c=this.clock,wind=al?0:(Math.sin(c*1.1)+Math.sin(c*1.9+2)*.7)*.38*q,curve=al?.1+(q-1)*.25:.58*q*q;
+    else if(touch.touched){const c=this.clock,curve=al?.1+(q-1)*.2:.58*q**1.65;let wind=al?0:(Math.sin(c*1.1)+Math.sin(c*1.9+2)*.7)*.38*q*(this.job?.45:1);
+      /* A gust: leaves for .7 seconds, then the push. Everything holds its breath when the ears go up */
+      if(this.job){if(al){this.gust=0;this.calmFor=Math.max(this.calmFor,.5)}
+        else if(this.gust>0){this.gust-=dt;if(this.gust<1.1)wind+=this.way*(.95+(q-1)*.8);if(this.gust<=0)this.calmFor=1+Math.random()*1.3}
+        else if(phase==='play'&&(this.calmFor-=dt)<0){this.way=Math.random()<.7?-this.way:this.way;this.gust=1.8;puff(700,1.5,.09,.5)}}
+      this.flow=Math.abs(this.a)<.35?1.2:Math.abs(this.a)<.7?1:.75;
       this.v+=(this.t*(al?.9:3)+curve*this.a+wind-this.v*(al?2.4:1.1))*dt;this.a+=this.v*dt;
       if(Math.abs(this.a)>1){this.out=.7;this.fy=0;this.fv=-120;slip(.36,'The acorn rolled off.');note(190,.14,.4,'sine',.25,80)}}
     const s=touch.speed,m=al?(this.al<.22?.55:.55+Math.max(0,s-40)/17):.55;return this.m+=(m-this.m)*ease(dt,.07)},
   draw(t,al){const a=area(),L=a.rw*.82,th=this.t*.3,c=Math.cos(th),s=Math.sin(th),y0=a.cy+a.rh*.2,R=this.reach();blob(a.cx,y0+30,24,'#4b2a52',7);
     ink.save();ink.translate(a.cx,y0);ink.rotate(th);const C=10;for(let x=-L;x<L;x+=C){const d=(x/L)**2*9;for(let y=0;y<3;y++){ink.fillStyle=y===0?(hash(Math.round(x/C),1)>.4?'#7fd08a':'#5aa873'):hash(Math.round(x/C),y)>.5?'#8a5c69':'#774d5c';ink.fillRect(x,d+y*C,C+.5,C+.5)}}ink.restore();
     const x=this.a*L,h=-22+(this.a**2)*9;stamp(ART.acorn,a.cx+x*c-h*s,y0+x*s+h*c+(this.out>0?this.fy:0),5,th+this.a*.5+this.v*.25);
+    if(this.job&&this.gust>0){const push=this.gust<1.1,w=a.w+80;for(let i=0;i<9;i++){const f=((1.8-this.gust)*(1.1+hash(i,3)*.5)+hash(i,1))%1,x1=this.way>0?f*w-40:a.w+40-f*w;ink.fillStyle=['#f2a24b','#e8694f','#7fd08a'][i%3];ink.fillRect(Math.round(x1),Math.round(a.cy-a.rh*1.35+hash(i,2)*a.rh*2.1+Math.sin(t*9+i)*6),10,7)}
+      /* the arrow is the way to lean, never the way the wind blows */const lean=-this.way,s1=push?(lean>0?'Lean right!':'Lean left!'):'Gust coming',gx=a.cx,gy1=y0-a.rh*1.2;ink.font='700 16px "Pixelify Sans","Trebuchet MS",sans-serif';const tw=Math.ceil(ink.measureText(s1).width)+44;ink.fillStyle=push?'#ffd45e':'#211a31ee';ink.fillRect(Math.round(gx-tw/2),gy1-14,tw,28);
+      ink.fillStyle=push?'#2b1b34':'#fff1d6';ink.textAlign='center';ink.textBaseline='middle';ink.fillText(s1,gx-lean*8,gy1+1);ink.textAlign='start';ink.textBaseline='alphabetic';const ax=gx+lean*(tw/2-12);for(let i=0;i<4;i++)ink.fillRect(Math.round(ax-lean*i*3)-1,gy1-i*3-1,3,i*6+3)}
     /* Thumb guide: the notch in the middle is level */
     const gy=Math.min(y0+74,innerHeight-70),k=touch.down?clamp(touch.x-a.cx,-R,R):0;ink.fillStyle='#2b1b34b0';ink.fillRect(a.cx-R-12,gy-5,R*2+24,10);ink.fillStyle=this.level?'#7fd08a':'#fff1d6aa';ink.fillRect(a.cx-R*.1,gy-13,R*.2,26);
     ink.fillStyle=al?'#ffd45e':'#fff1d6';ink.fillRect(Math.round(a.cx+k)-11,gy-11,22,22);ink.fillStyle='#2b1b34';ink.fillRect(Math.round(a.cx+k)-5,gy-5,10,10)}}
 ];
+for(const g of GAMES)g.job=0;
+/* The words for the job that's on */
+const jobNow=()=>game.jobs[game.job];
 /* ---------- Feeding time: your reward for getting it onto the stump ---------- */
 ART.berry=art(['...44....','..4444...','.1144411.','111111111','112111211','111111111','.1121121.','.1111111.','..11211..','...111...','....1....'],{1:'#f0445a',2:'#ffd7a0',4:'#5aa873'});
 ART.fish=art(['..........3','...1111..33','.11111111.3','1211111113.','1111111133.','.111111.133','...111....3'],{1:'#8fc3dc',2:'#1d1426',3:'#5f96b5'});
@@ -1489,8 +1575,6 @@ function drawPad(dt,al){
   const d=Math.min(2,devicePixelRatio||1),w=innerWidth,H=innerHeight;
   ink.setTransform(d,0,0,d,0,0);ink.clearRect(0,0,w,H);ink.imageSmoothingEnabled=false;if(phase==='hunt')hunt.draw(ink);else (phase==='feed'?feast:game)?.draw(time,al);
   for(const p of puffs){p.t-=dt;p.vy+=700*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ink.globalAlpha=clamp(p.t*3);ink.fillStyle=p.col;ink.fillRect(p.x-4,p.y-4,8,8)}ink.globalAlpha=1;for(let i=puffs.length;i--;)if(puffs[i].t<=0)puffs.splice(i,1)}
-/* Level 0-4 is one rabbit and one challenge each. After that they come back at random, harder every time */
-const jumpAt=l=>l<5?l*.6:Math.min(6,2.4+(l-4)*.45),hardAt=l=>l<5?1:Math.min(1.7,1+(l-4)*.09);
 
 const playing=e=>!$('paused').open&&(phase==='feed'||phase==='hunt'||mode==='thumb'&&(phase==='play'||phase==='settle'))&&!e.target.closest?.('button,#volumePanel'),fingers='ontouchstart'in window,mine=e=>[...e.changedTouches].find(t=>t.identifier===touch.id);
 /* Fingers use touch events and cancel the phone's own press-and-hold (text loupe, menus), which would otherwise cut the touch off */
@@ -1505,21 +1589,22 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(!(fingers&
 
 /* ---------- Keyboard: Space is your thumb and the arrows move it. Same rules as touch ---------- */
 const keys=new Set(),kb={x:0,y:0,vx:0,vy:0,pick:0,t:0},ARROWS=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];let typing=false;
-const KB_HOW={clover:'Hold Space to grab the clover. Arrows follow it.',breath:'Hold Space to breathe in, let go to breathe out.',carrot:'Hold Space. Arrows slide the carrot.',bugs:'Space swats the closest one.',acorn:'Left and right arrows tip the log.',feed:'Arrows pick a snack, Space gives it.',hunt:'Hold Space to stay close. Hold an arrow to pet. Let go of Space when it says LET GO.'};
+const KB_HOW={clover:['Hold Space to grab the clover. Arrows follow it.','Hold Space to grab the clover. Arrows chase it.'],breath:['Hold Space to breathe in, let go to breathe out.','Hold Space while the ring grows, let go while it shrinks.'],
+  carrot:['Hold Space. Arrows slide the carrot.','Hold Space. Arrows slide the carrot.'],bugs:['Space swats the closest one.','Space swats the closest mosquito. Fireflies can land.'],acorn:['Left and right arrows tip the log.','Left and right arrows tip the log into the wind.'],feed:'Arrows pick a snack, Space gives it.',hunt:'Hold Space to stay close. Hold an arrow to pet. Let go of Space when it says LET GO.'};
 const kbLive=()=>!$('paused').open&&!explorer.active&&$('volumePanel').hidden&&(phase==='feed'||phase==='hunt'||mode==='thumb'&&(phase==='play'||phase==='settle')),
   kbGame=()=>phase==='feed'?'feed':phase==='hunt'?'hunt':game?.id;
 function kbSnack(step=0){const t=feast.tray;for(let n=0;n<t.length;n++){kb.pick=(kb.pick+(n||step?step||1:0)+t.length)%t.length;if(!t[kb.pick].gone)return t[kb.pick];}return null}
 function kbDown(){const id=kbGame(),a=area();if(id==='feed'){const t=kbSnack();if(t)feast.give(t);return}
   if(touch.down||id==='acorn')return;let x=a.cx,y=a.cy;
   if(id==='clover')[x,y]=[game.lx,game.ly];if(id==='hunt')[x,y]=[innerWidth/2,innerHeight*.66];
-  if(id==='bugs'){const b=[...game.list].sort((p,q)=>q.p-p.p)[0];if(b)[x,y]=game.at(b)}
+  if(id==='bugs'){const b=game.list.filter(b=>!b.fly).sort((p,q)=>q.p-p.p)[0];if(b)[x,y]=game.at(b)}
   press(x,y);if(!touch.down)return;touch.id='kb';Object.assign(kb,{x,y,vx:0,vy:0,t:0});if(id==='bugs')lift()}
 function kbTick(dt){if(!keys.size&&touch.id!=='kb')return;if(!kbLive()){keys.clear();if(touch.id==='kb')lift(true);return}
   const id=kbGame(),a=area(),dx=keys.has('ArrowRight')-keys.has('ArrowLeft'),dy=keys.has('ArrowDown')-keys.has('ArrowUp');
   if(id==='acorn'){if(!touch.down){if(!dx)return;press(a.cx,a.cy);touch.id='kb';kb.x=a.cx}const go=520*dt;kb.x+=clamp(a.cx+dx*game.reach()*.62-kb.x,-go,go);drag(kb.x,a.cy);return}
   if(touch.id!=='kb'||!touch.down)return;
   if(id==='hunt'){if(dx||dy)kb.t+=dt;drag(kb.x+Math.sin(kb.t*4)*34,kb.y);return}
-  const v=100/(dx&&dy?Math.SQRT2:1),k=ease(dt,.06);kb.vx+=(dx*v-kb.vx)*k;kb.vy+=(dy*v-kb.vy)*k;
+  const v=(id==='clover'&&game.job?270:100)/(dx&&dy?Math.SQRT2:1),k=ease(dt,.06);kb.vx+=(dx*v-kb.vx)*k;kb.vy+=(dy*v-kb.vy)*k;
   /* the carrot moves with the thumb, so the thumb can't be allowed to hit the edge */kb.x+=kb.vx*dt;kb.y+=kb.vy*dt;if(id!=='carrot'){kb.x=clamp(kb.x,8,a.w-8);kb.y=clamp(kb.y,8,a.h-8)}drag(kb.x,kb.y)}
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;typing=true;if(!kbLive()||document.activeElement?.closest?.('button,input,a'))return;
   if(e.key==='Escape'){e.preventDefault();pauseVisit();return}
@@ -1545,7 +1630,7 @@ function releaseWake(){wakeGeneration++;const old=lock;lock=null;if(old&&!old.re
 const show=id=>{for(const s of['start','over'])$(s).hidden=s!==id;$('quit').hidden=true;$('hud').hidden=$('pause').hidden=!!id;$('world').hidden=!id;padHide(!!id||mode!=='thumb')};
 function title(){closeAudioPanel();trail.close();sheet('');sink=null;phase='title';catchUp();$('tips').hidden=false;$('woods').hidden=true;$('quit').textContent='Quit';$('cloverTarget').hidden=true;round=null;touch.down=false;touch.id=null;releaseWake();removeEventListener('devicemotion',onMove);clearScare();if(rabbit){releaseObject(rabbit.root,true);rabbit=null}herd(true);if(!won){cast(0);rabbit.p.set(-.5,0,-2.9);rabbit.yaw=rabbit.wantYaw=.12;rabbit.mood('alert');rabbit.turnIn=5}
   snack.visible=true;den();show('start');$('goHand').hidden=!canMove||!won;$('explore').hidden=$('goWoods').hidden=$('dayTrack').hidden=!won;$('goThumb').textContent=trail.nextName();$('goThumb').classList.toggle('dusk',journey.due);trail.track();
-  $('note').textContent=journey.due?'Something is moving in the trees.':journey.day>1?trail.dayTitle(journey.day).join(': '):'';kbFocus('start')}
+  $('note').textContent=journey.due?'Something is moving in the trees.':journey.day>1?trail.dayTitle(journey.day).filter(Boolean).join(': '):'';kbFocus('start')}
 /* Other tabs can play too. Take in what they saved before showing or starting anything */
 function catchUp(){journey.refresh();night.refresh();syncPals();const n=Number(readSave(KEY));won=Math.max(won,Number.isSafeInteger(n)?clamp(n,0,COATS.length):0,Math.min(COATS.length,journey.level))}
 function readSave(key){try{return currentSave()?localStorage.getItem(key):null}catch{return null}}
@@ -1564,17 +1649,17 @@ function onward(){catchUp();if(mode==='thumb'&&journey.due)nightfall();else play
    Anything below journey.level is a replay from the start screen: it still feeds a friend, but the trail doesn't move */
 function play(lv=journey.level,force=-1,gentle=false){catchUp();closeAudioPanel();trail.close();
   const thumbs=mode==='thumb';nowLv=thumbs?lv:Math.min(won,COATS.length-1);if(failLv!==nowLv){failLv=nowLv;fails=0}
-  const c=force>=0?force:thumbs?Journey.friend(lv):nowLv,at=gentle?c:nowLv,strength=night.team[c].strength,extra=journey.round(at,strength);
+  const c=force>=0?force:thumbs?Journey.friend(lv):nowLv,at=gentle?c:nowLv,strength=night.team[c].strength,extra=journey.round(at,strength,c);
   /* Every miss in a row makes the next try a little kinder */
-  extra.brave*=1-.08*Math.min(5,fails);if(!thumbs)extra.twist=[];
+  extra.brave*=1-.08*Math.min(5,fails);if(!thumbs){extra.twist=[];delete extra.pace}
   lastG=thumbs?c:-1;game=thumbs?GAMES[c]:null;
   herd(false);round=thumbs?new Round(Journey.jumpy(at),Math.random,game.heal,extra):new Round(COATS[c].jumpy,Math.random,1,extra);
-  round.coat=c;round.replay=!thumbs||lv<journey.level;round.mark=round.replay?null:journey.mark();round.was=night.growth(c).stage;round.q=thumbs?Journey.hard(at):1;
+  round.coat=c;round.day=Journey.dayOf(at);round.temper=thumbs?extra.temper:'';round.replay=!thumbs||lv<journey.level;round.mark=round.replay?null:journey.mark();round.was=night.growth(c).stage;round.q=thumbs?Journey.hard(at):1;
   cast(c);if(c<won)rabbit.grow(c);rabbit.p.copy(road(0)).add(new THREE.Vector3(0,Math.max(0,1.62-rabbit.K.top),-1.9));rabbit.yaw=rabbit.wantYaw=.25;rabbit.mood('alert');
-  phase='settle';settle=mode==='thumb'?1.5:2.8;hand.learn=[];clearScare();dolly=0;snack.visible=true;Object.assign(touch,{down:false,touched:false,gone:0,speed:0,vx:0,vy:0,dx:0,dy:0,id:null});puffs.length=0;jolted=0;game?.start(round.q);twitch=0;show(null);$('nerves').hidden=false;$('quit').textContent='Quit';$('nlab').textContent=!thumbs?'Its nerves':round.replay?'Replay: its nerves':`Day ${Journey.dayOf(lv)}, round ${lv%5+1}: its nerves`;said='';hudText();paintReadyClover();rabbit.turnIn=0;stayAwake();if(typing)document.activeElement?.blur();
+  phase='settle';settle=mode==='thumb'?1.5:2.8;hand.learn=[];clearScare();dolly=0;snack.visible=true;Object.assign(touch,{down:false,touched:false,gone:0,speed:0,vx:0,vy:0,dx:0,dy:0,id:null});puffs.length=0;jolted=0;if(game){game.job=extra.job;game.start(round.q)}twitch=0;show(null);$('nerves').hidden=false;$('quit').textContent='Quit';$('nlab').textContent=!thumbs?'Its nerves':round.replay?'Replay: its nerves':`Day ${Journey.dayOf(lv)}, round ${lv%5+1}: its nerves`;said='';hudText();paintReadyClover();rabbit.turnIn=0;stayAwake();if(typing)document.activeElement?.blur();
   /* The first round of a day, or the first one after coming back to it */
   const day=Journey.dayOf(lv);if(thumbs&&!round.replay&&day>1&&greeted!==day){greeted=day;const[name,does]=trail.dayTitle(day);
-    trail.splash('Day '+day,name,journey.credit?`${does} ${journey.credit===1?'A round':journey.credit+' rounds'} you won before ${journey.credit===1?'counts':'count'} today.`:does,4)}}
+    trail.splash('Day '+day,name,[does,journey.credit?`${journey.credit===1?'A round':journey.credit+' rounds'} you won before ${journey.credit===1?'counts':'count'} today.`:''].filter(Boolean).join(' '),4)}}
 let greeted=0;
 let fresh=false;
 /* Won: bank it right away, then it's feeding time. Lost: straight to the card */
@@ -1584,8 +1669,8 @@ function end(ok){if(!ok){fails++;$('pause').hidden=true}$('cloverTarget').hidden
   if(!round.replay&&!journey.advance(round.mark))round.replay=round.stale=true;
   fresh=won<=c&&(!thumbs||nowLv<5);if(fresh){won=c+1;try{saveValue(KEY,won)}catch{}}
   fails=0;
-  /* Never got close to spooking it: one extra strength */
-  round.steady=!round.replay&&round.peak<.5&&!round.close;if(round.steady)night.add(c,1);
+  /* Froze clean every single time and never got it past half: one extra strength */
+  round.steady=!round.replay&&round.clean===round.looks&&round.peak<.5&&!round.close;if(round.steady)night.add(c,1);
   if(!round.replay){befriend(c,2);try{saveValue('spook-level',journey.total)}catch{}}
   phase='feed';rabbit.grow(round.coat,true);$('quit').hidden=false;snack.visible=false;feast.start();padHide(false);$('nerves').hidden=true;$('nlab').textContent=!thumbs?'It climbed on':round.replay?'Replay won':`Round ${nowLv%5+1} won`;$('quit').textContent='Skip';said=''}
 function card(ok){$('pause').hidden=true;phase=ok?'won':'lost';releaseWake();$('hud').hidden=$('quit').hidden=padHide(true);den();const i=round.coat,c=COATS[i],thumbs=mode==='thumb',ft=feet(),dusk=ok&&thumbs&&journey.due;
@@ -1595,17 +1680,22 @@ function card(ok){$('pause').hidden=true;phase=ok?'won':'lost';releaseWake();$('
   const now=night.growth(i);/* what this round paid, not what another tab did meanwhile */trail.gain(ok?{was:now.strength-(feast.meal.total+(round.steady?1:0)),now,name:c.name,grew:now.stage>round.was,steady:round.steady}:null);
   $('oTrack').hidden=!thumbs;trail.track();$('toast').classList.remove('on');
   $('gentle').hidden=ok||!thumbs||nowLv<5;
-  $('again').textContent=dusk?'Face the night':thumbs&&ok?`Round ${journey.step+1}: ${GAMES[Journey.friend(journey.level)].name}`:ok&&won<COATS.length?`Try for ${COATS[won].name}`:'Try again';$('again').classList.toggle('dusk',dusk);playNext=ok?-1:nowLv;
+  $('again').textContent=dusk?'Face the night':thumbs&&ok?`Round ${journey.step+1}: ${GAMES[Journey.friend(journey.level)].jobs[Journey.job(journey.day,Journey.friend(journey.level))].name}`:ok&&won<COATS.length?`Try for ${COATS[won].name}`:'Try again';$('again').classList.toggle('dusk',dusk);playNext=ok?-1:nowLv;
   $('otest').hidden=!/[?&]test\b/.test(location.search);$('otest').textContent=`Test numbers: ${mode==='hand'?'hand '+hand.base.toFixed(2):'round '+(nowLv+1)+' '+GAMES[lastG].id}, average ${(round.sum/round.n).toFixed(2)}, worst ${round.worst.toFixed(1)}, ${Math.round(round.t)} sec, ${Math.round(fps)} fps`;show('over');kbFocus('over')}
-let playNext=0,twitch=0,said='';function tell(t,f=false){if(t===said)return;said=t;$('say').textContent=t;$('say').classList.toggle('freeze',f)}
-function hudText(){if(phase==='settle'){tell(mode==='thumb'?game.name:'Get comfortable and hold still');$('far').textContent=mode==='thumb'?(typing?KB_HOW[game.id]:game.how):'';return}
+let playNext=0,twitch=0,praise=0,said='';function tell(t,f=false){if(t===said)return;said=t;$('say').textContent=t;$('say').classList.toggle('freeze',f)}
+/* How to do this job. Once you know it, hear what mood your friend is in instead */
+const how=()=>typing?KB_HOW[game.id][game.job]:jobNow().how;
+const opening=()=>{const T=TEMPERS[round.temper];return typing||round.day<=(game.job?3:1)?how():`${COATS[round.coat].name} is ${round.temper} today. ${T.says}`};
+function hudText(){if(phase==='settle'){tell(mode==='thumb'?jobNow().name:'Get comfortable and hold still');$('far').textContent=mode==='thumb'?opening():'';return}
   const r=round;if(!r)return;if(phase==='feed'){const[a,b]=feast.words();tell(a,feast.msg==='yes');$('far').textContent=typing&&!feast.meal.full&&!feast.msg?KB_HOW.feed:b;return}if(game?.id==='clover'&&!touch.down&&touch.gone>.1&&r.mood!=='climb')tell('Thumb back on the clover!',true);
   else if(game?.id==='breath'&&r.mood==='alert'&&!touch.down)tell('Press and hold it!',true);
   else if(game?.stall&&r.mood==='graze')tell('Keep the carrot moving');
+  else if(r.loud)tell('Too loud! Softer.',true);
   else if(twitch>0&&r.mood==='graze')tell('Ears twitching...');
+  else if(praise>0&&r.mood==='hop')tell('Nice and still.');
   else if(r.table&&mode==='hand')tell("That's a table. Hold it in your hand.");
-  else tell({peek:'Something in the bushes',graze:game?game.calm:'Head down. Breathe.',alert:game?game.freeze:'Ears up. Freeze!',hop:'Here it comes',climb:"Don't. Move."}[r.mood]||'',r.mood==='alert'||r.mood==='climb');
-  $('far').textContent=r.mood==='climb'?'':r.mood==='peek'&&game?(typing?KB_HOW[game.id]:game.how):feet()+' feet away'}
+  else tell({peek:'Something in the bushes',graze:game?jobNow().calm:'Head down. Breathe.',alert:game?game.freeze:'Ears up. Freeze!',hop:'Here it comes',climb:"Don't. Move."}[r.mood]||'',r.mood==='alert'||r.mood==='climb');
+  $('far').textContent=r.mood==='climb'?'':r.mood==='peek'&&game?opening():feet()+' feet away'}
 /* The first time you play, say what it's all for */
 function gate(go){closeAudioPanel();wake();if(journey.told)go();else trail.goal(()=>{sheet('');journey.tell();go()},journey.moved)}
 /* While a full screen page is up, keep keyboards and screen readers on it */
@@ -1705,6 +1795,10 @@ function runScare(dt){if(!scare)return;const s=scare;s.t+=dt;if(s.kind==='acorn'
 const look=new THREE.Vector3(0,1.1,-1.6),eye=new THREE.Vector3(),tmp=new THREE.Vector3();let time=0,uiT=0,rise=0;
 function react(ev){if(ev==='graze'){rabbit.mood('graze');rabbit.wantYaw=(Math.random()-.5)*1.7}
   if(ev==='warn'){twitch=.45;rabbit.perk=.4;note(1250,.04,.07,'square')}
+  /* a double take: the head drops, but the ears keep twitching */
+  if(ev==='dip'){rabbit.mood('graze');rabbit.perk=1.1;note(1250,.04,.07,'square')}
+  if(ev==='clean'){praise=.85;note(tuned(784),.14,.05,'sine');note(tuned(1175),.2,.04,'sine',.06)}
+  if(ev==='loud'){rabbit.perk=.35;buzz('light');puff(2300,.1,.25,1.4);jolted=Math.max(jolted,.5)}
   if(ev==='alert'){buzz('medium');rabbit.mood('alert');rabbit.wantYaw=Math.atan2(cam.position.x-rabbit.p.x,cam.position.z-rabbit.p.z);note(880,.07,.16,'square');note(1320,.09,.14,'square',.07);if(round.scareIn)round.kind=game?.id==='bugs'?'acorn':game?.id==='acorn'?'moth':SCARES[Math.floor(Math.random()*2)]}
   if(ev==='saved'){round.close=true;buzz('heavy');shake=1;toast('Twin fangs: second chance!',2);[392,587,784].forEach((f,i)=>note(tuned(f),.22,.16,'triangle',i*.07));for(let i=0;i<10;i++)toss(tmp.copy(rabbit.p).setY(rabbit.p.y+.7),new THREE.Vector3((Math.random()-.5)*3,1.4+Math.random()*1.6,(Math.random()-.5)*2),[0xfff6e0,0xffda74][i%2],.9,1,4)}
   if(ev==='hop'){rabbit.mood('hop');rabbit.go([road(round.at)])}
@@ -1831,9 +1925,9 @@ function daylight(dt){
 }
 function tick(dt){
   kbTick(dt);time+=dt;worldFx(dt);daylight(dt);let move=1;
-  const on=mode==='thumb'&&(phase==='play'||phase==='settle'),al=phase==='play'&&round.mood==='alert';let tm=1;if(on){feel(dt);tm=game.step(dt,al,round.q)}twitch=Math.max(0,twitch-dt);jolted*=Math.exp(-dt/.3);
+  const on=mode==='thumb'&&(phase==='play'||phase==='settle'),al=phase==='play'&&round.mood==='alert';let tm=1;if(on){feel(dt);tm=game.step(dt,al,round.q)}twitch=Math.max(0,twitch-dt);praise=Math.max(0,praise-dt);jolted*=Math.exp(-dt/.3);
   if(phase==='settle'){if(mode==='hand')hand.learn.push(hand.raw);if(mode==='hand'||(game?.id==='clover'?touch.down:touch.touched))settle-=dt;if(settle<=0){if(mode==='hand')hand.settle();phase='play'}}
-  if(phase==='play'){move=mode==='hand'?hand.move:round.mood==='climb'?1:tm;round.step(dt,move,mode==='hand'?hand.table:!!game.stall);
+  if(phase==='play'){move=mode==='hand'?hand.move:round.mood==='climb'?1:tm;round.step(dt,move,mode==='hand'?hand.table:!!game.stall,mode==='hand'?1:game.flow,mode==='hand'?0:game.noise??loudness());
     if(round.scareIn&&round.mood==='alert'){round.scareIn-=dt;if(round.scareIn<=0){round.scareIn=0;bump(round.kind)}}
     while(round&&round.events.length)react(round.events.shift())}
   const n=round?round.nerve:0,live=phase==='play',fid=live?clamp((move-1.2)/3+jolted*.8):0;

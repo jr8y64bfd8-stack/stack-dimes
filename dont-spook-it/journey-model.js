@@ -9,13 +9,20 @@ const CHARMS=[
   {id:'fangs', name:'Twin fangs',       does:'One second chance in every round.'},
   {id:'lamp',  name:"Lurker's lantern", does:'Your friends stay calmer at night.'},
   {id:'mask',  name:"Copycat's mask",   does:'Every meal gives 1 more strength.'}];
-/* What the animals do differently each day. Each one is a taste of that night's beast */
+/* What the animals do differently each day. Each one is a taste of that night's beast, and none of them is just a longer wait */
 const TWISTS=[
   {id:'',     name:'A quiet day',  does:'Get to know everyone.'},
-  {id:'long', name:'Long looks',   does:'They stare longer today.'},
-  {id:'twice',name:'Double takes', does:'They might look twice in a row.'},
+  {id:'sharp',name:'Sharp ears',   does:'They can hear a hurried thumb. Move softly.'},
+  {id:'twice',name:'Double takes', does:'Some look down and straight back up.'},
   {id:'dark', name:'Dark spells',  does:'The light goes out when they look.'},
   {id:'lies', name:'False alarms', does:"Ears twitch, but they don't always look."}];
+/* How an animal comes over. They all take about as long, but the rhythm is different, so you can't play two alike.
+   Seconds: how long it eats before each look, how long it looks, and how long a hop takes */
+const TEMPERS={
+  easygoing:{stops:5,graze:[2.4,3.8],stare:[1.1,1.9], hop:.82,says:'No hurry at all.'},
+  skittish: {stops:7,graze:[1.6,2.7],stare:[.65,1.1],hop:.62,says:'Lots of quick looks.'},
+  bold:     {stops:4,graze:[3.3,5],stare:[1.6,2.4],hop:.95,says:'Fewer looks, but it means them.'},
+  moody:    {stops:5,graze:[1.6,4.6],stare:[.6,2.4],hop:.82,says:'No two looks are the same.'}};
 
 class Journey{
   static ROUNDS=5;
@@ -90,29 +97,39 @@ class Journey{
 
   static dayOf(level){return Math.floor(level/Journey.ROUNDS)+1}
   /* Everyone comes by once a day. The first day introduces them, after that the order is shuffled.
-     It's the same shuffle every time, so closing the game can't change who's next */
+     It's the same shuffle every time, so closing the game can't change who's next.
+     Nobody keeps their place from the day before, no two follow each other twice, and nobody comes twice in a row across a night */
   static order(day){
-    const shuffle=d=>{
-      const o=[0,1,2,3,4];if(d<2)return o;
-      let s=d*7919;const r=()=>{s=s+0x6d2b79f5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-      for(let i=o.length;--i;){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
-      return o};
-    const o=shuffle(day);
-    /* Never the same animal twice in a row across a night */
-    if(day>1&&o[0]===Journey.order(day-1)[4])[o[0],o[1]]=[o[1],o[0]];
-    return o;
+    const known=Journey.orders;
+    for(let d=known.length+1;d<=day;d++){
+      const was=known[d-2],after=was.slice(1).map((a,i)=>was[i]*5+a);
+      let s=d*7919,pick;const r=()=>{s=s+0x6d2b79f5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+      for(let k=0;k<500&&!pick;k++){
+        const o=[0,1,2,3,4];for(let i=o.length;--i;){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+        if(o[0]!==was[4]&&o.every((a,i)=>a!==was[i]&&(!i||!after.includes(o[i-1]*5+a)&&Math.abs(o[i-1]-a)!==4)))pick=o;
+      }
+      known.push(pick);
+    }
+    return[...known[day-1]];
   }
+  static orders=[[0,1,2,3,4]];
+  /* Everybody is easygoing on the day you meet them. After that each one is in a different mood than it was yesterday,
+     and never in the same one as whoever came just before */
+  static temper(day,animal){return day<2?'easygoing':['skittish','bold','easygoing','moody'][(animal+day)%4]}
+  /* Each animal has two versions of its job. Day 3 brings the second ones. From day 6 on every animal swaps daily */
+  static job(day,animal){return day<6?+(day===3||day===5):(day+animal)%2}
   static friend(level){return Journey.order(Journey.dayOf(level))[level%Journey.ROUNDS]}
   static twists(day){return day<=5?[TWISTS[day-1]]:[TWISTS[1+(day-6)%4],TWISTS[1+(day-5)%4]]}
 
   /* How jumpy the animal is, and how fast the round's job goes */
-  static jumpy(level){return level<5?level*.6:Math.min(6,2.2+(level-4)*.3)}
-  static hard(level){return level<5?1:Math.min(1.75,1+(level-4)*.06)}
+  static jumpy(level){return level<5?level*.6:Math.min(6.5,2.4+(level-4)*.22)}
+  static hard(level){return level<5?1:Math.min(1.9,1+(level-4)*.042)}
   /* Strength by day: a stronger friend takes longer to spook */
   static brave(strength){return 1-.35*Math.min(1,strength/30)-.15*Math.min(1,Math.max(0,strength-30)/70)}
   /* Everything that shapes a round besides how jumpy the animal is */
-  round(level,strength=0){
-    return{twist:Journey.twists(Journey.dayOf(level)).map(t=>t.id).filter(Boolean),brave:Journey.brave(strength),
+  round(level,strength=0,animal=Journey.friend(level)){
+    const day=Journey.dayOf(level),temper=Journey.temper(day,animal);
+    return{twist:Journey.twists(day).map(t=>t.id).filter(Boolean),temper,pace:TEMPERS[temper],job:Journey.job(day,animal),brave:Journey.brave(strength),
       warn:this.has('antler')?.16:0,soft:this.has('hush')?.8:1,spare:this.has('fangs')?1:0};
   }
 
@@ -123,4 +140,4 @@ class Journey{
   static need(night){return night<=5?[5,14,24,35,48][night-1]:48+12*(night-5)}
   hunt(night){return{need:Journey.need(night),calm:this.has('lamp')?.9:1,mercy:night===this.day?Math.min(1,this.tries/6):0}}
 }
-if(typeof module!=='undefined')module.exports={Journey,CHARMS,TWISTS};
+if(typeof module!=='undefined')module.exports={Journey,CHARMS,TWISTS,TEMPERS};
