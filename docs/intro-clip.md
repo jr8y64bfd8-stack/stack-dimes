@@ -1,6 +1,6 @@
 # Don't Spook It: five second intro clip
 
-Implemented on `intro-clip` in `dont-spook-it/index.html`. The movie is `dont-spook-it/art/intro.mp4`. It uses the launch meadow and our own Bramble and Hollow models. The Hollow passes behind Bramble and the brush with no red eyes. The game plays First Light through Web Audio alongside the muted movie. The same score continues on the menu. Play switches to the level track. The skip and Play music buttons are live HTML.
+Live since 2026-12-23, in `dont-spook-it/index.html`. The movie is `dont-spook-it/art/intro.mp4`. It uses the launch meadow and our own Bramble and Hollow models. The Hollow passes behind Bramble and the brush with no red eyes. The game plays First Light through Web Audio alongside the muted movie. The same score continues on the menu. Play switches to the level track. The skip and Play music buttons are live HTML.
 
 First Light uses the same piano and volume controls as the other tracks. The game respects saved mute settings. With sound enabled, Safari may need a tap on Play music before the first note. That button leaves the scene playing. A tap on the rest of the screen skips as before.
 
@@ -30,4 +30,4 @@ The loader requests the movie after queuing the game scripts for preload. The on
 
 ## Before pushing
 - Bump `?v=` in index.html, run every test in `dont-spook-it/AUDIT.md`, and add checks to `loading-test.py`: clip blocked, clip missing, clip slow, tap to skip before and after the game is ready, clip finished before the game is ready, second visit, Reduce Motion.
-- Main is live. Work on a side branch until the owner has seen it on his iPhone.
+- Main is live. Work on a side branch until the owner has seen the change on his iPhone.

@@ -839,3 +839,6 @@ canvas.g-preview.g-locked{filter:grayscale(.55) brightness(.6)}
    The sheen rests while the button is disabled during a drive. */
 @media(max-width:899px){.neon-floor i{animation:none}}
 .action:disabled:after{animation:none;opacity:0}
+/* v22.1: both settings checkboxes match, in the theme's accent (Scanlines was plain browser blue). */
+#blood,#crt{flex:none;width:26px;height:26px;margin:8px;accent-color:var(--accent)}
+.drive-setting select{color:var(--ink);background:rgba(16,6,36,.85);border-color:var(--edge-soft)}

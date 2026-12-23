@@ -4,7 +4,7 @@ For whoever didn't write the last change. Claude built what's described here and
 
 **Review only.** Don't change game code. Write the report to `docs/audits/YYYY-MM-DD-<who>.md`, push only that file, and add one line to the HANDOFF.md log. The owner decides what gets fixed and who fixes it.
 
-## Newest: the trail (branch `day-and-night`, not live)
+## Newest: the trail (live since 2026-12-23)
 Read "The trail" in GAME_DESIGN.md first. Short version: five rounds make a day, night falls by itself, five beasts to beat, strength has no ceiling, and each beast leaves a permanent power.
 - **New files:** `journey-model.js` (days, nights, keepsakes, daily tricks, difficulty, no drawing), `trail-ui.js` and `trail.css` (goal screen, map, day titles, strength bar, ending).
 - **Rewritten:** `night-model.js` (strength without locks, saves under `spook-trail-v3`) and `night-ui.js` (camp).

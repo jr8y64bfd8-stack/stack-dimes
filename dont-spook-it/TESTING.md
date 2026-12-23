@@ -14,6 +14,11 @@ Small and large phone if you have both.
 - Mute, both sliders, the vibration switch, and every world's own track.
 - Ten minutes in Snow and ten at night: heat, battery and smoothness.
 
+## 2026-12-23 going live
+
+- Reran the four node tests, browser-test, trail-test, check-night, audio-test, keyboard-test and loading-test on the exact version that went live.
+- Upgrade from the old live version: the old code played ten rounds with full meals and won night one, then the new files replaced it at the same address with the phone's cache kept. No errors. All five friends, their strength (doubled), looks and night one carried over, and the next stop was Night 2. The old save keys weren't touched. No intro clip for a returning player. The goal screen showed once.
+
 ## 2026-12-23 the trail on day-and-night
 
 - All eleven checks in AUDIT.md passed, plus the app bundle and the iPhone build on GitHub (run 51257188919: goal screen up, first round started, no errors, 38 fps on a busy machine). Work per frame is the same as the live game.

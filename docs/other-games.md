@@ -27,6 +27,8 @@
 
 **Results**: game-over sting, music muffled until the results close, and a 1080×1350 share picture (`card.js`) attached when the device can share files. Awards opens on a High Scores card fed by new profile stats (`calls`, `missTenths`, `longest`, `arcadeBest`). New achievements: Mixtape, Night Stylist, Midnight Driver.
 
+**v22.1**: both settings checkboxes (Cartoon blood, Scanlines) and the Drive animation menu follow the theme's colors. Cache `v22.1`.
+
 **Fonts**: Arcade as before, plus Mr Dafoe (SIL Open Font License, `MrDafoe-OFL.txt`) for the neon script. Ship it unmodified: the license reserves its name, so no subsetting or renaming.
 
 

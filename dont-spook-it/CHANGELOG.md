@@ -1,4 +1,4 @@
-# 2026-12-23, day-and-night branch
+# 2026-12-23, live: days and nights
 - One trail instead of three separate things. Five rounds make a day, then it gets dark by itself and a beast comes. Beat five and the woods are saved.
 - A goal screen before the first round, a map (Your trail, where Night mode was) and an ending.
 - The sky gets darker with every round. A new forest each day, and a new trick: long looks, double takes, dark spells, false alarms.
@@ -10,7 +10,7 @@
 - On the title, World and the music button now change what you hear.
 - The clover had two "Hold here" labels. Now it has one.
 
-# 2026-12-23, intro-clip branch
+# 2026-12-23, live: opening movie and First Light
 - First Light plays through the opening and title, then fades into the selected level music. Tap Play music if the browser needs a gesture.
 - The antlered Hollow now watches Bramble from behind the brush before crossing the clearing.
 - Added a silent five-second sunrise and clover scene on the first visit. The game loads behind it. Tap to skip. The sunrise progress bar takes over on slow connections or blocked playback.
