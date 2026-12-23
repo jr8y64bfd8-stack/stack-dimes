@@ -1,10 +1,11 @@
 // Your two hands: filler, heat, strike and stop, the torch stick, and tilt.
-import { $, G, store } from './state.js?v=1';
-import { SteadyHand } from './motion.js?v=1';
-import { snd } from './sound.js?v=1';
+import { $, G, store } from './state.js?v=2';
+import { SteadyHand } from './motion.js?v=2';
+import { Rock, ready } from './rock.js?v=2';
+import { snd } from './sound.js?v=2';
 
 const NEUTRAL = .102, deck = $('deck'), pad = $('pad'), nub = $('nub'), heat = $('heat'), cap = $('cap'), dabB = $('dab'), arcB = $('arc');
-export const hand = new SteadyHand();
+export const hand = new SteadyHand(); const rock = new Rock();
 export const playing = () => G.mode === 'play' && !$('paused').open && !document.hidden;
 deck.classList.toggle('lefty', store.get('hand', 'Right') === 'Left');
 export const swapSides = () => store.set('hand', deck.classList.toggle('lefty') ? 'Left' : 'Right');
@@ -56,9 +57,9 @@ function grab(el, down, move, up) {
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, release, true);
   el.addEventListener('lostpointercapture', e => { if (e.target === el) release(e); });
 }
-let pd = null, off = 0, pending = false, finger = false;
+let pd = null, held = false, off = 0, pending = false, finger = false;
 export const torch = (dx, dy) => { G.tx = dx; G.ty = dy; const q = Math.hypot(dx, dy), k = q ? Math.min(30, q * .5) / q : 0; nub.style.transform = `translate(${dx * k}px,${dy * k}px)`; };
-grab(pad, e => { if (tilt.on) return tilt.zero(); pd = [e.clientX, e.clientY]; torch(0, 0); }, e => { if (!tilt.on) torch(e.clientX - pd[0], e.clientY - pd[1]); }, () => { if (!tilt.on) torch(0, 0); });
+grab(pad, e => { if (tilt.on) return tilt.zero(); held = true; pd = [e.clientX, e.clientY]; torch(0, 0); }, e => { if (!tilt.on) torch(e.clientX - pd[0], e.clientY - pd[1]); }, () => { held = false; if (!tilt.on) torch(0, 0); });
 const pv = e => { const r = heat.getBoundingClientRect(), [h, c] = room(); return (r.bottom - c / 2 - e.clientY) / h * G.full; };
 let keep = () => { }; export const onHeat = f => { keep = f; };
 const notch = v => !G.m.pulse && !G.free && Math.abs(v - G.m.ask) < 3.5 ? G.m.ask : v;      // it settles on the printed number when you get right next to it
@@ -85,16 +86,19 @@ export const keyHeat = dt => { if (keys.w) setAmps(Math.max(10, G.amps) + 75 * d
 // Let go of everything. Used on a pause, a new part and the end of a weld
 export function letGo() {
   for (const r of releases) r(); for (const k in keys) delete keys[k];
-  finger = pending = false; if (G.mode === 'play') G.m.dab = false; torch(0, 0); pd = null; felt = false; pulledAt = -1e9;
+  finger = pending = false; if (G.mode === 'play') G.m.dab = false; torch(0, 0); pd = null; held = felt = false; pulledAt = -1e9; rock.reset();
 }
 
 /* ---------- the stick ---------- */
-// sideways = travel, the way the torch moves on screen. Up and down = arc length, or the swing on a weave
-export function steer() {
+// sideways = travel, the way the torch moves on screen. Up and down = arc length. On a weave or a walk, rocking it up and down is what moves it ahead (rock.js)
+export function steer(dt) {
   if (tilt.on) return; const { m, tx, ty } = G;
   if (G.free) { const q = Math.hypot(tx, ty), p = Math.max(0, q - 7) / 60, v = m.on ? Math.min(12, 7.5 * Math.pow(p, 1.25)) : Math.min(60, 42 * Math.pow(p, 1.2)); return drive(q ? -tx / q * v : 0, q ? ty / q * v : 0); }
   const f = -tx, a = Math.max(0, Math.abs(f) - 6) / 60, v = Math.min(12, 6.6 * Math.pow(a, 1.3));
-  if (m.kind === 'weave') { const w = Math.min(7, 3.8 * Math.pow(a, 1.2)); m.vt = (f < 0 ? -Math.min(4, w) : w) / 60; m.yt = ty / 46 * m.J.swing; m.zt = NEUTRAL; if (m.walk) m.walk.step = .07 * (1 + Math.max(-.7, Math.min(1.1, (f < 0 ? f + 6 : Math.max(0, f - 6)) / 60))); return; }
+  if (m.kind === 'weave') {
+    const on = held || keys.arrowup || keys.arrowdown || keys.arrowleft || keys.arrowright; rock.drive(m, dt, on ? tx : null, ty); m.zt = NEUTRAL; label('pD', rock.k < 0 ? 'Backing up' : 'Rock');
+    nub.style.transform = `translate(${on ? Math.max(-26, Math.min(26, tx * .5)) : 0}px,${(rock.s * 20).toFixed(1)}px)`; return;      // the knob shows the swing, not your thumb
+  }
   m.vt = (f < 0 ? -Math.min(4, v) : v) / 60; m.zt = G.help.arc ? NEUTRAL : Math.max(0, Math.min(.30, NEUTRAL - Math.sign(ty) * Math.max(0, Math.abs(ty) - 5) * .0017));
 }
 // free weld: near a drawn line it leans you back onto it a little, like dragging your hand on the plate. Push across it and it lets go
@@ -107,7 +111,7 @@ const drive = (gx, gy) => { const v = Math.hypot(gx, gy), { m } = G; m.zt = .10;
 const R2 = Math.PI / 180, label = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
 export const canTilt = self === top && 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;      // a page inside another page isn't allowed to feel the phone move
 export const tilt = {
-  on: false, at: 0, raw: null, lv: null, x: 0, y: 0, v: 0, s: 0, go: 0,
+  on: false, at: 0, raw: null, lv: null, p: null, x: 0, y: 0, v: 0,
   hear(e) {
     if (e.beta == null || e.gamma == null) return; const b = e.beta * R2, g = e.gamma * R2, dx = Math.cos(b) * Math.sin(g), dy = -Math.sin(b), dz = -Math.cos(b) * Math.cos(g), a = (screen.orientation ? screen.orientation.angle : window.orientation || 0) * R2, x = dx * Math.cos(a) - dy * Math.sin(a), y = dx * Math.sin(a) + dy * Math.cos(a);      // down, as seen on the screen
     tilt.raw = [Math.asin(Math.max(-1, Math.min(1, x))) / R2, Math.atan2(-y, -dz) / R2]; tilt.at = performance.now();
@@ -117,7 +121,7 @@ export const tilt = {
     if (!('DeviceOrientationEvent' in window)) return false; try { if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return false; } catch { return false; }
     removeEventListener('deviceorientation', this.hear); addEventListener('deviceorientation', this.hear); this.at = 0; for (let i = 0; i < 30 && !this.at; i++) await new Promise(r => setTimeout(r, 50)); return !!this.at;
   },
-  wire(on) { this.on = on; this.lv = null; this.x = this.y = this.v = this.s = this.go = this.age = this.vx = this.vy = 0; const o = G.V.o; o.enabled = true; o._pointers.length = 0; o._pointerPositions = {}; o.state = -1; deck.classList.toggle('tilt', on); pad.setAttribute('aria-label', on ? 'Tilt. Tap to make how you are holding the phone the new middle' : 'Torch stick'); },
+  wire(on) { this.on = on; this.lv = this.p = null; this.x = this.y = this.v = this.age = this.vx = this.vy = 0; rock.reset(); const o = G.V.o; o.enabled = true; o._pointers.length = 0; o._pointerPositions = {}; o.state = -1; deck.classList.toggle('tilt', on); pad.setAttribute('aria-label', on ? 'Tilt. Tap to make how you are holding the phone the new middle' : 'Torch stick'); },
   steer(dt) {
     const { m } = G; if (!this.raw) { m.vt = 0; return; } const [r, p] = this.raw, L = this.lv ||= [0, p], wrap = v => (v + 540) % 360 - 180, ez = t => 1 - Math.exp(-dt / t), wet = m.on && (m.pw >= .12 || m.path > .03), lim = (v, a) => Math.max(-a, Math.min(a, v)); m.zt = NEUTRAL;
     if (G.free) {                                    // roll the ball: both ways at once, flat is stop. Up and down is measured from how you held it when you started
@@ -128,13 +132,13 @@ export const tilt = {
       const a = r - L[0], want = wet ? Math.min(6, Math.max(0, -a - 4) * .5) - Math.min(4, Math.max(0, a - 5) * .4) : 0; this.v += (want - this.v) * ez(Math.abs(want) < Math.abs(this.v) ? .08 : want < 0 ? .22 : .16); m.vt = Math.abs(this.v) < .05 ? 0 : this.v / 60;
       this.x += (lim(a, 18) * 3.33 - this.x) * ez(.04); this.y += -this.y * ez(.1); torch(this.x, this.y); label('pD', Math.abs(a) < 4 ? 'level' : `${Math.round(Math.abs(a))}° ${a < 0 ? 'left' : 'right'}`); return;
     }
-    L[1] += wrap(p - L[1]) * ez(wet ? 2.5 : .25); const q = wet ? lim(wrap(p - L[1]) / 8, 1) : 0, was = this.s; this.s += (q - this.s) * ez(.05); m.yt = this.s * m.J.swing;      // the middle of the rock follows how you hold it, and a full rock is a full swing, so every one comes out the same width
-    this.go += (Math.abs(this.s - was) / dt * .0133 - this.go) * ez(.5); const lean = r - L[0]; this.rev = lean > (this.rev ? 9 : 14); const way = this.rev ? -.7 : 1; if (m.walk) m.walk.step = .07 * way; else m.vt = wet ? Math.min(4 / 60, this.go) * way : 0; label('pD', this.rev ? 'Backing up' : 'Rock'); this.x += -this.x * ez(.1); this.y = this.s * 44; torch(this.x, this.y);
+    this.p = (this.p ?? wrap(p - L[1])) + (wrap(p - L[1]) - (this.p ?? wrap(p - L[1]))) * ez(.05); rock.step(dt, this.p, 6.5, (L[0] - r) / 22, ready(m)); rock.move(m);      // same rock as the stick, in degrees
+    label('pD', rock.k < 0 ? 'Backing up' : 'Rock'); this.x += -this.x * ez(.1); this.y = rock.s * 44; torch(this.x, this.y);
   }
 };
 // what's written around the stick
 export function stickLabels(way) {
-  const t = way === 'free' ? tilt.on ? ['Roll the ball', '', ''] : ['Push any way', '', ''] : tilt.on ? way === 'line' ? ['Lean left to go', 'level', ''] : ['Rock', 'Rock', ''] : way === 'walk' ? ['Rock', 'Rock', '◀ Step'] : way === 'weave' ? ['Swing', 'Swing', '◀ Travel'] : G.help.arc ? ['', '', '◀ Travel'] : ['Long arc', 'Tight arc', '◀ Travel'];
+  const t = way === 'free' ? tilt.on ? ['Roll the ball', '', ''] : ['Push any way', '', ''] : tilt.on ? way === 'line' ? ['Lean left to go', 'level', ''] : ['Rock', 'Rock', ''] : way !== 'line' ? ['Rock', 'Rock', '◀ Faster'] : G.help.arc ? ['', '', '◀ Travel'] : ['Long arc', 'Tight arc', '◀ Travel'];
   ['pU', 'pD', 'pF'].forEach((k, i) => { $(k).textContent = t[i]; });
 }
 export const buzz = () => { if (!clicks) try { navigator.vibrate?.(12); } catch { } };

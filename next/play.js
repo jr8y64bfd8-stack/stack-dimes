@@ -1,16 +1,16 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=1';
-import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=1';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=1';
-import * as hands from './hands.js?v=1';
-import * as paper from './paper.js?v=1';
-import * as machine from './machine.js?v=1';
-import { Rhythm, medals, record } from './trials.js?v=1';
-import { Scene3D } from './scene3d.js?v=1';
-import { SHAPE, toYZ } from './joints.js?v=1';
-import { CUPS, walks } from './cups.js?v=1';
-import { Tube, AROUND } from './tube.js?v=1';
-import { snd } from './sound.js?v=1';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=2';
+import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=2';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=2';
+import * as hands from './hands.js?v=2';
+import * as paper from './paper.js?v=2';
+import * as machine from './machine.js?v=2';
+import { Rhythm, medals, record } from './trials.js?v=2';
+import { Scene3D } from './scene3d.js?v=2';
+import { SHAPE, toYZ } from './joints.js?v=2';
+import { CUPS, walks } from './cups.js?v=2';
+import { Tube, AROUND } from './tube.js?v=2';
+import { snd } from './sound.js?v=2';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;
@@ -41,13 +41,13 @@ const sharp = {
 
 /* ---------- words over the weld ---------- */
 let sayT = 0;
-const lean = t => tilt.on ? t.replace(/push the stick left/i, s => (s[0] === 'P' ? 'Lean' : 'lean') + ' the phone left').replace('Rock the stick up and down', 'Rock the phone away and back').replace('Ease the stick left to move ahead', 'Keep rocking. Each rock moves it ahead').replace('Pull the stick down', 'Hold it level') : t;
+const lean = t => tilt.on ? t.replace(/push the stick left/i, s => (s[0] === 'P' ? 'Lean' : 'lean') + ' the phone left').replace('Rock the stick up and down', 'Rock the phone away and back').replace('Pull the stick down', 'Hold it level') : t;
 const say = (t = '', w) => { t = lean(t); const n = performance.now(), e = $('say'); if (n - sayT < 500 || e.textContent === t) return; sayT = n; e.textContent = t; e.className = w ? 'warn' : ''; };
 const tell = t => { if (G.mode !== 'play' || G.spec.kind === 'test') return; $('say').textContent = t; $('say').className = 'warn'; sayT = performance.now() + 1200; };
 function coach(dt) {
   const mph = m.v * 60; if (m.joint && FAST[m.joint]) G.quick = m.on && mph > (m.tube ? 8.5 : FAST[m.joint]) ? G.quick + dt : Math.max(0, G.quick - dt * 2); else G.quick = m.tube && mph > 8.5 ? G.quick + dt : 0;
   if (G.spec.kind === 'test') return say(m.everOn ? '' : 'Tap Strike');
-  const PW = m.pulse ? G.pws : m.pw, c = { PW, blow: m.J?.blow, near: X1 - m.x, lesson: G.help, amps: G.amps, cold: G.cold && G.amps < m.ask * .9, marks: G.marks, wait: G.wait, chain: G.beat.chain, quick: G.quick, moved: G.moved, swung: G.swung, fed: G.fed };
+  const PW = m.pulse ? G.pws : m.pw, c = { PW, blow: m.J?.blow, near: X1 - m.x, lesson: G.help, amps: G.amps, cold: G.cold && G.amps < m.ask * .9, marks: G.marks, wait: G.wait, chain: G.beat.chain, quick: G.quick, moved: G.moved, swung: G.swung, fed: G.fed, pace: G.pace };
   if (G.free) { const n = hands.near(); return say(...liveFree(m, { ...c, live: arc.a > 1, lines: G.lines.length, onLine: n && n[0] < .07 })); }
   if (m.tube) return say(...liveTube(m, { ...c, left: m.X0 + AROUND - m.x })); if (m.kind === 'weave') return say(...liveWeave(m, c)); say(...live(m, c));
 }
@@ -70,7 +70,7 @@ const stats = () => ({ t: 0, d: 0, a: 0, gap: 0, last: [], slow: 9 });
 
 function begin(spec, watch, aim, way2) {                        // aim: undefined = a new part, otherwise another pass on this one
   if (!V) return; const more = aim !== undefined, o = spec.order || null, way = way2 || spec.way || 'line'; letGo(); if ($('paused').open) $('paused').close();
-  Object.assign(G, { spec, watch: !!watch, mode: watch ? 'watch' : 'play', help: watch || more || !o ? {} : help(path.p, o), beat: new Rhythm(), wait: false, hold: false, there: false, quick: 0, pws: 0, moved: 0, swung: 0, fed: 0, st: stats(), nrev: 0, pass: more, saved: null });
+  Object.assign(G, { spec, watch: !!watch, mode: watch ? 'watch' : 'play', help: watch || more || !o ? {} : help(path.p, o), beat: new Rhythm(), wait: false, hold: false, there: false, quick: 0, pace: 0, pws: 0, moved: 0, swung: 0, fed: 0, st: stats(), nrev: 0, pass: more, saved: null });
   G.trial = !more && spec.kind === 'trial' ? { rhythm: G.beat, day: paper.today(), trim: 0, nextTrim: 0 } : null; hand.reset();
   if (!more) { m = G.m = way === 'free' ? new Weld('free') : spec.joint === 'tube' ? new Tube() : new Weld(way === 'line' ? 'line' : 'weave', spec.joint); G.lines = []; G.segs = []; G.gaps = []; G.run = 0; if (way === 'free') chalk(watch && spec.plan === 'blank' ? 'word' : spec.plan); }
   const plain = G.trial || spec.kind === 'test' || Object.keys(G.help).length, cup = CUPS[spec.joint === 'free' || m.tube ? cupNow() : cupFor(spec.joint, way)]; G.cup = cup; m.gasR = cup.gas; V.kit(cup, mc.cap); style(way);
@@ -109,14 +109,14 @@ function tick(dt) {
   const { mode, st } = G; if ($('paused').open || mode === 'idle' || G.hold) return;
   if (mode === 'watch') { bot.drive(m, dt); if (m.noRod) m.dab = false; }
   else if (mode === 'play') {
-    if (tilt.on && !m.done) tilt.steer(dt); V.o.enabled = !(tilt.on && m.on); hands.keyHeat(dt); if (G.help.torch) foreman(dt); else if (!m.done) hands.steer(); arc.step(dt);
+    if (tilt.on && !m.done) tilt.steer(dt); V.o.enabled = !(tilt.on && m.on); hands.keyHeat(dt); if (G.help.torch) foreman(dt); else if (!m.done) hands.steer(dt); arc.step(dt);
     if (G.help.stop && arc.on && m.x >= X1 - .012) arc.stop(); if (G.help.stop && !arc.on && m.everOn && m.x > X1 - .1) m.vt = 0;
   }
   if (G.trial && mode !== 'done') { if (mode === 'watch') { if (m.on && m.t >= G.trial.nextTrim) { const e = .1 - m.gap; if (Math.abs(e) > .012) G.trial.trim = Math.max(-.03, Math.min(.03, G.trial.trim + Math.sign(e) * .012)); G.trial.nextTrim = m.t + .2; } m.zt = NEUTRAL + G.trial.trim; } hand.step(m, dt, tilt.on ? tilt : null); }
   const q = hands.quickTap(); if (q) m.dab = true; m.step(); m.step(); if (q) m.dab = false;
   if (mode !== 'done' && m.kind === 'line') G.beat.sample(m); m.surface(dt); V.d.step(dt);
   if (!G.there && m.on && !G.free && (m.tube ? m.weldFar : m.x) >= (m.tube ? m.X1 : X1) - .03) { G.there = true; if (mode === 'play') snd.click(); }      // made it to the line, or tied in on the tube
-  if (G.free) G.run += Math.hypot(m.v, m.vy) * dt; G.pws += (m.pw - G.pws) * Math.min(1, dt * 4); if (m.v > .01) G.moved = m.t; if (m.rod > .8 || !m.dabs.length) G.fed = m.t; if (m.bead.rv.length !== G.nrev) { G.nrev = m.bead.rv.length; G.swung = m.t; } if (m.noRod ? m.path < .05 : !m.dabs.length) G.swung = m.t;
+  G.pace += ((m.on ? m.v * 60 : 0) - G.pace) * Math.min(1, dt / .9); if (G.free) G.run += Math.hypot(m.v, m.vy) * dt; G.pws += (m.pw - G.pws) * Math.min(1, dt * 4); if (m.v > .01) G.moved = m.t; if (m.rod > .8 || !m.dabs.length) G.fed = m.t; if (m.bead.rv.length !== G.nrev) { G.nrev = m.bead.rv.length; G.swung = m.t; } if (m.noRod ? m.path < .05 : !m.dabs.length) G.swung = m.t;
   if (m.on && (mode === 'watch' || arc.on) && (m.dabs.length || m.noRod)) { st.t += dt; st.d += Math.max(0, m.v) * dt; st.a += m.amps * dt; st.last.push(m.v); if (st.last.length > 70) st.last.shift(); }
   for (const e of m.events) event(e); m.events.length = 0;
   if (mode === 'play') coach(dt);

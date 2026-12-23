@@ -1,15 +1,15 @@
 // The 3D drawing: the joint, torch, rod, arc, bench and camera. Units are real inches. Joint shapes are in joints.js.
-import * as THREE from './three.js?v=1';
-import { Droplets } from './droplets.js?v=1';
-import { OrbitControls } from './three.js?v=1';
-import { mergeGeometries } from './three.js?v=1';
-import { Deposits } from './deposits.js?v=1';
-import { SHAPE, toYZ, inside } from './joints.js?v=1';
-import { Shop } from './shop.js?v=1';
-import { AROUND } from './tube.js?v=1';
-import { positioner } from './posit.js?v=1';
-import { GLSL as HOLE, MAXH } from './holes.js?v=1';
-import { CUPS, stick } from './cups.js?v=1';
+import * as THREE from './three.js?v=2';
+import { Droplets } from './droplets.js?v=2';
+import { OrbitControls } from './three.js?v=2';
+import { mergeGeometries } from './three.js?v=2';
+import { Deposits } from './deposits.js?v=2';
+import { SHAPE, toYZ, inside } from './joints.js?v=2';
+import { Shop } from './shop.js?v=2';
+import { AROUND } from './tube.js?v=2';
+import { positioner } from './posit.js?v=2';
+import { GLSL as HOLE, MAXH } from './holes.js?v=2';
+import { CUPS, stick } from './cups.js?v=2';
 
 let XM = 1.75;                                                    // middle of the part, along the weld
 const S2 = Math.SQRT1_2, lin = (r, g, b) => new THREE.Color(r, g, b);

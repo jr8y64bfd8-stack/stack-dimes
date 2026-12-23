@@ -1,6 +1,6 @@
 // Everything the other files share: saves, settings and the weld that's on the bench.
-import { CUPS, CAPS } from './cups.js?v=1';
-import { carry, repair, cups, ORDERS } from './path.js?v=1';
+import { CUPS, CAPS } from './cups.js?v=2';
+import { carry, repair, cups, ORDERS } from './path.js?v=2';
 
 export const $ = id => document.getElementById(id);
 export const { X0, X1 } = window.TIG;

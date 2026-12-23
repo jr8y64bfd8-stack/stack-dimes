@@ -1,13 +1,13 @@
 // Keeps a copy of the game on the phone so it opens with no signal.
 // Change a file? Bump V here and every ?v= to the same number, or phones keep the old one. tests/next.mjs checks that they match and that nothing is missing.
-const V = 1, KIND = 'stack-dimes-next-', NAME = KIND + V;
+const V = 2, KIND = 'stack-dimes-next-', NAME = KIND + V;
 const FILES = [
-  './', 'style.css?v=1', 'bead.js?v=1', 'coach.js?v=1', 'cups.js?v=1', 'deposits.js?v=1', 'droplets.js?v=1', 'fast.js?v=1', 'fastb.js?v=1',
-  'hands.js?v=1', 'holes.js?v=1', 'joints.js?v=1', 'look.js?v=1', 'machine.js?v=1', 'motion.js?v=1', 'paper.js?v=1', 'path.js?v=1', 'play.js?v=1',
-  'posit.js?v=1', 'scene3d.js?v=1', 'shop.js?v=1', 'sim.js?v=1', 'sound.js?v=1', 'state.js?v=1', 'three.js?v=1', 'trials.js?v=1', 'tube.js?v=1',
-  'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/hand.woff2', 'fonts/led.woff2', 'bench.jpg', 'crew.jpg',
-  'hall.jpg', 'icon.png', 'shop.jpg', 'walk.webp', 'parts/butt.jpg', 'parts/corner.jpg', 'parts/edge.jpg', 'parts/lap.jpg', 'parts/tee.jpg',
-  'parts/tube.jpg', 'parts/vee.jpg'
+  './', 'style.css?v=2', 'bead.js?v=2', 'coach.js?v=2', 'cups.js?v=2', 'deposits.js?v=2', 'droplets.js?v=2', 'fast.js?v=2', 'fastb.js?v=2',
+  'hands.js?v=2', 'holes.js?v=2', 'joints.js?v=2', 'look.js?v=2', 'machine.js?v=2', 'motion.js?v=2', 'paper.js?v=2', 'path.js?v=2', 'play.js?v=2',
+  'posit.js?v=2', 'rock.js?v=2', 'scene3d.js?v=2', 'shop.js?v=2', 'sim.js?v=2', 'sound.js?v=2', 'state.js?v=2', 'three.js?v=2', 'trials.js?v=2',
+  'tube.js?v=2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/hand.woff2', 'fonts/led.woff2', 'bench.jpg',
+  'crew.jpg', 'hall.jpg', 'icon.png', 'shop.jpg', 'walk.webp', 'parts/butt.jpg', 'parts/corner.jpg', 'parts/edge.jpg', 'parts/lap.jpg',
+  'parts/tee.jpg', 'parts/tube.jpg', 'parts/vee.jpg'
 ];
 const MINE = new Set(FILES.map(f => new URL(f, self.registration.scope).href)), HOME = new URL('./', self.registration.scope);
 

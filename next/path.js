@@ -23,9 +23,9 @@ export const ORDERS = [
   { id: 'vee', joint: 'vee', name: 'V-groove', stock: '3/16 304',
     note: 'Takes the most heat. A bigger cup keeps it from graying out.', opens: ['weave', 'glass'] },
   { id: 'weave', joint: 'vee', way: 'weave', name: 'V-groove, weave', stock: '3/16 304',
-    note: 'Rock the stick up and down, same width every time. Hold Filler.', opens: ['walk', 'big'] },
+    note: 'Rock the stick up and down and it moves ahead on its own. Hold Filler the whole way.', opens: ['walk', 'big'] },
   { id: 'walk', joint: 'tee', way: 'walk', name: 'T joint, walk the cup', stock: '11 ga 304',
-    note: 'Let the cup ride the metal. Every rock steps it ahead.', opens: ['word', 'bowl'] },
+    note: 'Let the cup ride the metal. Every rock steps it ahead. Hold Filler.', opens: ['word', 'bowl'] },
   { id: 'exhaust', job: 'exhaust', name: 'Exhaust tube', stock: '2" x 16 ga 304',
     note: 'Tacked, purged and on the positioner. One weld all the way around, then tie in.', opens: [] }
 ];

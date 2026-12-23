@@ -16,6 +16,7 @@ The owner picked a clipboard for the jobs and results, and a real machine face f
 - **Weld test:** a T joint and a V-groove, 75 on both, opens everything. Anyone with a record or medal from the old version already has everything open.
 - **Red pencil marks** every .085", drawn on the part. Tap Filler when one reaches the puddle. They go away once that order is passed, and there are none on a test or medal run.
 - **Strike and Stop** replace easing the heat to zero. Stop tapers off by itself in 1.6 s. Heat still stays where it's set, with a green line at the number on the order.
+- **Weave and walk run off the rocking** (`rock.js`). Rock the stick up and down, or the phone away and back, and it moves ahead about 2 to 3 in/min by itself. Left goes quicker but won't outrun the root, right slows it and then backs it up, a still thumb stops it. The owner said holding left while rocking was nearly impossible, and it was: a realistic simulated thumb passed 0 of 24 weaves. Now it's 120 of 120 across every joint that weaves or walks. The live game still has the old control
 - **Low camera** (`stand` in `joints.js`), so the cup covers far less of the bead.
 - **Results:** a slip with the score, a stamp, every dab drawn to scale, and the one thing to fix. It says which way it was off, with your real in/min and amps (`coach.js`). Your best weld of each kind keeps its picture in My welds.
 - **No filler can't pass.** A dry pass used to score 100. Now it tops out at 35. Free weld with no rod on purpose is still graded on tracing.
@@ -29,7 +30,7 @@ The weld math is untouched: `sim, bead, fast, fastb, holes, tube, motion, trials
 
 ### Files that are new
 
-`path.js` orders, unlocks, old saves. `coach.js` every word on the weld screen and slip. `state.js` saves and settings. `hands.js` filler, heat, strike, stick, tilt, keyboard. `paper.js` clipboard, slip, My welds. `machine.js` machine face. `play.js` runs the weld and grades it. `style.css`. `sw.js` offline copy. `three.js` the bundle.
+`path.js` orders, unlocks, old saves. `rock.js` weave and walk control. `coach.js` every word on the weld screen and slip. `state.js` saves and settings. `hands.js` filler, heat, strike, stick, tilt, keyboard. `paper.js` clipboard, slip, My welds. `machine.js` machine face. `play.js` runs the weld and grades it. `style.css`. `sw.js` offline copy. `three.js` the bundle.
 
 Saves: `dimes.path` and `dimes.set` are new. `dimes.records`, `dimes.trials` and `dimes.hand` are shared with the live game. `dimes.mc3` is read once and never written.
 
@@ -43,7 +44,7 @@ three.js is 0.186.0, trimmed to what the game uses. To rebuild it, make `entry.j
 
 ### Checked
 
-`node --test tests/*.mjs`: 36 pass, 17 of them new (unlocks, weld test, old and damaged saves, no-filler score, advice points the right way, offline list). Played start to finish with simulated touches at 390, 402 and 320 wide and sideways: strike to results, pause, app switch, tilt allowed and refused, reduced motion, server shut off, 3D memory lost. Same look in WebKit. Math and drawing prep time match the live game, and a frame costs about 5% more to draw because the picture is bigger.
+`node --test tests/*.mjs`: 39 pass, 20 of them new (rocking, unlocks, weld test, old and damaged saves, no-filler score, advice points the right way, offline list). Played start to finish with simulated touches at 390, 402 and 320 wide and sideways: strike to results, pause, app switch, tilt allowed and refused, reduced motion, server shut off, 3D memory lost. Same look in WebKit. Math and drawing prep time match the live game, and a frame costs about 5% more to draw because the picture is bigger.
 
 Simulated first-timers, median of nine: butt 78, T 74, lap 63, corner 72, edge 75, V 68. The old version had them at 36 to 49. These are made-up hands, not people.
 

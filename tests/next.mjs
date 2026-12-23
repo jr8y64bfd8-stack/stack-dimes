@@ -10,7 +10,7 @@ const at = f => new URL(DIR + f, import.meta.url), text = f => readFileSync(at(f
 globalThis.window = globalThis;
 for (const file of ['sim', 'fast', 'bead', 'fastb']) await import(DIR + file + '.js');
 const { Weld, Bot } = window.TIG;
-const P = await import(DIR + 'path.js'), { fault } = await import(DIR + 'coach.js'), { Deposits } = await import(DIR + 'deposits.js'), { CUPS } = await import(DIR + 'cups.js');
+const P = await import(DIR + 'path.js'), { fault } = await import(DIR + 'coach.js'), { Deposits } = await import(DIR + 'deposits.js'), { CUPS } = await import(DIR + 'cups.js'), { Rock } = await import(DIR + 'rock.js');
 
 /* ---------- progression ---------- */
 test('a new player gets one order at a time and each one opens what it says', () => {
@@ -115,10 +115,35 @@ test('the one thing to fix points the right way', () => {
   assert.match(says({ sColor: .3 }, { amps: 160 }), /Drop the heat to about 130/); assert.match(says({ sColor: .3 }, { ipm: 2.5 }), /Pick it up to about 5/);
   assert.match(says({ part: .8 }, {}), /1\/2 inch short/); assert.match(says({ starved: true }, {}), /No filler/); assert.match(says({ hole: true }, { slow: .4 }), /sat still/); assert.match(says({ hole: true }, { amps: 160 }), /Too hot/);
   assert.match(says({ sDimes: .3, mg: .16 }, {}), /Tap sooner/); assert.match(says({ sDimes: .3, mg: .04 }, {}), /too close/); assert.match(says({ dips: 2, sTung: .2 }, {}), /dipped the tungsten 2 times/);
-  const wv = { way: 'weave', joint: 'vee' }; assert.match(says({ sProf: 0, over: true }, { ...wv, ipm: 1 }), /Pick it up to about 3/); assert.match(says({ sProf: 0, over: true }, { ...wv, ipm: 3 }), /Hold Filler/); assert.match(says({ sRoot: 0 }, { ...wv, ipm: 5 }), /Slow to about 3/);
+  const wv = { way: 'weave', joint: 'vee' }; assert.match(says({ sProf: 0, over: true }, { ...wv, ipm: 1 }), /Rock quicker and get it up to 3/); assert.match(says({ sProf: 0, over: true }, { ...wv, ipm: 3 }), /Hold Filler/); assert.match(says({ sRoot: 0 }, { ...wv, ipm: 5 }), /Slow your rocks down to about 3/);
 });
 test('it only suggests a bigger cup if you own one', () => {
   assert.doesNotMatch(says({ sColor: .7 }, { gas: .42 }), /cup/); assert.match(says({ sColor: .7 }, { gas: .42, bigger: true }), /bigger cup/);
+});
+
+/* ---------- weaving and walking with one thumb ---------- */
+// A real thumb: up and down in a bit of an arc, starts off center and creeps. push = pixels to the left on purpose. Returns the average speed in in/min, or the grade of a whole weld
+function rocked(joint, way, { hz = 1.3, px = 32, push = 0, sec = 14, still = false, lift = 1e9, whole = false }) {
+  const m = new Weld('weave', joint), d = new Deposits(m), rock = new Rock(), dt = 1 / 60; m.gasR = .56; m.walk = way === 'walk' ? { step: .07, swing: m.J.swing } : null; let t = 0, off = 0, x0 = 0, t0 = 0;
+  for (let i = 0; i < 60 * (whole ? 110 : 40); i++) {
+    const go = t > 0 || m.on && m.pw > .17, end = whole && m.x >= 2.98; if (go) t += dt; if (end) off += dt; m.at = m.J.amps * Math.max(0, 1 - off / 1.6); m.zt = .102; m.dab = go && !end;
+    const y = still ? 0 : Math.sin(t * hz * 6.2832) * px + 11 + Math.sin(t * .7) * 9, x = still ? 0 : (y - 11) * .35 - push; rock.drive(m, dt, go && !end && t < lift ? x : null, y);
+    m.step(); m.step(); m.surface(dt); d.step(dt); m.events.length = 0;
+    if (!whole && t > 3 && !t0) { t0 = t; x0 = m.x; } if (!whole && t > sec) return (m.x - x0) / (t - t0) * 60; if (whole && m.everOn && !m.on && m.offT > 2.4) { d.finish(); return d.grade(); }
+  }
+  assert.fail('never got there');
+}
+test('rocking up and down is all it takes to move a weave or a walk ahead', () => {
+  for (const way of ['weave', 'walk']) for (const hz of [.8, 1.4, 2.5]) for (const px of [22, 44]) { const v = rocked('tee', way, { hz, px }); assert.ok(v > 1.6 && v < 3.8, `${way} at ${hz} rocks a second and ${px} px went ${v.toFixed(1)} in/min`); }
+});
+test('left won’t outrun the root, right slows it down and then backs it up, and a resting or lifted thumb stays put', () => {
+  for (const way of ['weave', 'walk']) {
+    const go = o => rocked('tee', way, o), plain = go({}); assert.ok(go({ push: 55 }) < 4.1); assert.ok(go({ push: -25 }) < plain * .7); assert.ok(go({ push: -60, sec: 5 }) < -1);
+    assert.ok(go({ push: -60, sec: 25 }) > -.7, 'it stops at the end of the plate'); assert.ok(Math.abs(go({ still: true })) < .1); assert.ok(go({ lift: 3 }) < .4);
+  }
+});
+test('a whole weave and a whole walk pass with nothing but rocking and Filler held down', () => {
+  for (const [j, way] of [['vee', 'weave'], ['tee', 'walk']]) { const r = rocked(j, way, { whole: true }); assert.equal(r.part, 1); assert.ok(r.total >= 90, `${way} scored ${r.total}`); }
 });
 
 /* ---------- files ---------- */

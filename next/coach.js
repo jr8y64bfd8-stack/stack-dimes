@@ -28,14 +28,13 @@ export function live(m, c) {
   return [m.dabs.length < 4 && c.marks ? 'Tap Filler on every red mark' : ''];
 }
 export function liveWeave(m, c) {
-  const { PW, near, blow } = c, wk = m.walk, going = m.dabs.length || m.noRod && m.path > .2;
+  const { PW, near, blow } = c, going = m.dabs.length || m.noRod && m.path > .2;
   if (!m.everOn) return ['Tap Strike']; if (!m.on) return ['Hold still. Gas is covering the crater'];
   if (m.area > blow * .36) return ['About to blow through. Move!', 1]; if (near < .03) return ['At the line. Tap Stop and hold still'];
   if (PW < .12) return going ? ['Puddle’s dying. Slow down or more heat', 1] : ['Hold still. Let the puddle form'];
-  if (!m.dabs.length && !m.noRod) return ['Hold Filler to lay it in']; if (m.noRod && m.path < .05) return ['Puddle’s ready. Rock it and move'];
-  if (m.t - c.swung > 1.6) return [wk ? 'Rock the stick up and down. Each rock steps it ahead' : 'Rock the stick up and down to weave'];
-  if (!m.noRod && m.t - c.fed > 1.2) return ['Keep the rod in. Hold Filler', 1]; if ((wk ? m.v : m.vt) > 4.4 / 60) return [wk ? 'Walking too fast. Slower rocks' : 'Too fast for a weave', 1];
-  if (!wk && m.vt < .004 && m.t - c.moved > 1.8) return ['Ease the stick left to move ahead']; return [near < .22 ? 'Here comes the line' : ''];
+  if (!m.dabs.length && !m.noRod) return ['Hold Filler and start rocking']; if (m.noRod && m.path < .05) return ['Puddle’s ready. Start rocking'];
+  if (m.t - c.swung > 1.6) return ['Rock the stick up and down. That moves it ahead']; if (!m.noRod && m.t - c.fed > 1.2) return ['Keep the rod in. Hold Filler', 1];
+  if (c.pace > 4.5) return ['Too fast. Slow your rocks down', 1]; if (m.path > .25 && c.pace < 1.7) return ['Rock it a little quicker', 1]; return [near < .22 ? 'Here comes the line' : ''];
 }
 export function liveTube(m, c) {
   const { PW, left } = c, J = m.J, going = m.dabs.length || m.noRod && m.path > .2;
@@ -60,7 +59,7 @@ export function liveFree(m, c) {
 // r = the grade. c: { ask, amps (average), ipm (average), gas, bigger (is there a bigger cup in the box), joint, way, dabs, len, x0, slow (in/min just before a hole) }
 export function fault(r, c) {
   const J = c.joint, wv = c.way !== 'line', hot = c.amps > c.ask * 1.1, cold = c.amps < c.ask * .9, good = wv ? 3 : GOOD[J] || 5, quick = c.ipm > (wv ? 4.1 : FAST[J] || 6), slow = c.ipm > 0 && c.ipm < (wv ? 1.8 : good * .75), go = c.ipm ? Math.round(c.ipm * 2) / 2 : 0;
-  const more = quick ? `You ran ${go} in/min. Slow to about ${good}.` : cold ? `Turn the heat up to about ${c.ask}.` : 'Slow down a little, or add a few amps.', pick = `You ran ${go} in/min. Pick it up to about ${good}.`;
+  const more = quick ? `You ran ${go} in/min. ${wv ? `Slow your rocks down to about ${good}` : `Slow to about ${good}`}.` : cold ? `Turn the heat up to about ${c.ask}.` : 'Slow down a little, or add a few amps.', pick = `You ran ${go} in/min. ${wv ? `Rock quicker and get it up to ${good}` : `Pick it up to about ${good}`}.`;
   const less = hot ? `Drop the heat to about ${c.ask}.` : slow ? pick : 'Move a little quicker, or drop a few amps.', piled = slow && (wv || r.mg < .07) ? `It piled up. ${pick}` : wv ? 'Rod went in lumpy. Hold Filler down and let it ride.' : '';
   if (r.hole) return { key: 'hole', text: c.slow < 1.5 ? 'You sat still too long and it fell through. Keep it moving.' : hot ? `Too hot. Drop to about ${c.ask}.` : 'Too much heat in one spot. Move quicker when the puddle gets wide.' };
   if (r.starved) return { key: 'rod', text: 'No filler in it. Tap Filler every 3/32 or so.' };
