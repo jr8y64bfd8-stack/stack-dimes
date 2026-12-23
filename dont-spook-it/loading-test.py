@@ -157,6 +157,11 @@ with sync_playwright() as pw:
     page.wait_for_function("window.framesSeen.length || localStorage.getItem('spook-intro-seen') && !document.querySelector('video')")
     assert page.evaluate('framesSeen[0]') == [5,720,720], 'The real movie did not start'
     page.wait_for_selector('#boot.playing #bootSkip span')
+    page.wait_for_function("typeof openingMixer!=='undefined' && !!openingMixer")
+    assert page.evaluate('''()=>{
+      window.firstScore=openingMixer.music;
+      return firstScore.track.name==='First Light' && firstScore.at>0
+    }''')
     snap(page,'clip')
     page.wait_for_function("!document.querySelector('video')")
     assert page.evaluate("movieTime>3 && document.querySelector('main').inert"), page.errors
@@ -177,6 +182,10 @@ with sync_playwright() as pw:
     assert not page.evaluate("document.querySelector('main').inert")
     page.wait_for_function(GONE)
     assert page.is_visible('#goThumb') and not page.errors, page.errors
+    assert page.evaluate("__spook.music===firstScore && firstScore.track.name==='First Light'")
+    page.click('#goThumb')
+    page.wait_for_function("__spook.music.track.name==='Dusk Woods'")
+    print('Same music through intro and title, level music on Play')
     # Fast sunrise-only visit. Measure in-page so slow host polling isn't timed.
     page = visit(script=seen + '''
       const observer=new MutationObserver(()=>{
@@ -229,11 +238,18 @@ with sync_playwright() as pw:
     page.wait_for_function(GONE)
     assert '3D' in page.inner_text('#pitch') and page.evaluate("sessionStorage.getItem('loads')") == '2'
     # An error that arrives as a failed promise, as in Safari, still gets a message.
-    page = visit(slow={'three.module': 3})
-    page.wait_for_selector('#bootBar i')
-    page.evaluate("Promise.reject(new Error('late'));0")
-    page.wait_for_selector('#bootRetry:not([hidden])')
-    assert 'went wrong' in page.inner_text('#bootSay')
+    # The movie can cover the progress bar. Inject the failure before startup
+    # can finish, regardless of browser speed or how long autoplay takes.
+    Server.release_modules.clear()
+    try:
+        page = visit(slow={'three.module': None})
+        page.wait_for_selector('#bootBar i',state='attached')
+        page.evaluate("Promise.reject(new Error('late'));0")
+        page.wait_for_selector('#bootRetry:not([hidden])')
+        assert 'went wrong' in page.inner_text('#bootSay')
+        assert page.is_hidden('#bootMusic') and page.is_hidden('#bootFilm')
+    finally:
+        Server.release_modules.set()
     # Reduce Motion: the sun stays put and the meadow only gets lighter.
     page = visit(slow={'three.module': 1.5}, reduced_motion='reduce')
     page.wait_for_selector('#bootSun')

@@ -3,6 +3,10 @@ The animal sets the tempo. Act while it grazes, freeze at raised ears and earn a
 
 After a loss from round six onward, a gentler retry keeps the same animal and round number at its first-encounter pace. Winning advances normally. Regular retries retain the shuffled challenge.
 
+## First Light
+
+A rising piano fifth opens the first visit. Keep the melody going across the title reveal and Skip. Let the chosen level track take over when the player starts, and bring First Light back on returning home. No sound is required to play.
+
 ## Look around
 Look around opens an optional title panorama. Start by dragging. Only Use motion requests orientation permission. Drag only turns it off. Linger toward either edge for a watcher with blinking red eyes. Center resets the camera. Sensor readings stay in memory and require no camera or location access.
 

@@ -10,11 +10,11 @@
 <!-- Both 3D files at once. The import map has to come first -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
-<link rel="preload" as="script" href="night-model.js?v=hunt16">
-<link rel="preload" as="script" href="look.js?v=hunt16">
-<link rel="preload" as="script" href="night-ui.js?v=hunt16">
-<link rel="preload" as="script" href="hunt-model.js?v=hunt16">
-<link rel="preload" as="script" href="hunt.js?v=hunt16">
+<link rel="preload" as="script" href="night-model.js?v=hunt17">
+<link rel="preload" as="script" href="look.js?v=hunt17">
+<link rel="preload" as="script" href="night-ui.js?v=hunt17">
+<link rel="preload" as="script" href="hunt-model.js?v=hunt17">
+<link rel="preload" as="script" href="hunt.js?v=hunt17">
 <link rel="preload" as="image" href="art/dawn.webp" fetchpriority="high">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -32,6 +32,7 @@
 #boot.playing #bootFilm{opacity:1}
 #boot.playing #bootFoot{visibility:hidden}
 #bootSkip{position:absolute;inset:0;width:100%;background:none;color:#fff1d6;font-size:17px}
+#bootMusic{position:absolute;top:calc(var(--top) + 15px);right:calc(var(--right) + 14px);padding:0 16px;min-height:46px;border-radius:24px;background:#15132ae6;color:#fff1d6;font-size:16px}
 #bootSkip span{position:absolute;bottom:calc(var(--bot) + 5vh);left:50%;transform:translateX(-50%);white-space:nowrap;background:#15132acc;border-radius:20px;padding:9px 17px}
 #bootArt{position:absolute;left:50%;top:50%;width:100vmax;height:100vmax;transform:translate(-50%,-50%);background:linear-gradient(#318c99,#3f96a1 11.7%,#569ea7 19.5%,#89a2a3 27.3%,#bda79c 35.2%,#e7ab8e 43%,#f4af89 47%)}
 #bootArt img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
@@ -66,7 +67,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="night.css?v=hunt16">
+<link rel="stylesheet" href="night.css?v=hunt17">
 </head>
 <body>
 <div id="boot" role="region" aria-label="Loading">
@@ -90,7 +91,7 @@ const boot=(()=>{
   const retry=()=>{try{if(!lost&&!$('view').getContext('webgl2').isContextLost())return false;if(sessionStorage.getItem('spook-retry'))return false;sessionStorage.setItem('spook-retry','1');location.reload();return true}catch{return false}};
   addEventListener('webglcontextlost',()=>{lost=true},true);
   /* The first message is the useful one. What breaks after it is usually the same problem */
-  const fail=t=>{if(over||broke)return;broke=true;cancelFilm?.();el.hidden=false;timers.forEach(clearTimeout);say.textContent=t;bar.style.visibility='hidden';el.classList.remove('see');sun.style.transform=night.style.opacity='';again()},timers=[setTimeout(()=>{el.hidden=false;say.textContent='Still loading. This is slower than usual.'},12000),setTimeout(again,25000)];
+  const fail=t=>{if(over||broke)return;broke=true;cancelFilm?.();el.dispatchEvent(new Event('bootfailed'));el.hidden=false;timers.forEach(clearTimeout);say.textContent=t;bar.style.visibility='hidden';el.classList.remove('see');sun.style.transform=night.style.opacity='';again()},timers=[setTimeout(()=>{el.hidden=false;say.textContent='Still loading. This is slower than usual.'},12000),setTimeout(again,25000)];
   addEventListener('error',e=>{if(over)return;if(e.target?.tagName==='SCRIPT')fail("The game didn't load. Check your connection and try again.");else if(e.message)stop()},true);
   /* Safari can report an error in the main script this way instead */
   const stop=()=>{if(over||broke||retry())return;fail('Something went wrong while loading. Try again.')};addEventListener('unhandledrejection',stop);
@@ -98,7 +99,7 @@ const boot=(()=>{
     if(!el.isConnected||el.classList.contains('gone'))return;
     document.querySelector('main').inert=false;
     document.querySelector('meta[name=theme-color]').content='#2a2456';
-    el.classList.add('gone');setTimeout(()=>el.remove(),260);
+    el.dispatchEvent(new Event('bootleft'));el.classList.add('gone');setTimeout(()=>el.remove(),260);
   };
   let back=false,fromPage=false;
   try{
@@ -108,7 +109,7 @@ const boot=(()=>{
   }catch{}
   // Leave the normal menu visible on the return trip. Failures and slow loads still show.
   if(fromPage)el.hidden=true;
-  let cancelFilm=null,playing=false;
+  let cancelFilm=null,playing=false,onMovie=null;
   function startFilm(){
     if(broke||over)return;
     try{
@@ -130,7 +131,7 @@ const boot=(()=>{
       if(ended)return;
       ended=true;playing=false;cancelFilm=null;
       clearTimeout(startup);clearTimeout(deadline);clearTimeout(hintTimer);
-      skip.remove();film.pause();
+      skip.remove();$('bootMusic')?.remove();film.pause();
       const release=()=>{
         el.classList.remove('playing');
         film.removeAttribute('src');film.load();film.remove();
@@ -149,6 +150,7 @@ const boot=(()=>{
       clearTimeout(startup);playing=true;el.classList.add('playing');
       hintTimer=setTimeout(()=>hint.hidden=false,1000);
       deadline=setTimeout(finish,5000-elapsed);
+      onMovie?.();
     };
     const startup=setTimeout(()=>{
       if(!film.paused&&film.currentTime>0&&film.readyState>=2)show();
@@ -157,16 +159,18 @@ const boot=(()=>{
     film.onplaying=show;
     film.onended=film.onerror=skip.onclick=finish;
     // The engine modules are already preloading. Only request a movie for eligible players.
-    film.src='art/intro.mp4?v=hunt16';
+    film.src='art/intro.mp4?v=hunt17';
     try{film.play().catch(finish)}catch{finish()}
   }
   startFilm();
-  return{to,fail,retry,
+  return{to,fail,retry,get failed(){return broke},
+    onMovie(fn){onMovie=fn;if(playing)fn?.()},
     /* Shows the step on screen before the next heavy bit of work. The timer covers hidden tabs, where frames stop */
     step:v=>{to(v);return new Promise(r=>{setTimeout(r,80);requestAnimationFrame(()=>setTimeout(r,0))})},
     done(now){
       if(over||broke)return;
       if(now||!playing)cancelFilm?.();
+      if(now)el.dispatchEvent(new Event('bootfailed'));
       el.classList.add('see');to(1);over=true;timers.forEach(clearTimeout);
       try{if(!now)sessionStorage.removeItem('spook-retry')}catch{}
       if(playing)return; // Only the movie or a skip can reveal this ready game.
@@ -388,11 +392,11 @@ a:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:3px
 </section>
 
 </main>
-<script src="night-model.js?v=hunt16"></script>
-<script src="look.js?v=hunt16"></script>
-<script src="night-ui.js?v=hunt16"></script>
-<script src="hunt-model.js?v=hunt16"></script>
-<script src="hunt.js?v=hunt16"></script>
+<script src="night-model.js?v=hunt17"></script>
+<script src="look.js?v=hunt17"></script>
+<script src="night-ui.js?v=hunt17"></script>
+<script src="hunt-model.js?v=hunt17"></script>
+<script src="hunt.js?v=hunt17"></script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
    `move` is how much you're moving: 1 = your own normal steady hand, 3+ = a twitch. */
@@ -498,6 +502,19 @@ const TRACKS=[/* space:true plays through the abyss (see Music) */
   {beat:1.24,bars:[[5,45,[52,59,64],[[0,76],[2.5,71]]],[5,0,[52,59,64],[[2,79]]],[5,41,[53,60,65],[[0,72]]],[5,0,[53,60,65],[[1.5,77],[3.5,76]]],[5,36,[52,55,62],[[0,74],[2.5,67]]],[5,0,[52,55,62],[[2,72]]],[7,43,[55,59,64],[[1,71],[4,76]]]]},
   {beat:1.42,bars:[[4,40,[52,59,64],[[0,71]]],[4,0,[52,59,64],[[2,76]]],[5,41,[53,60,65],[[0,77],[3,72]]],[5,0,[53,60,65],[[2.5,74]]],[5,45,[52,57,64],[[0,76]]],[7,45,[52,57,64],[[2,69]]]]}]}
 ];
+/* First Light. A rising fifth answered over a descending bass. Keep it out
+   of the level picker so saved track numbers and world assignments stay stable. */
+const FIRST_LIGHT={name:'First Light',key:0,lead:'felt',left:'glow',wet:1.18,pad:1.35,gain:.94,continuous:true,tunes:[
+  {beat:.84,bars:[
+    [4,48,[55,64],[[0,72],[1.5,79],[2.5,76]]],
+    [4,47,[55,62],[[0,74],[2,71]]],
+    [4,45,[52,60],[[0,72],[1.5,76],[3,79]]],
+    [4,41,[53,60],[[0,81],[2.5,76]]],
+    [4,48,[55,64],[[0,72],[1.5,79],[2.5,83]]],
+    [4,43,[55,62],[[0,81],[1,79],[3,74]]],
+    [4,41,[53,60],[[0,76],[2,72]]],
+    [4,43,[50,59],[[0,69],[1.5,74],[3,71]]]
+  ]}]};
 /* Four instruments. h = overtones as [multiple, loudness, how much faster it fades]; ring = seconds */
 const VOICES={
  felt:{h:[[1,1,1],[2,.28,2],[3,.12,3],[4,.04,4],[5,.015,5]],ring:m=>Math.max(2.8,6.7-(m-36)*.075),fade:.33,hit:.03,low:.5,soft:.024},
@@ -508,11 +525,11 @@ const VOICES={
 const PIANO_NOTES=['C2','Fs2','C3','Ds3','Fs3','A3','C4','Ds4','Fs4','A4','C5','Ds5','Fs5','A5','C6','Ds6'],SLOW=1.3,PIANO_GAIN=.95;
 const noteMidi=n=>{const m=n.match(/^([A-G])(s?)(\d)$/);return 12*(+m[3]+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]?1:0)};
 class Music{
-  constructor(ac,dest,rnd=Math.random){this.ac=ac;this.rnd=rnd;this.keys={};this.piano=null;this.loadPiano();const g=(v,to)=>{const n=ac.createGain();n.gain.value=v;n.connect(to);return n};
+  constructor(ac,dest,rnd=Math.random,initial=0){this.ac=ac;this.rnd=rnd;this.keys={};this.piano=null;this.samples=this.loadPiano();const g=(v,to)=>{const n=ac.createGain();n.gain.value=v;n.connect(to);return n};
     this.level=g(0,dest);this.tone=ac.createBiquadFilter();this.tone.type='lowpass';this.tone.frequency.value=2200;this.tone.connect(this.level);
-    this.rev=ac.createConvolver();this.rev.buffer=this.room();this.rev.connect(this.tone);this.g=g;this.set(0)}
+    this.rev=ac.createConvolver();this.rev.buffer=this.room();this.rev.connect(this.tone);this.g=g;this.set(initial)}
   loadPiano(){if(typeof fetch!=='function'||typeof location==='undefined')return;const ac=this.ac;
-    Promise.all(PIANO_NOTES.map(n=>fetch('piano/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>new Promise((ok,no)=>{const p=ac.decodeAudioData(b,ok,no);if(p&&p.catch)p.catch(no)})).then(buf=>[noteMidi(n),buf])))
+    return Promise.all(PIANO_NOTES.map(n=>fetch('piano/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>new Promise((ok,no)=>{const p=ac.decodeAudioData(b,ok,no);if(p&&p.catch)p.catch(no)})).then(buf=>[noteMidi(n),buf])))
       .then(list=>{this.piano=list}).catch(()=>{this.piano=null})}
   /* Switch tracks: the old one fades out under the new one */
   set(i){const t=this.ac.currentTime,o=this.bus;if(o){for(const n of[o.wet,o.dry]){n.gain.cancelScheduledValues(t);n.gain.setTargetAtTime(0,t,.22)}setTimeout(()=>{o.wet.disconnect();o.dry.disconnect();o.stop?.()},4000)}
@@ -558,16 +575,84 @@ class Music{
       o.type=o2.type='triangle';o.frequency.value=hz;o2.frequency.value=hz*1.003;f.type='lowpass';f.frequency.value=620;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(A,t+len*.45);v.gain.linearRampToValueAtTime(0,t+len+1.6);
       o.connect(f);o2.connect(f);f.connect(v);v.connect(this.bus.wet);v.connect(this.bus.dry);for(const x of[o,o2]){x.start(t);x.stop(t+len+1.7)}}}
   /* Keep the next couple of seconds written */
-  pump(ahead=2.5){const now=this.ac.currentTime,R=this.rnd,K=this.track;if(!this.at)this.at=now+.6;if(this.at<now)this.at=now+.3;
+  pump(ahead=2.5){const now=this.ac.currentTime,R=this.rnd,K=this.track;if(!this.at)this.at=now+(K.continuous?.16:.6);if(this.at<now)this.at=now+.3;
     while(this.at<now+ahead){const T=K.tunes[this.tune],[n,bass,left,mel]=T.bars[this.bar],b=T.beat*SLOW,t=this.at,hum=()=>(R()-.35)*.045,again=this.round%2;
       if(bass)this.play(bass,t,K.sparse?.12:.16,K.left==='pluck'?'felt':K.left);
       left.forEach((m,i)=>{if(K.sparse&&i>0&&R()<.28)return;this.play(m,t+b*(K.waltz?1+i*(again?1:.96):.5+i*(again?.5:.75))+Math.abs(hum()),(K.sparse?.075:K.waltz?.09:.1)+R()*.025,K.left)});
-      mel.forEach(([q,m],i)=>{if(i&&R()<.1)return;this.play(K.space?m-12:m,Math.max(now,t+q*b+hum()),.22+R()*.045-(m>78?.055:0),K.lead);if(K.space&&R()<.6)this.play(m+12,t+q*b+.47+R()*.3,.06+R()*.03,'glow');if(again&&i===0&&R()<.3)this.play(m+12>88?m:m+12,t+(q+.02)*b,.04,K.lead)});
+      mel.forEach(([q,m],i)=>{if(!K.continuous&&i&&R()<.1)return;this.play(K.space?m-12:m,Math.max(now,t+q*b+hum()),.22+R()*.045-(m>78?.055:0),K.lead);if(K.space&&R()<.6)this.play(m+12,t+q*b+.47+R()*.3,.06+R()*.03,'glow');if(again&&i===0&&R()<.3)this.play(m+12>88?m:m+12,t+(q+.02)*b,.04,K.lead)});
       if(K.drips&&R()<.6)this.play([86,81,89,84][Math.floor(R()*4)],t+R()*n*b,.05+R()*.05,'box');
       this.pad(left.map(m=>m<55?m+12:m),t,n*b);if(K.space)this.drift(t,n*b,left);this.at+=n*b;
-      if(++this.bar>=T.bars.length){this.bar=0;this.round++;this.at+=K.space?5+R()*7:14+R()*22;this.tune=(this.tune+1)%K.tunes.length}}}
+      if(++this.bar>=T.bars.length){this.bar=0;this.round++;if(!K.continuous)this.at+=K.space?5+R()*7:14+R()*22;this.tune=(this.tune+1)%K.tunes.length}}}
   to(v,sec=.5){const g=this.level.gain,t=this.ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,sec/3)}
 }
+
+// One music clock from the first frame through the title and level transitions.
+const MUSIC_LEVEL={off:0,lost:0,hush:.05,low:.55,full:.68};
+let openingMixer=null;
+function normalizeMusicChoice(saved,legacy,count){if(saved==='auto'||saved==='off')return saved;if(saved!==null&&saved!==''&&Number.isInteger(Number(saved))&&Number(saved)>=0&&Number(saved)<count)return String(Number(saved));if(legacy!==null&&legacy!==''){const n=Number(legacy);if(n===6)return'off';if(Number.isInteger(n)&&n>=0&&n<6)return String(n)}return'auto'}
+function readVolume(key,fallback){
+  try{const v=localStorage.getItem(key);if(v?.trim()&&Number.isFinite(+v))return Math.min(100,Math.max(0,Math.round(+v)))}catch{}
+  return fallback
+}
+function soundPrefs(){
+  try{return {musicMode:normalizeMusicChoice(localStorage.getItem('spook-music-v2'),localStorage.getItem('spook-track'),TRACKS.length),
+    loud:localStorage.getItem('spook-sound')!=='off'}}catch{return {musicMode:'auto',loud:true}}
+}
+function createMixer(musicVolume,score){
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  let ac;
+  try{ac=new A();
+    const out=ac.createGain();out.gain.value=.8;
+    const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-8;limiter.knee.value=12;limiter.ratio.value=3;limiter.attack.value=.012;limiter.release.value=.24;out.connect(limiter).connect(ac.destination);
+    const musicGain=ac.createGain();musicGain.gain.value=(musicVolume/100)**2;musicGain.connect(out);
+    const music=new Music(ac,musicGain,Math.random,score);
+    return {ac,out,musicGain,music};
+  }catch{ac?.close?.().catch(()=>{});return null}
+}
+</script>
+<script>
+// A muted inline movie can play even when iOS needs a gesture for Web Audio.
+function startOverture(){
+  const {loud,musicMode}=soundPrefs(),volume=readVolume('spook-volume',70);
+  if(!loud||musicMode==='off'||!volume||openingMixer||document.hidden)return;
+  const el=document.getElementById('boot');
+  const mixer=createMixer(volume,FIRST_LIGHT);
+  if(!mixer)return;
+  openingMixer=mixer;
+  const {ac,music}=mixer;
+  const enable=document.createElement('button');
+  enable.id='bootMusic';enable.textContent='♪ Play music';el.append(enable);
+  const unlock=()=>{if(ac.state!=='running')ac.resume().catch(()=>{})};
+  const update=()=>{enable.hidden=ac.state==='running'};
+  update();ac.addEventListener('statechange',update);
+  el.addEventListener('click',unlock);
+  const visibility=()=>{
+    if(document.hidden)ac.suspend().catch(()=>{});else unlock()
+  };
+  document.addEventListener('visibilitychange',visibility);
+  // Keep the music going through slow loads. The game takes over scheduling on bootleft.
+  // Give the recorded keys a short head start before falling back to the built-in voice.
+  let active=true;
+  const schedule=()=>{if(active&&!document.hidden)music.pump(6)};
+  const pumpTimer=setInterval(schedule,2000);
+  const fallback=setTimeout(schedule,220);
+  music.samples?.then(()=>{clearTimeout(fallback);schedule()});
+  function cleanup(){
+    active=false;clearInterval(pumpTimer);clearTimeout(fallback);
+    ac.removeEventListener('statechange',update);
+    el.removeEventListener('click',unlock);
+    document.removeEventListener('visibilitychange',visibility);
+  }
+  el.addEventListener('bootfailed',()=>{
+    cleanup();openingMixer=null;ac.close().catch(()=>{})
+  },{once:true});
+  el.addEventListener('bootleft',cleanup,{once:true});
+  music.to(MUSIC_LEVEL.full,.65);
+}
+function prepareOverture(){
+  boot.onMovie(()=>{try{startOverture()}catch{/* An unavailable audio device must never stop loading. */}})
+}
+if(window.spookRestore)window.spookRestore.then(prepareOverture,()=>{});else prepareOverture();
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -685,7 +770,7 @@ const BIOME_SWATCHES=[
 BIOME_SWATCHES[0]=[COLOR_GROUPS[0],COLOR_GROUPS[1],[0xb777a8,0xd498bc,0xe8b0c9,0xf1c6d6,0x885b91,0xaa79a7],COLOR_GROUPS[3],COLOR_GROUPS[4],COLOR_GROUPS[5],COLOR_GROUPS[6]];
 const WORLD_MAPS=BIOME_SWATCHES.map(swatches=>{const m=new Map();if(swatches)COLOR_GROUPS.forEach((group,i)=>group.forEach((c,j)=>m.set(c,swatches[i][j])));return m});
 function worldColor(i,c){return WORLD_MAPS[i].get(c)??c}
-function normalizeMusicChoice(saved,legacy,count){if(saved==='auto'||saved==='off')return saved;if(saved!==null&&saved!==''&&Number.isInteger(Number(saved))&&Number(saved)>=0&&Number(saved)<count)return String(Number(saved));if(legacy!==null&&legacy!==''){const n=Number(legacy);if(n===6)return'off';if(Number.isInteger(n)&&n>=0&&n<6)return String(n)}return'auto'}
+
 function chosenTrack(choice,i){return choice==='auto'?WORLD_TRACKS[i]:choice==='off'?0:Number(choice)}
 /* ---------- Biome scene ---------- */
 let worldIndex=0,worldDecor=null,baseTrees=null;
@@ -1004,15 +1089,13 @@ class Critter{
 let amb=null,voicePitch=1,flyGlow=1,natureLevel=1,huntWon=false;
 let ac=null,out=null,loud=true,hush=null,music=null,tunes=true,tr=0,mood='',musicMode='auto';
 let musicGain=null,effectsGain=null,audioPaused=false;
-function readVolume(key,fallback){
-  try{const v=localStorage.getItem(key);if(v?.trim()&&Number.isFinite(+v))return clamp(Math.round(+v),0,100)}catch{}
-  return fallback
-}
 let musicVolume=readVolume('spook-volume',70),effectsVolume=readVolume('spook-effects-volume',80);
-try{musicMode=normalizeMusicChoice(localStorage.getItem('spook-music-v2'),localStorage.getItem('spook-track'),TRACKS.length);loud=localStorage.getItem('spook-sound')!=='off'}catch{}
+({musicMode,loud}=soundPrefs());
 function syncMusicChoice(){tunes=musicMode!=='off';tr=chosenTrack(musicMode,worldIndex)}
 syncMusicChoice();
-function applyMusicChoice(){const before=tr,was=tunes;syncMusicChoice();if(music&&tunes&&(before!==tr||!was))music.set(tr);mood='';musText()}
+function currentScore(){return phase==='title'?FIRST_LIGHT:TRACKS[tr]}
+function syncScore(){if(music&&tunes&&music.track!==currentScore())music.set(currentScore())}
+function applyMusicChoice(){syncMusicChoice();syncScore();mood='';musText()}
 /* Stop the audio clock with the simulation. WebKit may require a new user gesture after a call. */
 function pauseAudio(){
   audioPaused=true;
@@ -1030,19 +1113,19 @@ function resumeAudio(){
 function wake(){
   if(audioPaused||document.hidden||!loud)return;
   if(ac&&ac.state!=='closed'){if(ac.state!=='running')resumeAudio();return}
-  const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
-  try{ac=new A()}catch{return}
+  const mixer=openingMixer||createMixer(musicVolume,currentScore());
+  if(!mixer)return;
+  openingMixer=null;
+  ({ac,out,musicGain,music}=mixer);
+  syncScore();
   ac.onstatechange=()=>{
     if(ac.state==='interrupted'&&!audioPaused)window.dispatchEvent(new Event('audiointerruption'))
   };
-  out=ac.createGain();out.gain.value=.8;
-  const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-8;limiter.knee.value=12;limiter.ratio.value=3;limiter.attack.value=.012;limiter.release.value=.24;out.connect(limiter).connect(ac.destination);
-  musicGain=ac.createGain();musicGain.gain.value=(musicVolume/100)**2;musicGain.connect(out);
   effectsGain=ac.createGain();effectsGain.gain.value=(effectsVolume/100)**2;effectsGain.connect(out);
   const n=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;wake.noise=n;
   const loop=(f,q,g,type='bandpass')=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),v=ac.createGain();s.buffer=n;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;v.gain.value=g;s.connect(b).connect(v).connect(effectsGain);s.start();return v};
   loop(380,.6,.024,'lowpass');hush=loop(3600,.7,0);
-  lastPop=-1;music=new Music(ac,musicGain);if(tunes&&tr)music.set(tr);mood='';
+  lastPop=-1;mood='';
   amb=new Amb(ac,effectsGain);
   if(ac.state!=='running')resumeAudio()
 }
@@ -1070,8 +1153,7 @@ class Amb{
 }
 
 /* Music drops to almost nothing when its ears go up, stops dead when it bolts, then drifts back */
-const MUSIC_LEVEL={off:0,lost:0,hush:.05,low:.55,full:.68};
-const swell=()=>{if(!music)return;const a=phase==='play'&&(round.mood==='alert'||round.mood==='climb'),m=!tunes||phase==='hunt'&&!huntWon?'off':phase==='camp'?'low':phase==='lost'?'lost':a?'hush':phase==='play'||phase==='settle'?'low':'full';if(m===mood)return;mood=m;music.to(MUSIC_LEVEL[m],{off:.3,lost:.25,hush:.45,low:2.2,full:3}[m]);if(m==='lost')music.level.gain.setTargetAtTime(MUSIC_LEVEL.low,ac.currentTime+1.8,5/3)};
+const swell=()=>{if(!music)return;syncScore();const a=phase==='play'&&(round.mood==='alert'||round.mood==='climb'),m=!tunes||phase==='hunt'&&!huntWon?'off':phase==='camp'?'low':phase==='lost'?'lost':a?'hush':phase==='play'||phase==='settle'?'low':'full';if(m===mood)return;mood=m;music.to(MUSIC_LEVEL[m],{off:.3,lost:.25,hush:.45,low:2.2,full:3}[m]);if(m==='lost')music.level.gain.setTargetAtTime(MUSIC_LEVEL.low,ac.currentTime+1.8,5/3)};
 const effectsOn=()=>loud&&effectsVolume>0&&!audioPaused&&ac?.state==='running';
 function puff(f,len,g,q=1,at=0){if(!effectsOn())return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),v=ac.createGain(),t=ac.currentTime+at;s.buffer=wake.noise;b.type='bandpass';b.frequency.value=f;b.Q.value=q;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.003);v.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(b).connect(v).connect(effectsGain);s.start(t,Math.random());s.stop(t+len)}
 /* Soft crunchy grass underfoot, a pop when something good happens, and a voice for each animal */
@@ -1497,7 +1579,7 @@ $('ppet').onclick=()=>{petBy(261);toast(COATS[woods.sel].name+' likes that')};$(
 $('pfood').onclick=e=>{const b=e.target.closest('button[data-food]');if(b)give(b.dataset.food)};
 $('pname').onchange=$('pname').onblur=()=>{const i=woods.sel;if(i<0)return;syncPals();const n=cleanName($('pname').value,i);COATS[i].name=n;pal(i).name=n;savePals();$('pname').value=n;$('ppet').textContent='Pet '+n};$('pname').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 const sndText=()=>{$('snd').textContent=loud?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',loud)};sndText();
-const musText=()=>{const n=tunes?(musicMode==='auto'?'Auto · ':'')+TRACKS[tr].name:'Music off';$('mus').lastChild.textContent=n;$('mus').setAttribute('aria-label',n+'. Next music option')};musText();
+const musText=()=>{const n=tunes?(musicMode==='auto'?'Auto · ':'')+TRACKS[tr].name:'Music off';$('mus').lastChild.textContent=n;$('mus').setAttribute('aria-label',n+'. Next level music option')};musText();
 function volumeControl(input,label,key,value,apply){
   const slider=$(input);
   function display(v){slider.value=v;slider.setAttribute('aria-valuetext',v+'%');$(label).textContent=v+'%'}
@@ -1701,7 +1783,10 @@ function frame(now){
   if(!held){tick(clamp(raw||.016,.001,.05));renderView()}}
 $('world').onclick=()=>{musicMode='auto';try{saveValue('spook-music-v2','auto')}catch{}setWorld(worldIndex+1);toast('World: '+WORLDS[worldIndex].name+' · '+TRACKS[tr].name)};
 await boot.step(.92);
-addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();setWorld(worldIndex);title();renderView();
+addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();setWorld(worldIndex);title();
+boot.onMovie(null);
+if(!boot.failed&&(openingMixer||(loud&&tunes&&musicVolume>0))){wake();swell()}
+renderView();
 // Give the compositor a turn before measuring the final sunrise and revealing the title.
 await boot.step(.98);
 gl.setAnimationLoop(frame);

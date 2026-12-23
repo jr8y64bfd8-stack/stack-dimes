@@ -58,6 +58,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-23 Codex added First Light to the intro and title on intro-clip. On iPhone listen through the handoff, try Play music if prompted, then check the level change and mute.
 - 2026-12-23 Codex restored the Hollow to the intro-clip movie. On iPhone check the antlers moving in from the right behind Bramble around seconds 3–4. First-visit behavior is unchanged.
 - 2026-12-23 Codex added a silent five-second Bramble movie on intro-clip. On iPhone check a fresh visit, tap over Play to skip, reload, return from Help, then try Reduce Motion and Low Power Mode.
 - 2026-12-22 Claude: the simulated iPhone lost its 3D while loading and the loader never ended. The loader now also listens for failed promises (`unhandledrejection`), restarts once if the 3D context is lost, and then offers Try again. Losing 3D in the middle of a game already recovered. New checks in loading-test.py. Any clip or loader change has to keep these.

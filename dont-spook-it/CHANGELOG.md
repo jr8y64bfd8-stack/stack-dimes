@@ -1,4 +1,5 @@
 # 2026-12-23, intro-clip branch
+- First Light plays through the opening and title, then fades into the selected level music. Tap Play music if the browser needs a gesture.
 - The antlered Hollow now watches Bramble from behind the brush before crossing the clearing.
 - Added a silent five-second sunrise and clover scene on the first visit. The game loads behind it. Tap to skip. The sunrise progress bar takes over on slow connections or blocked playback.
 - Returning players keep the sunrise loader. Returning from Help goes directly back to the game.

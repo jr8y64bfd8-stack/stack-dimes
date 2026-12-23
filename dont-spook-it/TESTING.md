@@ -11,6 +11,14 @@ Small and large phone if you have both.
 - Mute, both sliders, the vibration switch, and every world's own track.
 - Ten minutes in Snow and ten at night: heat, battery and smoothness.
 
+## 2026-12-23 First Light on intro-clip
+
+- All nine audit checks passed. Playtest used two trials per cell (90 daytime attempts) plus all 25 careful friend and beast pairings, all won. The app web bundle passed the packaging check. The sunrise loader cleared in 875 ms after readiness.
+- The shipped video stays muted. The game plays First Light over it via Web Audio. The standalone listening preview includes a louder AAC mix and fades out at five seconds.
+- Chromium loaded the actual MP4 and continued the same Music instance onto the menu. Play switched to Dusk Woods. The slow-load test holds the Three.js requests while the movie runs. The failed-promise case now holds a module until it sees Retry so startup cannot race the test.
+- Offline AudioContext verified output on First Light and all seven level tracks, saved level volume, master mute, legacy music off, music off, zero volume and continuity on the first tap. A separate Chromium run enforced user activation at 320 pixels with a simulated video start. Tapping Play music unlocked the real audio context, produced nonzero samples and kept the video open.
+- Real iPhone still needed. Check first launch with sound enabled, the Play music button if offered, first note, no restart on Skip or title, volume and mute, level transition and a call followed by resume.
+
 ## 2026-12-23 first-visit movie on intro-clip
 
 - Restored the Hollow behind the brush. Checked the encoded phone crop around 2.5, 3.3 and 4 seconds. Reran all nine audit checks. The movie-only revision used two runs per cell in the simulator (90 daytime attempts and all 25 night pairings). All pairings won.
@@ -19,7 +27,7 @@ Small and large phone if you have both.
 - Controlled media events checked autoplay rejection, late playback, completion before readiness, taps before and after readiness, stalled playback, retry, repeat visits and Reduce Motion. A failing HTTP response covered the missing file. Full loading checks also passed for failed scripts, lost 3D, retry, Help and no WebGL. The sunrise-only exit took 822 ms after readiness in this run.
 - Node smoke, night and hunt passed. Browser, audio, night and keyboard checks passed. Checked 320, 390 and 430 CSS pixels. No unexpected console errors in browser and night checks.
 - The default playtest completed 900 daytime attempts and won all 25 careful friend and beast pairings. At round 13 the slow simulated player won 0 of 20 on carrot and mosquitoes. Difficulty was unchanged.
-- On iPhone use a fresh Safari session for each first-visit check. Watch for an inline silent start, smooth chewing and no flash before the title. Tap over Play early and late. No tap should launch a round. Reload for sunrise only. Return from Help for neither. Try Low Power Mode and Reduce Motion. No physical iPhone or signed build tested.
+- On iPhone use a fresh Safari session for each first-visit check. Watch for an inline start, smooth chewing and no flash before the title. Tap over Play early and late. No tap should launch a round. Reload for sunrise only. Return from Help for neither. Try Low Power Mode and Reduce Motion. No physical iPhone or signed build tested.
 
 ## 2026-12-22 Claude's review of the follow-up
 - Night difficulty didn't move with the rule change: the same pretend players win within 3 points of before on every night. The lower numbers in hunt-test come from clumsier pretend players.

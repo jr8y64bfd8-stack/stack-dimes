@@ -10,7 +10,7 @@ Updated 2026-12-23
 
 ## Opening on the intro-clip branch
 
-The first visit can show a silent five-second movie over the working sunrise loader. Bramble eats clover and looks up as the antlered Hollow crosses behind the brush. Tap anywhere to skip. When loading takes longer, the progress bar comes back. The title stays inactive until the movie is gone and the game is ready. See [the clip guide](intro-clip.md).
+The first visit can show a five-second movie with the First Light theme over the working sunrise loader. Bramble eats clover and looks up as the antlered Hollow crosses behind the brush. Safari may show Play music to unlock sound without skipping. Tap elsewhere to skip. First Light continues through the menu and the selected level music takes over on Play. When loading takes longer, the progress bar comes back. The title stays inactive until the movie is gone and the game is ready. See [the clip guide](intro-clip.md).
 
 ## Launch-check fixes awaiting release
 
