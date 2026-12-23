@@ -1,8 +1,11 @@
 # Regression plan
-Commands and what each one covers are in AUDIT.md. Run the three node tests on every change. Run browser-test.py and check-night.py when screens, saves or the night change, loading-test.py when startup changes, audio-test.py when sound changes, and playtest/playtest.py when difficulty changes.
+Commands and what each one covers are in AUDIT.md. Run the four node tests on every change. Run browser-test.py, check-night.py and trail-test.py when screens, saves, days or the night change, loading-test.py when startup changes, audio-test.py when sound changes, and playtest/playtest.py when difficulty changes.
 
 ## By hand on an iPhone
 Small and large phone if you have both.
+- Start fresh. Is the goal clear before the first round? Play five rounds into the first night without being told what to do.
+- Days 2 to 5: is each day's trick clear, and is it fun or annoying? Does the light going out on day 4 leave enough to see?
+- Tap once while the sun goes down. Camp should open without pressing a button in it.
 - Play all five rounds and feed each animal. Try two fingers at once and sliding off target.
 - Leave the app in the middle of a hold, a meal and a stare, answer a call, then resume.
 - All five nights with the sound on, one with it off, one in a bright room.
@@ -10,6 +13,18 @@ Small and large phone if you have both.
 - Look around: no motion prompt on Play. Allow it, deny it, then drag.
 - Mute, both sliders, the vibration switch, and every world's own track.
 - Ten minutes in Snow and ten at night: heat, battery and smoothness.
+
+## 2026-12-23 the trail on day-and-night
+
+- All eleven checks in AUDIT.md passed, plus the app bundle and the iPhone build on GitHub (run 51257188919: goal screen up, first round started, no errors, 38 fps on a busy machine). Work per frame is the same as the live game.
+- trail-test plays a new player through six days, five nights and the ending with the real buttons. The friend that guarded every night ended at 57 strength (Guardian), the others at 28 to 31.
+- Old saves: tried level and night mixes from an untouched save to level 30 with all nights won, broken JSON, and two tabs.
+- hunt-test, average player, nights 1 to 5: 88, 83, 68, 73 and 69% with the strength the night asks for. Half of that: 79, 72, 56, 64 and 59%. Twice: 100, 99, 95, 94 and 89%. After six losses at half strength: 99, 94, 85, 86 and 79%.
+- Every new screen looked at on 320x568, 390x844 and 844x390.
+- Played once from round 5 through nightfall, camp, the night and day 2 with the real clock.
+- playtest, six games a cell on days 1, 3, 5 and 8 with friends that only got their after-round meals: good and ok players won everything. The sloppy one won 67% of day 1 mosquitoes, 83% of day 3 mosquitoes and of clover on days 5 and 8, and everything else. On the live version it won 0% of carrot and mosquitoes by round 13. All 25 careful friend and beast pairs won.
+- Feeding matters: at day 4 the sloppy player won 40% of clover with a friend that was never fed and 70% with a well-fed one (ten games each).
+- Not checked: anything on a real iPhone. The dusk colors, how dark day 4 gets, and whether the tricks are fun are for the owner to say.
 
 ## 2026-12-23 First Light on intro-clip
 

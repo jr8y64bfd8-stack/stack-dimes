@@ -36,7 +36,7 @@ From this folder. The Python ones need Playwright and Chromium or Chrome.
 | `python trail-test.py` | A new player through six days, five nights and the ending with real buttons, reloads, a lost night, an old save | half a minute |
 | `python loading-test.py` | Loading screen: slow, broken, no 3D, Reduce Motion, skipping, coming back | half a minute |
 | `python keyboard-test.py` | The whole game by keyboard, labels, legal pages, erase | half a minute |
-| `python playtest/playtest.py` | Pretend players on days 1, 3, 5 and 8, plus all 25 friend and beast pairs | many minutes |
+| `python playtest/playtest.py` | Pretend players on days 1, 3, 5 and 8, plus all 25 friend and beast pairs | half an hour, or a few minutes with `1` after it |
 
 `SPOOK_CAPTURE_DIR=<folder>` in front of `check-night.py` or `trail-test.py` saves screenshots. In the browser console, `__spook.startHunt(0,3,{practice:true,care:{hearts:5,strength:20}})` jumps to any night without touching saves. The first number is the friend (0 to 4), the second is the night (1 to 5). `__spook.setWon(12);__spook.title()` puts you 12 rounds along the trail.
 

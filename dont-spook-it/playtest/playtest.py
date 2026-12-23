@@ -1,5 +1,5 @@
 """Simulated players against every daytime round, plus a full playthrough of all 25 friend and beast pairs.
-Run from dont-spook-it: python playtest/playtest.py [games per cell, default 20]. Takes several minutes.
+Run from dont-spook-it: python playtest/playtest.py [games per cell, default 6]. Six takes about half an hour, two is enough to catch a break.
 Night difficulty numbers come from node hunt-test.mjs, which is much faster."""
 import re, shutil, sys
 from functools import partial
@@ -9,7 +9,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 here = Path(__file__).parent.resolve()
-games = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+games = int(sys.argv[1]) if len(sys.argv) > 1 else 6
 
 
 class Quiet(SimpleHTTPRequestHandler):
