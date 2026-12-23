@@ -1,16 +1,16 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=3';
-import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=3';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=3';
-import * as hands from './hands.js?v=3';
-import * as paper from './paper.js?v=3';
-import * as machine from './machine.js?v=3';
-import { Rhythm, medals, record } from './trials.js?v=3';
-import { Scene3D } from './scene3d.js?v=3';
-import { SHAPE, toYZ } from './joints.js?v=3';
-import { CUPS, walks } from './cups.js?v=3';
-import { Tube, AROUND } from './tube.js?v=3';
-import { snd } from './sound.js?v=3';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=4';
+import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=4';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=4';
+import * as hands from './hands.js?v=4';
+import * as paper from './paper.js?v=4';
+import * as machine from './machine.js?v=4';
+import { Rhythm, medals, record } from './trials.js?v=4';
+import { Scene3D } from './scene3d.js?v=4';
+import { SHAPE, toYZ } from './joints.js?v=4';
+import { CUPS, walks } from './cups.js?v=4';
+import { Tube, AROUND } from './tube.js?v=4';
+import { snd } from './sound.js?v=4';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;
@@ -49,7 +49,7 @@ function coach(dt) {
   if (G.spec.kind === 'test') return say(m.everOn ? '' : 'Tap Strike');
   const PW = m.pulse ? G.pws : m.pw, c = { PW, blow: m.J?.blow, near: X1 - m.x, lesson: G.help, amps: G.amps, cold: G.cold && G.amps < m.ask * .9, marks: G.marks, wait: G.wait, chain: G.beat.chain, quick: G.quick, moved: G.moved, swung: G.swung, fed: G.fed, pace: G.pace };
   if (G.free) { const n = hands.near(); return say(...liveFree(m, { ...c, live: arc.a > 1, lines: G.lines.length, onLine: n && n[0] < .07 })); }
-  if (m.tube) return say(...liveTube(m, { ...c, left: m.X0 + AROUND - m.x })); if (m.kind === 'weave') { $('dab').classList.toggle('call', !m.noRod && m.on && arc.on && !m.dab && m.pw > .12 && (!m.dabs.length || m.t - G.fed > .9)); return say(...liveWeave(m, c)); } say(...live(m, c));
+  if (m.tube) return say(...liveTube(m, { ...c, left: m.X0 + AROUND - m.x })); if (m.kind === 'weave') { $('dab').classList.toggle('call', !m.noRod && m.on && arc.on && !m.dab && m.pw > .12 && (!m.dabs.length || m.t - G.fed > .9)); c.close = G.close = m.risk > (G.close ? .82 : .9); return say(...liveWeave(m, c)); } say(...live(m, c));
 }
 
 /* ---------- getting a part on the bench ---------- */
@@ -70,7 +70,7 @@ const stats = () => ({ t: 0, d: 0, a: 0, f: 0, gap: 0, last: [], slow: 9 });
 
 function begin(spec, watch, aim, way2) {                        // aim: undefined = a new part, otherwise another pass on this one
   if (!V) return; const more = aim !== undefined, o = spec.order || null, way = way2 || spec.way || 'line'; letGo(); if ($('paused').open) $('paused').close();
-  Object.assign(G, { spec, watch: !!watch, mode: watch ? 'watch' : 'play', help: watch || more || !o ? {} : help(path.p, o), beat: new Rhythm(), wait: false, hold: false, there: false, quick: 0, pace: 0, pws: 0, moved: 0, swung: 0, fed: 0, st: stats(), nrev: 0, pass: more, saved: null });
+  Object.assign(G, { spec, watch: !!watch, mode: watch ? 'watch' : 'play', help: watch || more || !o ? {} : help(path.p, o), beat: new Rhythm(), wait: false, hold: false, there: false, quick: 0, pace: 0, pws: 0, moved: 0, swung: 0, fed: 0, st: stats(), nrev: 0, close: false, pass: more, saved: null });
   G.trial = !more && spec.kind === 'trial' ? { rhythm: G.beat, day: paper.today(), trim: 0, nextTrim: 0 } : null; hand.reset();
   if (!more) { m = G.m = way === 'free' ? new Weld('free') : spec.joint === 'tube' ? new Tube() : new Weld(way === 'line' ? 'line' : 'weave', spec.joint); G.lines = []; G.segs = []; G.gaps = []; G.run = 0; if (way === 'free') chalk(watch && spec.plan === 'blank' ? 'word' : spec.plan); }
   const plain = G.trial || spec.kind === 'test' || Object.keys(G.help).length, cup = CUPS[spec.joint === 'free' || m.tube ? cupNow() : cupFor(spec.joint, way)]; G.cup = cup; m.gasR = cup.gas; V.kit(cup, mc.cap); style(way);

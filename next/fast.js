@@ -147,6 +147,12 @@
       this.nl = n; this.lq = n ? [l0, l1, m0, m1] : null; this.front = n ? f : this.x + 0.03; this.frontY = n ? fy / fn : this.y; this.back = n ? b : this.x;
       if (n) { this.mx = sx / n; this.my = sy / n; }
       this.area = n * DF * DF; this.pw = line ? wmax * DF : Math.sqrt(this.area * 4 / Math.PI) * 0.92;
+      // Weaves and walks. The puddle can run wider than a stringer's because it keeps moving on. Park it and it only holds what a parked stringer holds, and less the longer it sits. risk = 1 is where it lets go
+      if (!line && this.J) {
+        this.fwd += (Math.abs(this.x - this.xs) / dt - this.fwd) * dt / 1.2; this.xs = this.x; const parked = this.on && n > 60 && this.fwd < .010;
+        this.sit = parked ? this.sit + dt : Math.max(0, this.sit - dt * 4);
+        this.risk = Math.max(this.area / (this.J.blow * .40), parked ? Math.min(wmax * DF, this.front - this.back + DF) / (this.J.blow * (1 - Math.min(.35, Math.max(0, this.sit - K.park) * K.sag))) : 0);
+      }
       if (n > 4) {
         const w = 1.72;
         for (let it = 0; it < 12; it++) relax(it & 1, n, cells, base, phi, Lq, H, zr, FX, w);
@@ -165,7 +171,7 @@
       }
       if (n && !this.on) { this.endX = this.mx; this.endY = this.my; }
       // blow-through
-      if (this.on && (this.J ? (line ? this.pw > this.J.blow : this.area > this.J.blow * .40) : line ? this.pw > 0.345 : this.area > (this.kind === 'weave' ? 0.155 : 0.12))) { this.burn += dt; if (this.burn > 0.6) this.blow(); } else this.burn = Math.max(0, this.burn - dt);
+      if (this.on && (this.J ? (line ? this.pw > this.J.blow : this.risk > 1) : line ? this.pw > 0.345 : this.area > (this.kind === 'weave' ? 0.155 : 0.12))) { this.burn += dt; if (this.burn > 0.6) this.blow(); } else this.burn = Math.max(0, this.burn - dt);
       const B = this.box; this.box = B ? [Math.min(B[0], i0 - 1), Math.min(B[1], j0 - 1), Math.max(B[2], i1 + 2), Math.max(B[3], j1 + 2)] : [i0 - 1, j0 - 1, i1 + 2, j1 + 2];   // changed area since it was last drawn
     }
   }.surface;

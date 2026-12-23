@@ -1,10 +1,11 @@
 // Carries the weld model and its freeze record (bead.js, the same file the game uses) over to the graphics chip.
 const soft = v => v / Math.pow(1 + (v / .095) ** 4, .25);         // melt depth levels off before it gets through the plate
-import { SHAPE } from './joints.js?v=3';
-import { gradeTube, WALL } from './tube.js?v=3';
-import { Holes } from './holes.js?v=3';
-import { Braid } from './braid.js?v=3';
+import { SHAPE } from './joints.js?v=4';
+import { gradeTube, WALL } from './tube.js?v=4';
+import { Holes } from './holes.js?v=4';
+import { Braid } from './braid.js?v=4';
 const m_holes = d => { const n = d.holes.seen; d.holes.step(); return d.holes.seen !== n; };      // just dropped out: redraw around it
+function spill(c, k, a, N) { let v = c[k], t = c[k - a] - 72; if (t > v) v = t; t = c[k - N] - 72; if (t > v) v = t; t = c[k - N - 1] - 102; if (t > v) v = t; t = c[k - N + 1] - 102; if (t > v) v = t; t = c[k - N - 2] - 161; if (t > v) v = t; t = c[k - N + 2] - 161; if (t > v) v = t; t = c[k - N - N - 1] - 161; if (t > v) v = t; t = c[k - N - N + 1] - 161; if (t > v) v = t; c[k] = v; }      // heat color a cell gets from the eight around it that are already done
 const cl = q => Math.max(0, Math.min(1, q)), off = (v, lo, hi, s) => v < lo ? (lo - v) / s : v > hi ? (v - hi) / s : 0;
 const tally = r => { let s = 20 * r.sSize + 22 * r.sDimes + 16 * r.sProf + 12 * r.sRoot + 14 * r.sColor + 11 * r.crater + 5 * r.sTung - 12 * r.dips; s *= .62 + .38 * Math.min(r.sSize, r.sDimes, r.sProf, r.sRoot, r.sColor, .4 + .6 * r.crater); s *= r.part > .94 ? 1 : r.part; if (r.hole) s = Math.min(s * .5, 35); else if (r.crater < .5 || r.sRoot < .5) s = Math.min(s, 60); return Math.max(0, Math.round(s)); };
 export class Deposits {
@@ -20,13 +21,21 @@ export class Deposits {
   z(x, y) { const m = this.m, i = Math.min(m.FX - 1, Math.max(0, x / m.DF | 0)), j = Math.min(m.FY - 1, Math.max(0, y / m.DF | 0)); return m.zr[j] + this.bead.hl[j * m.FX + i]; }
   pack() {                                              // once per drawn frame, however many game ticks ran. Returns the part that changed
     const m = this.m, { T, h, NX, NY, dirtMap, DF, DC, FX, FY } = m, B = m.box, b = this.b, bead = this.bead, r = DC / DF, wv = this.kind === 'weave' || this.under; m.box = null;
-    for (let k = 0; k < NX * NY; k++) { const o = k * 4; b[o] = T[k]; b[o + 1] = wv ? bead.shade(k) - this.cut(k) : bead.shade(k); b[o + 3] = h[k] - 1632; }       // heat grid: [temperature, color, dirt, stored heat]
-    if (m.dips) for (let j = 0, k = 0; j < NY; j++) for (let i = 0; i < NX; i++, k++) b[k * 4 + 2] = dirtMap[Math.min(FY - 1, (j + .5) * r | 0) * FX + Math.min(FX - 1, (i + .5) * r | 0)];
+    for (let k = 0; k < NX * NY; k++) { const o = k * 4; b[o] = T[k]; b[o + 1] = wv ? bead.shade(k) - this.coolBy(k) : bead.shade(k); b[o + 3] = h[k] - 1632; }       // heat grid: [temperature, color, dirt, stored heat]
+    this.fade(); if (m.dips) for (let j = 0, k = 0; j < NY; j++) for (let i = 0; i < NX; i++, k++) b[k * 4 + 2] = dirtMap[Math.min(FY - 1, (j + .5) * r | 0) * FX + Math.min(FX - 1, (i + .5) * r | 0)];
     if (!B) return null; const q = [Math.max(0, B[0]), Math.max(0, B[1]), Math.min(FX, B[2]), Math.min(FY, B[3])]; if (q[2] <= q[0] || q[3] <= q[1]) return null; bead.pack(q); this.even(q); if (this.holes.l.length) this.holes.heal(this.a, bead.hl, q); return q;
   }
   // The swing spreads the heat out, so a good weave comes out blue, purple and gold instead of cream down the middle. Cooked is still gray. Drawing only, the score reads the metal
-  cut(k) {
+  coolBy(k) {
     const o = this.m.ox[k], now = this.kind === 'weave' ? 170 * (1 - cl((o - 690) / 80)) : 0, u = this.under; if (!u) return now; const t = cl(Math.abs(o - u.ox[k]) / 40); return u.cut[k] * (1 - t) + now * t;      // what this pass didn't reheat keeps the color it had
+  }
+  // Steel that sat hot long enough to go gray fades out through blue, purple and straw over about a quarter inch. The model grays it cell by cell, which drew a hard outline around it. Drawing only
+  fade() {
+    const { NX, NY } = this.m, b = this.b, c = this.gray ||= new Float32Array(NX * NY); let i0 = NX, i1 = -1, j0 = NY, j1 = -1; for (let j = 0, k = 1; j < NY; j++) for (let i = 0; i < NX; i++, k += 4) if (b[k] > 900) { if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; j1 = j; }
+    if (i1 < 0) return; i0 = Math.max(2, i0 - 13); i1 = Math.min(NX - 3, i1 + 13); j0 = Math.max(2, j0 - 13); j1 = Math.min(NY - 3, j1 + 13);
+    for (let j = j0 - 2; j <= j1 + 2; j++) for (let k = j * NX + i0 - 2, e = j * NX + i1 + 2; k <= e; k++) { const v = b[k * 4 + 1]; c[k] = v > 900 ? 170 + (Math.min(v, 1060) - 170) * cl((v - 900) / 90) : 0; }
+    for (let j = j0; j <= j1; j++) for (let k = j * NX + i0, e = j * NX + i1; k <= e; k++) spill(c, k, 1, NX); for (let j = j1; j >= j0; j--) for (let k = j * NX + i1, e = j * NX + i0; k >= e; k--) spill(c, k, -1, -NX);
+    for (let j = j0; j <= j1; j++) for (let k = j * NX + i0, e = j * NX + i1; k <= e; k++) if (c[k] > b[k * 4 + 1]) b[k * 4 + 1] = c[k];
   }
   /* ---------- passes ---------- */
   toes() {                                              // how far the weld reaches up the wall (negative) and out on the plate (positive), middle value
@@ -34,7 +43,7 @@ export class Deposits {
     A.sort((p, q) => p - q); B.sort((p, q) => p - q); return A.length ? [A[A.length >> 1], B[B.length >> 1]] : [0, 0];
   }
   next(side) {                                          // same joint, cooled off, metal left where it is. side: -1 the wall toe, 0 the middle, 1 the plate toe
-    const m = this.m, t = this.toes(), aim = side ? (side < 0 ? t[0] : t[1]) * .82 : 0; this.layers.push({ pre: m.H.slice(), pk: null, aim }); if (this.kind === 'weave' || this.under) this.under = { cut: Float32Array.from(m.ox, (_, k) => this.cut(k)), ox: m.ox.slice() }; this.kind = m.kind; this.braid.next(); m.nextPass(); m.pk.fill(60); m.y = m.ay = m.my = m.frontY = m.YC + aim; this.bead.was0 = m.noRod ? 1 : null; this.all();
+    const m = this.m, t = this.toes(), aim = side ? (side < 0 ? t[0] : t[1]) * .82 : 0; this.layers.push({ pre: m.H.slice(), pk: null, aim }); if (this.kind === 'weave' || this.under) this.under = { cut: Float32Array.from(m.ox, (_, k) => this.coolBy(k)), ox: m.ox.slice() }; this.kind = m.kind; this.braid.next(); m.nextPass(); m.pk.fill(60); m.y = m.ay = m.my = m.frontY = m.YC + aim; this.bead.was0 = m.noRod ? 1 : null; this.all();
   }
   trace(lines) {                                        // free weld: how much of the chalk got welded, how far it strayed, and how it looks
     const m = this.m, r = m.trace(lines), g = [], n = this.gaps || []; for (const l of n) for (let i = 1; i < l.length; i++) g.push(l[i] - l[i - 1]); const a = g.reduce((p, c) => p + c, 0) / Math.max(1, g.length); r.mg = a; r.cv = g.length > 4 && a > .0001 ? Math.sqrt(g.reduce((p, c) => p + (c - a) ** 2, 0) / g.length) / a : 1; r.sDimes = g.length < 5 ? .5 : cl(1 - Math.max(0, r.cv - .22) * 1.5); r.free = true; if (lines.length && !m.noRod) r.total = Math.max(0, Math.round(r.total * (.80 + .20 * r.sDimes))); return r;
