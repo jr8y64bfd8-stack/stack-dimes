@@ -1,8 +1,8 @@
 // Your two hands: filler, heat, strike and stop, the torch stick, and tilt.
-import { $, G, store } from './state.js?v=2';
-import { SteadyHand } from './motion.js?v=2';
-import { Rock, ready } from './rock.js?v=2';
-import { snd } from './sound.js?v=2';
+import { $, G, store } from './state.js?v=3';
+import { SteadyHand } from './motion.js?v=3';
+import { Rock, ready } from './rock.js?v=3';
+import { snd } from './sound.js?v=3';
 
 const NEUTRAL = .102, deck = $('deck'), pad = $('pad'), nub = $('nub'), heat = $('heat'), cap = $('cap'), dabB = $('dab'), arcB = $('arc');
 export const hand = new SteadyHand(); const rock = new Rock();
@@ -136,8 +136,9 @@ export const tilt = {
     label('pD', rock.k < 0 ? 'Backing up' : 'Rock'); this.x += -this.x * ez(.1); this.y = rock.s * 44; torch(this.x, this.y);
   }
 };
-// what's written around the stick
+// what's written on the filler key and around the stick
 export function stickLabels(way) {
+  const hold = way === 'weave' || way === 'walk'; $('how').textContent = hold ? 'Hold' : 'Tap'; dabB.setAttribute('aria-label', hold ? 'Filler. Hold it down the whole way' : 'Filler. Tap for each dab');
   const t = way === 'free' ? tilt.on ? ['Roll the ball', '', ''] : ['Push any way', '', ''] : tilt.on ? way === 'line' ? ['Lean left to go', 'level', ''] : ['Rock', 'Rock', ''] : way !== 'line' ? ['Rock', 'Rock', '◀ Faster'] : G.help.arc ? ['', '', '◀ Travel'] : ['Long arc', 'Tight arc', '◀ Travel'];
   ['pU', 'pD', 'pF'].forEach((k, i) => { $(k).textContent = t[i]; });
 }

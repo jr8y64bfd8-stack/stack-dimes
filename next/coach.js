@@ -32,8 +32,9 @@ export function liveWeave(m, c) {
   if (!m.everOn) return ['Tap Strike']; if (!m.on) return ['Hold still. Gas is covering the crater'];
   if (m.area > blow * .36) return ['About to blow through. Move!', 1]; if (near < .03) return ['At the line. Tap Stop and hold still'];
   if (PW < .12) return going ? ['Puddle’s dying. Slow down or more heat', 1] : ['Hold still. Let the puddle form'];
-  if (!m.dabs.length && !m.noRod) return ['Hold Filler and start rocking']; if (m.noRod && m.path < .05) return ['Puddle’s ready. Start rocking'];
-  if (m.t - c.swung > 1.6) return ['Rock the stick up and down. That moves it ahead']; if (!m.noRod && m.t - c.fed > 1.2) return ['Keep the rod in. Hold Filler', 1];
+  if (!m.dabs.length && !m.noRod) return ['Puddle’s ready. Hold Filler down']; if (m.noRod && m.path < .05) return ['Puddle’s ready. Start rocking'];
+  if (!m.noRod && m.t - c.fed > 1.2) return ['Don’t let go of Filler. Hold it the whole way', 1]; if (!m.noRod && m.bead.rv.length < 3) return ['Keep holding. Rock the stick up and down'];
+  if (m.t - c.swung > 1.6) return ['Rock the stick up and down. That moves it ahead'];
   if (c.pace > 4.5) return ['Too fast. Slow your rocks down', 1]; if (m.path > .25 && c.pace < 1.7) return ['Rock it a little quicker', 1]; return [near < .22 ? 'Here comes the line' : ''];
 }
 export function liveTube(m, c) {
@@ -62,16 +63,17 @@ export function fault(r, c) {
   const more = quick ? `You ran ${go} in/min. ${wv ? `Slow your rocks down to about ${good}` : `Slow to about ${good}`}.` : cold ? `Turn the heat up to about ${c.ask}.` : 'Slow down a little, or add a few amps.', pick = `You ran ${go} in/min. ${wv ? `Rock quicker and get it up to ${good}` : `Pick it up to about ${good}`}.`;
   const less = hot ? `Drop the heat to about ${c.ask}.` : slow ? pick : 'Move a little quicker, or drop a few amps.', piled = slow && (wv || r.mg < .07) ? `It piled up. ${pick}` : wv ? 'Rod went in lumpy. Hold Filler down and let it ride.' : '';
   if (r.hole) return { key: 'hole', text: c.slow < 1.5 ? 'You sat still too long and it fell through. Keep it moving.' : hot ? `Too hot. Drop to about ${c.ask}.` : 'Too much heat in one spot. Move quicker when the puddle gets wide.' };
-  if (r.starved) return { key: 'rod', text: 'No filler in it. Tap Filler every 3/32 or so.' };
+  if (r.starved) return { key: 'rod', text: wv ? 'No filler in it. Hold Filler down the whole way.' : 'No filler in it. Tap Filler every 3/32 or so.' };
   if (r.part < .94) return { key: 'short', text: `You quit ${inch(Math.max(.1, (1 - r.part) * (c.len || 2.5)))} short of the line. Run it all the way out.` };
   const l = [];
   if (r.dips) l.push([r.sTung - .12 * r.dips, 'dip', `You dipped the tungsten${r.dips > 1 ? ` ${r.dips} times` : ''}. ${c.held ? 'Give it a little more gap.' : 'Ease the stick up a hair.'}`]);
   if (wv) l.push([r.sDimes, 'beat', r.n < 8 ? 'Not much weave in that one. Keep rocking the whole way.' : 'Weave’s uneven. Same size swing, same beat.']);
   else if (r.bare) l.push([r.sDimes, 'beat', r.ipm > 7.5 ? 'Too fast. Slow down and let it wet out.' : 'Your speed jumped around. Hold one steady speed.']);
   else l.push([r.sDimes, 'beat', dabs(r, c)]);
+  if (wv && !r.bare && c.fed < .85) l.push([Math.min(r.sDimes, r.sSize, r.sProf) - .01, 'rod', 'You let up on Filler. Hold it down the whole way.']);
   const [s0, s1] = c.size || [0, 9];
   l.push([r.sSize, 'size', wv ? 'Width wandered. Same swing each side.' : r.size < s0 ? `Bead came up small. ${more}` : r.size > s1 ? `Bead ran fat. ${less}` : 'Width wandered. Hold one steady speed.']);
-  l.push([r.sProf, 'shape', r.over ? piled || 'Too much rod. Quicker taps.' : r.high || c.prof && r.prof > c.prof[1] ? piled || 'It humped up in the middle. Less rod, or a little more heat.' : c.prof && r.prof < c.prof[0] ? 'It ran hollow. Feed it more rod.' : 'It undercut at the edge. A little less heat, a little more rod.']);
+  l.push([r.sProf, 'shape', r.over ? piled || 'Too much rod. Quicker taps.' : r.high || c.prof && r.prof > c.prof[1] ? piled || 'It humped up in the middle. Less rod, or a little more heat.' : c.prof && r.prof < c.prof[0] ? wv ? 'It ran hollow. Hold Filler down the whole way.' : 'It ran hollow. Feed it more rod.' : 'It undercut at the edge. A little less heat, a little more rod.']);
   l.push([r.sRoot, 'root', `${r.passNo > 1 ? 'Didn’t tie in to the last pass.' : c.fillet ? 'Didn’t get all the way into the corner.' : 'Didn’t fuse the root.'} ${more}`]);
   l.push([r.sColor, 'color', !slow && !hot && c.bigger && c.gas < .5 && r.sColor > .55 ? 'It grayed out. A bigger cup covers more.' : `Cooked it. ${less}`]);
   l.push([r.crater * .9 + .1, 'crater', 'Crater cracked. Tap Stop and hold still while it tapers.']);

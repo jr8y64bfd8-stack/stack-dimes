@@ -1,16 +1,16 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=2';
-import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=2';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=2';
-import * as hands from './hands.js?v=2';
-import * as paper from './paper.js?v=2';
-import * as machine from './machine.js?v=2';
-import { Rhythm, medals, record } from './trials.js?v=2';
-import { Scene3D } from './scene3d.js?v=2';
-import { SHAPE, toYZ } from './joints.js?v=2';
-import { CUPS, walks } from './cups.js?v=2';
-import { Tube, AROUND } from './tube.js?v=2';
-import { snd } from './sound.js?v=2';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=3';
+import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=3';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=3';
+import * as hands from './hands.js?v=3';
+import * as paper from './paper.js?v=3';
+import * as machine from './machine.js?v=3';
+import { Rhythm, medals, record } from './trials.js?v=3';
+import { Scene3D } from './scene3d.js?v=3';
+import { SHAPE, toYZ } from './joints.js?v=3';
+import { CUPS, walks } from './cups.js?v=3';
+import { Tube, AROUND } from './tube.js?v=3';
+import { snd } from './sound.js?v=3';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;
@@ -49,7 +49,7 @@ function coach(dt) {
   if (G.spec.kind === 'test') return say(m.everOn ? '' : 'Tap Strike');
   const PW = m.pulse ? G.pws : m.pw, c = { PW, blow: m.J?.blow, near: X1 - m.x, lesson: G.help, amps: G.amps, cold: G.cold && G.amps < m.ask * .9, marks: G.marks, wait: G.wait, chain: G.beat.chain, quick: G.quick, moved: G.moved, swung: G.swung, fed: G.fed, pace: G.pace };
   if (G.free) { const n = hands.near(); return say(...liveFree(m, { ...c, live: arc.a > 1, lines: G.lines.length, onLine: n && n[0] < .07 })); }
-  if (m.tube) return say(...liveTube(m, { ...c, left: m.X0 + AROUND - m.x })); if (m.kind === 'weave') return say(...liveWeave(m, c)); say(...live(m, c));
+  if (m.tube) return say(...liveTube(m, { ...c, left: m.X0 + AROUND - m.x })); if (m.kind === 'weave') { $('dab').classList.toggle('call', !m.noRod && m.on && arc.on && !m.dab && m.pw > .12 && (!m.dabs.length || m.t - G.fed > .9)); return say(...liveWeave(m, c)); } say(...live(m, c));
 }
 
 /* ---------- getting a part on the bench ---------- */
@@ -66,7 +66,7 @@ function chalk(k) {
 }
 const cupFor = (j, way) => { const k = cupNow(); if (way !== 'walk' || walks(JOINTS[j], CUPS[k])) return k; const mine = cups(path.p); return ['big', 'lava', 's8', 'std'].find(c => mine.includes(c) && walks(JOINTS[j], CUPS[c])) || k; };      // glass isn't for walking
 const only = id => { for (const k of ['deck', 'slip', 'look']) $(k).hidden = k !== id; };
-const stats = () => ({ t: 0, d: 0, a: 0, gap: 0, last: [], slow: 9 });
+const stats = () => ({ t: 0, d: 0, a: 0, f: 0, gap: 0, last: [], slow: 9 });
 
 function begin(spec, watch, aim, way2) {                        // aim: undefined = a new part, otherwise another pass on this one
   if (!V) return; const more = aim !== undefined, o = spec.order || null, way = way2 || spec.way || 'line'; letGo(); if ($('paused').open) $('paused').close();
@@ -117,7 +117,7 @@ function tick(dt) {
   if (mode !== 'done' && m.kind === 'line') G.beat.sample(m); m.surface(dt); V.d.step(dt);
   if (!G.there && m.on && !G.free && (m.tube ? m.weldFar : m.x) >= (m.tube ? m.X1 : X1) - .03) { G.there = true; if (mode === 'play') snd.click(); }      // made it to the line, or tied in on the tube
   G.pace += ((m.on ? m.v * 60 : 0) - G.pace) * Math.min(1, dt / .9); if (G.free) G.run += Math.hypot(m.v, m.vy) * dt; G.pws += (m.pw - G.pws) * Math.min(1, dt * 4); if (m.v > .01) G.moved = m.t; if (m.rod > .8 || !m.dabs.length) G.fed = m.t; if (m.bead.rv.length !== G.nrev) { G.nrev = m.bead.rv.length; G.swung = m.t; } if (m.noRod ? m.path < .05 : !m.dabs.length) G.swung = m.t;
-  if (m.on && (mode === 'watch' || arc.on) && (m.dabs.length || m.noRod)) { st.t += dt; st.d += Math.max(0, m.v) * dt; st.a += m.amps * dt; st.last.push(m.v); if (st.last.length > 70) st.last.shift(); }
+  if (m.on && (mode === 'watch' || arc.on) && (m.dabs.length || m.noRod)) { st.t += dt; st.d += Math.max(0, m.v) * dt; st.a += m.amps * dt; if (m.dab) st.f += dt; st.last.push(m.v); if (st.last.length > 70) st.last.shift(); }
   for (const e of m.events) event(e); m.events.length = 0;
   if (mode === 'play') coach(dt);
   if (mode !== 'done' && m.everOn && !m.on && (G.free ? (m.done ? m.offT > .9 : mode === 'watch' && bot.over && m.offT > 1.4) : m.offT > (m.done ? 2 : m.tube && m.x < m.X1 - .2 ? 9 : G.help.stop ? 1.7 : 2.4))) { m.done = true; done(); }
@@ -141,7 +141,7 @@ let slipNow = null, primary = () => { }, second = () => { };
 function done() {
   const { spec, watch, st, pass } = G, n = V.d.layers.length, beat = G.beat; letGo(); arc.kill(); $('dab').classList.remove('call'); V.pencil(null); V.d.finish(); G.mode = 'done'; V.o.enabled = true;
   const r = G.free ? V.d.trace(G.lines) : V.d.grade(), o = spec.order; for (const k of ['count', 'meter', 'trip', 'fin', 'pause', 'view']) $(k).hidden = true; $('say').textContent = '';
-  const c = m.J ? { ask: m.ask, amps: st.t ? st.a / st.t : m.ask, ipm: st.t > .5 ? st.d / st.t * 60 : 0, gas: G.cup.gas, bigger: cups(path.p).some(k => CUPS[k].gas > G.cup.gas + .02), joint: m.joint, way: G.way, dabs: m.dabs, len: X1 - X0, held: G.help.arc || tilt.on, slow: st.slow, size: m.J.spec.size, prof: m.J.spec.prof, fillet: m.J.kind === 'fillet', around: m.tube ? (m.weldFar - m.X0) / AROUND : 0 } : {};
+  const c = m.J ? { ask: m.ask, amps: st.t ? st.a / st.t : m.ask, ipm: st.t > .5 ? st.d / st.t * 60 : 0, fed: st.t > .5 ? st.f / st.t : 1, gas: G.cup.gas, bigger: cups(path.p).some(k => CUPS[k].gas > G.cup.gas + .02), joint: m.joint, way: G.way, dabs: m.dabs, len: X1 - X0, held: G.help.arc || tilt.on, slow: st.slow, size: m.J.spec.size, prof: m.J.spec.prof, fillet: m.J.kind === 'fillet', around: m.tube ? (m.weldFar - m.X0) / AROUND : 0 } : {};
   const f = G.free ? null : m.tube ? faultTube(r, c) : fault(r, c); let note = f ? f.text : praise(r.total), good = !f, stamp, best = '', open = '', next = 'Weld it again', again = 'Clipboard', key = null; primary = () => begin(spec); second = home;
   const whole = !r.hole && r.part >= .94, line = m.kind === 'line' && !m.tube && !m.noRod;
   if (watch) { stamp = ['Demo', 'blue']; note = 'That’s how it’s done. Your turn.'; good = true; next = 'Weld it'; }
@@ -221,7 +221,7 @@ function pause() {                                              // time and soun
   $('pauseHint').textContent = G.mode === 'watch' ? 'The demo picks up right here.' : m.on ? 'It’ll wait until your hands are back on it.' : 'It’ll pick up right here.'; $('paused').showModal();
 }
 $('pause').onclick = pause; $('paused').oncancel = e => e.preventDefault(); $('resume').onclick = () => {                                      // the arc waits until you touch something, so a phone call can't burn a hole in it
-  $('paused').close(); clock(); snd.wake(); if (G.mode !== 'play' || !m.on) return; G.hold = true; $('say').className = ''; $('say').textContent = G.help.torch || tilt.on ? 'Tap Filler to pick it back up' : 'Grab the stick to pick it back up';
+  $('paused').close(); clock(); snd.wake(); if (G.mode !== 'play' || !m.on) return; G.hold = true; $('say').className = ''; $('say').textContent = G.help.torch || tilt.on ? (m.kind === 'weave' ? 'Hold' : 'Tap') + ' Filler to pick it back up' : 'Grab the stick to pick it back up';
 }; $('over').onclick = () => begin(G.spec); $('leave').onclick = () => home(); $('swap').onclick = hands.swapSides;
 $('mute').onclick = () => { mc.sound = { Low: 'High', High: 'Off', Off: 'Low' }[mc.sound]; snd.set(mc.sound); save(); muteText(); };
 addEventListener('blur', pause); addEventListener('pagehide', pause);

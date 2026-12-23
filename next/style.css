@@ -97,7 +97,8 @@ h1,h2,p{margin:0}
 #row>*{touch-action:none}
 #dab{cursor:pointer}
 #tick{position:absolute;inset:0;z-index:4;width:100%;height:100%;margin:0;opacity:.01;touch-action:none;outline:0}
-#dab .push{position:absolute;inset:9px 9px 16px;border-radius:11px;display:grid;place-content:center;text-align:center;color:#141516;background:linear-gradient(#fdfdfb,#e3e3df 55%,#c3c4c0);box-shadow:0 7px 0 #595b5d,0 8px 0 1px #111,0 12px 11px #000,inset 0 1px 0 #fff,inset 0 -2px 3px rgba(0,0,0,.18);font-weight:700;font-size:28px;line-height:1;transition:transform .05s,box-shadow .05s}
+#dab .push{position:absolute;inset:9px 9px 16px;border-radius:11px;display:grid;place-content:center;text-align:center;color:#141516;background:linear-gradient(#fdfdfb,#e3e3df 55%,#c3c4c0);box-shadow:0 7px 0 #595b5d,0 8px 0 1px #111,0 12px 11px #000,inset 0 1px 0 #fff,inset 0 -2px 3px rgba(0,0,0,.18);font-weight:700;font-size:28px;line-height:1.02;transition:transform .05s,box-shadow .05s}
+#how{font-weight:700;color:#a3350c}#dab.down #how{color:inherit}
 #dab.down .push{transform:translateY(6px);background:linear-gradient(#ffd9a0,#ffb04d 60%,#f39a34);box-shadow:0 1px 0 #595b5d,0 2px 0 1px #111,0 3px 5px #000,inset 0 2px 4px rgba(0,0,0,.25)}
 #dab.call .push{animation:ask .9s ease-in-out infinite}
 @keyframes ask{50%{background-color:#ffd9a0;filter:brightness(1.06) sepia(.55) saturate(2.2)}}

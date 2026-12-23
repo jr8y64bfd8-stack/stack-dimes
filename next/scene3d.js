@@ -1,15 +1,16 @@
 // The 3D drawing: the joint, torch, rod, arc, bench and camera. Units are real inches. Joint shapes are in joints.js.
-import * as THREE from './three.js?v=2';
-import { Droplets } from './droplets.js?v=2';
-import { OrbitControls } from './three.js?v=2';
-import { mergeGeometries } from './three.js?v=2';
-import { Deposits } from './deposits.js?v=2';
-import { SHAPE, toYZ, inside } from './joints.js?v=2';
-import { Shop } from './shop.js?v=2';
-import { AROUND } from './tube.js?v=2';
-import { positioner } from './posit.js?v=2';
-import { GLSL as HOLE, MAXH } from './holes.js?v=2';
-import { CUPS, stick } from './cups.js?v=2';
+import * as THREE from './three.js?v=3';
+import { Droplets } from './droplets.js?v=3';
+import { OrbitControls } from './three.js?v=3';
+import { mergeGeometries } from './three.js?v=3';
+import { Deposits } from './deposits.js?v=3';
+import { SHAPE, toYZ, inside } from './joints.js?v=3';
+import { Shop } from './shop.js?v=3';
+import { AROUND } from './tube.js?v=3';
+import { positioner } from './posit.js?v=3';
+import { GLSL as HOLE, MAXH } from './holes.js?v=3';
+import { CUPS, stick } from './cups.js?v=3';
+import { GLSL as BRAID, N as LOBES } from './braid.js?v=3';
 
 let XM = 1.75;                                                    // middle of the part, along the weld
 const S2 = Math.SQRT1_2, lin = (r, g, b) => new THREE.Color(r, g, b);
@@ -49,15 +50,18 @@ vec4 grid(sampler2D s,vec2 uv){ vec2 sz=vec2(textureSize(s,0)), q=uv*sz-.5, f=fr
   vec2 w0=(1.-3.*f+3.*f2-f3)/6., w1=(4.-6.*f2+3.*f3)/6., w3=f3/6., w2=1.-w0-w1-w3, g0=w0+w1, g1=w2+w3, a=(c-.5+w1/g0)/sz, b=(c+1.5+w3/g1)/sz;
   return (texture(s,a)*g0.x+texture(s,vec2(b.x,a.y))*g1.x)*g0.y+(texture(s,vec2(a.x,b.y))*g0.x+texture(s,b)*g1.x)*g1.y; }
 // p = (along, across). bPh counts deposits, so whole numbers are the lines between them. bP counts pulses.
-float bF,bPh,bAm,bSeam,bZ,bP; vec2 bG,bZg,bPg;
+float bF,bPh,bAm,bSeam,bZ,bP; vec2 bG,bZg,bPg,bFg;
 void bead(vec2 p){
   ivec2 sz=textureSize(uA,0); vec2 q=vec2(p.x,p.y+uYC)/uDF-.5, f=fract(q); ivec2 c=ivec2(floor(q)); vec2 f2=f*f, f3=f2*f, w[4], d[4];
   w[0]=(1.-3.*f+3.*f2-f3)/6.; w[1]=(4.-6.*f2+3.*f3)/6.; w[2]=(1.+3.*f+3.*f2-3.*f3)/6.; w[3]=f3/6.; d[0]=-.5*(1.-f)*(1.-f); d[1]=(-4.*f+3.*f2)*.5; d[2]=(1.+2.*f-3.*f2)*.5; d[3]=.5*f2;
-  vec4 t[16]; float best=-1., ref=-1., rp=0.; bF=0.; bZ=0.; bZg=vec2(0.);
-  for(int j=0;j<4;j++) for(int i=0;i<4;i++){ vec4 s=texelFetch(uA,clamp(c+ivec2(i-1,j-1),ivec2(0),sz-1),0); t[j*4+i]=s; float k=w[i].x*w[j].y; bF+=k*s.b; bZ+=k*s.a; bZg+=s.a*vec2(d[i].x*w[j].y,w[i].x*d[j].y); if(s.r>=0.&&k>best){ best=k; ref=s.r; rp=floor(s.g)/64.; } }
-  bZg/=uDF; float sw=0.,sa=0.,sp=0.,all=0.,qw=0.,qp=0.; vec2 dw=vec2(0.),dp=vec2(0.),ew=vec2(0.),ep=vec2(0.);
+  vec4 t[16]; float b1=-1., b0=-1., r1=-1., r0=-1., p1=0., p0=0., nu=0.; bF=0.; bZ=0.; bZg=bFg=vec2(0.);
+  for(int j=0;j<4;j++) for(int i=0;i<4;i++){ vec4 s=texelFetch(uA,clamp(c+ivec2(i-1,j-1),ivec2(0),sz-1),0); t[j*4+i]=s; float k=w[i].x*w[j].y; bF+=k*s.b; bZ+=k*s.a; vec2 e=vec2(d[i].x*w[j].y,w[i].x*d[j].y); bZg+=s.a*e; bFg+=s.b*e; if(s.r>=uOld.x&&s.r>=0.){ nu+=k; if(k>b1){ b1=k; r1=s.r; p1=floor(s.g)/64.; } } else if(s.r>=0.){ nu-=k; if(k>b0){ b0=k; r0=s.r; p0=floor(s.g)/64.; } } }      // whichever pass has more of this spot, so the edge between two passes runs smooth
+  bZg/=uDF; bFg/=uDF; float ref=nu>0.||r0<0.?r1:r0, rp=ref==r1?p1:p0, sw=0.,sa=0.,sp=0.,all=0.,qw=0.,qp=0.; vec2 dw=vec2(0.),dp=vec2(0.),ew=vec2(0.),ep=vec2(0.);
   for(int j=0;j<4;j++) for(int i=0;i<4;i++){ vec4 s=t[j*4+i]; if(s.r<0.) continue; float k=w[i].x*w[j].y; all+=k; if(abs(s.r-ref)>2.2) continue; vec2 e=vec2(d[i].x*w[j].y,w[i].x*d[j].y); float v=s.r-ref; sw+=k; sp+=k*v; sa+=k*fract(s.g)*2.; dw+=e; dp+=e*v; float u=floor(s.g)/64.-rp; if(abs(u)<5.){ qw+=k; qp+=k*u; ew+=e; ep+=e*u; } }
   sw=max(sw,1e-4); bPh=ref+sp/sw; bAm=sa/sw; bG=(dp-sp/sw*dw)/sw/uDF; bSeam=1.-sw/max(all,1e-4); qw=max(qw,1e-4); bP=rp+qp/qw; bPg=(ep-qp/qw*ew)/qw/uDF; }
+#if defined(STRIP)&&!defined(BACK)
+${BRAID}
+#endif
 float dsg(vec2 p,vec4 s){ vec2 a=p-s.xy, b=s.zw-s.xy; return length(a-b*clamp(dot(a,b)/max(dot(b,b),1e-9),0.,1.)); }
 vec3 toW(vec3 n){ return normalize(bT*n.x+bO*n.z+bA*n.y); }        // (along, across, out) to world
 float jAO=1., liq=0., jRid=0., jFin=0., jHole=0.; vec3 pudN, jW; vec4 jT;
@@ -90,21 +94,27 @@ const BODY = `
   float seam=exp(-pow(sd/mix(.010,.0045+px*.5,step(8.,leg)),2.))*top; if(cap>.5) seam=1.-smoothstep(.0015,.0045+px,dsg(vWp.yz,uSeam)); col*=1.-.85*seam;      // where the two plates meet. On the cut ends it's a thin line across
 #ifdef STRIP
   { float over=jT.a, aT=max(fwidth(over),.5); liq=clamp((over+30.)/(aT*1.2)+.5,0.,1.);
-    ivec2 sz=textureSize(uA,0)-1, k0=ivec2(floor(vec2(p.x,p.y+uYC)/uDF)); float any=max(max(texelFetch(uA,clamp(k0+ivec2(2,2),ivec2(0),sz),0).b,texelFetch(uA,clamp(k0+ivec2(-2,2),ivec2(0),sz),0).b),max(texelFetch(uA,clamp(k0+ivec2(2,-2),ivec2(0),sz),0).b,texelFetch(uA,clamp(k0-ivec2(2),ivec2(0),sz),0).b)); bF=0.;
+    ivec2 sz=textureSize(uA,0)-1, k0=ivec2(floor(vec2(p.x,p.y+uYC)/uDF)); float any=max(max(texelFetch(uA,clamp(k0+ivec2(2,2),ivec2(0),sz),0).b,texelFetch(uA,clamp(k0+ivec2(-2,2),ivec2(0),sz),0).b),max(texelFetch(uA,clamp(k0+ivec2(2,-2),ivec2(0),sz),0).b,texelFetch(uA,clamp(k0-ivec2(2),ivec2(0),sz),0).b)); bF=0.; bFg=vec2(0.);
+    if(any<=0.){ ivec2 k1=ivec2(floor(vec2(p.x,p.y+uYC)/uDF-.5)); any=max(any,max(max(texelFetch(uA,clamp(k1,ivec2(0),sz),0).b,texelFetch(uA,clamp(k1+ivec2(1,0),ivec2(0),sz),0).b),max(texelFetch(uA,clamp(k1+ivec2(0,1),ivec2(0),sz),0).b,texelFetch(uA,clamp(k1+ivec2(1),ivec2(0),sz),0).b))); }      // a sliver of toe can slip between those four
 #ifdef BACK
     any=uLip<.5?1.:-9.;
 #endif
     if(any>0.||any>-5.&&texelFetch(uA,clamp(k0,ivec2(0),sz),0).b<-.5) bead(p); jHole=1.-smoothstep(-.75,-.45,bF);
-    float aF=clamp(fwidth(bF),.02,.5); F=smoothstep(.5-aF,.5+aF,bF);
+    float aF=clamp(length(bFg)*px,.02,.5); F=smoothstep(.5-aF,.5+aF,bF);
 #ifdef BACK
     F=1.; jHole=0.; if(uLip>.5){ bF=0.; float q=ns(vec2(vG.y*6.,deep*2.))*.7+ns(vec2(vG.y*15.+4.,deep*5.))*.3; N=normalize(Ng+(q-.5)*.06*normalize(cross(Ng,vec3(.3,.5,.8)))); col=heat(tt+(q-.5)*70.)*(.92+.14*q); roughnessFactor=.24+.06*q+.10*deep; metalnessFactor=.94; jAO=1.-.62*smoothstep(.30,1.,deep); }
 #endif
     if(bF>.02&&liq<1.){ bool od=bPh<uOld.x; float uP=od?uOld.y:uPu, uR=od?uOld.z:uRip, uH=od?uOld.w:uHz;                // same rules as the flat game, see view.js
+      float wv=0., wo=0.;
+#ifndef BACK
+      { vec4 w=od?uWo:uWv; int row=od?2:0; if(w.x>2.&&bPh<w.z&&bPh>w.y-1.5){ if(braid(p,row)){ wv=1.; bPh=wId+wS+(od?300.:0.); bG=wG; bSeam=0.; if(uP<.5) uR=0.; bP=(wId+wS)*w.w; bPg=wG*w.w; }       // a weave or a walk: lobes, see braid.js
+        else { wo=smoothstep(-.04,.10,p.x-texelFetch(uWt,ivec2(0,row),0).x)*(1.-smoothstep(-.10,.02,p.x-texelFetch(uWt,ivec2(int(w.x)-1,row),0).x)); float t=w.y>0.?9.:.3*(1.-wo); F*=1.-smoothstep(t,t+px*1.5,wU); bAm*=1.-wo; bSeam*=1.-wo; } } }
+#endif
       float gm=length(bG); vec2 G=bG*min(1.,46./max(gm,1e-3)); float fp=min(gm,46.)*px, f=fract(bPh), am=bAm, slv=1.-.95*step(.5,uP)*(uP<1.5?smoothstep(75.,170.,gm):smoothstep(38.,90.,gm)), keep=clamp(1.25-fp*2.6,0.,1.)*slv, id=floor(bPh);
-      F=mix(F,smoothstep(.5-aF,.5+aF,bF-.30*(smoothstep(.22,.0,f)+smoothstep(.86,1.,f))*am*keep),step(.01,am));      // toes are scalloped: every deposit swells out, then tucks in
-      float sl=exp(-f/.20)/.20*(1.-f)-(1.-exp(-f/.20)), lap=uR<=0.||(uP>.5&&uP<1.5)?1.:uP>1.5&&uP<2.5?.75:uP>2.5?.12:.38; vec2 rel=lap*G*min(.020,(uP>.5&&uP<1.5?.36:.26)/max(gm,1e-3))*am*.9*sl*keep;             // a rounded lip over the last one, then an easy slope forward
+      F=mix(F,smoothstep(.5-aF,.5+aF,bF-.30*(smoothstep(.22,.0,f)+smoothstep(.86,1.,f))*am*keep),step(.01,am)*(1.-wv)*(1.-wo));      // toes are scalloped: every deposit swells out, then tucks in
+      float sl=exp(-f/.20)/.20*(1.-f)-(1.-exp(-f/.20)), lap=wv>.5?2.4:uR<=0.||(uP>.5&&uP<1.5)?1.:uP>1.5&&uP<2.5?.75:uP>2.5?.12:.38; vec2 rel=lap*G*min(.020,(uP>.5&&uP<1.5?.36:.26)/max(gm,1e-3))*am*.9*sl*keep;             // a rounded lip over the last one, then an easy slope forward
       float pul=step(.5,uP), fast=step(1.5,uP), coin=pul-fast, nl=am<.5?4.:am<.7?7.:11., q1=pow(f,.82)*nl+.55*n1(bPh*nl*.5+id*7.), k1=clamp(1.3-fp*nl*2.4,0.,1.)*(1.-max(pul,step(.01,uR))), ln=.35+.65*n1(id*9.+floor(q1)*3.7); vec2 gd=G/max(gm,1e-3);
-      float saw=fract(q1); fine=(smoothstep(0.,.30,saw)-smoothstep(.45,1.,saw)-.35)*ln*k1; rel+=gd*((.5-saw)*.34*ln*k1+(n1(bPh*5.)-.5)*.10*(1.-.8*pul))*(.35+.65*min(am,1.));
+      float saw=fract(q1); fine=(smoothstep(0.,.30,saw)-smoothstep(.45,1.,saw)-.35)*ln*k1*(1.-wv*mix(.25,.92,smoothstep(.08,.60,f))); rel+=gd*((.5-saw)*.34*ln*k1*(1.-wv*mix(.25,.92,smoothstep(.08,.60,f)))+(n1(bPh*5.)-.5)*.10*(1.-.8*pul))*(.35+.65*min(am,1.));
       if(uR>0.){ float gp=length(bPg), gap=1./max(gp,1e-3), x=fract(bP)-.5, wd=(uP>2.5?.21:.16)+.05*n1(floor(bP)*1.7), rd=exp(-x*x/(wd*wd)), hgt=.70+.55*n1(floor(bP)*2.3+5.);                      // each pulse freezes a sharp little ridge
         float show=clamp(1.5-gp*px*3.2,0.,1.)*smoothstep(.0035,.0075,gap)*(1.-smoothstep(uP>2.5?.10:.02,uP>2.5?.42:.16,bSeam))*(1.-smoothstep(.40,.95,gap*uH))*uR*hgt*smoothstep(.02,.35,am);
         rel+=bPg/max(gp,1e-3)*(-x/wd)*rd*(uP>2.5?2.7:1.75)*show*(.65+.35*smoothstep(.008,.03,gap)); fine+=(uP>2.5?rd*2.5-1.35:rd*2.3-.98)*show; }
@@ -114,8 +124,8 @@ const BODY = `
       vec2 g=bZg+rel; N=normalize(mix(N,toW(vec3(-g.x,-g.y,1.)),F));
 #endif
       float di=min(f,1.-f)/max(gm,1e-3), lw=max(.0024,px*.9); crease=exp(-pow(di/lw,1.5))*min(am*.70,.62)*(1.+.30*coin)*keep; jRid=F*exp(-pow((f/max(gm,1e-3)-lw*3.2)/(lw*2.2),2.))*min(am,1.)*(1.+.45*coin)*keep*(1.-.9*pul*smoothstep(.01,.14,bSeam))*lap*lap; crease=max(crease,smoothstep(.10,.50,bSeam)*mix(.62,.50*smoothstep(.02,.35,am),step(.5,uP)));
-      sh2=(smoothstep(.16,.0,f)*.25+pow(f,2.6)*.95)*min(am,1.)*keep; jFin=fine*F;
-      float tb=jT.g+((uR>0.?nw(p*vec2(1.6,3.6)+3.,10.):ns(p*vec2(1.5,3.6)+3.))-.5)*130.*(1.-.4*pul)+(f-.45)*(92.+46.*coin)*slv*min(am,1.)*smoothstep(260.,420.,jT.g)+(h1(vec2(id,2.))-.5)*44.*(1.-.75*pul)+fine*16.; col=mix(col,heat(tb)*1.06,F); roughnessFactor=mix(roughnessFactor,SATIN,F); metalnessFactor=mix(metalnessFactor,.94,F);
+      sh2=(smoothstep(.16,.0,f)*.25+pow(f,2.6-wv)*(.95+.48*wv))*min(am,1.)*keep; jFin=fine*F;
+      float tb=jT.g+((uR>0.?nw(p*vec2(1.6,3.6)+3.,10.):ns(p*vec2(1.5,3.6)+3.))-.5)*130.*(1.-.4*pul)+(f-.45)*(92.+46.*coin+104.*wv)*slv*min(am,1.)*smoothstep(260.,420.,jT.g)+(h1(vec2(id,2.))-.5)*44.*(1.-.75*pul)+fine*16.; col=mix(col,heat(tb)*(1.06-.16*wv),F); roughnessFactor=mix(roughnessFactor,SATIN,F); metalnessFactor=mix(metalnessFactor,.94,F);
       float edge=F*(1.-F)*4.; jAO=(1.-crease*F)*(1.-.46*sh2*F)*(1.-.50*edge); }
 #ifndef BACK
     if(hk>0.){ float q=ns(p*40.+3.)*.7+ns(p*95.)*.3; vec2 gh=(bF>.02?bZg:vec2(0.))*.6-hDir*2.*lipUp(hd)*hd/(.050*.050)+(q-.5)*.05; float ht=max(tt,250.*smoothstep(.35,1.,hk)); N=normalize(mix(N,toW(vec3(-gh.x,-gh.y,1.)),hk)); col=mix(col,heat(ht+(q-.5)*60.)*(.92+.14*q),hk*.92); roughnessFactor=mix(roughnessFactor,.25+.06*q,hk); metalnessFactor=mix(metalnessFactor,.94,hk); F=max(F,hk); jAO=mix(jAO,1.,hk); crease*=1.-hk; sh2*=1.-hk; jRid*=1.-hk; jFin*=1.-hk; }      // pulled back smooth around the hole
@@ -440,14 +450,14 @@ export class Scene3D {
   }
   load(m) {                                                     // new coupon
     this.drops.clear();
-    const s = this.s; this.m = m; const d = this.d = new Deposits(m); this.I = this.lens = this.hov = this.glow = 0; this.fresh = 3; this.rest = 0; this.mAt = -9; this.rf = null; this.wl = undefined;
+    const s = this.s; this.m = m; const d = this.d = new Deposits(m); if (this.tw) { this.tw.image.data = d.braid.T; this.tw.needsUpdate = true; } else { this.tw = new THREE.DataTexture(d.braid.T, LOBES, 4, THREE.RGBAFormat, THREE.FloatType); this.tw.needsUpdate = true; } this.I = this.lens = this.hov = this.glow = 0; this.fresh = 3; this.rest = 0; this.mAt = -9; this.rf = null; this.wl = undefined;
     XM = m.L / 2; const tex = (a, w, h, f) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); if (f) { t.internalFormat = 'RGBA16F'; t.minFilter = t.magFilter = THREE.LinearFilter; } t.needsUpdate = true; return t; };
     if (this.jt && this.ta.image.width !== m.FX) {                // a different size of part gets its own textures
       const U = this.U; for (const t of [this.ta, this.tb, this.tc, this.tp]) t.dispose(); U.uA.value = this.ta = tex(d.a, m.FX, m.FY); U.uB.value = this.tb = tex(d.b, m.NX, m.NY, 1); this.U2.uA.value = this.tc = tex(new Float32Array(d.a.length), m.FX, m.FY); U.uPf.value = this.tp = new THREE.DataTexture(new Float32Array(m.FY * 8 * 4), m.FY, 8, THREE.RGBAFormat, THREE.FloatType); this.tp.needsUpdate = true; U.uBs.value.set(m.L, m.W); U.uDF.value = m.DF; U.uYC.value = m.YC; this.S = null;
     }
     if (this.jt) { this.saw(null); this.root.visible = false; for (const [t, a] of [[this.ta, d.a], [this.tb, d.b]]) { t.image.data = a; t.needsUpdate = true; } this.shape(SHAPE[m.joint || 'free']); if (this.tl) { this.tl.on.clear(); this.tl.c = 0; this.strip.geometry.setDrawRange(0, 0); } this.seat(); this.chalk(null); this.pencil(null); this.slide = null; this.pt.copy(this.mid()); return; }
     this.ta = tex(d.a, m.FX, m.FY); this.tb = tex(d.b, m.NX, m.NY, 1); this.tp = new THREE.DataTexture(new Float32Array(m.FY * 8 * 4), m.FY, 8, THREE.RGBAFormat, THREE.FloatType); this.tp.needsUpdate = true;
-    const V = v => ({ value: v }), V4 = () => V(new THREE.Vector4()), U = this.U = { uA: V(this.ta), uB: V(this.tb), uCube: V(this.ct.texture), uCubeP: V(new THREE.Vector3()), uArcP: V(new THREE.Vector3()), uEye: V(new THREE.Vector3(-9, 0, 0)), uBs: V(new THREE.Vector2(m.L, m.W)), uDF: V(m.DF), uPu: V(0), uRip: V(0), uHz: V(10), uOld: V(new THREE.Vector4(-1, 0, 0, 10)), uI: V(0), uTime: V(0), uSurge: V(0), uR: V(0), uLip: V(0), uFlt: V(0), uHn: V(0), uLb: V(.015), uHo: V(Array.from({ length: MAXH }, () => new THREE.Vector4())), uYC: V(m.YC), uPf: V(this.tp), uN: V(1), uMiss: V(0),
+    const V = v => ({ value: v }), V4 = () => V(new THREE.Vector4()), U = this.U = { uA: V(this.ta), uB: V(this.tb), uCube: V(this.ct.texture), uCubeP: V(new THREE.Vector3()), uArcP: V(new THREE.Vector3()), uEye: V(new THREE.Vector3(-9, 0, 0)), uBs: V(new THREE.Vector2(m.L, m.W)), uDF: V(m.DF), uPu: V(0), uRip: V(0), uHz: V(10), uOld: V(new THREE.Vector4(-1, 0, 0, 10)), uI: V(0), uTime: V(0), uSurge: V(0), uR: V(0), uLip: V(0), uFlt: V(0), uHn: V(0), uLb: V(.015), uHo: V(Array.from({ length: MAXH }, () => new THREE.Vector4())), uYC: V(m.YC), uWt: V(this.tw), uWv: V4(), uWo: V4(), uPf: V(this.tp), uN: V(1), uMiss: V(0),
       uCS: V(CS), uUm: V(.335), uSh: V(0), uBk: V(new THREE.Vector3()), uSeam: V4(), uB0: V4(), uB1: V4(), uBa: V4(), uRb: V4(), uFl: V(0) };
     const none = new THREE.BufferGeometry(), strip = this.strip = new THREE.Mesh(none, metal(U, 'strip')); strip.frustumCulled = false; strip.receiveShadow = true; strip.material.side = THREE.DoubleSide;
     this.uUp = V(.335); const steel = new THREE.Mesh(none, metal({ ...U, uUm: this.uUp }, 'plate')); steel.castShadow = steel.receiveShadow = true; steel.frustumCulled = false; this.root = new THREE.Mesh(none, metal(this.U2 = { ...U, uA: V(this.tc = tex(new Float32Array(d.a.length), m.FX, m.FY)), uPu: V(0), uRip: V(0), uHz: V(10), uOld: V(new THREE.Vector4(-1, 0, 0, 10)) }, 'back')); this.root.frustumCulled = false; this.root.visible = false; this.root.receiveShadow = true;
@@ -485,7 +495,7 @@ export class Scene3D {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.FLOAT, s);
     };
     if (B) put(this.ta, d.a, m.FX, B[0], B[1], B[2] - B[0], B[3] - B[1]); put(this.tb, d.b, m.NX, 0, 0, m.NX, m.NY);
-    const U = this.U, q = m.bead; U.uPu.value = q.pm; U.uRip.value = q.rip; U.uHz.value = q.hz || 10; if (q.old) U.uOld.value.set(...q.old); else U.uOld.value.set(-1, 0, 0, 10);
+    const U = this.U, q = m.bead, w = d.braid; if (w.pack()) this.tw.needsUpdate = true; U.uWv.value.set(...w.uv); U.uWo.value.set(...w.ov); U.uPu.value = q.pm; U.uRip.value = q.rip; U.uHz.value = q.hz || 10; if (q.old) U.uOld.value.set(...q.old); else U.uOld.value.set(-1, 0, 0, 10);
   }
   seat() { this.stk = stick(this.S, this.cup, this.m && this.m.walk); this.tor.userData.body.position.y = this.stk - this.st; }
   dress(t) { t.traverse(c => { c.layers.enable(1); c.renderOrder = !c.isMesh ? 0 : c.material.transparent ? 2 : -4; }); t.userData.H.traverse(c => c.layers.disable(1)); return t; }      // not the handle in the puddle

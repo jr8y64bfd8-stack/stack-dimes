@@ -1,12 +1,12 @@
 // Keeps a copy of the game on the phone so it opens with no signal.
 // Change a file? Bump V here and every ?v= to the same number, or phones keep the old one. tests/next.mjs checks that they match and that nothing is missing.
-const V = 2, KIND = 'stack-dimes-next-', NAME = KIND + V;
+const V = 3, KIND = 'stack-dimes-next-', NAME = KIND + V;
 const FILES = [
-  './', 'style.css?v=2', 'bead.js?v=2', 'coach.js?v=2', 'cups.js?v=2', 'deposits.js?v=2', 'droplets.js?v=2', 'fast.js?v=2', 'fastb.js?v=2',
-  'hands.js?v=2', 'holes.js?v=2', 'joints.js?v=2', 'look.js?v=2', 'machine.js?v=2', 'motion.js?v=2', 'paper.js?v=2', 'path.js?v=2', 'play.js?v=2',
-  'posit.js?v=2', 'rock.js?v=2', 'scene3d.js?v=2', 'shop.js?v=2', 'sim.js?v=2', 'sound.js?v=2', 'state.js?v=2', 'three.js?v=2', 'trials.js?v=2',
-  'tube.js?v=2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/hand.woff2', 'fonts/led.woff2', 'bench.jpg',
-  'crew.jpg', 'hall.jpg', 'icon.png', 'shop.jpg', 'walk.webp', 'parts/butt.jpg', 'parts/corner.jpg', 'parts/edge.jpg', 'parts/lap.jpg',
+  './', 'style.css?v=3', 'bead.js?v=3', 'braid.js?v=3', 'coach.js?v=3', 'cups.js?v=3', 'deposits.js?v=3', 'droplets.js?v=3', 'fast.js?v=3',
+  'fastb.js?v=3', 'hands.js?v=3', 'holes.js?v=3', 'joints.js?v=3', 'look.js?v=3', 'machine.js?v=3', 'motion.js?v=3', 'paper.js?v=3', 'path.js?v=3',
+  'play.js?v=3', 'posit.js?v=3', 'rock.js?v=3', 'scene3d.js?v=3', 'shop.js?v=3', 'sim.js?v=3', 'sound.js?v=3', 'state.js?v=3', 'three.js?v=3',
+  'trials.js?v=3', 'tube.js?v=3', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/hand.woff2', 'fonts/led.woff2',
+  'bench.jpg', 'crew.jpg', 'hall.jpg', 'icon.png', 'shop.jpg', 'walk.webp', 'parts/butt.jpg', 'parts/corner.jpg', 'parts/edge.jpg', 'parts/lap.jpg',
   'parts/tee.jpg', 'parts/tube.jpg', 'parts/vee.jpg'
 ];
 const MINE = new Set(FILES.map(f => new URL(f, self.registration.scope).href)), HOME = new URL('./', self.registration.scope);

@@ -17,6 +17,8 @@ The owner picked a clipboard for the jobs and results, and a real machine face f
 - **Red pencil marks** every .085", drawn on the part. Tap Filler when one reaches the puddle. They go away once that order is passed, and there are none on a test or medal run.
 - **Strike and Stop** replace easing the heat to zero. Stop tapers off by itself in 1.6 s. Heat still stays where it's set, with a green line at the number on the order.
 - **Weave and walk run off the rocking** (`rock.js`). Rock the stick up and down, or the phone away and back, and it moves ahead about 2 to 3 in/min by itself. Left goes quicker but won't outrun the root, right slows it and then backs it up, a still thumb stops it. The owner said holding left while rocking was nearly impossible, and it was: a realistic simulated thumb passed 0 of 24 weaves. Now it's 120 of 120 across every joint that weaves or walks. The live game still has the old control
+- **A finished weave looks like a weave** (`braid.js`). Every swing leaves a lobe at its toe that laps over the last one, two rows deep with an S down the middle, matched to weave and walked-cup photos the owner sent. Slow, wide rocks leave one lobe each. Quick little ones run together. Barely rocking leaves plain ripples, and ragged rocks leave ragged lobes. On a slow pulse a lobe sets on every pulse. It's the drawing only: the weld, the score and the freeze record are the same with it switched off, and a test checks that. The knobs are in `LOOK` at the top of the file
+- **The Filler key says what to do:** Tap on a stringer, Hold on a weave or a walk. It flashes when the puddle is ready and when you've let go too long, and the slip says so if you let up on it. The owner didn't know he was supposed to hold it
 - **Low camera** (`stand` in `joints.js`), so the cup covers far less of the bead.
 - **Results:** a slip with the score, a stamp, every dab drawn to scale, and the one thing to fix. It says which way it was off, with your real in/min and amps (`coach.js`). Your best weld of each kind keeps its picture in My welds.
 - **No filler can't pass.** A dry pass used to score 100. Now it tops out at 35. Free weld with no rod on purpose is still graded on tracing.
@@ -30,7 +32,7 @@ The weld math is untouched: `sim, bead, fast, fastb, holes, tube, motion, trials
 
 ### Files that are new
 
-`path.js` orders, unlocks, old saves. `rock.js` weave and walk control. `coach.js` every word on the weld screen and slip. `state.js` saves and settings. `hands.js` filler, heat, strike, stick, tilt, keyboard. `paper.js` clipboard, slip, My welds. `machine.js` machine face. `play.js` runs the weld and grades it. `style.css`. `sw.js` offline copy. `three.js` the bundle.
+`path.js` orders, unlocks, old saves. `rock.js` weave and walk control. `braid.js` how a weave or a walk looks. `coach.js` every word on the weld screen and slip. `state.js` saves and settings. `hands.js` filler, heat, strike, stick, tilt, keyboard. `paper.js` clipboard, slip, My welds. `machine.js` machine face. `play.js` runs the weld and grades it. `style.css`. `sw.js` offline copy. `three.js` the bundle.
 
 Saves: `dimes.path` and `dimes.set` are new. `dimes.records`, `dimes.trials` and `dimes.hand` are shared with the live game. `dimes.mc3` is read once and never written.
 
@@ -44,11 +46,13 @@ three.js is 0.186.0, trimmed to what the game uses. To rebuild it, make `entry.j
 
 ### Checked
 
-`node --test tests/*.mjs`: 39 pass, 20 of them new (rocking, unlocks, weld test, old and damaged saves, no-filler score, advice points the right way, offline list). Played start to finish with simulated touches at 390, 402 and 320 wide and sideways: strike to results, pause, app switch, tilt allowed and refused, reduced motion, server shut off, 3D memory lost. Same look in WebKit. Math and drawing prep time match the live game, and a frame costs about 5% more to draw because the picture is bigger.
+`node --test tests/*.mjs`: 43 pass, 24 of them new (rocking, lobes, Hold Filler, unlocks, weld test, old and damaged saves, no-filler score, advice points the right way, offline list). Played start to finish with simulated touches at 390, 402 and 320 wide and sideways: strike to results, pause, app switch, tilt allowed and refused, reduced motion, server shut off, 3D memory lost. Same look in WebKit. Math and drawing prep time match the live game, and a frame costs about 5 to 10% more to draw because the picture is bigger. The lobes add 1 to 4% of that. Stringers, letters and the exhaust draw the same as before the lobes, pixel for pixel to within 0.03%.
 
 Simulated first-timers, median of nine: butt 78, T 74, lap 63, corner 72, edge 75, V 68. The old version had them at 36 to 49. These are made-up hands, not people.
 
 Not checked: anything on a real iPhone.
+
+Question for the owner, about the weld physics: park the torch at 200 A on a weave and it never blows through a T or a V-groove (nothing in 60 s). A stringer does, in about 7.5 s on the T and 18 s on the V. Left alone because the physics is his call.
 
 ### Putting it live, after the owner's OK
 

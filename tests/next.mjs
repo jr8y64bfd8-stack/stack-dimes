@@ -10,7 +10,7 @@ const at = f => new URL(DIR + f, import.meta.url), text = f => readFileSync(at(f
 globalThis.window = globalThis;
 for (const file of ['sim', 'fast', 'bead', 'fastb']) await import(DIR + file + '.js');
 const { Weld, Bot } = window.TIG;
-const P = await import(DIR + 'path.js'), { fault } = await import(DIR + 'coach.js'), { Deposits } = await import(DIR + 'deposits.js'), { CUPS } = await import(DIR + 'cups.js'), { Rock } = await import(DIR + 'rock.js');
+const P = await import(DIR + 'path.js'), { fault, liveWeave } = await import(DIR + 'coach.js'), { Deposits } = await import(DIR + 'deposits.js'), { CUPS } = await import(DIR + 'cups.js'), { Rock } = await import(DIR + 'rock.js');
 
 /* ---------- progression ---------- */
 test('a new player gets one order at a time and each one opens what it says', () => {
@@ -123,13 +123,13 @@ test('it only suggests a bigger cup if you own one', () => {
 
 /* ---------- weaving and walking with one thumb ---------- */
 // A real thumb: up and down in a bit of an arc, starts off center and creeps. push = pixels to the left on purpose. Returns the average speed in in/min, or the grade of a whole weld
-function rocked(joint, way, { hz = 1.3, px = 32, push = 0, sec = 14, still = false, lift = 1e9, whole = false }) {
-  const m = new Weld('weave', joint), d = new Deposits(m), rock = new Rock(), dt = 1 / 60; m.gasR = .56; m.walk = way === 'walk' ? { step: .07, swing: m.J.swing } : null; let t = 0, off = 0, x0 = 0, t0 = 0;
+function rocked(joint, way, { hz = 1.3, px = 32, push = 0, sec = 14, still = false, lift = 1e9, whole = false, plain = false, done = null }) {
+  const m = new Weld('weave', joint), d = new Deposits(m), rock = new Rock(), dt = 1 / 60; m.gasR = .56; m.walk = way === 'walk' ? { step: .07, swing: m.J.swing } : null; if (plain) d.braid = { step() { }, next() { } }; let t = 0, off = 0, x0 = 0, t0 = 0;
   for (let i = 0; i < 60 * (whole ? 110 : 40); i++) {
     const go = t > 0 || m.on && m.pw > .17, end = whole && m.x >= 2.98; if (go) t += dt; if (end) off += dt; m.at = m.J.amps * Math.max(0, 1 - off / 1.6); m.zt = .102; m.dab = go && !end;
     const y = still ? 0 : Math.sin(t * hz * 6.2832) * px + 11 + Math.sin(t * .7) * 9, x = still ? 0 : (y - 11) * .35 - push; rock.drive(m, dt, go && !end && t < lift ? x : null, y);
     m.step(); m.step(); m.surface(dt); d.step(dt); m.events.length = 0;
-    if (!whole && t > 3 && !t0) { t0 = t; x0 = m.x; } if (!whole && t > sec) return (m.x - x0) / (t - t0) * 60; if (whole && m.everOn && !m.on && m.offT > 2.4) { d.finish(); return d.grade(); }
+    if (!whole && t > 3 && !t0) { t0 = t; x0 = m.x; } if (!whole && t > sec) return (m.x - x0) / (t - t0) * 60; if (whole && m.everOn && !m.on && m.offT > 2.4) { d.finish(); done?.(d); return d.grade(); }
   }
   assert.fail('never got there');
 }
@@ -144,6 +144,24 @@ test('left won’t outrun the root, right slows it down and then backs it up, an
 });
 test('a whole weave and a whole walk pass with nothing but rocking and Filler held down', () => {
   for (const [j, way] of [['vee', 'weave'], ['tee', 'walk']]) { const r = rocked(j, way, { whole: true }); assert.equal(r.part, 1); assert.ok(r.total >= 90, `${way} scored ${r.total}`); }
+});
+
+/* ---------- what a finished weave looks like ---------- */
+const lobes = (joint, way, o) => { let b; rocked(joint, way, { whole: true, ...o, done: d => { d.braid.pack(); b = d.braid; } }); const p = b.p, g = p.slice(1).map((q, i) => q.x - p[i].x).slice(4, -3), a = g.reduce((x, y) => x + y, 0) / g.length; return { p, wide: b.wide, gap: a, rough: Math.sqrt(g.reduce((x, y) => x + (y - a) ** 2, 0) / g.length) / a }; };
+test('a weave or a walk sets in two rows of lapped lobes, one toe and then the other', () => {
+  for (const [j, way] of [['vee', 'weave'], ['tee', 'walk']]) for (const hz of [.7, 1.3, 2.2]) {
+    const { p, wide, gap, rough } = lobes(j, way, { hz }), name = `${way} at ${hz} rocks a second`; assert.ok(p.slice(1).every((q, i) => q.side === -p[i].side), name);
+    assert.ok(gap / wide > .1 && gap / wide < .2, `${name}: lobes ${(gap / wide).toFixed(2)} of the width apart`); assert.ok(rough < .3, `${name}: spacing off by ${rough.toFixed(2)}`); assert.ok(p.slice(6, -3).every(q => q.e > .7 && q.hi - q.lo > .12), name);
+  }
+});
+test('barely rocking leaves plain ripples, not lobes', () => { assert.ok(lobes('vee', 'weave', { px: 4, push: 52 }).p.slice(6, -3).every(q => q.e < .3)); });
+test('the lobes are only in the drawing. The weld and the score don’t know about them', () => {
+  const run = plain => { let b; const r = rocked('tee', 'walk', { whole: true, plain, done: d => { b = d.bead; } }); return [r, b]; }, [a, x] = run(false), [b, y] = run(true); assert.deepEqual(a, b); for (const k of ['ph', 'am', 'hl', 'R']) assert.ok(Buffer.from(x[k].buffer).equals(Buffer.from(y[k].buffer)), k);
+});
+test('a weave tells you to hold Filler, and tells you again if you let go', () => {
+  const m = { everOn: true, on: true, area: 0, noRod: false, dabs: [], path: 0, t: 5, bead: { rv: [] } }, c = { PW: .2, near: 2, blow: .4, swung: 5, fed: 5, pace: 3 }, wv = { way: 'weave', joint: 'vee' };
+  assert.match(liveWeave(m, c)[0], /Hold Filler down/); m.dabs = [.5]; assert.match(liveWeave(m, c)[0], /Keep holding/); m.bead.rv = [1, 2, 3]; m.path = 1; assert.equal(liveWeave(m, c)[0], ''); assert.match(liveWeave(m, { ...c, fed: 3 })[0], /Don’t let go of Filler/);
+  assert.match(says({ starved: true }, wv), /Hold Filler down/); assert.match(says({ sProf: .4 }, { ...wv, fed: .4 }), /let up on Filler/); assert.doesNotMatch(says({ sProf: .4 }, { ...wv, fed: .98 }), /let up/);
 });
 
 /* ---------- files ---------- */
