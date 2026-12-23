@@ -10,6 +10,11 @@
 <!-- Both 3D files at once. The import map has to come first -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="preload" as="script" href="night-model.js?v=hunt15">
+<link rel="preload" as="script" href="look.js?v=hunt15">
+<link rel="preload" as="script" href="night-ui.js?v=hunt15">
+<link rel="preload" as="script" href="hunt-model.js?v=hunt15">
+<link rel="preload" as="script" href="hunt.js?v=hunt15">
 <link rel="preload" as="image" href="art/dawn.webp" fetchpriority="high">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -23,6 +28,11 @@
 /* Loading screen: the app icon's meadow before sunrise. The sun comes up as the game loads.
    The first frame matches the iPhone launch image, so there's no jump between them */
 #boot{position:fixed;inset:0;z-index:50;overflow:hidden;background:#1a1230;touch-action:none;-webkit-user-select:none;user-select:none;transition:opacity .24s cubic-bezier(.23,1,.32,1)}#boot.gone{opacity:0;pointer-events:none}
+#bootFilm{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+#boot.playing #bootFilm{opacity:1}
+#boot.playing #bootFoot{visibility:hidden}
+#bootSkip{position:absolute;inset:0;width:100%;background:none;color:#fff1d6;font-size:17px}
+#bootSkip span{position:absolute;bottom:calc(var(--bot) + 5vh);left:50%;transform:translateX(-50%);white-space:nowrap;background:#15132acc;border-radius:20px;padding:9px 17px}
 #bootArt{position:absolute;left:50%;top:50%;width:100vmax;height:100vmax;transform:translate(-50%,-50%);background:linear-gradient(#318c99,#3f96a1 11.7%,#569ea7 19.5%,#89a2a3 27.3%,#bda79c 35.2%,#e7ab8e 43%,#f4af89 47%)}
 #bootArt img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #bootSun{position:absolute;left:15.92%;top:15.28%;width:68.16%;height:68.16%;border-radius:50%;background:linear-gradient(#fef2c4,#fef8d8 60%);box-shadow:0 0 1.6vmax .5vmax #ffcf86,0 0 9vmax 2vmax #ffbe7a99;transform:translateY(66%);will-change:transform}
@@ -56,7 +66,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="night.css?v=hunt12">
+<link rel="stylesheet" href="night.css?v=hunt15">
 </head>
 <body>
 <div id="boot" role="region" aria-label="Loading">
@@ -66,7 +76,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 <noscript><style>#boot{display:none}</style></noscript>
 <script>
 /* The sun rises with real progress: files as they arrive, then the woods being built, then the first picture.
-   Nothing here waits for show except the half second where it notices you. A tap skips that. */
+   The optional first-visit movie never gates game setup or covers a load failure. */
 const boot=(()=>{
   const $=i=>document.getElementById(i),el=$('boot'),sun=$('bootSun'),night=$('bootNight'),bar=$('bootBar'),say=$('bootSay'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,
     size={'three.core':38,'three.module':34,'/hunt.js':6,'hunt-model':2,'look.js':2,'night-model':1,'night-ui':1,'night.css':1,'pixelify':4,'jersey':3},got=new Set();
@@ -80,17 +90,91 @@ const boot=(()=>{
   const retry=()=>{try{if(!lost&&!$('view').getContext('webgl2').isContextLost())return false;if(sessionStorage.getItem('spook-retry'))return false;sessionStorage.setItem('spook-retry','1');location.reload();return true}catch{return false}};
   addEventListener('webglcontextlost',()=>{lost=true},true);
   /* The first message is the useful one. What breaks after it is usually the same problem */
-  const fail=t=>{if(over||broke)return;broke=true;timers.forEach(clearTimeout);say.textContent=t;bar.style.visibility='hidden';el.classList.remove('see');sun.style.transform=night.style.opacity='';again()},timers=[setTimeout(()=>{say.textContent='Still loading. This is slower than usual.'},12000),setTimeout(again,25000)];
+  const fail=t=>{if(over||broke)return;broke=true;cancelFilm?.();el.hidden=false;timers.forEach(clearTimeout);say.textContent=t;bar.style.visibility='hidden';el.classList.remove('see');sun.style.transform=night.style.opacity='';again()},timers=[setTimeout(()=>{el.hidden=false;say.textContent='Still loading. This is slower than usual.'},12000),setTimeout(again,25000)];
   addEventListener('error',e=>{if(over)return;if(e.target?.tagName==='SCRIPT')fail("The game didn't load. Check your connection and try again.");else if(e.message)stop()},true);
   /* Safari can report an error in the main script this way instead */
   const stop=()=>{if(over||broke||retry())return;fail('Something went wrong while loading. Try again.')};addEventListener('unhandledrejection',stop);
-  const leave=()=>{if(!el.isConnected)return;el.classList.add('gone');setTimeout(()=>el.remove(),260)};
-  /* Coming back from Help, or a reload: skip the look */
-  let back=false;try{back=document.referrer.startsWith(location.origin+'/')||performance.getEntriesByType('navigation')[0]?.type!=='navigate'}catch{}
+  const leave=()=>{
+    if(!el.isConnected||el.classList.contains('gone'))return;
+    document.querySelector('main').inert=false;
+    document.querySelector('meta[name=theme-color]').content='#2a2456';
+    el.classList.add('gone');setTimeout(()=>el.remove(),260);
+  };
+  let back=false,fromPage=false;
+  try{
+    const base=new URL('.',location.href);
+    fromPage=['help','privacy','terms','licenses'].some(p=>document.referrer===new URL(p+'.html',base).href);
+    back=fromPage||performance.getEntriesByType('navigation')[0]?.type!=='navigate';
+  }catch{}
+  // Leave the normal menu visible on the return trip. Failures and slow loads still show.
+  if(fromPage)el.hidden=true;
+  let cancelFilm=null,playing=false;
+  function startFilm(){
+    if(broke||over)return;
+    try{
+      if(localStorage.getItem('spook-intro-seen')||localStorage.getItem('spook-world')!==null)return;
+      localStorage.setItem('spook-intro-seen','1');
+    }catch{return} // Don't repeat the clip when storage is blocked.
+    if(back||calm||document.hidden)return;
+
+    const film=document.createElement('video'),skip=document.createElement('button');
+    const hint=document.createElement('span');
+    film.id='bootFilm';film.muted=true;film.defaultMuted=true;
+    film.playsInline=true;film.autoplay=true;
+    film.setAttribute('aria-hidden','true');
+    skip.id='bootSkip';skip.setAttribute('aria-label','Skip intro');
+    hint.textContent='Tap to skip';hint.hidden=true;skip.append(hint);
+    el.append(film,skip);
+    let ended=false,hintTimer,deadline;
+    const finish=()=>{
+      if(ended)return;
+      ended=true;playing=false;cancelFilm=null;
+      clearTimeout(startup);clearTimeout(deadline);clearTimeout(hintTimer);
+      skip.remove();film.pause();
+      const release=()=>{
+        el.classList.remove('playing');
+        film.removeAttribute('src');film.load();film.remove();
+      };
+      if(over){leave();setTimeout(release,260)} // Keep the final frame during the title fade.
+      else release();
+    };
+    cancelFilm=finish;
+    // A busy 3D setup can delay both JS callbacks while the decoder keeps going.
+    // Count time to the first frame, including time already played off the main thread.
+    const started=performance.now();
+    const show=()=>{
+      if(ended||playing)return;
+      const elapsed=performance.now()-started;
+      if(elapsed>=5000||elapsed-film.currentTime*1000>1000)return finish();
+      clearTimeout(startup);playing=true;el.classList.add('playing');
+      hintTimer=setTimeout(()=>hint.hidden=false,1000);
+      deadline=setTimeout(finish,5000-elapsed);
+    };
+    const startup=setTimeout(()=>{
+      if(!film.paused&&film.currentTime>0&&film.readyState>=2)show();
+      else finish();
+    },1000);
+    film.onplaying=show;
+    film.onended=film.onerror=skip.onclick=finish;
+    // The engine modules are already preloading. Only request a movie for eligible players.
+    film.src='art/intro.mp4?v=hunt15';
+    try{film.play().catch(finish)}catch{finish()}
+  }
+  startFilm();
   return{to,fail,retry,
     /* Shows the step on screen before the next heavy bit of work. The timer covers hidden tabs, where frames stop */
     step:v=>{to(v);return new Promise(r=>{setTimeout(r,80);requestAnimationFrame(()=>setTimeout(r,0))})},
-    done(now){if(over||broke)return;el.classList.add('see');to(1);over=true;timers.forEach(clearTimeout);try{if(!now)sessionStorage.removeItem('spook-retry')}catch{}document.querySelector('main').inert=false;document.querySelector('meta[name=theme-color]').content='#2a2456';if(now)return leave();el.onclick=leave;setTimeout(leave,back?60:calm?250:560)}}
+    done(now){
+      if(over||broke)return;
+      if(now||!playing)cancelFilm?.();
+      el.classList.add('see');to(1);over=true;timers.forEach(clearTimeout);
+      try{if(!now)sessionStorage.removeItem('spook-retry')}catch{}
+      if(playing)return; // Only the movie or a skip can reveal this ready game.
+      if(now||fromPage)return leave();
+      document.querySelector('main').inert=false;
+      el.onclick=leave;setTimeout(leave,back?60:calm?250:560);
+    }}
+
 })();
 </script>
 <main inert>
@@ -304,11 +388,11 @@ a:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:3px
 </section>
 
 </main>
-<script src="night-model.js?v=hunt12"></script>
-<script src="look.js?v=hunt12"></script>
-<script src="night-ui.js?v=hunt12"></script>
-<script src="hunt-model.js?v=hunt12"></script>
-<script src="hunt.js?v=hunt12"></script>
+<script src="night-model.js?v=hunt15"></script>
+<script src="look.js?v=hunt15"></script>
+<script src="night-ui.js?v=hunt15"></script>
+<script src="hunt-model.js?v=hunt15"></script>
+<script src="hunt.js?v=hunt15"></script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
    `move` is how much you're moving: 1 = your own normal steady hand, 3+ = a twitch. */
@@ -1609,12 +1693,18 @@ let baseFov=46,quality=1,slow=0,fast=0,prev=0,held=false;
 function renderView(){
   gl.render(scene,cam);
 }
-function frame(now){if(document.hidden||$('paused').open)return;const raw=(now-prev)/1000;prev=now;if(raw>0&&raw<.5){fps=lerp(fps,1/raw,.05);if(fps<42){slow+=raw;fast=0}else if(fps>56){fast+=raw;slow=0}else{fast=slow=0}
+function frame(now){
+  // The first scene is already drawn. Keep GPU time free for the movie and loader fade.
+  if($('boot')){prev=now;return}
+  if(document.hidden||$('paused').open)return;const raw=(now-prev)/1000;prev=now;if(raw>0&&raw<.5){fps=lerp(fps,1/raw,.05);if(fps<42){slow+=raw;fast=0}else if(fps>56){fast+=raw;slow=0}else{fast=slow=0}
     if(slow>2&&quality>.6){quality=Math.max(.6,quality-.15);slow=0;size()}else if(fast>8&&quality<1){quality=Math.min(1,quality+.15);fast=0;size()}}
   if(!held){tick(clamp(raw||.016,.001,.05));renderView()}}
 $('world').onclick=()=>{musicMode='auto';try{saveValue('spook-music-v2','auto')}catch{}setWorld(worldIndex+1);toast('World: '+WORLDS[worldIndex].name+' · '+TRACKS[tr].name)};
 await boot.step(.92);
-addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();setWorld(worldIndex);title();renderView();gl.setAnimationLoop(frame);
+addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();setWorld(worldIndex);title();renderView();
+// Give the compositor a turn before measuring the final sunrise and revealing the title.
+await boot.step(.98);
+gl.setAnimationLoop(frame);
 /* Hooks for testing */
 window.__spook={cam,scene,hunt,startHunt,leaveHunt,openCamp,BEASTS,huntSky,night,explorer,hold:v=>held=v,tick,draw:()=>renderView(),get s(){return{phase,mood:round?.mood,at:round?.at,nerve:round?.nerve,won,fps,calls:gl.info.render.calls,tris:gl.info.render.triangles}},get round(){return round},touch,press,drag,lift,GAMES,feast,fav,get game(){return game},get hand(){return hand},begin,play,title,setWon(n){won=n;level=n;den()},setMode(m){mode=m},bump,get rabbit(){return rabbit},get music(){return music},get audio(){return ac?.state},get world(){return WORLDS[worldIndex].name},setWorld,get musicMode(){return musicMode},woods,enterWoods,pick,give,get friends(){return friends},Amb,wakeNow:()=>wake()};
 }

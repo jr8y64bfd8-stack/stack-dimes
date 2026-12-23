@@ -11,6 +11,15 @@ Small and large phone if you have both.
 - Mute, both sliders, the vibration switch, and every world's own track.
 - Ten minutes in Snow and ten at night: heat, battery and smoothness.
 
+## 2026-12-23 first-visit movie on intro-clip
+
+- FFprobe found one H.264 video stream, 720 × 720 at 30 fps, 150 frames, 5.000 s and 1,854,225 bytes. No audio stream. The app web build copied it unchanged. The private preview served a byte-range request with HTTP 206.
+- Chromium decoded the movie while both Three.js downloads were held. It returned to the sunrise progress bar and reached a working title after release. With the simulation competing for CPU, decoding sometimes missed the one-second limit and the sunrise took over. Run the timed loading checks separately from the simulation.
+- Controlled media events checked autoplay rejection, late playback, completion before readiness, taps before and after readiness, stalled playback, retry, repeat visits and Reduce Motion. A failing HTTP response covered the missing file. Full loading checks also passed for failed scripts, lost 3D, retry, Help and no WebGL. The sunrise-only exit took 822 ms after readiness in this run.
+- Node smoke, night and hunt passed. Browser, audio, night and keyboard checks passed. Checked 320, 390 and 430 CSS pixels. No unexpected console errors in browser and night checks.
+- The default playtest completed 900 daytime attempts and won all 25 careful friend and beast pairings. At round 13 the slow simulated player won 0 of 20 on carrot and mosquitoes. Difficulty was unchanged.
+- On iPhone use a fresh Safari session for each first-visit check. Watch for an inline silent start, smooth chewing and no flash before the title. Tap over Play early and late. No tap should launch a round. Reload for sunrise only. Return from Help for neither. Try Low Power Mode and Reduce Motion. No physical iPhone or signed build tested.
+
 ## 2026-12-22 Claude's review of the follow-up
 - Night difficulty didn't move with the rule change: the same pretend players win within 3 points of before on every night. The lower numbers in hunt-test come from clumsier pretend players.
 - Real touch events: only a press on or near your friend counts, sliding on counts, edge presses don't.

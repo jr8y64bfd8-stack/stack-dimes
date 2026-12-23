@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(f'http://127.0.0.1:{server.server_port}/')
-    page.wait_for_function('!!window.__spook')
+    page.wait_for_function("!!window.__spook && !document.getElementById('boot')")
     page.evaluate('__spook.hold(true)')
     page.add_script_tag(path=str(here/'bots.js'))
     for label, level in [('first time', None), ('round 10', 9), ('round 13', 12)]:

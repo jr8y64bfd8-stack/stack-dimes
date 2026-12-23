@@ -1,12 +1,16 @@
 # Don't Spook It status
 
 The live game is main. An audit brief for the next reviewer is in ../dont-spook-it/AUDIT.md, and reports go in audits/.
-Updated 2026-12-22
+Updated 2026-12-23
 
 - **Play it:** https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/
 - **Code:** `dont-spook-it/index.html` holds the daytime game, music and screens. `hunt-model.js` and `hunt.js` are the night, `night-model.js` is strength and saves, `night-ui.js` is camp, `look.js` is Look around. The iPhone app is in `dont-spook-it-app/`
 - **What it is:** a blocky hold-still game. A shy animal creeps up to you. Go easy when its head is down, freeze when its ears go up
 - **Goal:** a real App Store app for iPhone and Apple Watch. Not tied to welding
+
+## Opening on the intro-clip branch
+
+The first visit can show a silent five-second movie over the working sunrise loader. Bramble eats clover and looks up as the meadow becomes the voxel woods. Tap anywhere to skip. When loading takes longer, the progress bar comes back. The title stays inactive until the movie is gone and the game is ready. See [the clip guide](intro-clip.md).
 
 ## Launch-check fixes awaiting release
 
@@ -36,7 +40,7 @@ The audit follow-up is live on main. A night waits for contact, interrupted grab
 - Pause button and pause screen, Audio panel with music and sound-effect sliders, mountains, pixel title (merged from Codex, Dec 21)
 
 ## Automated checks
-- Seven tests, listed with what they cover in dont-spook-it/AUDIT.md. Results are in TESTING.md. Real Safari, touch, heat and sound still need a phone.
+- Nine tests, listed with what they cover in dont-spook-it/AUDIT.md. Results are in TESTING.md. Real Safari, touch, heat and sound still need a phone.
 
 ## Owner feedback so far
 - Breathing locked up: fixed and confirmed

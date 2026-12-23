@@ -2,11 +2,10 @@
 Needs Python Playwright and Chromium or Chrome. SPOOK_CAPTURE_DIR saves pictures."""
 import os
 import shutil
-import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
+from threading import Event, Thread
 from playwright.sync_api import sync_playwright
 
 here = Path(__file__).parent.resolve()
@@ -14,12 +13,15 @@ here = Path(__file__).parent.resolve()
 
 class Server(SimpleHTTPRequestHandler):
     slow, broken = {}, None
+    release_modules = Event()
 
     def log_message(self, *a): pass
 
     def do_GET(self):
         for part, seconds in Server.slow.items():
-            if part in self.path: time.sleep(seconds)
+            if part in self.path:
+                if seconds is None: Server.release_modules.wait(90)
+                else: Event().wait(seconds)
         if Server.broken and Server.broken in self.path: return self.send_error(503)
         try: super().do_GET()
         except (BrokenPipeError, ConnectionResetError): pass
@@ -40,6 +42,8 @@ with sync_playwright() as pw:
         page.set_default_timeout(60000)
         page.errors = []
         page.on('pageerror', lambda e: page.errors.append(str(e)))
+        if not broken:
+            page.on('console',lambda m:page.errors.append(m.text[:300]) if m.type=='error' else None)
         if script: page.add_init_script(script)
         page.goto(url, wait_until='commit')
         return page
@@ -47,29 +51,150 @@ with sync_playwright() as pw:
     def snap(page, name):
         if shots: page.screenshot(path=str(Path(shots)/f'{name}.png'))
     progress = "+document.getElementById('bootBar').ariaValueNow"
+    # Run the actual loader with a controlled game-ready signal. No dependency
+    # on the test machine being able to build a WebGL forest in five seconds.
+    seen = "localStorage.setItem('spook-intro-seen','1');"
+    source = (here/'index.html').read_text()
+    shell = source[:source.index('<main inert>')] + """
+      <main inert><button id="play" style="position:fixed;inset:0"
+        onclick="window.started=true">Play</button></main>
+      """
+    def loader(script='', width=390, **options):
+        for old in browser.contexts: old.close()
+        page = browser.new_page(viewport={'width': width,'height':844 if width==390 else 568},
+                                has_touch=True, **options)
+        page.errors = []
+        page.on('pageerror', lambda e: page.errors.append(str(e)))
+        page.route(url, lambda r:r.fulfill(content_type='text/html',body=shell))
+        if script: page.add_init_script(script)
+        page.goto(url,wait_until='domcontentloaded')
+        return page
+
+    # Use controlled media events for races, including a late play.
+    fake = """
+      Object.defineProperty(HTMLMediaElement.prototype,'src',{set(v){window.movie=this}});
+      HTMLMediaElement.prototype.play=function(){
+        this.dispatchEvent(new Event('playing'));return Promise.resolve()
+      };
+    """
+    def ready(page):
+        page.evaluate('boot.done()')
+        page.wait_for_function(GONE)
+        assert page.is_visible('#play') and not page.errors, page.errors
+
+    # Skip both sides of readiness, including a tap right over Play.
+    page = loader(fake,width=320)
+    assert page.evaluate("movie.muted&&movie.autoplay&&movie.playsInline&&!movie.controls")
+    page.evaluate('boot.to(.82)')
+    page.touchscreen.tap(160,465)
+    assert page.is_visible('#bootBar') and page.evaluate(progress)==82
+    assert page.evaluate("document.querySelector('main').inert && !window.started")
+    ready(page)
+    assert page.evaluate("localStorage.getItem('spook-intro-seen')==='1'")
+    page.goto(url,wait_until='domcontentloaded')
+    assert page.evaluate("!window.movie && !document.querySelector('video')")
+    ready(page)
+
+    page = loader(fake)
+    page.evaluate('boot.done()')
+    assert page.evaluate("document.querySelector('main').inert")
+    page.wait_for_selector('#bootSkip span')
+    assert page.inner_text('#bootSkip')=='Tap to skip'
+    page.touchscreen.tap(195,700)
+    page.wait_for_function(GONE)
+    assert page.evaluate("!window.started && !document.querySelector('main').inert")
+
+    page = loader(fake)
+    page.evaluate("movie.dispatchEvent(new Event('ended'))")
+    assert page.is_visible('#bootBar') and not page.locator('video').count()
+    ready(page)
+    # Even a decoder that never signals ended cannot keep a ready game covered.
+    page = loader(fake)
+    page.evaluate('boot.done()')
+    page.wait_for_function(GONE,timeout=10000)
+    assert page.evaluate("!document.querySelector('main').inert && !window.started")
+    # Error messages and retry must take precedence even during a movie.
+    page = loader(fake)
+    page.evaluate("boot.fail('First error');boot.fail('Second error');boot.done()")
+    assert page.is_visible('#bootRetry') and page.inner_text('#bootSay')=='First error'
+    assert not page.locator('video').count()
+
+    # Policy rejection, a missing file, or a response arriving after the deadline.
+    never = fake.split("HTMLMediaElement.prototype.play=")[0]
+    for mode in ('blocked','missing','slow'):
+        if mode=='missing':
+            Server.broken='intro.mp4'
+            page=loader()
+            page.wait_for_function("!document.querySelector('video')")
+            Server.broken=None
+        else:
+            response="Promise.reject(new DOMException('blocked','NotAllowedError'))" if mode=='blocked' else "new Promise(()=>{})"
+            page=loader(never+'HTMLMediaElement.prototype.play=()=>'+response)
+            page.wait_for_function("!document.querySelector('video')")
+            page.evaluate("movie.dispatchEvent(new Event('playing'))")
+        assert page.is_visible('#bootBar') and page.is_hidden('#bootRetry'), mode
+        ready(page)
+    for script,options in [(fake,{'reduced_motion':'reduce'}),(seen+fake,{}),
+                           ("localStorage.setItem('spook-world','0');"+fake,{})]:
+        page=loader(script,**options)
+        assert page.evaluate("!window.movie && !document.querySelector('video')")
+        ready(page)
+    print('Clip skips, completion, fallback, retry, repeat visits and Reduce Motion passed',flush=True)
+
+    # Actual H.264 decoding, independently of the simulated media events above.
+    # Keep the real game modules queued while the movie finishes.
+    assert (here/'art/intro.mp4').stat().st_size < 2_500_000
+    page = visit(slow={'three.core':None, 'three.module':None},script="""
+      window.framesSeen=[];
+      addEventListener('playing',e=>{
+        const v=e.target;
+        if(v.id==='bootFilm')framesSeen.push([v.duration,v.videoWidth,v.videoHeight]);
+      },true);
+      addEventListener('timeupdate',e=>{
+        if(e.target.id==='bootFilm')window.movieTime=Math.max(window.movieTime||0,e.target.currentTime);
+      },true);
+    """)
+    page.wait_for_function("window.framesSeen.length || localStorage.getItem('spook-intro-seen') && !document.querySelector('video')")
+    assert page.evaluate('framesSeen[0]') == [5,720,720], 'The real movie did not start'
+    page.wait_for_selector('#boot.playing #bootSkip span')
+    snap(page,'clip')
+    page.wait_for_function("!document.querySelector('video')")
+    assert page.evaluate("movieTime>3 && document.querySelector('main').inert"), page.errors
+    assert page.is_visible('#bootBar') and page.evaluate(progress)<100
+    print('Decoded the five-second clip and returned to progress during a slow load')
+
     # Slow: it shows right away, moves with real files, and nothing behind it can be pressed.
-    page = visit(slow={'three.module': 2.5, 'three.core': 1})
     page.wait_for_selector('#bootBar')
-    page.wait_for_timeout(400)
     first = page.evaluate(progress)
     assert first < 30 and page.evaluate("document.querySelector('main').inert")
     snap(page, 'loading')
     height = "document.getElementById('bootSun').getBoundingClientRect().top"
     low = page.evaluate(height)
+    Server.release_modules.set()
     page.wait_for_function(f'{progress}>{first+15}')
     page.wait_for_function(f'{height}<{low-20}')  # the sun really climbs
     page.wait_for_function('!!window.__spook')
     assert not page.evaluate("document.querySelector('main').inert")
     page.wait_for_function(GONE)
     assert page.is_visible('#goThumb') and not page.errors, page.errors
-    # Fast: it's gone within a second and a half of the game being ready.
-    page = visit()
-    page.wait_for_function('!!window.__spook')
-    ready = time.time()
-    page.wait_for_function(GONE)
-    assert time.time()-ready < 1.5
-    # A tap skips the ending and doesn't press Play underneath.
-    page = visit()
+    # Fast sunrise-only visit. Measure in-page so slow host polling isn't timed.
+    page = visit(script=seen + '''
+      const observer=new MutationObserver(()=>{
+        if(!window.__spook)return;
+        window.readyAt??=performance.now();
+        if(!document.getElementById('boot')){
+          window.loaderMs=performance.now()-window.readyAt;
+          observer.disconnect();
+        }
+      });
+      observer.observe(document,{attributes:true,childList:true,subtree:true});
+    ''')
+    page.wait_for_function('window.loaderMs!==undefined')
+    ms=page.evaluate('loaderMs')
+    print('Loader exit in ms', ms)
+    assert ms < 1500, ms
+    # A tap skips the sunrise ending and doesn't press Play underneath.
+    page = visit(script=seen)
     page.wait_for_function("window.__spook&&document.getElementById('boot')")
     page.mouse.click(195, 700)
     page.wait_for_function(GONE)
@@ -112,17 +237,19 @@ with sync_playwright() as pw:
     # Reduce Motion: the sun stays put and the meadow only gets lighter.
     page = visit(slow={'three.module': 1.5}, reduced_motion='reduce')
     page.wait_for_selector('#bootSun')
+    assert not page.locator('video').count()
     assert page.evaluate("[getComputedStyle(document.getElementById('bootSun')).transform,getComputedStyle(document.getElementById('bootSun')).transitionProperty].join()") == 'none,none'
     page.wait_for_function(GONE)
     # Leaving for Help and coming back still ends on a working title.
     page.click('#legal a')
     page.click('nav a')
+    assert page.evaluate("!document.querySelector('video') && !document.querySelector('#boot:not([hidden])')")
     page.wait_for_function('!!window.__spook')
     page.wait_for_function(GONE)
     page.click('#goThumb')
     assert page.evaluate('__spook.s.phase') == 'settle'
     # Icons and the home screen file are really there.
-    for f in ['icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'app.webmanifest', 'art/dawn.webp']:
+    for f in ['icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'app.webmanifest', 'art/dawn.webp', 'art/intro.mp4']:
         assert page.request.get(url+f).ok, f
     print('Loading screen passed')
     browser.close()

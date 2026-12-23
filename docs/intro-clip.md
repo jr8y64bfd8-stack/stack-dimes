@@ -1,6 +1,8 @@
 # Don't Spook It: five second intro clip
 
-For whoever adds the clip. Nothing here is built yet. The loading screen is `#boot` in `dont-spook-it/index.html`.
+Implemented on `intro-clip` in `dont-spook-it/index.html`. The movie is `dont-spook-it/art/intro.mp4`. It uses the launch meadow and a render of our own moving Bramble model, without the watcher, music or menu. The skip button is live HTML.
+
+The loader requests the movie after queuing the game scripts for preload. The one-second startup limit and five-second cutoff run from the playback request. `spook-intro-seen` records the first opportunity, including blocked playback and Reduce Motion. An existing `spook-world` save also counts as a prior visit. No storage means sunrise only. Use a fresh browser profile to retest without erasing saves.
 
 ## What it has to match
 - **First frame:** the meadow before sunrise. The iPhone launch image and the loader's first frame are the same picture, so the clip has to start there or it will jump.

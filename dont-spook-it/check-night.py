@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     page.on('console',lambda m: errors.append(m.text[:400]) if m.type=='error' else None)
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     assert not errors, errors
-    page.wait_for_function('!!window.__spook',timeout=60000)
+    page.wait_for_function("!!window.__spook && !document.getElementById('boot')",timeout=60000)
     # Isolate DOM input from software rasterization on CI.
     page.evaluate('__spook.hold(true)')
     for w,h in [(320,568),(430,932),(390,844)]:
@@ -191,7 +191,7 @@ with sync_playwright() as pw:
     page.evaluate('''localStorage.setItem("spook-pals",JSON.stringify(
         Array.from({length:5},()=>({love:50,pets:0,snacks:0,day:""}))))''')
     page.reload()
-    page.wait_for_function('!!window.__spook',timeout=60000)
+    page.wait_for_function("!!window.__spook && !document.getElementById('boot')",timeout=60000)
     page.evaluate('__spook.hold(true)')
     page.evaluate('''() => {
       const g=__spook;
@@ -227,7 +227,7 @@ with sync_playwright() as pw:
     page.evaluate('''()=>{localStorage.setItem('spook-won','2');
         localStorage.setItem('spook-pals',JSON.stringify({0:"bad",1:{name:"Fir",love:30}}))}''')
     page.reload()
-    page.wait_for_function('!!window.__spook',timeout=90000)
+    page.wait_for_function("!!window.__spook && !document.getElementById('boot')",timeout=90000)
     page.evaluate('__spook.hold(true);__spook.enterWoods();__spook.pick(0)')
     assert page.evaluate('''()=>{pname.value="Fern";pname.dispatchEvent(new Event('change'));
         const p=JSON.parse(localStorage['spook-pals']);

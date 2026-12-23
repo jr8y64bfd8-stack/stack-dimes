@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     page.on('request',lambda r: errors.append(r.url) if r.url.startswith(('http:', 'https:')) and not r.url.startswith(origin) else None)
     page.goto(origin)
     assert not errors, errors
-    page.wait_for_function('!!window.__spook',timeout=60000)
+    page.wait_for_function("!!window.__spook && !document.getElementById('boot')",timeout=60000)
     # Isolate DOM input from software rasterization on CI.
     page.evaluate('__spook.hold(true)')
     for w,h in [(320,568),(430,932),(390,844)]:
@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     page.tap('#world')
     world = page.evaluate('__spook.world')
     page.reload()
-    page.wait_for_function('!!window.__spook')
+    page.wait_for_function("!!window.__spook && !document.getElementById('boot')")
     assert page.evaluate('__spook.world')==world
     assert not errors, errors
     # Force a later loss. The optional retry keeps the animal and the earned round.

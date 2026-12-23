@@ -1,3 +1,7 @@
+# 2026-12-23, intro-clip branch
+- Added a silent five-second sunrise and clover scene on the first visit. The game loads behind it. Tap to skip. The sunrise progress bar takes over on slow connections or blocked playback.
+- Returning players keep the sunrise loader. Returning from Help goes directly back to the game.
+
 # 2026-12-22, live
 - If the phone drops its 3D while the game loads, it restarts once by itself, then offers Try again. Safari-style errors get a message too. Before, both could leave the loading screen up for good.
 - Everything below went live, with FW Creates and its email on the Help, Privacy and Terms pages.

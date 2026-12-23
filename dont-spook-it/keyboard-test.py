@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(url)
-    page.wait_for_function('!!window.__spook')
+    page.wait_for_function("!!window.__spook && !document.getElementById('boot')")
     page.evaluate('__spook.hold(true)')
     active = lambda: page.evaluate('document.activeElement.id||document.activeElement.textContent.trim()')
     text = lambda: page.evaluate('document.activeElement.textContent.trim()')
@@ -118,7 +118,7 @@ with sync_playwright() as pw:
     page.wait_for_function("document.getElementById('wiped').textContent.startsWith('Done')")
     assert not page.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('spook-'))")
     page.goto(url)
-    page.wait_for_function('!!window.__spook')
+    page.wait_for_function("!!window.__spook && !document.getElementById('boot')")
     assert page.evaluate('__spook.s.won') == 0
     assert not errors, errors
     # A browser with no 3D gets told so.
