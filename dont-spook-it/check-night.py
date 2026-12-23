@@ -58,27 +58,30 @@ with sync_playwright() as pw:
     click('lookBack')
     assert not page.evaluate('__spook.explorer.active')
     page.set_viewport_size(dict(width=320,height=568))
-    click('goNight')
-    assert page.is_hidden('#nStart')
-    click('nBack')
-    page.evaluate('__spook.setWon(1)')
-    click('goNight')
+    # Five rounds done: the last of the light goes, then camp.
+    page.evaluate('__spook.setWon(5);__spook.title()')
+    assert 'Night 1' in page.inner_text('#goThumb')
+    click('goThumb')
+    assert page.evaluate('__spook.s.phase')=='dusk' and page.inner_text('#splash b')=='Night 1'
+    page.evaluate('for(let i=0;i<100;i++)__spook.tick(1/30)')
+    assert page.evaluate('__spook.s.phase')=='camp'
+    # Too weak is a warning, never a locked door.
+    assert page.is_visible('#nStart') and 'safer' in page.inner_text('#nIntro')
     click('nFeed')
     assert page.evaluate('__spook.s.phase')=='woods'
     page.evaluate("document.querySelector('[data-food=clover]').click()")
     assert page.evaluate('__spook.night.strength')==2
     assert page.evaluate("document.querySelector('#toast.on').getBoundingClientRect().bottom < document.querySelector('#pal').getBoundingClientRect().top")
     assert page.evaluate('__spook.friends[0].stage')==0
-    assert 'Needs 1 more heart' in page.inner_text('#growth')
+    assert 'Bold at 8' in page.inner_text('#growth')
     click('pdone')
     assert page.evaluate('__spook.s.phase')=='camp'
+    assert 'Bramble: 2 strength' in page.inner_text('#nPower')
     page.evaluate('__spook.tick(.02)')
     snap('camp')
     # Every button on screen has to say something.
     assert not page.evaluate("[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.innerText.trim()&&!b.ariaLabel&&!b.querySelector('svg,canvas,img')).map(b=>b.id||b.className)")
-    # Later nights stay locked until the one before is won.
-    assert page.is_disabled('[data-night="2"]')
-    # A pretend thumb: strokes while it is safe, freezes on the signs, lets go on the jump.
+    # A pretend thumb: pets while it is safe, freezes on the signs, lets go on the jump.
     page.evaluate("""() => {
       window.stroke=0;
       window.play=(until,letGo=true)=>{
@@ -138,17 +141,28 @@ with sync_playwright() as pw:
     snap('won')
     # Every button on screen has to say something.
     assert not page.evaluate("[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.innerText.trim()&&!b.ariaLabel&&!b.querySelector('svg,canvas,img')).map(b=>b.id||b.className)")
-    assert page.evaluate("JSON.parse(localStorage.getItem('spook-trail-v2'))[0].wins")==1
-    assert 'night 2' in page.inner_text('#huntAgain')
-    # Too weak for night 2, so the button goes back to camp instead.
+    # The first beast is gone for good: a keepsake, strength, and a new day in the next forest.
+    assert page.evaluate("[JSON.parse(localStorage.getItem('spook-journey')).nights,__spook.night.team[0].strength]")==[1,7]
+    assert 'Hollow antler' in page.inner_text('#prize') and '+5 strength' in page.inner_text('#huntGain')
+    assert page.inner_text('#huntAgain')=='Day 2'
     click('huntAgain')
-    assert page.evaluate('__spook.s.phase')=='camp'
-    assert page.is_hidden('#nStart')
+    page.wait_for_timeout(400)
+    assert page.evaluate('[__spook.s.phase,__spook.world,__spook.hunt.active,__spook.light].join()')=='settle,Snow,false,0'
+    assert page.inner_text('#splash b')=='Day 2' and 'Long looks' in page.inner_text('#splash')
+    page.evaluate('__spook.title()')
+    # Old nights can be played again from the map. No second keepsake, and the trail stays put.
+    click('goTrail')
+    page.locator('#tList [data-night="1"]').evaluate('b=>b.click()')
+    assert page.evaluate('__spook.s.phase')=='camp' and 'again' in page.inner_text('#nWhen')
+    click('nStart')
+    assert page.evaluate("play('m.told')")=='won'
+    assert page.is_hidden('#prize') and page.evaluate('[__spook.journey.nights,__spook.night.team[0].strength]')==[1,8]
+    click('huntHome')
     click('nBack')
     assert page.evaluate('__spook.s.phase')=='title'
     # Each beast, both ways to lose, and daytime coming back afterwards.
     for n in range(1,6):
-        page.evaluate('n=>__spook.startHunt(n-1,n,{practice:true,care:{hearts:3,strength:12}})',n)
+        page.evaluate('n=>__spook.startHunt(n-1,n,{practice:true,care:{hearts:3,strength:16}})',n)
         page.evaluate("play('m.state===\"stare\"&&m.beat.c>.4&&m.late>.4')")
         snap(f'beast{n}')
         assert page.evaluate("""()=>{for(let i=0;i<400&&!__spook.hunt.m.over;i++){__spook.drag(innerWidth/2+Math.sin(i)*40,560);__spook.tick(1/30)}return __spook.hunt.m.why}""")=='seen'
@@ -167,26 +181,37 @@ with sync_playwright() as pw:
     assert page.evaluate('[__spook.s.phase,__spook.hunt.active].join()')=='title,false'
     page.evaluate('__spook.tick(.03)')
     snap('daytime-after')
-    # Trigger a win after settling to exercise the real snack animations.
-    assert page.evaluate('''() => {
-      const g=__spook;
-      g.setMode('thumb');g.play(1);
-      g.touch.touched=true;
-      for(let i=0;i<32;i++)g.tick(.05);
-      g.round.events.push('won');
-      g.tick(.05);
-      g.rabbit.hops=null;g.rabbit.mood('snug');
-      const snacks=g.feast.tray.slice().sort((a,b)=>Number(b.f===g.fav(1))-Number(a.f===g.fav(1)));
-      const totals=[];
-      for(const snack of snacks){
-        g.feast.give(snack);
-        for(let i=0;i<28;i++)g.tick(.05);
-        totals.push(g.night.growth(1).strength);
+    # Trigger wins after settling to exercise the real snack animations.
+    page.evaluate("""() => {
+      window.meal=(level,order)=>{
+        const g=__spook;
+        g.setMode('thumb');g.play(level);
+        const c=g.round.coat,before=g.night.team[c].strength;
+        g.touch.touched=g.touch.down=true;
+        for(let i=0;i<32;i++)g.tick(.05);
+        g.round.nerve=g.round.peak=.6;g.round.events.push('won');
+        g.tick(.05);
+        g.touch.down=false;
+        g.rabbit.hops=null;g.rabbit.mood('snug');
+        const best=t=>t.f===g.fav(c),snacks=[...g.feast.tray].sort((a,b)=>order*(Number(best(b))-Number(best(a)))),totals=[];
+        for(const snack of snacks){
+          if(g.feast.meal.full)break;
+          g.feast.give(snack);
+          for(let i=0;i<28;i++)g.tick(.05);
+          totals.push(g.night.team[c].strength-before);
+        }
+        if(!g.feast.meal.full||!g.feast.tray.some(t=>!t.gone))throw Error('Meal limit');
+        for(let i=0;i<40&&g.s.phase==='feed';i++)g.tick(.05);
+        const shown=document.getElementById('gPlus').textContent;
+        g.title();
+        return [...totals,shown].join();
       }
-      if(!g.feast.meal.full||snacks[3].gone)throw Error('Meal limit');
-      g.title();
-      return totals;
-    }''')==[2,3,4,4]
+    }""")
+    # Its favorite is worth the whole meal at once. Without it, three snacks. A replay is worth less.
+    assert page.evaluate('meal(__spook.journey.level,1)')=='4,+4'
+    assert page.evaluate('meal(__spook.journey.level,-1)')=='1,2,3,+3'
+    assert page.evaluate('meal(0,1)')=='2,+2'
+    assert page.evaluate('[__spook.journey.nights,__spook.journey.step].join()')=='1,2'
     # Use the real friendship save for both stage checks and rendered hearts.
     page.evaluate('''localStorage.setItem("spook-pals",JSON.stringify(
         Array.from({length:5},()=>({love:50,pets:0,snacks:0,day:""}))))''')
@@ -197,14 +222,11 @@ with sync_playwright() as pw:
       const g=__spook;
       g.setWon(5);
       g.enterWoods();
-      let day=0;
-      g.night.day=()=>String(day);
-      if(g.night.growth(1).strength!==4)throw Error("Meal save");
+      if(g.night.team.reduce((n,t)=>n+t.strength,0)!==17)throw Error("Meal save "+g.night.team.map(t=>t.strength));
       for(let i=0;i<5;i++){
         const f=g.friends[i],initial=f.root.scale.y;
         for(let j=0;j<5;j++){
-          day++;
-          g.night.feed(i,true);g.night.feed(i,true);f.grow(i,true);
+          g.night.add(i,10);f.grow(i,true);
         }
         if(f.stage!==4||!f.mark||f.sizeGoal.y<=initial)throw Error('Growth '+i)
       }
@@ -219,7 +241,7 @@ with sync_playwright() as pw:
     assert 'Legendary' in page.inner_text('#growth')
     click('pdone')
     click('quit')
-    click('goNight')
+    page.evaluate('__spook.openCamp()')
     page.locator("[data-friend]").nth(2).evaluate("b=>b.click()")
     page.evaluate('for(let i=0;i<12;i++)__spook.tick(.05)')
     snap('camp-legendary')

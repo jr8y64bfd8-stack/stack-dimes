@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     page.wait_for_function("!!window.__spook && !document.getElementById('boot')")
     page.evaluate('__spook.hold(true)')
     page.add_script_tag(path=str(here/'bots.js'))
-    for label, level in [('first time', None), ('round 10', 9), ('round 13', 12)]:
+    for label, level in [('day 1', None), ('day 3', 12), ('day 5', 23), ('day 8', 38)]:
         for g, name in enumerate(['clover', 'breath', 'carrot', 'mosquitoes', 'acorn']):
             row = []
             for skill in ['good', 'ok', 'sloppy']:
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
                 row.append(f"{skill} {re.search(r'win *([0-9]+)%', r).group(1):>3}%")
             print(label.ljust(11), name.ljust(11), '  '.join(row), flush=True)
     pairs = page.evaluate("""()=>{const s=__spook,out=[];for(let i=0;i<5;i++)for(let n=1;n<=5;n++){
-        s.startHunt(i,n,{practice:true,care:{hearts:5,strength:20}});const h=s.hunt;let ph=0,k=0;
+        s.startHunt(i,n,{practice:true,care:{hearts:5,strength:60}});const h=s.hunt;let ph=0,k=0;
         while(k++<9000&&h.m.state!=='won'&&h.m.state!=='lost'){const m=h.m;
             if(!m.over){if(!s.touch.down)s.press(195,560);
                 if(['brush','stalk','leave','quiet','tease','snap'].includes(m.state)&&m.fear>.1)ph+=.12;

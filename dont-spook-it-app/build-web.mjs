@@ -14,11 +14,11 @@ for(const f of readdirSync(www))if(f.endsWith('.html'))writeFileSync(join(www,f)
 let html=readFileSync(join(www,'index.html'),'utf8');
 if(!html.includes('<head>'))throw Error('index.html has no <head>');
 html=html.replace('<head>','<head>\n<script src="native.js"></script>');
-/* Only for the automatic test build: starts the first round by itself so the screenshots show it */
+/* Only for the automatic test build: opens the goal screen and then the first round by itself, so the screenshots show them */
 if(process.env.DEMO)html=html.replace('</body>',`<script>addEventListener('error',e=>console.log('TypeError? '+e.message));addEventListener('unhandledrejection',e=>console.log('TypeError? promise '+(e.reason?.stack||e.reason)));addEventListener('webglcontextlost',()=>console.log('DEMO 3D dropped at '+Math.round(performance.now()/1000)+'s'),true);
 {const began=Date.now(),wait=setInterval(()=>{const up=!!window.__spook&&!document.getElementById('boot');if(!up&&Date.now()-began<240000)return;clearInterval(wait);
 console.log('DEMO ready '+!!window.__spook+' haptics '+!!window.Capacitor?.Plugins?.Haptics+' loader gone '+!document.getElementById('boot')+' says '+(document.getElementById('bootSay')?.textContent||'nothing')+' after '+Math.round((Date.now()-began)/1000)+'s');
-setTimeout(()=>document.getElementById('goThumb').click(),8000);setTimeout(()=>console.log('DEMO fps '+Math.round(window.__spook.s.fps)+' phase '+window.__spook.s.phase),24000)},500)}</script></body>`);
+setTimeout(()=>{document.getElementById('goThumb').click();setTimeout(()=>console.log('DEMO goal '+!document.getElementById('goal').hidden),1200);setTimeout(()=>document.getElementById('goalGo').click(),6000)},8000);setTimeout(()=>console.log('DEMO fps '+Math.round(window.__spook.s.fps)+' phase '+window.__spook.s.phase),24000)},500)}</script></body>`);
 /* Everything must be inside the app: fail the build if the page points anywhere else */
 const outside=[...html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map(m=>m[1]);if(outside.length)throw Error('Loads from the internet: '+outside);
 for(const[,f]of html.matchAll(/<(?:script|link|img)[^>]+(?:src|href)="([^":?$]+)(?:\?[^"]*)?"/g))if(!existsSync(join(www,f)))throw Error('Missing file: '+f);

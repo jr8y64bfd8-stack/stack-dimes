@@ -1,19 +1,22 @@
 /* Night hunt rules. No drawing in here, so it can be tested on its own.
    Daytime: be gentle so it trusts you. Night: keep your friend calm, and freeze when the beast looks.
-   Two things can go wrong. `fear` is your friend's panic (stroking brings it down).
+   Two things can go wrong. `fear` is your friend's panic (petting brings it down).
    `seen` is how sure the beast is (moving while it stares pushes it up). */
 const BEASTS=[
   {name:'The Hollow',  tip:'When the ears go up, freeze.',                   trick:'It may walk off. Don\'t trust that.'},
-  {name:'The Listener',tip:'It has no eyes. Stroke slowly, it hears everything.',trick:'Fast strokes make noise.'},
+  {name:'The Listener',tip:'It has no eyes. Pet slowly, it hears everything.',trick:'Fast petting makes noise.'},
   {name:'The Twins',   tip:'Two of them. When one looks away, check the other.',trick:'They take turns.'},
   {name:'The Lurker',  tip:'It only moves in the dark. Watch the lantern.',    trick:'When the lantern flickers, freeze.'},
   {name:'The Copycat', tip:'It knows every trick, and it lies.',               trick:'It fakes its jump. Wait for LET GO.'}];
 class Hunt{
-  constructor({night=1,level=night,hearts=0,strength=0,rnd=Math.random}={}){
+  constructor({night=1,level=night,hearts=0,strength=0,need=[5,14,24,35,48][night-1],calm=1,mercy=0,rnd=Math.random}={}){
     this.night=night;this.level=level;this.rnd=rnd;
     this.q=1+(level-1)*.11;                       /* pace: how fast everything happens */
-    this.brave=1-.07*Math.min(5,hearts);          /* hearts: fear builds slower */
-    this.slack=20+Math.min(20,strength)*.9;       /* strength: more room to twitch */
+    /* Strength against what this night asks for. 0 is just enough, 1 is twice as strong as it needs to be */
+    const edge=Math.max(-.6,Math.min(1,(strength-need)/need));
+    this.brave=(1-.07*Math.min(5,hearts))*calm*(1-.2*edge)*(1-.3*mercy);   /* hearts: fear builds slower */
+    this.slack=20+Math.max(0,Math.min(20,.4*strength-1))*.9;    /* strength: more room to twitch, */
+    this.guts=(1-(edge>0?.4:.5)*edge)*(1-.45*mercy);            /* and the beast takes longer to be sure. Mercy grows with every loss */
     this.loudAt=night===2?380:950;                /* the Listener hears a hurried hand */
     this.fear=.28;this.seen=0;this.t=0;this.peak=0;this.caught=0;this.stroked=0;
     this.off=0;this.events=[];this.side=rnd()<.5?-1:1;
@@ -64,12 +67,12 @@ class Hunt{
     if(st==='lunge')up=0;
     if(st==='quiet'||st==='leave')up*=.5;
     if(this.off>.35&&st!=='lunge')up+=.24;
-    // Even a max-strength friend's safe drift must never count as a stroke.
+    // Even a max-strength friend's safe drift must never count as petting.
     const good=held&&this.canStroke&&speed>38?Math.min(1,speed/85)*(speed<600?1:Math.max(.3,1-(speed-600)/600)):0;   /* a quick rub still helps, a little less */
     this.fear=Math.max(0,this.fear+(up-.4*good)*dt);this.stroked+=good*dt;
     this.loud=held&&!this.looking&&speed>this.loudAt;
     if(this.looking){this.late+=dt;
-      if(this.late>.24-.02*(this.level-1)&&held){const over=speed-this.slack;if(over>0){this.seen+=Math.min(1,.2+over/210)*(2.2+.4*(this.level-1))*dt;if(!this.hot){this.hot=true;this.caught++;this.events.push('caught')}}else if(speed<this.slack*.6)this.hot=false}}
+      if(this.late>.24-.02*(this.level-1)&&held){const over=speed-this.slack;if(over>0){this.seen+=Math.min(1,.2+over/210)*(2.2+.4*(this.level-1))*this.guts*dt;if(!this.hot){this.hot=true;this.caught++;this.events.push('caught')}}else if(speed<this.slack*.6)this.hot=false}}
     else{this.hot=false;if(this.loud)this.seen+=(this.night===2?.42:.3)*dt;else this.seen=Math.max(0,this.seen-.05*dt)}
     this.peak=Math.max(this.peak,this.seen);
     if(this.seen>=1){this.seen=1;this.lose(this.loud?'loud':'seen');return}

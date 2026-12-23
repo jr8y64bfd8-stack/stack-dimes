@@ -24,8 +24,14 @@ with sync_playwright() as pw:
     for w,h in [(320,568),(430,932),(390,844)]:
         page.set_viewport_size(dict(width=w,height=h))
         assert page.locator('#goThumb').evaluate('(b)=>b.getBoundingClientRect().bottom<=innerHeight')
-    # Check first paint before the animation loop has a chance to draw.
+    # The first Play says what the game is for. After that it never gets in the way.
     page.tap('#goThumb')
+    assert page.is_visible('#goal') and page.evaluate('__spook.s.phase')=='title'
+    for w,h in [(320,568),(430,932),(390,844)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        assert page.evaluate("[...document.querySelectorAll('#goal *')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})"), (w,h)
+    # Check first paint before the animation loop has a chance to draw.
+    page.tap('#goalGo')
     for w,h in [(390,844),(320,568),(390,844)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.wait_for_function("""() => {
@@ -62,7 +68,7 @@ with sync_playwright() as pw:
     page.wait_for_selector('#gentle')
     assert page.locator('#gentle').evaluate('(b)=>b.getBoundingClientRect().bottom<=innerHeight')
     page.tap('#gentle')
-    assert page.evaluate('__spook.game.id==="carrot" && __spook.round.q===1 && nlab.textContent.includes("13")')
+    assert page.evaluate('__spook.game.id==="carrot" && __spook.round.q===1 && nlab.textContent.includes("Day 3, round 3")')
     assert not errors, errors
     print('Passed',world,page.evaluate('__spook.s'))
     browser.close()

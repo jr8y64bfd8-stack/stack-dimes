@@ -1,3 +1,15 @@
+# 2026-12-23, day-and-night branch
+- One trail instead of three separate things. Five rounds make a day, then it gets dark by itself and a beast comes. Beat five and the woods are saved.
+- A goal screen before the first round, a map (Your trail, where Night mode was) and an ending.
+- The sky gets darker with every round. A new forest each day, and a new trick: long looks, double takes, dark spells, false alarms.
+- Strength has no daily limit after a win, shows on the win screen, and makes the daytime rounds easier too. Favorites fill a friend up in one snack. Grown friends show up in the rounds.
+- Each beast leaves a keepsake with a permanent power.
+- Nights are never locked. Every loss teaches your friend something.
+- Later rounds are shorter and climb more gently. A clumsy player can get past day 3 now.
+- "Stroke" is "pet" everywhere.
+- On the title, World and the music button now change what you hear.
+- The clover had two "Hold here" labels. Now it has one.
+
 # 2026-12-23, intro-clip branch
 - First Light plays through the opening and title, then fades into the selected level music. Tap Play music if the browser needs a gesture.
 - The antlered Hollow now watches Bramble from behind the brush before crossing the clearing.
@@ -30,7 +42,7 @@
 - Piano notes rebuilt from the CC0 originals, same loudness and tuning.
 
 # 2026-12-21, five nights
-- Night is a new game: stroke your friend to keep it calm, freeze when the beast looks, let go when it jumps. Five beasts, each with its own trick.
+- Night is a new game: pet your friend to keep it calm, freeze when the beast looks, let go when it jumps. Five beasts, each with its own trick.
 - Removed the hold-and-release standoff, the arena and arena.js.
 - Later daytime rounds re-tuned. Start screen shows only what a new player needs.
 - Readable numbers, vibration in the iPhone app, slower and deeper Mushroom music.

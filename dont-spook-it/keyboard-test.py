@@ -35,7 +35,7 @@ PLAYER = """() => {
     free();return s.s.phase};
   window.kbFeed=()=>{for(let n=0;n<2;n++){for(let i=0;i<60;i++)s.tick(1/30);set('ArrowRight',true);set('ArrowRight',false);set(' ',true);set(' ',false);for(let i=0;i<50;i++)s.tick(1/30)}return s.feast.meal.used??s.feast.tray.filter(t=>t.gone).length};
   window.kbNight=n=>{
-    s.startHunt(n-1,n,{practice:true,care:{hearts:3,strength:12}});const h=s.hunt;
+    s.startHunt(n-1,n,{practice:true,care:{hearts:3,strength:40}});const h=s.hunt;
     for(let i=0;i<9000&&!(h.m.state==='won'||h.m.state==='lost');i++){const m=h.m;
       if(!m.over){set(' ',m.state!=='lunge');steer(['brush','stalk','leave','quiet','tease','snap'].includes(m.state)&&m.fear>.12?1:0,0)}
       s.tick(1/30)}
@@ -60,6 +60,12 @@ with sync_playwright() as pw:
         raise AssertionError(f'Tab never reached {id}, stopped on {active()}')
     # Menus with real key presses.
     tab_to('goThumb')
+    page.keyboard.press('Enter')
+    page.wait_for_timeout(50)
+    assert page.is_visible('#goal') and active() == 'goalGo'
+    page.keyboard.press('Tab')
+    assert not page.evaluate("!!document.activeElement.closest('#start,#tips')"), 'The start screen is behind the goal screen'
+    page.focus('#goalGo')
     page.keyboard.press('Enter')
     assert page.evaluate('__spook.s.phase') == 'settle'
     page.wait_for_timeout(200)
@@ -86,6 +92,24 @@ with sync_playwright() as pw:
         assert sum(w.startswith('won') for w in wins) >= 2
     page.evaluate('__spook.leaveHunt()')
     page.evaluate("document.getElementById('nBack').click();__spook.setWon(5);__spook.title()")
+    page.wait_for_timeout(50)
+    # The trail map, and the night from start to camp.
+    tab_to('goTrail')
+    page.keyboard.press('Enter')
+    page.wait_for_timeout(50)
+    assert page.is_visible('#trail') and page.evaluate("!!document.activeElement.closest('#trail')")
+    tab_to('tBack')
+    page.keyboard.press('Enter')
+    page.wait_for_timeout(50)
+    assert not page.is_visible('#trail') and active() in ('goThumb', 'goWoods')
+    tab_to('goThumb')
+    page.keyboard.press('Enter')
+    assert page.evaluate('__spook.s.phase') == 'dusk'
+    page.evaluate('for(let i=0;i<110;i++)__spook.tick(1/30)')
+    page.wait_for_timeout(50)
+    assert page.evaluate('__spook.s.phase') == 'camp' and active() == 'nStart'
+    tab_to('nBack')
+    page.keyboard.press('Enter')
     page.wait_for_timeout(50)
     # The woods: visit, pet, feed, rename.
     tab_to('goWoods')

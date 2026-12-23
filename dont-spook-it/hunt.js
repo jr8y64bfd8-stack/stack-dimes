@@ -174,7 +174,7 @@ function createHunt(env){
     if(!twin)return;const t=twin,z=beast.to.z;t.to.set(clamp(-beast.to.x*1.1-(beast.to.x<0?-.55:.55),-1.5,1.5),0,Math.min(-1.9,z-1.3));t.speed=1.5;t.face=lens();t.sniff=true;t.stiff=t.growl=t.stare=t.back=false;t.prowl=true;t.quick=.2;t.wantBurn=.18;beastPose({neck:.6,head:.2,crouch:.05},t)}
   function on(ev){
     const S=SPOT(),beat=m.beat||{};swap(beat.who);const b=beast,dark=m.night===4;b.stiff=b.growl=b.stare=b.back=false;b.prowl=true;b.leap=false;
-    if(ev==='brush'){for(const o of[beast,twin])if(o){o.p.copy(S[0]);if(o!==beast)o.p.x+=1.7;o.to.copy(o.p);o.face=lens();o.sniff=!dark;o.wantBurn=0;beastPose({neck:.75,crouch:dark?0:.8},o)}brave('snug');say(m.beast.name,m.night===1?`Keep your thumb on ${friend.name}. Stroke slowly to keep it calm.`:m.beast.tip)}
+    if(ev==='brush'){for(const o of[beast,twin])if(o){o.p.copy(S[0]);if(o!==beast)o.p.x+=1.7;o.to.copy(o.p);o.face=lens();o.sniff=!dark;o.wantBurn=0;beastPose({neck:.75,crouch:dark?0:.8},o)}brave('snug');say(m.beast.name,m.night===1?`Keep your thumb on ${friend.name}. Pet it slowly to keep it calm.`:m.beast.tip)}
     if(ev==='stalk'){const s=S[beat.spot].clone();if(beat.who)s.x*=-1;b.face=lens();brave('snug');sound?.drone(.05+beat.c*.1,.7);env.dim(1);
       if(dark){b.to.copy(b.p);b.stiff=true;b.sniff=false;b.wantBurn=.22;b.quick=.3;beastPose({neck:.35,head:0,roll:.12*side})}
       else{b.to.copy(s);b.speed=Math.max(.55,b.p.distanceTo(s)/(beat.d*.72));b.sniff=true;b.wantBurn=.16;b.quick=.2;beastPose({neck:beat.spot>6?.3:.62,head:.2,crouch:beat.spot>4?.12:.05})}
@@ -203,7 +203,7 @@ function createHunt(env){
   function words(){
     if(!m||m.over)return;if(waiting)return promptHold();const n=friend.name,st=m.state,N=m.night;
     if(st==='lunge')return say('LET GO!',`Let ${n} charge`);
-    if(st==='brush'&&m.off<=.3)return say(m.beast.name,'Stroke slowly to fill the heart ring.');
+    if(st==='brush'&&m.off<=.3)return say(m.beast.name,'Pet slowly to fill the heart ring.');
     if(st==='feint')return say('Not yet!','Keep holding');
     if(st==='loom')return say("Don't move",'');
     if(st==='stare')return say(N===2?"It's listening. Freeze!":N===3&&m.beat.who?'The other one! Freeze!':"It's looking. Freeze!",'');
@@ -214,9 +214,9 @@ function createHunt(env){
     if(st==='back')return say('Behind you! Freeze!','');
     if(m.off>.3)return say('Hold on to '+n+'!','Put your thumb back');
     if(m.loud)return say('Too loud!','Slow down',true);
-    if(st==='snap')return say('A branch snapped!',`${n} is spooked. Stroke it`);
-    if(st==='quiet'||st==='leave')return say(st==='quiet'?'Quiet again':"It's leaving...",'Stroke slowly');
-    if(st==='stalk')return say(m.fear>.55?`${n} is scared. Stroke it`:N===4?"It's standing still":N===3?'One of them is close':"It's sniffing around",m.fear>.55?'':N===2?`Stroke ${n} very gently`:`Stroke ${n} slowly`)}
+    if(st==='snap')return say('A branch snapped!',`${n} is spooked. Pet it`);
+    if(st==='quiet'||st==='leave')return say(st==='quiet'?'Quiet again':"It's leaving...",'Pet slowly');
+    if(st==='stalk')return say(m.fear>.55?`${n} is scared. Pet it`:N===4?"It's standing still":N===3?'One of them is close':"It's sniffing around",m.fear>.55?'':N===2?`Pet ${n} very gently`:`Pet ${n} slowly`)}
 
   /* ---------- Start, stop ---------- */
   function prepare(f,c,name){friend=f;coat=c;friend.name=name;friend.p.set(STUMP[0]-.04,STUMP[1],STUMP[2]);friend.watch=null;friend.ondone=null;friend.hops=null;if(friend.sizeGoal){friend.sizeGoal.multiplyScalar(FIT[c.kind]);friend.root.scale.copy(friend.sizeGoal)}
@@ -233,7 +233,7 @@ function createHunt(env){
     waiting='start';promptHold()}
   function promptHold(){
     say(waiting==='start'?'Hold '+friend.name:'Hold again to resume',
-      waiting==='start'?'Stroke to fill the heart ring. Freeze when the ears rise.':'The night waits for your touch.',false)
+      waiting==='start'?'Pet it to fill the heart ring. Freeze when the ears go up.':'The night waits for your touch.',false)
   }
   function interrupt(){
     if(!m||m.over||waiting)return;
@@ -306,7 +306,7 @@ function createHunt(env){
     $('huntFlash').style.opacity=calm?flash*.25:flash*.8;$('dread').style.opacity=m.over?(m.state==='lost'?.8:0):clamp(m.seen*.85+(m.looking?.3:0)+fear*.12);
     env.pips(m.seen)}
   function camera(cam,base){
-    if(!active)return;if(camp){const t=friend.clock;cam.position.set(calm?0:Math.sin(t*.3)*.08,2.5,5.6);cam.lookAt(0,innerHeight<700?.75:.5,0);cam.fov=base;cam.updateProjectionMatrix();return}
+    if(!active)return;if(camp){const t=friend.clock;cam.position.set(calm?0:Math.sin(t*.3)*.08,2.5,5.6);/* the friend's face sits above the menu */cam.lookAt(0,innerHeight<700?.35:.05,0);cam.fov=base;cam.updateProjectionMatrix();return}
     const t=beast.clock,b=beast;
     const follow=m.state==='won'||m.state==='charge'?0:b.root.visible&&m.state!=='quiet'?clamp(b.p.x*(m.state==='leave'?.42:.36),-1.1,1.1):0;
     aim.set(follow,m.state==='won'?1.45:1.62+(['loom','coil','lunge','feint'].includes(m.state)?.2:0),0);look.lerp(aim,m.state==='back'||m.state==='stare'&&b.p.x*side<0?.09:.035);

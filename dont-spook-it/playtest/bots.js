@@ -1,8 +1,11 @@
 /* Pretend players for the five daytime rounds. Loaded by playtest.py, never by the game.
    good, ok and sloppy differ in reaction time, hand noise and how often they miss a signal.
-   They are rough: use them to compare versions, not to predict real people. */
-window.bots=(lv,skill,n=24,force=-1)=>{const s=__spook,T=s.touch,DT=1/60,S={good:{r:.24,n:.5,err:.02,tap:.42},ok:{r:.34,n:1.1,err:.09,tap:.6},sloppy:{r:.52,n:2.2,err:.28,tap:.85}}[skill];let win=0,time=0,at=0,why={},slips={},peak=0,over=0;
- for(let k=0;k<n;k++){s.setMode('thumb');s.play(lv,force);const G=s.game,W=innerWidth,cx=W/2,cy=innerHeight*.755;let x,y,sx=0,sy=0,heard=[],vx=0,vy=0,wait=0,tgt=.8,hist=[],nap=0,pk=0;
+   They are rough: use them to compare versions, not to predict real people.
+   lv counts straight through the trail: day 2 starts at 5. */
+window.bots=(lv,skill,n=24,force=-1,strength=5*Math.floor(lv/5))=>{const s=__spook,T=s.touch,DT=1/60,S={good:{r:.24,n:.5,err:.02,tap:.42},ok:{r:.34,n:1.1,err:.09,tap:.6},sloppy:{r:.52,n:2.2,err:.28,tap:.85}}[skill];let win=0,time=0,at=0,why={},slips={},peak=0,over=0;
+ for(let k=0;k<n;k++){s.setMode('thumb');
+  /* the day this round belongs to, with a friend that only ever got its after-round meals, and no kindness for losing */
+  s.fails=0;Object.assign(s.journey,{nights:Math.floor(lv/5),step:lv%5});s.night.team.forEach(t=>{t.strength=strength});s.play(lv,force);const G=s.game,W=innerWidth,cx=W/2,cy=innerHeight*.755;let x,y,sx=0,sy=0,heard=[],vx=0,vy=0,wait=0,tgt=.8,hist=[],nap=0,pk=0;
   if(G.id==='clover')[x,y]=G.spot();else{x=cx;y=cy}if(G.id!=='bugs')s.press(x,y);else{T.touched=true}
   for(let i=0;i<12000;i++){const rd=s.round,m=rd.mood,al=m==='alert',tw=rd.warned&&m==='graze';heard.push(al||tw?1:0);const h=Math.max(0,heard.length-1-Math.round(S.r*60)),stop=heard[h]&&!nap;if(nap>0)nap-=DT;if(al&&rd.left>0&&!heard[heard.length-2]&&Math.random()<S.err)nap=.4;
    if(G.id==='clover'){hist.push([G.lx,G.ly]);const q=hist[Math.max(0,hist.length-1-Math.round(S.r*.5*60))];const dx=q[0]+(G.lx-q[0])*.4-x,dy=q[1]+(G.ly-q[1])*.4-y;vx+=(dx*60-vx*13)*DT;vy+=(dy*60-vy*13)*DT;x+=vx*DT;y+=vy*DT;if(Math.random()<S.err*.4/60){sx=(Math.random()-.5)*60;sy=(Math.random()-.5)*60}sx*=.9;sy*=.9;s.drag(x+sx+(Math.random()-.5)*S.n,y+sy+(Math.random()-.5)*S.n)}

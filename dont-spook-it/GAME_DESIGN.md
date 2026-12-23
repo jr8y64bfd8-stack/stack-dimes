@@ -1,7 +1,21 @@
 # A quiet approach
-The animal sets the tempo. Act while it grazes, freeze at raised ears and earn a chance to feed it. Preserve direct round selection, five animal-specific thumb challenges, optional hand steadiness and harder shuffled repeats. Keep scares brief and readable without sound. Favorite snacks reward curiosity without streaks or timers. Original voxel silhouettes, seasonal light, sparse instrumentation and ambient wildlife should leave the animal easy to read.
+The animal sets the tempo. Act while it grazes, freeze at raised ears and earn a chance to feed it. Preserve direct round selection, five animal-specific thumb challenges, and optional hand steadiness. Keep scares brief and readable without sound. Favorite snacks reward curiosity without streaks or timers. Original voxel silhouettes, seasonal light, sparse instrumentation and ambient wildlife should leave the animal easy to read.
 
-After a loss from round six onward, a gentler retry keeps the same animal and round number at its first-encounter pace. Winning advances normally. Regular retries retain the shuffled challenge.
+After a loss from day 2 onward, a gentler retry keeps the same animal and round at its first-encounter pace. Winning advances normally. A regular retry brings back the same animal, and each miss in a row makes it 8% harder to spook, up to five times.
+
+## The trail
+The owner's words after playing to round 10: "it's kinda monotonous playing thru the levels... it's not rewarding getting to level 10." Rounds, feeding and nights were three separate things, so none of them led anywhere. Now they're one loop. All the numbers are in `journey-model.js`.
+
+- **A day is five rounds, then night falls by itself.** The sun drops a little each round (`Journey.LIGHT`) and late in the day red eyes blink in the trees, so night never comes out of nowhere. The night can wait, but the next day can't start without it.
+- **The goal is five beasts.** Beating the fifth saves the woods and everybody comes out. After that the days go on with two tricks at once and the same beasts, faster, up to level 7.
+- **Every friend visits once a day.** Day 1 introduces them in order. After that the order is shuffled from the day number, so closing the game can't change who's next.
+- **Each day has a trick and its own forest.** Quiet, long looks, double takes, dark spells, false alarms. Each one is a taste of that night's beast.
+- **Strength is the thing you build.** +4 for a meal with its favorite (+3 without it), +1 for steady hands (never more than half spooked), +5 for standing guard all night, and up to 4 a day per friend in Your woods. By day a strong friend takes longer to spook (35% slower at 30 strength, 50% at 100). At night it's braver and the beast takes longer to be sure.
+- **Each beast leaves a keepsake that helps for good:** earlier ear twitches, gentler slips, one second chance per round, calmer nights, bigger meals.
+- **Nothing locks.** What a night asks for (5, 14, 24, 35, 48, then +12) is a recommendation. It sits right where one friend lands from its meals and guarding alone, so extra feeding always pays. Losing a night gives +1 strength up to three times, and each try after that is easier (`mercy`).
+- **Replays from the start screen** still feed a friend, at half the strength, and don't move the trail. Old nights can be played again from Your trail for +1.
+
+The first Play opens one screen that says all this in three pictures. It's never forced again. Your trail shows the map and has How it works.
 
 ## First Light
 
@@ -11,16 +25,16 @@ A rising piano fifth opens the first visit. Keep the melody going across the tit
 Look around opens an optional title panorama. Start by dragging. Only Use motion requests orientation permission. Drag only turns it off. Linger toward either edge for a watcher with blinking red eyes. Center resets the camera. Sensor readings stay in memory and require no camera or location access.
 
 ## The night
-A daytime friend gains one permanent strength per snack or two for a favorite, up to 20. Post-win feeding and Your woods share one allowance of four strength per friend per local calendar day (NightModel.DAILY_STRENGTH). Up to three distinct snacks fit in a meal. Extra meals still find favorites and still earn friendship. Five nights need 1, 3, 5, 8 and 12 strength.
+Night turns the daytime rule around. By day you hold still so a shy animal trusts you. At night your friend trusts you and something else is watching. Keep your thumb on your friend. Petting brings its fear down. Moving while the beast stares pushes up how much it has noticed. When it jumps, lift your thumb and your friend charges. Care carries over: hearts slow the fear, strength gives more room to twitch. Letting go early costs, but doesn't end it.
 
-Night turns the daytime rule around. By day you hold still so a shy animal trusts you. At night your friend trusts you and something else is watching. Keep your thumb on your friend. Stroking brings its fear down. Moving while the beast stares pushes up how much it has noticed. When it jumps, lift your thumb and your friend charges. Care carries over: hearts slow the fear, strength gives more room to twitch. Letting go early costs, but doesn't end it.
+First contact starts the night. After interruptions the game waits for contact again, then restores the same beat without a detection penalty. If the jump was interrupted it starts over. Ordinary early releases still count. Petting takes more movement than even a fully grown friend can safely make while watched. The heart ring shows calm throughout, while the top bar shows detection. The same instruction precedes both the false and real jump.
 
-First contact starts the night. After interruptions the game waits for contact again, then restores the same beat without a detection penalty. If the jump was interrupted it starts over. Ordinary early releases still count. A stroke takes more movement than even a fully grown friend can safely make while watched. The heart ring shows calm throughout, while the top bar shows detection. The same instruction precedes both the false and real jump.
+Each beast breaks one habit. The Hollow walks off and comes back. The Listener is blind and hears fast petting. The Twins take turns looking. The Lurker moves only when the lantern is out. The Copycat is a huge dark copy of your own friend and fakes its jump. Any friend can face any night. A friend that panics always gets away safely. No blood, no gore.
 
-Each beast breaks one habit. The Hollow walks off and comes back. The Listener is blind and hears fast strokes. The Twins take turns looking. The Lurker moves only when the lantern is out. The Copycat is a huge dark copy of your own friend and fakes its jump. Any friend can face any night. A friend that panics always gets away safely. No blood, no gore.
+Any friend can stand guard. Camp offers the strongest one first.
 
-New saves use spook-trail-v2. Prior spent upgrades plus unspent points give each animal up to five bonus strength. Existing favorite discoveries or recent saved snack counts give initial food credit. Old saves do not record lifetime meals. Leave spook-night-v1 untouched.
+Saves: `spook-journey` is the trail, `spook-trail-v3` is strength per friend. The first time a save from before the trail is opened, each friend's old strength counts double and its look is kept as the least it can be. Rounds and nights already won set the day, but never past night 5, so everyone gets to play the ending. `spook-trail-v2` and `spook-night-v1` are only read, never written.
 
 ## Visible growth
-New growth needs both strength and complete friendship hearts (10 love each). Young starts at zero. Growing requires 1 strength and 1 heart, Mature 5 and 2, Guardian 12 and 3, Legendary 20 and 5. At three strength a day the last stage takes seven days with enough care, five days at the cap. Existing appearances earned on the earlier 1/3/6/10 curve are kept as a minimum stage. New stages use the new requirements. Ears and paws, tail fullness, antler branches, mask and body width distinguish species. High stages add pale then warm luminous markings. Growth applies to owned friends in Your woods, on the title screen, at feeding and in the night. Wild encounters keep their original framing and movement.
+Young, Bold at 8 strength, Strong at 18, Guardian at 30, Legendary at 45. Legendary also takes all five hearts. Past that the look stays and the number keeps going: Legendary +1 every 20. A friend that guards every night reaches a new stage about once a day, which is the point. Grown friends show up in the daytime rounds too. Ears and paws, tail fullness, antler branches, mask and body width distinguish species. High stages add pale then warm luminous markings. An animal you haven't won yet always looks young.
 Guardian and Legendary visits use a wider camera to clear the title. Care messages sit above the panel.

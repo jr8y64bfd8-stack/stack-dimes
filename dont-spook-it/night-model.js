@@ -1,33 +1,47 @@
-// Strength, meals, growth and nights won. Each friend keeps its own trail. Never write over the old upgrade save.
+// Strength, meals and growth. Each friend keeps its own. The trail itself is journey-model.js.
+// Never write over the older saves (spook-trail-v2, spook-night-v1): they're only read, once.
 class NightModel {
-  static DAILY_STRENGTH=4;
+  static DAILY_STRENGTH=4;            // snacks in Your woods, per friend, per day on the calendar
   static MEAL_SIZE=3;
-  static REQUIRED=[1,3,5,8,12];
+  static STAGES=['Young','Bold','Strong','Guardian','Legendary'];
+  static GROWS=[0,8,18,30,45];        // strength for each stage
+  static BEST=5;                      // Legendary also takes every heart
   constructor({canSave=()=>true,day=()=>new Date().toDateString(),love}={}){
     this.day=day;this.canSave=canSave;
     const load=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
     const count=(n,max)=>Number.isSafeInteger(n)&&n>=0?Math.min(n,max):0;
-    const saved=load('spook-trail-v2'),old=load('spook-night-v1');
-    const favorites=load('spook-favs2'),pals=load('spook-pals');
+    const saved=load('spook-trail-v3'),pals=load('spook-pals');
     this.love=love??(i=>pals?.[i]?.love??0);
-    this.team=Array.from({length:5},(_,i)=>{
-      const prior=old?.team?.[i],entry=saved?.[i];
-      const spent=['strength','vitality','instinct'].reduce((v,k)=>v+count(prior?.[k],5),0);
-      const credit=Math.max(count(pals?.[i]?.snacks,3),Array.isArray(favorites)&&favorites.includes(i)?2:0);
-      const food=count(entry?.food??credit,20),bonus=Math.min(5,spent+count(old?.points,5));
-      // Only grandfather pre-cap appearances. New meals never use the old curve.
-      const legacy=entry?.legacy===undefined?[1,3,6,10].filter(n=>food+bonus>=n).length:count(entry.legacy,4);
-      return {food,bonus,legacy,wins:count(entry?.wins,5),
-        day:typeof entry?.day==='string'?entry.day:'',earned:count(entry?.earned,NightModel.DAILY_STRENGTH)};
+    if(Array.isArray(saved))this.team=Array.from({length:5},(_,i)=>{
+      const s=saved[i];
+      return {strength:count(s?.strength,99999),legacy:count(s?.legacy,4),guards:count(s?.guards,99999),
+        day:typeof s?.day==='string'?s.day:'',earned:count(s?.earned,NightModel.DAILY_STRENGTH)};
     });
+    else this.team=this.older(load,count,pals);
     this.snapshot=JSON.stringify(saved);
     this.select(0);
   }
-  // Other tabs can finish a night or spend today's allowance between visits.
+  /* Saves from before the trail. The numbers are bigger now, so the same care is worth twice as much,
+     and nobody shrinks: how a friend looked is kept as the least it can be */
+  older(load,count,pals){
+    const saved=load('spook-trail-v2'),first=load('spook-night-v1'),favorites=load('spook-favs2');
+    return Array.from({length:5},(_,i)=>{
+      const prior=first?.team?.[i],entry=saved?.[i];
+      const spent=['strength','vitality','instinct'].reduce((v,k)=>v+count(prior?.[k],5),0);
+      const credit=Math.max(count(pals?.[i]?.snacks,3),Array.isArray(favorites)&&favorites.includes(i)?2:0);
+      const strength=count(entry?.food??credit,20)+Math.min(5,spent+count(first?.points,5));
+      const hearts=Math.floor(Math.max(0,Math.min(50,Number(this.love(i))||0))/10);
+      let stage=entry?.legacy===undefined?[1,3,6,10].filter(n=>strength>=n).length:count(entry.legacy,4);
+      while(stage<4&&strength>=[1,5,12,20][stage]&&hearts>=[1,2,3,5][stage])stage++;
+      return {strength:strength*2,legacy:stage,guards:count(entry?.wins,5),
+        day:typeof entry?.day==='string'?entry.day:'',earned:count(entry?.earned,NightModel.DAILY_STRENGTH)};
+    });
+  }
+  // Other tabs can finish a night or feed someone between visits.
   refresh(){
     if(!this.canSave())return;
     let raw;
-    try{raw=localStorage.getItem('spook-trail-v2')}catch{return}
+    try{raw=localStorage.getItem('spook-trail-v3')}catch{return}
     if(!raw||raw===this.snapshot)return;
     const latest=new NightModel({day:this.day,love:this.love});
     this.team=latest.team;
@@ -36,8 +50,11 @@ class NightModel {
   }
   save(){
     if(!this.canSave())return;
-    try{this.snapshot=JSON.stringify(this.team);localStorage.setItem('spook-trail-v2',this.snapshot)}catch{}
+    try{this.snapshot=JSON.stringify(this.team);localStorage.setItem('spook-trail-v3',this.snapshot)}catch{}
   }
+  /* Anything earned by playing. No daily limit */
+  add(i,n){this.refresh();const gain=Math.max(0,Math.round(n));this.team[i].strength+=gain;this.save();return gain}
+  /* Snacks in Your woods: a few a day for each friend, for showing up */
   remaining(i){
     const p=this.team[i];
     return NightModel.DAILY_STRENGTH-(p.day===this.day()?p.earned:0);
@@ -46,43 +63,48 @@ class NightModel {
     this.refresh();
     const pet=this.team[i],day=this.day();
     if(day!==pet.day){pet.day=day;pet.earned=0}
-    const gain=Math.min(favorite?2:1,NightModel.DAILY_STRENGTH-pet.earned,20-pet.food);
-    pet.food+=gain;
+    const gain=Math.min(favorite?2:1,NightModel.DAILY_STRENGTH-pet.earned);
+    pet.strength+=gain;
     pet.earned+=gain;
     this.save();
     return gain;
   }
-  meal(i){
-    let eaten=0;
+  /* The meal after a round. Its favorite fills it up for the whole amount, whenever it comes.
+     Without it, three snacks get you all but the last one */
+  meal(i,{top=4}={}){
+    let eaten=0,total=0,full=false;
     return {
-      get full(){return eaten>=NightModel.MEAL_SIZE},
+      get full(){return full},
+      get total(){return total},
       take:favorite=>{
-        if(eaten>=NightModel.MEAL_SIZE)return null;
+        if(full)return null;
         eaten++;
-        return this.feed(i,favorite);
+        const gain=this.add(i,favorite?top-total:total<top-1?1:0);
+        total+=gain;
+        full=favorite||eaten>=NightModel.MEAL_SIZE;
+        return gain;
       }
     };
   }
-  /* Pick a friend. Its next unbeaten night comes up first */
-  select(i){this.coat=i;this.pet=this.team[i];this.choose(Math.min(5,this.pet.wins+1))}
-  choose(n){this.wave=Math.max(1,Math.min(n,5,this.pet.wins+1));this.required=NightModel.REQUIRED[this.wave-1]}
-  growth(i){
-    const pet=this.team[i],strength=pet.food+pet.bonus;
-    const thresholds=[0,1,5,12,20],requiredHearts=[0,1,2,3,5];
+  select(i){this.coat=i;this.pet=this.team[i]}
+  /* Stood guard all night */
+  guarded(i,n){this.refresh();this.team[i].guards++;return this.add(i,n)}
+  hearts(i){
     const love=Number(this.love(i));
-    const hearts=Number.isFinite(love)?Math.max(0,Math.min(5,Math.floor(love/10))):0;
-    let stage=pet.legacy;
-    while(stage<4&&strength>=thresholds[stage+1]&&hearts>=requiredHearts[stage+1])stage++;
-    const label=['Young','Growing','Mature','Guardian','Legendary'][stage];
-    const needStrength=Math.max(0,(thresholds[stage+1]??0)-strength);
-    const needHearts=Math.max(0,(requiredHearts[stage+1]??0)-hearts);
-    const missing=[];
-    if(needHearts)missing.push(needHearts+' more heart'+(needHearts===1?'':'s'));
-    if(needStrength)missing.push(needStrength+' strength');
-    return {stage,label,strength,hearts,needs:missing.length?'Needs '+missing.join(' and '):''};
+    return Number.isFinite(love)?Math.max(0,Math.min(5,Math.floor(love/10))):0;
   }
-  get strength(){return this.pet.food+this.pet.bonus}
-  get ready(){return this.strength>=this.required}
-  /* A night survived is never lost */
-  win(){this.refresh();const first=this.wave>this.pet.wins;this.pet.wins=Math.max(this.pet.wins,this.wave);this.save();return first}
+  growth(i){
+    const pet=this.team[i],strength=pet.strength,hearts=this.hearts(i),{GROWS,BEST,STAGES}=NightModel;
+    let stage=pet.legacy;
+    while(stage<4&&strength>=GROWS[stage+1]&&(stage<3||hearts>=BEST))stage++;
+    /* Past Legendary the looks stay the same, but the number keeps going */
+    const extra=stage===4?Math.max(0,Math.floor((strength-GROWS[4])/20)):0;
+    const label=STAGES[stage]+(extra?' +'+extra:'');
+    const from=stage===4?GROWS[4]+extra*20:GROWS[stage],next=stage===4?from+20:GROWS[stage+1];
+    const goal=(stage===4?'Legendary +'+(extra+1):STAGES[stage+1])+' at '+next+(stage===3&&hearts<BEST?' and '+BEST+' hearts':'');
+    return {stage,extra,label,strength,hearts,from,next,goal};
+  }
+  get strength(){return this.pet.strength}
+  /* Whoever is best placed to stand guard */
+  strongest(among=5){let best=0;for(let i=1;i<among;i++)if(this.team[i].strength>this.team[best].strength)best=i;return best}
 }

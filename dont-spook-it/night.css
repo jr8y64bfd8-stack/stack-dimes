@@ -14,27 +14,24 @@
 }
 #nightUI h2{line-height:1.08}
 #nightUI p{margin:0;text-wrap:balance;color:#e3deef}
+#nWhen{font:700 16px/1 var(--pix);color:#b9c4ff!important}
 #nFriends{display:flex;gap:6px;justify-content:center}
-#nFriends button{flex:1;max-width:60px;display:grid;place-items:center}
+#nFriends button{flex:1;max-width:62px;display:grid;place-items:center;gap:5px}
 #nFriends svg{width:min(8vw,32px)}
+#nFriends small{font:700 16px/1 var(--pix);color:#a9eccc}
 #nFriends button[aria-pressed=true]{border-color:#ffcf88;background:#68404e;box-shadow:0 0 0 2px #ffc17433}
 #nBond{border-block:1px solid #c8beed33;padding:12px 0}
-#nPower{color:#a9eccc;font:700 18px var(--pix)}
-#nPips{display:flex;gap:4px;max-width:230px;margin:10px auto;justify-content:center}
-#nPips i{flex:1;max-width:44px;height:14px;background:#14132a;border:1px solid #837a99;border-radius:3px}
-#nPips .full{background:#8ce4ac;box-shadow:inset 0 -3px #519a81}
+#nPower{font:700 19px var(--pix)}
+#nBar{height:14px;margin:9px 0 8px;border-radius:4px;overflow:hidden;background:#0e0c20;box-shadow:inset 0 0 0 1px #837a9988}
+#nBar i{display:block;height:100%;background:#ffb25e;transform-origin:0 50%;transition:transform .35s cubic-bezier(.23,1,.32,1)}
+#nBond[data-ready=true] #nPower{color:#a9eccc}#nBond[data-ready=true] #nBar i{background:#8ce4ac}
 #nightUI .nRow{display:flex;justify-content:space-between;align-items:center}
-#nNights{display:flex;gap:6px;justify-content:center}
-#nightUI #nNights button{flex:1;max-width:52px;min-height:44px;padding:0;font-size:20px}
-#nightUI #nNights .done{background:#2b5a4c;border-color:#8ce4ac88}
-#nightUI #nNights button[aria-pressed=true]{border-color:#ffcf88;box-shadow:0 0 0 2px #ffc17455;color:#ffdc94}
-#nightUI #nNights button:disabled{opacity:.35}
-#nBeast{font:700 26px/1.08 var(--pix);color:#ffb3a6}
+#nBeast{font:700 30px/1.05 var(--pix);color:#ffb3a6}
 #nTip,#nIntro{font-size:15px}
 #nIntro:empty{display:none}
 #nightUI .nRow{gap:8px}#nightUI .nRow button{flex:1}
 #nightUI .nPanel{margin:auto auto 0}
 @media(max-height:650px){
   #nightUI .nPanel{gap:7px;padding:10px}
-  #nBond{padding:5px 0}#nPips{margin:6px auto}
+  #nBond{padding:6px 0}#nBar{margin:5px 0}#nBeast{font-size:25px}
 }

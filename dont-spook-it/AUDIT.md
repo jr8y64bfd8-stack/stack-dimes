@@ -4,11 +4,16 @@ For whoever didn't write the last change. Claude built what's described here and
 
 **Review only.** Don't change game code. Write the report to `docs/audits/YYYY-MM-DD-<who>.md`, push only that file, and add one line to the HANDOFF.md log. The owner decides what gets fixed and who fixes it.
 
-## What changed since the version you know (da53df2)
-- **Night is a new game.** The hold-and-release standoff, the arena and `arena.js` are gone. Your thumb stays on your friend. Stroking calms it, moving while the beast stares gets you seen, and you lift on LET GO. Rules are in `hunt-model.js` (no drawing), the show is in `hunt.js`, the camp menu is in `night-ui.js`.
-- **Five nights, five beasts:** The Hollow (walks off, comes back), The Listener (blind, hears fast strokes), The Twins (take turns), The Lurker (moves only when the lantern is out), The Copycat (a dark copy of your friend that fakes its jump). Strength needed: 1, 3, 5, 8, 12.
-- **Saves:** `night-model.js` keeps strength, meals, growth and wins, still under `spook-trail-v2`. The fight state is gone.
-- **Daytime rounds 6 and up were re-tuned.** Clover got harder and doubles back. Carrot and mosquitoes got easier. Breathing (eased in bb35a50) and acorn are the same as before.
+## Newest: the trail (branch `day-and-night`, not live)
+Read "The trail" in GAME_DESIGN.md first. Short version: five rounds make a day, night falls by itself, five beasts to beat, strength has no ceiling, and each beast leaves a permanent power.
+- **New files:** `journey-model.js` (days, nights, keepsakes, daily tricks, difficulty, no drawing), `trail-ui.js` and `trail.css` (goal screen, map, day titles, strength bar, ending).
+- **Rewritten:** `night-model.js` (strength without locks, saves under `spook-trail-v3`) and `night-ui.js` (camp).
+- **In `index.html`:** `Round` takes the day's trick and the keepsakes, `play`/`end`/`card` run the trail, `daylight()` moves the sun, `nightfall()`, `morning()`, `newDay()` and `finale()` join it together.
+- **Where Claude is least sure:** whether the day tricks feel fair or annoying on a phone, whether 25 to 45 seconds a round still drags by day 4, whether strength shows up enough while you play, and whether days past 6 are worth playing.
+
+## What changed before that (since da53df2)
+- **Night is a new game.** The hold-and-release standoff, the arena and `arena.js` are gone. Your thumb stays on your friend. Petting calms it, moving while the beast stares gets you seen, and you lift on LET GO. Rules are in `hunt-model.js` (no drawing), the show is in `hunt.js`, the camp menu is in `night-ui.js`.
+- **Five nights, five beasts:** The Hollow (walks off, comes back), The Listener (blind, hears fast petting), The Twins (take turns), The Lurker (moves only when the lantern is out), The Copycat (a dark copy of your friend that fakes its jump).
 - **Start screen:** new players see Play, World and Audio. The rest appears after the first friend. Rounds past the next one are locked.
 - **Readable numbers:** digits come from Jersey 15, because 5 looked like S and "first" read as "Arst" in the pixel font.
 - **Vibration** on iPhone, with a switch in Audio that shows only in the app.
@@ -22,24 +27,26 @@ From this folder. The Python ones need Playwright and Chromium or Chrome.
 | Command | Checks | Time |
 |---|---|---|
 | `node smoke-test.mjs` | All five daytime rounds can be won and lost, music, colors | seconds |
-| `node night-test.mjs` | Meals, daily limit, growth, old saves | seconds |
+| `node night-test.mjs` | Meals, daily snacks, growth, old saves | seconds |
+| `node journey-test.mjs` | Days, nights, keepsakes, order, old saves, and each day's trick in real rounds | seconds |
 | `node hunt-test.mjs` | Night rules, and win rates for three kinds of player | under a minute |
 | `python browser-test.py` | Layout at three sizes, first clover, pause, saved world | a minute |
 | `python audio-test.py` | Volumes, mute and all seven tracks make sound | a minute |
-| `python check-night.py` | Camp, all five beasts, losing, pausing, feeding, growth, blank buttons | a few minutes |
+| `python check-night.py` | Nightfall, camp, all five beasts, losing, pausing, feeding, growth, blank buttons | half a minute |
+| `python trail-test.py` | A new player through six days, five nights and the ending with real buttons, reloads, a lost night, an old save | half a minute |
 | `python loading-test.py` | Loading screen: slow, broken, no 3D, Reduce Motion, skipping, coming back | half a minute |
-| `python keyboard-test.py` | The whole game by keyboard, labels, legal pages, erase. Stops at the blanks until they're filled | a few minutes |
-| `python playtest/playtest.py` | Pretend players on every daytime round, plus all 25 friend and beast pairs | many minutes |
+| `python keyboard-test.py` | The whole game by keyboard, labels, legal pages, erase | half a minute |
+| `python playtest/playtest.py` | Pretend players on days 1, 3, 5 and 8, plus all 25 friend and beast pairs | many minutes |
 
-`SPOOK_CAPTURE_DIR=<folder> python check-night.py` saves screenshots. In the browser console, `__spook.startHunt(0,3,{practice:true,care:{hearts:5,strength:20}})` jumps to any night without touching saves. The first number is the friend (0 to 4), the second is the night (1 to 5).
+`SPOOK_CAPTURE_DIR=<folder>` in front of `check-night.py` or `trail-test.py` saves screenshots. In the browser console, `__spook.startHunt(0,3,{practice:true,care:{hearts:5,strength:20}})` jumps to any night without touching saves. The first number is the friend (0 to 4), the second is the night (1 to 5). `__spook.setWon(12);__spook.title()` puts you 12 rounds along the trail.
 
 ## Where to push hardest
-1. **Would a stranger get the night without being told?** The only teaching is a one-line tip at camp and short cues on screen.
+1. **Would a stranger know what they're playing for after one minute?** And would they get the night? Besides the goal screen there's only a one-line tip at camp and short cues.
 2. **Is it fair?** You should always see or hear a sign before a stare. The signs get shorter each night. Check the quick second look from the Twins and the Copycat's fake jump.
 3. **Is it readable with the sound off, and in a bright room?** The nights are very dark on purpose.
-4. **Are the win rates honest?** The pretend players are guesses. On a cared-for friend they put an average player at about 99, 94, 84, 53 and 52% for nights 1 to 5, and best-friend care at 99, 97, 88, 90 and 71%. Two things look off: a cared-for friend does barely better than a new one, and night 4 jumps from 53 to about 90% at best-friend care. Is middle care worth anything, and is night 4 a wall for everyone else?
-5. **Slow players hit a wall by day.** At round 13 the slow player wins 0 to about 35%, depending on the round. Is that where you'd want it?
-6. **What brings someone back tomorrow?** Nothing new happens after the five nights and full growth, which takes as little as five days.
+4. **Are the win rates honest?** The pretend players are guesses. With exactly the strength a night asks for they put an average player at about 88, 83, 68, 73 and 69% for nights 1 to 5, half of that strength at 79, 72, 56, 64 and 59%, and twice as much at 100, 99, 95, 94 and 89%. Night 3 is the dip. Is it a wall?
+5. **Is the day curve right?** Difficulty climbs all the way to day 5 or so, and strength pushes back. Check that a player who never feeds anyone feels it, and that one who feeds a lot still has to try.
+6. **What brings someone back tomorrow?** Daily snacks in Your woods and an endless trail. Is that enough?
 7. **Saves:** old saves, broken saves, two tabs, a friend renamed to something odd, the date rolling over in the middle of a meal.
 8. **Taps at bad moments:** pausing on the lunge, switching apps in the middle of a stare, a second finger, mashing buttons on the morning card.
 9. **App Store:** anything Apple would refuse, any missing credit, anything that calls the internet.

@@ -184,6 +184,7 @@ with sync_playwright() as pw:
     assert page.is_visible('#goThumb') and not page.errors, page.errors
     assert page.evaluate("__spook.music===firstScore && firstScore.track.name==='First Light'")
     page.click('#goThumb')
+    page.click('#goalGo')
     page.wait_for_function("__spook.music.track.name==='Dusk Woods'")
     print('Same music through intro and title, level music on Play')
     # Fast sunrise-only visit. Measure in-page so slow host polling isn't timed.
@@ -263,6 +264,7 @@ with sync_playwright() as pw:
     page.wait_for_function('!!window.__spook')
     page.wait_for_function(GONE)
     page.click('#goThumb')
+    page.click('#goalGo')
     assert page.evaluate('__spook.s.phase') == 'settle'
     # Icons and the home screen file are really there.
     for f in ['icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'app.webmanifest', 'art/dawn.webp', 'art/intro.mp4']:

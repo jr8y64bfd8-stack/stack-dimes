@@ -1,0 +1,63 @@
+/* Goal screen, trail map, day titles, strength bar and the ending. Script: trail-ui.js */
+.sheet{position:fixed;inset:0;z-index:14;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:clamp(8px,1.8dvh,18px);
+  overflow:auto;overscroll-behavior:contain;text-align:center;
+  padding:calc(var(--top) + clamp(12px,3dvh,30px)) calc(var(--right) + 16px) calc(var(--bot) + 18px) calc(var(--left) + 16px);
+  background:linear-gradient(#1a1230,#2a1d45 55%,#1a1230)}
+.sheet>*{width:100%;max-width:380px}
+.sheet p{margin:10px auto 0;max-width:24em;font:600 16px/1.35 var(--txt);text-wrap:balance}
+.sheet ol{list-style:none;margin:0;padding:0;display:grid;gap:clamp(8px,1.6dvh,16px);text-align:left}
+.pic{display:block;width:44px;height:44px;flex:none}
+#goal{justify-content:center;gap:clamp(12px,4dvh,38px)}
+#goal li{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:center;font:500 16px/1.35 var(--txt)}
+#goal canvas{width:128px;height:87px;image-rendering:pixelated;border-radius:8px;box-shadow:0 0 0 2px #fff1d633,0 4px #0f0a1e}
+#goal li b{display:block;font:700 21px/1.1 var(--pix);color:#ffda74;margin-bottom:4px}
+#trail li>*{display:flex;align-items:center;gap:12px;width:100%;min-height:clamp(50px,8.6dvh,80px);padding:8px 12px;border-radius:10px;background:#251b3bdd;border:1px solid #fff1d626;text-align:left;color:var(--cream)}
+#trail li span{flex:1}
+#trail li b{display:block;font:700 18px/1.15 var(--pix)}
+#trail li small{display:block;margin-top:3px;font:500 14px/1.3 var(--txt);color:#fff1d6cc}
+#trail li i{font:700 15px/1 var(--pix);color:#ffda74}
+#trail .done>*{background:#234338e6;border-color:#8ce4ac66}
+#trail .here>*{background:#4a2b45f2;border-color:#ffb077;box-shadow:0 0 0 2px #ffb07733}
+#trail .far{opacity:.72}
+#trail button:active{filter:brightness(1.2)}
+.tRow{display:flex;gap:10px}.tRow>*{flex:1}
+.track{display:flex;justify-content:center;align-items:center;gap:7px;margin-top:12px}
+.track i{width:15px;height:15px;border-radius:3px;background:#1a1230b3;box-shadow:inset 0 0 0 2px #fff1d655}
+.track i.on{background:#8ce4ac;box-shadow:inset 0 -3px #4f9f7a}
+.track i.now{box-shadow:inset 0 0 0 2px #ffda74}
+.track svg{width:22px;height:22px;margin-left:3px;fill:#b9b2dd88}.track svg.on{fill:#ffda74}
+#dayTrack{width:max-content;margin:0 auto;padding:7px 12px;background:#211a31d9;border-radius:8px}
+#gain{margin:14px auto 0;padding:10px 14px 11px;background:#211a31e6;border:1px solid #fff1d633;border-radius:10px;text-align:left}
+#gain>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:700 18px/1.2 var(--pix)}
+#gPlus{color:#8ce4ac;font-size:24px}
+#gBar{height:14px;margin:8px 0 7px;border-radius:4px;overflow:hidden;background:#0f0a1e;box-shadow:inset 0 0 0 1px #fff1d633}
+#gBar i{display:block;height:100%;background:linear-gradient(#a5f5b8,#66c98f);transform-origin:0 50%;transition:transform .7s cubic-bezier(.23,1,.32,1) .35s}
+#gNext{font:500 14px/1.35 var(--txt);color:#fff1d6d9}
+#gain.grew{border-color:#ffda74;box-shadow:0 0 0 3px #ffda7433}#gain.grew #gNext{color:#ffda74;font-weight:700}
+#over #otext{margin-top:8px}
+.go.dusk{background:#6a4fb0;color:#fff1d6}
+#splash{position:fixed;left:0;right:0;top:33dvh;z-index:4;display:grid;gap:6px;justify-items:center;padding:0 18px;text-align:center;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s cubic-bezier(.23,1,.32,1)}
+#splash.on{opacity:1;transform:none}
+#splash b{font:900 clamp(46px,15vw,72px)/.95 var(--pix);text-shadow:0 3px #4b2a52,0 6px #2b1b34}
+#splash strong{font:700 23px/1.15 var(--pix);color:#ffda74;padding:5px 12px;background:#211a31e6;border-radius:8px}
+#splash span{font:600 16px/1.35 var(--txt);padding:5px 12px;background:#211a31e6;border-radius:8px;max-width:22em;text-wrap:balance}
+#dayWash{position:fixed;inset:0;z-index:13;pointer-events:none;opacity:0;background:#ffe3b8;transition:opacity 1.1s cubic-bezier(.23,1,.32,1)}
+#prize{display:flex;align-items:center;gap:12px;margin:14px auto 0;padding:10px 14px;max-width:330px;text-align:left;background:#211a31f0;border:1px solid #ffda7488;border-radius:10px;box-shadow:0 0 0 3px #ffda7422}
+#prize b{display:block;font:700 19px/1.15 var(--pix);color:#ffda74}#prize small{display:block;margin-top:3px;font:500 14px/1.3 var(--txt)}
+#huntCard>div:first-child{max-width:370px}
+#huntCard p{padding:0 4px}
+#huntGain{display:block;margin-top:8px;font:700 21px/1.2 var(--pix);color:#8ce4ac;text-shadow:0 2px 3px #160e21,0 0 9px #160e21}#huntGain:empty{display:none}
+#saved{background:linear-gradient(#1a1026b3,#1a102633 34%,transparent 58%,#160f23d9);justify-content:space-between}
+#saved p{text-shadow:0 2px 3px #160e21,0 0 9px #160e21}
+#sCharms{display:flex;justify-content:center;gap:8px;margin-top:14px}#sCharms svg{width:46px;height:46px;padding:7px;background:#211a31e6;border-radius:8px}
+@media (max-height:670px){
+  .sheet p{font-size:15px;margin-top:6px}
+  #goal li{grid-template-columns:84px 1fr;gap:10px;font-size:14px;line-height:1.3}#goal canvas{width:84px;height:57px}#goal li b{font-size:18px;margin-bottom:2px}
+  #trail li>*{min-height:50px;padding:5px 10px}#trail li b{font-size:16px}#trail li small{font-size:13px;margin-top:1px}#trail .pic{width:32px;height:32px}
+  #dayTrack{padding:4px 10px}#gain{margin-top:8px;padding:7px 12px}#prize{margin-top:8px;padding:7px 12px}
+}
+@media (orientation:landscape) and (max-height:540px){
+  #goal,#trail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-content:center;justify-content:center;gap:10px 22px}#goal[hidden],#trail[hidden]{display:none}
+  #goal>*,#trail>*{max-width:none}#goal ol,#trail ol{grid-column:2;grid-row:1/3;gap:6px}
+  #splash{top:26dvh}
+}

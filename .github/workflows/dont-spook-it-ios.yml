@@ -33,6 +33,7 @@ jobs:
           node smoke-test.mjs
           node night-test.mjs
           if [ -f hunt-test.mjs ]; then node hunt-test.mjs; fi
+          if [ -f journey-test.mjs ]; then node journey-test.mjs; fi
       - name: Put the game in the app
         run: |
           npm ci
@@ -57,6 +58,7 @@ jobs:
           (xcrun simctl launch --console-pty "$ID" com.dontspookit.app > shots/console.txt 2>&1 &)
           sleep 3; xcrun simctl io "$ID" screenshot shots/0-loading.png
           until_says "DEMO ready" 130; step="taking pictures"; xcrun simctl io "$ID" screenshot shots/1-title.png
+          until_says "DEMO goal" 30; xcrun simctl io "$ID" screenshot shots/1b-goal.png
           until_says "DEMO fps" 40; xcrun simctl io "$ID" screenshot shots/2-first-round.png
           sleep 15; xcrun simctl io "$ID" screenshot shots/3-later.png; step="checking the results"
           grep "DEMO" shots/console.txt | while read -r line; do echo "::notice title=On the simulated iPhone::$line"; done

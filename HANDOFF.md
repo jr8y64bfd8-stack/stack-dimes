@@ -9,7 +9,7 @@ Written 2026-12-20 when the work moved over from Claude. Each game's full status
 | Game | Folder | Play link | Where it stands |
 |---|---|---|---|
 | Stack Dimes (TIG welding) | repo root | https://jr8y64bfd8-stack.github.io/stack-dimes/ | Main project. 3D test 9. First one going to the App Store |
-| Don't Spook It (hold-still) | `dont-spook-it/` | https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/ | Playable, with day rounds and five nights. iPhone package builds in `dont-spook-it-app/`. Audit brief: `dont-spook-it/AUDIT.md` |
+| Don't Spook It (hold-still) | `dont-spook-it/` | https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/ | Playable, with day rounds and five nights. The day and night trail is on branch `day-and-night`. iPhone package builds in `dont-spook-it-app/`. Audit brief: `dont-spook-it/AUDIT.md` |
 | Stackday (daily stacking) | `stackday/` | https://jr8y64bfd8-stack.github.io/stack-dimes/stackday/ | Early web game, one file. Parked |
 | Will It Clear? (arcade) | `will-it-clear-arcade/` | https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/ | Arcade v21 on Pages. See docs/other-games.md for baseline and device checks |
 
@@ -58,6 +58,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-23 Claude built the day and night trail on branch `day-and-night`, NOT live. It starts from `intro-clip`, so it has the movie and First Light too: build on this branch, not on intro-clip, until the owner OKs it for main. He said the levels felt monotonous and round 10 wasn't rewarding, and asked for night to come by itself, reasons to keep getting stronger and a screen that says what the game is for. Read "The trail" in dont-spook-it/GAME_DESIGN.md first. New files: journey-model.js, trail-ui.js, trail.css, journey-test.mjs, trail-test.py. Night strength locks are gone, saves moved to spook-journey and spook-trail-v3 (old keys are read once, never written). The title now plays the world or track you pick there. "Stroke" is "pet" everywhere, at the owner's request. Next: he plays it on his iPhone, then Codex reviews it with AUDIT.md.
 - 2026-12-23 Codex added First Light to the intro and title on intro-clip. On iPhone listen through the handoff, try Play music if prompted, then check the level change and mute.
 - 2026-12-23 Codex restored the Hollow to the intro-clip movie. On iPhone check the antlers moving in from the right behind Bramble around seconds 3–4. First-visit behavior is unchanged.
 - 2026-12-23 Codex added a silent five-second Bramble movie on intro-clip. On iPhone check a fresh visit, tap over Play to skip, reload, return from Help, then try Reduce Motion and Low Power Mode.
