@@ -23,8 +23,15 @@ const sprites={
   target:['...rrrrrr...','..rffffffr..','.rffrrrrffr.','rffrffffrffr','rfrffrrffrfr','rfrfrhhrfrfr','rfrfrhhrfrfr','rfrffrrffrfr','rffrffffrffr','.rffrrrrffr.','..rffffffr..','...rrrrrr...'],
   lock:['...gggg...','..g....g..','..g....g..','.gggggggg.','.gppppppg.','.gppddppg.','.gppddppg.','.gppppppg.','.gggggggg.'],
   check:['..........e','.........ee','........ee.','.e.....ee..','.ee...ee...','..ee.ee....','...eee.....','....e......'],
-  next:['..dd......dd','..dddd....dd','..dddddd..dd','..dddddddddd','..dddddddddd','..dddddd..dd','..dddd....dd','..dd......dd']
+  next:['..dd......dd','..dddd....dd','..dddddd..dd','..dddddddddd','..dddddddddd','..dddddd..dd','..dddd....dd','..dd......dd'],
+  tape:['.dddddddddd.','dppppppppppd','dpffffffffpd','dpfyyffyyfpd','dpfdyffydfpd','dpfyyffyyfpd','dpffffffffpd','dppprrrrpppd','.dddddddddd.'],
+  pause:['............','..fff..fff..','..fff..fff..','..fff..fff..','..fff..fff..','..fff..fff..','..fff..fff..','..fff..fff..','..fff..fff..'],
+  palette:['...ffffff...','.ffffffffff.','ffrfffffcfff','fffffffffff.','ffyfff..ff..','fffff....f..','ffefff..ff..','.ffffffff...','..ffffff....'],
+  film:['pppppppppppp','pfppfppfppfp','pppppppppppp','pccccppccccp','pccccppccccp','pccccppccccp','pppppppppppp','pfppfppfppfp','pppppppppppp']
 };
+sprites.nextL=sprites.next.map(r=>r.replace(/d/g,'f'));
+sprites.prevL=sprites.nextL.map(r=>[...r].reverse().join(''));
+sprites.playL=sprites.play.map(r=>r.replace(/d/g,'f'));
 const palette={e:'#8ff0b0',n:'#d08a4a',v:'#d6dde6',c:'#9ff3ff',r:'#ec6a5c',k:'#b3434a',g:'#6c6884',d:'#322d40',o:'#dd7950',y:'#ecb454',f:'#fff0cc',s:'#b47843',h:'#ffe39e',p:'#a8a4c9'};
 // Medal sprites share one shape; only the metal color changes.
 const medalShape=['..rr....rr..','..rk....kr..','...rk..kr...','....kmmk....','...mmmmmm...','..mmfmmmmm..','..mmfmmmmm..','..mmmmmmmm..','...mmmmmm...','....mmmm....'];

@@ -15,7 +15,33 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def press_start(page):
+    """The title screen opens on every load; PRESS START goes to the game."""
+    page.wait_for_function("document.querySelector('#title') && document.querySelector('#prompt').textContent.length > 0")
+    if page.evaluate("document.querySelector('#title').open"):
+        page.tap("#title-start")
+        expect(page.locator("#title")).to_be_hidden(timeout=3000)
+
+
+def check_title(page):
+    expect(page.locator("#title")).to_be_visible()
+    expect(page.locator("#title-start")).to_be_in_viewport(ratio=0.99)
+    expect(page.locator("#title-sound")).to_have_attribute("aria-pressed", "true")
+    page.tap("#title-sound")
+    expect(page.locator("#title-sound")).to_have_attribute("aria-pressed", "false")
+    assert page.evaluate("localStorage.getItem('will-it-clear.sound.v1')") == "off"
+    page.tap("#title-start")
+    expect(page.locator("#title")).to_be_hidden(timeout=3000)
+    expect(page.locator("#sound-label")).to_have_text("Sound off")
+    # A friend's challenge link is a fresh page load that skips the title.
+    page.goto(page.url.split("#")[0] + "index.html#c-1a2b3c-500")
+    expect(page.locator("#challenge")).to_be_visible()
+    assert not page.evaluate("document.querySelector('#title').open")
+    print("Title screen, sound choice and challenge links passed")
+
+
 def check_arcade(page):
+    press_start(page)
     page.wait_for_function("document.querySelector('#prompt').textContent.includes('Will')")
     for width, height in ((320, 568), (430, 932), (390, 844)):
         page.set_viewport_size(dict(width=width, height=height))
@@ -47,6 +73,7 @@ def check_arcade(page):
     slider.tap(position=dict(x=2, y=18))
     expect(slider).to_have_value("-6")
     page.reload()
+    press_start(page)
     expect(slider).to_have_value("-6")
     expect(page.locator("#peeks")).to_have_text("2")
     page.tap("#menu")
@@ -95,6 +122,7 @@ def check_arcade(page):
 
 
 def check_rush(page):
+    press_start(page)
     # Check the normal animation before exercising instant settlement.
     page.tap("#launch-rush")
     page.tap("#rush-action")
@@ -120,27 +148,35 @@ def check_rush(page):
     page.tap("#rush-game .tool")
     expect(page.locator("#round")).to_have_text("001")
     page.reload()
+    press_start(page)
     page.tap("#menu")
     page.tap(".mode-card.rush")
     expect(page.locator("#rush-best")).to_have_text(score)
     print("Beam Rush touch, retry, saved best and return to Arcade passed")
     page.tap("#rush-game .tool")
-    peaks = page.evaluate("""async () => {
+    songs = page.evaluate("""async () => {
         const {createSynthwave} = await import('./audio.js')
-        const ctx = new OfflineAudioContext(2,44100*6,44100)
-        const song = createSynthwave(ctx,ctx.destination)
-        song.render(32)
-        const buffer = await ctx.startRendering()
-        const l = buffer.getChannelData(0), r = buffer.getChannelData(1)
-        let peak = 0, width = 0
-        for(let i=0;i<l.length;i++){
-          peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))
-          width = Math.max(width, Math.abs(l[i]-r[i]))
+        const {SONGS} = await import('./music.js')
+        const out = {}
+        for (const id of Object.keys(SONGS)) {
+          const ctx = new OfflineAudioContext(2,44100*6,44100)
+          const song = createSynthwave(ctx,ctx.destination,SONGS[id])
+          song.render(32)
+          const buffer = await ctx.startRendering()
+          const l = buffer.getChannelData(0), r = buffer.getChannelData(1)
+          let peak = 0, width = 0
+          for(let i=0;i<l.length;i++){
+            peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))
+            width = Math.max(width, Math.abs(l[i]-r[i]))
+          }
+          out[id] = [peak,width]
         }
-        return [peak,width]
+        return out
     }""")
-    assert 0 < peaks[0] < 1 and peaks[1] > 0, peaks
-    print("Stereo soundtrack intro passed")
+    assert len(songs) == 5, songs
+    for song_id, (peak, width) in songs.items():
+        assert 0 < peak < 1 and width > 0, (song_id, peak, width)
+    print("Stereo soundtrack, all five songs, passed")
 
 
 def check_watch(page):
@@ -163,7 +199,8 @@ def main():
         browser = pw.chromium.launch(executable_path=which("chromium"))
         try:
             for test, path, width, height in (
-                (check_arcade, "", 390, 844), (check_rush, "", 320, 568), (check_watch, "watch.html", 184, 224)
+                (check_title, "", 390, 844), (check_arcade, "", 390, 844), (check_rush, "", 320, 568),
+                (check_watch, "watch.html", 184, 224)
             ):
                 page = browser.new_page(viewport=dict(width=width, height=height),
                                         is_mobile=True, has_touch=True, device_scale_factor=2)

@@ -6,7 +6,9 @@ import {random} from './engine.js';
 const TAU=Math.PI*2;
 const lerp=(a,b,t)=>a+(b-a)*t;
 // Live-effect tuning.
-export const SYNTH={gridLines:11,gridIdleSpeed:.32,gridDriveSpeed:.7,rainDrops:80,shimmers:46};
+export const SYNTH={gridLines:11,gridIdleSpeed:.32,gridDriveSpeed:.7,rainDrops:80,shimmers:46,
+  // Crash glitch: how many bands jump, how far (share of the width), and their neon fringes.
+  glitchBands:4,glitchShift:.12,glitchPink:'rgba(255,60,210,.38)',glitchCyan:'rgba(60,240,255,.38)'};
 // How fast each named layer slides with the camera (1 = same speed as the road).
 const DEPTH={sky:.03,far:.15,mid:.35,floor:.85,near:1};
 const ORDER=['sky','far','mid','floor','near'];

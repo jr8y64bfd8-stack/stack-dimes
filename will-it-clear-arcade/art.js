@@ -472,6 +472,7 @@ export function makeScene(canvas,scaleNode,backdrop){
   let front=0, data=null,fg=null,layers=null,W=0,H=0,cssW=0,cssH=0,dpr=1,fraction=0,reveal=false,raf=0,finish=null,arrived=null,start=0;
   let crashTime=null, onImpact=null, clock=0, bonkAt=null, bonked=false, bonkRaf=0, apeBox=null, anchor=null;
   let idle=false, idleRaf=0, idleT0=0, introAt=null, guessMark=null, trail=null, look={paint:'factory'};
+  let glitchUntil=0, glitchMs=1, glitchRaf=0, glitchBuf=null;
   const S=2;// the pixel canvas renders at 2x for half-pixel motion
   function dust(d,x,base,color){
     // Puffs kicked up behind the rear wheels while the vehicle is rolling.
@@ -572,6 +573,25 @@ export function makeScene(canvas,scaleNode,backdrop){
       }
     }
     if(tintFill){ctx.save();ctx.globalCompositeOperation='source-atop';ctx.fillStyle=tintFill;ctx.fillRect(0,0,W,H);ctx.restore();}
+    if(glitchUntil)glitchPass(now);
+  }
+  // Worn-tape glitch on a crash: a few bands of the frame jump sideways with neon fringes.
+  function glitchPass(now){
+    const k=(glitchUntil-now)/glitchMs;if(k<=0){glitchUntil=0;return;}
+    const cw=canvas.width,ch=canvas.height;
+    // One snapshot of the finished frame; the bands are cut from it.
+    if(!glitchBuf)glitchBuf=document.createElement('canvas');
+    if(glitchBuf.width!==cw)glitchBuf.width=cw;
+    if(glitchBuf.height!==ch)glitchBuf.height=ch;
+    const g=glitchBuf.getContext('2d');g.clearRect(0,0,cw,ch);g.drawImage(canvas,0,0);
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;
+    for(let i=0;i<SYNTH.glitchBands;i++){
+      const h=Math.max(4,Math.round(ch*(.03+Math.random()*.1))),y=Math.round(Math.random()*(ch-h)),dx=Math.round((Math.random()-.5)*cw*SYNTH.glitchShift*k);
+      ctx.drawImage(glitchBuf,0,y,cw,h,dx,y,cw,h);
+      ctx.globalCompositeOperation='screen';ctx.fillStyle=i%2?SYNTH.glitchPink:SYNTH.glitchCyan;
+      ctx.fillRect(dx,y,cw,Math.max(2,h>>2));ctx.globalCompositeOperation='source-over';
+    }
+    ctx.restore();
   }
   // While the player is deciding, keep the scene gently alive at a low frame rate.
   function startIdle(){
@@ -650,7 +670,7 @@ export function makeScene(canvas,scaleNode,backdrop){
       if(!isResult&&!calm)startIdle();
     },
     dispose(){
-      stopIdle();cancelAnimationFrame(raf);cancelAnimationFrame(bonkRaf);
+      stopIdle();cancelAnimationFrame(raf);cancelAnimationFrame(bonkRaf);cancelAnimationFrame(glitchRaf);glitchUntil=0;if(glitchBuf){glitchBuf.width=0;glitchBuf=null;}
       observer.disconnect();releaseScene();data=null;finish=null;arrived=null;onImpact=null;
     },
     run(done,impact,arrive,opts={}){
@@ -682,6 +702,13 @@ export function makeScene(canvas,scaleNode,backdrop){
     },
     // Garage look: the equipped paint job.
     setLook(next){look={...look,...next};if(!raf&&!idle)render();},
+    glitch(ms=300){
+      if(!data||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+      glitchMs=ms;glitchUntil=performance.now()+ms;
+      cancelAnimationFrame(glitchRaf);
+      const loop=()=>{if(!raf&&!idle)render();if(glitchUntil&&performance.now()<glitchUntil)glitchRaf=requestAnimationFrame(loop);else{glitchUntil=0;if(!raf)render();}};
+      glitchRaf=requestAnimationFrame(loop);
+    },
     bonk(){
       bonked=true;bonkAt=performance.now();cancelAnimationFrame(bonkRaf);
       const loop=()=>{if(!raf)render();if((performance.now()-bonkAt)/1000<1.5)bonkRaf=requestAnimationFrame(loop);};loop();

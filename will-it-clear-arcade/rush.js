@@ -21,7 +21,7 @@ export function rushScore(gaps){
   return {total,chain,clears,tight,points};
 }
 
-export function createRush({profile,play,stop,cue,finish,look,level}){
+export function createRush({profile,play,stop,cue,finish,reveal,look,level}){
   const $=id=>document.getElementById('rush-'+id);
   const box=$('game'),action=$('action'),marker=$('marker');
   const landscape=matchMedia('(orientation:landscape) and (max-height:500px) and (pointer:coarse)');
@@ -81,6 +81,7 @@ export function createRush({profile,play,stop,cue,finish,look,level}){
     $('message').textContent=mark+'  +'+points+summary;
     action.disabled=false;action.textContent=end?'Race again':'Next bridge';
     if(end){
+      reveal?.();
       $('rules').hidden=true;$('prize').hidden=false;
       $('prize').textContent='+'+clears+' bolts  ·  +'+Math.floor(total/4)+' XP';
     }
@@ -114,6 +115,7 @@ export function createRush({profile,play,stop,cue,finish,look,level}){
   });
   action.addEventListener('keydown',e=>{if(e.repeat)e.preventDefault();});
   box.addEventListener('close',()=>{
+    reveal?.();
     cancelAnimationFrame(frame);phase='closed';stop();scene?.dispose();scene=null;
     level(null);
   });

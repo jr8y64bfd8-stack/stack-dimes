@@ -105,7 +105,7 @@ export function setBloodEnabled(enabled){bloodEnabled=!!enabled;}
 // Solve each arc from the launch position at emission. Gravity is shared by
 // every drop, including the longer fall from the canopy. No frame history.
 export function splat(d,cx,cy,t,count,reach,lift,dir,ground,pal=berry){
-  if(!bloodEnabled||t<0||t>1.3)return;
+  if((!bloodEnabled&&pal===berry)||t<0||t>1.3)return;
   const [main,dark,shine]=pal,gravity=610;
   for(let i=0;i<count;i++){
     const age=t-(i%3)*.012;
@@ -130,7 +130,7 @@ export function splat(d,cx,cy,t,count,reach,lift,dir,ground,pal=berry){
   }
 }
 export function puddle(d,cx,y,w,pal=berry){
-  if(!bloodEnabled||w<4)return;
+  if((!bloodEnabled&&pal===berry)||w<4)return;
   const [main,dark,shine]=pal;
   d.r(cx-w/2,y+1,w,2,dark);
   d.r(cx-w*.38,y,w*.76,4,dark);
