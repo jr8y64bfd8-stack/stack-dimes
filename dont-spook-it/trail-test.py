@@ -174,6 +174,7 @@ with sync_playwright() as pw:
         else:
             # The last win, then a sunrise that says something new. Everybody walks in and gets a share.
             assert page.inner_text('#huntHead') == 'The last one is gone.'
+            card = page.evaluate('Object.fromEntries(Object.entries(localStorage))')
             shares = page.evaluate('__spook.night.team.map(t=>t.strength)')
             page.click('#huntAgain')
             page.wait_for_timeout(650)
@@ -208,6 +209,20 @@ with sync_playwright() as pw:
     assert page.is_visible('#trail')
     page.keyboard.press('Escape')
     assert page.is_hidden('#trail')
+    # Closing the game on the last win card doesn't cost you the sunrise.
+    late = visit(browser.new_context(**phone), **card)
+    assert late.inner_text('#goThumb') == 'Watch the sun come up' and late.inner_text('#note') == 'The last one is gone.'
+    late.click('#goThumb')
+    late.wait_for_timeout(650)
+    assert late.evaluate('__spook.s.phase') == 'saved'
+    late.evaluate('run(280)')
+    late.wait_for_timeout(700)
+    assert late.evaluate('__spook.night.team.map(t=>t.strength)') == shares
+    late.click('#sGo')
+    assert late.evaluate('[__spook.world,__spook.journey.day,__spook.s.phase]') == ['Dawn', 6, 'settle']
+    reload(late)
+    assert late.inner_text('#goThumb') == 'Day 6, round 1'
+    late.context.close()
     # The World button is still yours, and the title plays what you pick.
     page.click('#world')
     assert page.evaluate('__spook.world') == 'Dusk' and abs(page.evaluate('__spook.light')-.49) < .001

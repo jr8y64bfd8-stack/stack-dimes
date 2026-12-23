@@ -1725,7 +1725,7 @@ function releaseWake(){wakeGeneration++;const old=lock;lock=null;if(old&&!old.re
 const show=id=>{for(const s of['start','over'])$(s).hidden=s!==id;$('quit').hidden=true;$('hud').hidden=$('pause').hidden=!!id;$('world').hidden=!id;padHide(!!id||mode!=='thumb')};
 function title(){closeAudioPanel();trail.close();sheet('');sink=null;phase='title';catchUp();$('tips').hidden=false;$('woods').hidden=true;$('quit').textContent='Quit';$('cloverTarget').hidden=true;round=null;touch.down=false;touch.id=null;releaseWake();removeEventListener('devicemotion',onMove);clearScare();if(rabbit){releaseObject(rabbit.root,true);rabbit=null}herd(true);if(!won){cast(0);rabbit.p.set(-.5,0,-2.9);rabbit.yaw=rabbit.wantYaw=.12;rabbit.mood('alert');rabbit.turnIn=5}
   snack.visible=true;den();show('start');$('goHand').hidden=!canMove||!won;$('explore').hidden=$('goWoods').hidden=$('dayTrack').hidden=!won;$('goThumb').textContent=trail.nextName();$('goThumb').classList.toggle('dusk',journey.due);trail.track();
-  $('note').textContent=journey.due?'Something is moving in the trees.':journey.day>1?trail.dayTitle(journey.day).filter(Boolean).join(': '):'';kbFocus('start')}
+  $('note').textContent=journey.due?'Something is moving in the trees.':journey.sunrise?'The last one is gone.':journey.day>1?trail.dayTitle(journey.day).filter(Boolean).join(': '):'';kbFocus('start')}
 /* Other tabs can play too. Take in what they saved before showing or starting anything */
 function catchUp(){journey.refresh();night.refresh();syncPals();const n=Number(readSave(KEY));won=Math.max(won,Number.isSafeInteger(n)?clamp(n,0,COATS.length):0,Math.min(COATS.length,journey.level))}
 function readSave(key){try{return currentSave()?localStorage.getItem(key):null}catch{return null}}
@@ -1739,7 +1739,7 @@ async function begin(m){wake();if(m==='hand'){if(!toldMotion&&window.DeviceMotio
   mode=m;onward()}
 let nowLv=0,lastG=-1,fails=0,failLv=-1;
 /* The next thing on the trail: a round, or the night once five are done */
-function onward(){catchUp();if(mode==='thumb'&&journey.due)nightfall();else play()}
+function onward(){catchUp();if(mode==='thumb'&&journey.sunrise)finale(Math.max(0,night.team.findIndex(t=>t.beat>>4&1)));else if(mode==='thumb'&&journey.due)nightfall();else play()}
 /* Rounds are numbered straight through the trail. Each day everyone comes by once, in that day's order, with that day's trick.
    Anything below journey.level is a replay from the start screen: it still feeds a friend, but the trail doesn't move */
 function play(lv=journey.level,force=-1,gentle=false){catchUp();closeAudioPanel();trail.close();
@@ -2102,7 +2102,7 @@ function frame(now){
   if(!held){tick(clamp(raw||.016,.001,.05));renderView()}}
 $('world').onclick=()=>{picked=true;musicMode='auto';try{saveValue('spook-music-v2','auto')}catch{}setWorld((worldIndex+1)%(journey.saved?WORLDS.length:DAWN));toast('World: '+WORLDS[worldIndex].name+' · '+trackName())};
 await boot.step(.92);
-addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();light=journey.light;{const w=journey.arrive();if(w>=0)worldIndex=w}setWorld(worldIndex);title();
+addEventListener('resize',()=>{size();sizePad();paintReadyClover()});size();light=journey.light;{const w=journey.sunrise?-1:journey.arrive();if(w>=0)worldIndex=w}setWorld(worldIndex);title();
 /* While the movie covers the game nothing is being drawn, so the music needs a clock of its own */
 function filmScore(){const run=()=>{if(music&&tunes&&loud&&musicVolume>0&&ac?.state==='running')music.pump(6)};wake();swell();run();const t=setInterval(run,1000);return()=>clearInterval(t)}
 /* The movie can still start after the game is ready. Then the music is already ours */

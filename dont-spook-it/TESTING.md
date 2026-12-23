@@ -24,10 +24,10 @@ Small and large phone if you have both.
 - `node playtest/players.mjs 60` at 390x844, days 1 to 10, 9,000 rounds. Half of the rounds end within 27.4, 27.8 and 28.5 seconds for good, average and sloppy players, 90% within 30.6, 31.1 and 32.3, the longest took 39.3. 91 to 96% are between 25 and 35. Standing still is 22 to 29%. Wins: 100, 99 and 83%. At 320x568: 100, 99 and 87%, and nothing over 40 seconds.
 - The sloppy player's worst first-try days are 6 (53%), 10 (67%) and 3 (76%). With the help after each loss it needs 1.7, 1.4 and 1.4 tries on average there, five at most.
 - hunt-test hasn't moved: 88, 83, 68, 73 and 69% for an average player with what the night asks for.
-- playtest, two games a cell: good and ok won everything, and all 25 careful friend and beast pairs won.
+- playtest, two games a cell: the good player won all 40, the average one 39 (one day 3 carrot lost), and all 25 careful friend and beast pairs won.
 - Update from the live version at the same address: three days, three nights and two more rounds played with the live code, then this version. Same place, strength, hearts, names, keepsakes and nights. No movie for a returning player. No errors. Saves from before the trail with 23, 31 and 40 rounds, opened once on the live version, got their dropped rounds back (18, 26 and 35).
 - Work per frame is the same as the live version in every forest, under 0.3 ms of game code on the test machine. Dawn draws less than Mushroom. The page is 47 KB bigger.
-- iPhone build on GitHub, run 51412862144 (the end of Phase 5): built, opened, goal screen up, first round started, 43 fps on a simulated iPhone.
+- iPhone build on GitHub, run 51412862144 (the end of Phase 5): built, opened, goal screen up, first round started, 43 fps on a simulated iPhone. A second build, after the final pass, waited 15 minutes and never got a Mac (51418804073).
 - Looked at every changed screen on 320x568, 390x844 and 844x390.
 - Not checked: a real iPhone. See the list above.
 

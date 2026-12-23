@@ -22,8 +22,10 @@ for(let night=1;night<=8;night++){
   assert.deepEqual([j.day,j.step,j.tries,j.level],[night+1,0,0,night*5]);
   assert.equal(j.saved,night>=5);
   CHARMS.forEach((c,k)=>assert.equal(j.has(c.id),night>k,c.id));
+  assert.deepEqual([j.sunrise,new Journey().sunrise],[night===5,night===5],'The sunrise waits until somebody watches it, even after closing the game');
   assert.equal(j.arrive(),night<5?night:[5,0,1,2,3,4][(night-5)%6],'The next forest, and a new one after the last beast');
   assert.equal(j.arrive(),-1,'Only once a day');
+  assert.equal(j.sunrise,false);
 }
 
 // A keepsake turns gold once all five friends have beaten its beast, and helps more

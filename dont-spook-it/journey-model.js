@@ -104,6 +104,8 @@ class Journey{
   lose(mark){if(!this.holds(mark)||!this.due)return false;this.tries++;this.save();return this.tries<=3}
   tell(){this.refresh();this.told=true;this.save()}
   /* A new day walks you into the next forest, once. After that the World button is yours */
+  /* The last beast is gone and nobody has watched the sun come up yet. It waits, even if the game was closed on the win card */
+  get sunrise(){return this.nights===Journey.NIGHTS&&!this.step&&this.arrived<=Journey.NIGHTS}
   arrive(){this.refresh();if(this.arrived>=this.day)return -1;this.arrived=this.day;this.save();return Journey.world(this.day)}
   /* The sixth forest opens when the woods are saved, and day 6 starts there */
   static world(day){return day<=5?day-1:[5,0,1,2,3,4][(day-6)%6]}

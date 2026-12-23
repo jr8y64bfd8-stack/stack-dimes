@@ -76,7 +76,7 @@ function createTrailUI({Journey,journey,night,CHARMS,TWISTS,BEASTS,COATS,PIX,ART
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!map.hidden)$('tBack').click()});
   $('tHow').onclick=()=>showGoal(()=>{map.hidden=false;onFocus('trail')});
   /* What the big button does next */
-  const nextName=()=>journey.due?`Night ${journey.day}: ${BEASTS[Journey.beast(journey.day)-1].name}`:journey.level?`Day ${journey.day}, round ${journey.step+1}`:'Play';
+  const nextName=()=>journey.sunrise?'Watch the sun come up':journey.due?`Night ${journey.day}: ${BEASTS[Journey.beast(journey.day)-1].name}`:journey.level?`Day ${journey.day}, round ${journey.step+1}`:'Play';
   /* Five dots and a moon */
   function track(){const s=journey.step;document.querySelectorAll('[data-track]').forEach(t=>{t.setAttribute('role','img');t.setAttribute('aria-label',`Day ${journey.day}: ${s} of 5 rounds done, then night`);
     t.innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<s?'on':i===s?'now':''}"></i>`).join('')+`<svg class="${s>=5?'on':''}" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h3v1H5v1H4v3h1v1h2v1H6v1H2V7H1V6H0V2h1V1h2z"/></svg>`})}

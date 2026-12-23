@@ -6,7 +6,7 @@
 - Watch the intro any time from How it works, or from Help.
 ## Reasons to keep going
 - The Copycat's mask pays its extra strength on every finished meal. Without a favorite it used to pay nothing.
-- Beating the last beast ends in a sunrise. Dawn is a new forest with First Light playing, everybody walks in, and each friend gets 5 strength.
+- Beating the last beast ends in a sunrise. Dawn is a new forest with First Light playing, everybody walks in, and each friend gets 5 strength. Close the game on the win card and the sunrise waits for you.
 - After that there's a board to fill: five friends, five beasts. Get all five past one and its keepsake turns gold, helps more, and lights a lantern in Dawn's old tree.
 - Every friend has a knack for one beast, and camp shows who. The strongest one isn't always the right one anymore.
 - From night 6 a beast that has never met your friend is easier to surprise.
