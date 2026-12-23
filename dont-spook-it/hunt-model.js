@@ -17,6 +17,8 @@ class Hunt{
     this.brave=(1-.07*Math.min(5,hearts))*calm*(1-.2*edge)*(1-.3*mercy);   /* hearts: fear builds slower */
     this.slack=20+Math.max(0,Math.min(20,.4*strength-1))*.9;    /* strength: more room to twitch, */
     this.guts=(1-(edge>0?.4:.5)*edge)*(1-.45*mercy);            /* and the beast takes longer to be sure. Mercy grows with every loss */
+    /* What strength takes for you, next to a friend who was never fed. Shown on the bar */
+    this.armor=(1-(edge>0?.4:.5)*edge)/1.3;this.block=this.rest=0;this.stood=false;
     this.loudAt=night===2?380:950;                /* the Listener hears a hurried hand */
     this.fear=.28;this.seen=0;this.t=0;this.peak=0;this.caught=0;this.stroked=0;
     this.off=0;this.events=[];this.side=rnd()<.5?-1:1;
@@ -72,9 +74,10 @@ class Hunt{
     this.fear=Math.max(0,this.fear+(up-.4*good)*dt);this.stroked+=good*dt;
     this.loud=held&&!this.looking&&speed>this.loudAt;
     if(this.looking){this.late+=dt;
-      if(this.late>.24-.02*(this.level-1)&&held){const over=speed-this.slack;if(over>0){this.seen+=Math.min(1,.2+over/210)*(2.2+.4*(this.level-1))*this.guts*dt;if(!this.hot){this.hot=true;this.caught++;this.events.push('caught')}}else if(speed<this.slack*.6)this.hot=false}}
+      if(this.late>.24-.02*(this.level-1)&&held){const over=speed-this.slack;if(over>0){const up=Math.min(1,.2+over/210)*(2.2+.4*(this.level-1))*this.guts*dt;this.seen+=up;this.block+=up*(1/this.armor-1);this.rest=.7;if(!this.hot){this.hot=true;this.caught++;this.events.push('caught')}}else if(speed<this.slack*.6)this.hot=false}}
     else{this.hot=false;if(this.loud)this.seen+=(this.night===2?.42:.3)*dt;else this.seen=Math.max(0,this.seen-.05*dt)}
-    this.peak=Math.max(this.peak,this.seen);
+    this.peak=Math.max(this.peak,this.seen);if((this.rest-=dt)<0)this.block=Math.max(0,this.block-dt*.8);
+    if(!this.stood&&this.seen<1&&this.seen+this.block>=1){this.stood=true;this.events.push('stood')}
     if(this.seen>=1){this.seen=1;this.lose(this.loud?'loud':'seen');return}
     if(this.fear>=1){this.fear=1;this.lose('panic');return}
     /* It won't spring until your friend is back under your hand */

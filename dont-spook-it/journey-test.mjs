@@ -122,7 +122,7 @@ round(stale);win(stale);stale.tell();lose(stale);stale.arrive();
 assert.equal(store.size,0);
 
 // Harder by the day, and strength pushes back
-for(let l=1;l<80;l++)assert.ok(Journey.jumpy(l)>=Journey.jumpy(l-1)&&Journey.hard(l)>=Journey.hard(l-1)&&Journey.jumpy(l)<=6.5&&Journey.hard(l)<=1.9);
+for(let l=1;l<80;l++)assert.ok(Journey.jumpy(l)>=Journey.jumpy(l-1)&&Journey.hard(l)>=Journey.hard(l-1)&&Journey.jumpy(l)<=9&&Journey.hard(l)<=2);
 for(let s=1;s<200;s++)assert.ok(Journey.brave(s)<=Journey.brave(s-1)&&Journey.brave(s)>=.49);
 for(let n=1;n<40;n++){assert.ok(Journey.need(n+1)>Journey.need(n));assert.ok(Journey.fierce(n)<=7&&Journey.beast(n)>=1&&Journey.beast(n)<=5)}
 console.log('Days, nights, keepsakes, order, old saves, tabs and difficulty passed.');
@@ -144,7 +144,7 @@ assert.equal(many({twist:['lies']},p=>p.n('false')),3,'Three false alarms, every
 assert.equal(many({twist:['lies']},p=>p.n('warn')-p.n('alert')-p.n('false')),0,'Every twitch is a look or a false alarm');
 /* Everything the animal does with its ears up or twitching says so. Nothing may tell you to carry on right before a look */
 for(const twist of [[],['sharp'],['twice'],['dark'],['lies'],['sharp','twice'],['twice','dark'],['dark','lies'],['lies','sharp']])for(const temper in TEMPERS)
-  for(let k=1;k<=12;k++){let calm=0,least=9;const p=play({twist,pace:TEMPERS[temper],warn:0},r=>{if(r.mood==='graze')calm=r.tense?calm+1/60:0;if(r.mood==='alert'){if(calm)least=Math.min(least,calm);calm=0}return 1},6.5,k*31);
+  for(let k=1;k<=12;k++){let calm=0,least=9;const p=play({twist,pace:TEMPERS[temper],warn:0},r=>{if(r.mood==='graze')calm=r.tense?calm+1/60:0;if(r.mood==='alert'){if(calm)least=Math.min(least,calm);calm=0}return .55},9,k*31);
     assert.equal(p.r.mood,'won',`${twist} ${temper} steady`);assert.ok(p.sec<45,`${twist} ${temper} takes ${p.sec}`);assert.ok(p.stare<p.sec*.4,'More playing than waiting');
     assert.ok(least>.3,`${twist} ${temper}: only ${least} seconds of warning`)}
 /* Skill moves the clock: do the job well and it comes over sooner */
@@ -158,7 +158,7 @@ const noisy={loud:r=>r.mood==='graze'&&r.at>=1?1.4:.6};
 assert.equal(play({...noisy,twist:['sharp']}).r.mood,'gone');assert.ok(play({...noisy,twist:['sharp']}).n('loud')>0);assert.equal(play(noisy).r.mood,'won');
 assert.equal(play({loud:()=>.9,twist:['sharp']}).r.peak,0,'Moving softly is free');
 /* One look can frighten it, but never finish it off from calm */
-{const r=new Round(6.5,()=>.5,1,{pace:TEMPERS.easygoing});while(r.mood!=='alert')r.step(1/60,1);while(r.mood==='alert')r.step(1/60,9);assert.notEqual(r.mood,'gone');assert.ok(r.nerve>.5&&r.nerve<.7)}
+{const r=new Round(9,()=>.5,1,{pace:TEMPERS.easygoing});while(r.mood!=='alert')r.step(1/60,1);while(r.mood==='alert')r.step(1/60,9);assert.notEqual(r.mood,'gone');assert.ok(r.nerve>.5&&r.nerve<.8);const s=new Round(9,()=>.5,1,{pace:TEMPERS.easygoing,brave:.6});while(s.mood!=='alert')s.step(1/60,1);while(s.mood==='alert')s.step(1/60,9);assert.ok(s.nerve<r.nerve*.7,'and a strong friend takes it better')}
 const jerk=r=>r.at>=1?12:1;
 assert.equal(play({},jerk).r.mood,'gone');
 const spared=play({spare:1},jerk);

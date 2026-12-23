@@ -1,4 +1,13 @@
 # trail-polish branch, not live
+## Signs
+- A sign by your thumb says what to do right now, with a pair of ears that twitch and go up with the animal's. You don't have to look away from the job.
+- A warning stays on screen until the animal is done looking. "Head down. Follow along." could show up right before a look. That can't happen anymore.
+- When the ears twitch the clover slows down, the mosquitoes hang back, the wind drops and nobody can cough. You're told to stop, so the game gives you room to.
+- After a false alarm it says so. After a clean freeze too.
+- The first look comes up over the bush, eyes and all. On day 4 the woods go dark but the animal doesn't: moonlit fur, and eyes that shine when they're on you.
+- Lifting your thumb off the clover during a look is a freeze like any other.
+- Sharp ears and the Listener show how loud your hand is. The first Listener night starts with a safe practice.
+- Your friend's strength is on the bar, in blue. When it takes a hit for you, you see how much. When it saves the round, it says so.
 ## Rounds
 - Most rounds take 25 to 35 seconds now, on every day. Days 3 and 6 used to run past 45 about half the time.
 - Standing still is about a quarter of a round. It was up to 59%.

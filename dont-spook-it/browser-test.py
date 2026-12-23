@@ -69,6 +69,30 @@ with sync_playwright() as pw:
     assert page.locator('#gentle').evaluate('(b)=>b.getBoundingClientRect().bottom<=innerHeight')
     page.tap('#gentle')
     assert page.evaluate('__spook.game.id==="carrot" && __spook.round.q===1 && nlab.textContent.includes("Day 3, round 3")')
+    # What the screen says never argues with the animal. From the first twitch until it's done looking, nothing may tell you to carry on.
+    SIGNS = '''([day,animal])=>{const s=__spook,bad=[],say=document.getElementById('say');s.setMode('thumb');s.setWon((day-1)*5);const o=s.Journey.order(day),k=o.indexOf(animal);s.journey.step=k;s.play((day-1)*5+k);
+        const w=innerWidth/2,h=innerHeight*.755;let since=0,was='',shown=0;
+        for(let i=0;i<4000&&['settle','play'].includes(s.s.phase);i++){const g=s.game,r=s.round;if(!s.touch.down){g.id==='clover'?s.press(g.lx,g.ly):s.press(w,h)}if(g.id==='clover')s.drag(g.lx,g.ly);if(g.id==='carrot')g.pace=.3;r.nerve=0;s.tick(1/60);
+            const at=r.mood==='alert'?'look':r.tense?'twitch':'';if(at!==was){was=at;since=0}since+=1/60;if(!at||since<.1||s.s.phase!=='play')continue;shown++;
+            const t=say.textContent,ok=at==='look'?say.classList.contains('freeze')&&!/back on|moving/.test(t):/twitching/.test(t);if(!ok)bad.push([at,t])}
+        return {job:s.game.job,shown,bad:[...new Set(bad.map(String))]}}'''
+    for day in [1,2,3,4,5,8]:
+        for animal in range(5):
+            seen = page.evaluate(SIGNS,[day,animal])
+            assert seen['shown']>60 and not seen['bad'], (day,animal,seen)
+    # Lifting off the clover during a look is a freeze too, and it gives you a moment to get back on.
+    assert page.evaluate('''()=>{const s=__spook;s.setWon(0);s.play(0);s.press(s.game.lx,s.game.ly);for(let i=0;i<4000&&s.round.mood!=='alert';i++){s.drag(s.game.lx,s.game.ly);s.tick(1/60)}
+        s.lift();while(s.round.mood==='alert')s.tick(1/60);const a=s.round.nerve;for(let i=0;i<40;i++)s.tick(1/60);return [a,s.round.nerve]}''')==[0,0]
+    # The dark spells hide the woods, not the animal. Draw it with and without, first look, smallest phone.
+    dark = page.evaluate('''()=>{const s=__spook,view=document.querySelector('#view'),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),out=[];c.width=320;c.height=568;
+        const grab=()=>{s.draw();x.drawImage(view,0,0,320,568);return x.getImageData(0,0,320,568).data};s.setWorld(3);
+        for(let animal=0;animal<5;animal++){s.setWon(15);const k=s.Journey.order(4).indexOf(animal);s.journey.step=k;s.play(15+k);s.touch.touched=s.touch.down=true;
+            for(let i=0;i<4000&&!(s.round.mood==='alert'&&s.round.held>.6);i++){s.round.nerve=0;if(s.game.id==='clover'){s.touch.x=s.game.lx;s.touch.y=s.game.ly}if(s.game.id==='carrot')s.game.pace=.3;s.tick(1/60)}
+            const a=grab();s.rabbit.root.visible=false;const b=grab();s.rabbit.root.visible=true;let n=0,sum=0;
+            for(let i=0;i<a.length;i+=4){const d=Math.abs((a[i]-b[i])*.3+(a[i+1]-b[i+1])*.59+(a[i+2]-b[i+2])*.11);if(d>12){n++;sum+=d}}out.push([n,Math.round(sum/Math.max(1,n))])}
+        return out}''')
+    print('Pixels the animal covers in the dark at 31 feet, and how much they stand out:', dark)
+    assert all(n>=60 and d>=25 for n,d in dark), dark
     assert not errors, errors
     print('Passed',world,page.evaluate('__spook.s'))
     browser.close()

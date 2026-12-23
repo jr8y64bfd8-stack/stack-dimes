@@ -25,7 +25,15 @@ Aim for 25 to 35 seconds, nine in ten under 45. Waiting is about a quarter of it
 - **Skill moves the clock.** Do the job well and it eats faster and calms down faster (`flow`). Freeze clean and the look ends sooner. Fidget and it drags on a bit, once.
 - **No single mistake loses a round.** One look can take the nerves up by 62% at the most. Losing takes a second mistake.
 - **The ears always say so.** They twitch at least half a second before every look, and through the whole gap in a double take. Which stops get the trick is settled when the round starts, so luck never decides how long it takes.
-- **Breath is a skill too.** You can hold it for less time each day, so fill up while the ears twitch.
+- **Harder means sharper, not longer.** `Journey.jumpy` and `Journey.hard` climb until about day 6. Strength pushes back.
+- **Breath is a skill too. You can hold it for less time each day, so fill up while the ears twitch.
+
+## Signs
+The order never changes: a look, then ears that might mean one, then everything else. `Round.tense` is true from the first twitch until the ears go up, through a double take, and for a false alarm. While it's true nothing on screen may tell you to carry on, and no job may push you to. browser-test.py checks every frame of that.
+- The same thing is said three ways: the animal, the words at the top, and a sign by your thumb (`drawSign`). It has to work with the sound off.
+- Dark spells hide the woods, not the animal (`moon`, `eyeShine`).
+- The noise meter is the same one by day and with the Listener. Three quarters of the way along is too loud.
+- Strength is blue everywhere: the number at the start of the bar, and the part of a scare it took for you (`Round.soak`). At night it's measured against a friend that was never fed.
 
 ## First Light
 
@@ -38,6 +46,8 @@ Look around opens an optional title panorama. Start by dragging. Only Use motion
 Night turns the daytime rule around. By day you hold still so a shy animal trusts you. At night your friend trusts you and something else is watching. Keep your thumb on your friend. Petting brings its fear down. Moving while the beast stares pushes up how much it has noticed. When it jumps, lift your thumb and your friend charges. Care carries over: hearts slow the fear, strength gives more room to twitch. Letting go early costs, but doesn't end it.
 
 First contact starts the night. After interruptions the game waits for contact again, then restores the same beat without a detection penalty. If the jump was interrupted it starts over. Ordinary early releases still count. Petting takes more movement than even a fully grown friend can safely make while watched. The heart ring shows calm throughout, while the top bar shows detection. The same instruction precedes both the false and real jump.
+
+The Listener's first night opens with a lesson. Pet softly for two seconds with the meter in the green, then the clock starts. Nothing can hear you until then.
 
 Each beast breaks one habit. The Hollow walks off and comes back. The Listener is blind and hears fast petting. The Twins take turns looking. The Lurker moves only when the lantern is out. The Copycat is a huge dark copy of your own friend and fakes its jump. Any friend can face any night. A friend that panics always gets away safely. No blood, no gore.
 

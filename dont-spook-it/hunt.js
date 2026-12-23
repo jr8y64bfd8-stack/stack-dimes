@@ -4,9 +4,10 @@ function createHunt(env){
   const {THREE:T,scene,Blocks,Critter,releaseObject,calm,$,touch,STUMP}=env;
   const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=(dt,s)=>1-Math.exp(-dt/s),R=Math.random,PI=Math.PI;
   const V=(x,y,z)=>new T.Vector3(x,y,z),tmp=V(),tmp2=V();
-  let waiting=null;
+  let waiting=null,lesson=null;
   let m=null,active=false,friend=null,coat=null,beast=null,twin=null,camp=false,dim=1,lamp=null,shards=null,fx=null,sound=null;
   let night=1,wantNight=1,end=0,slow=1,flash=0,kick=0,pulse=0,beatIn=0,tease=0,gone=0,side=1,lastStep=0,hit=null,careOf={hearts:0,strength:0},onEnd=null;
+  let hush=0;
   const eye=V(0,2.8,5.15),look=V(0,1.62,0),aim=V(0,1.62,0);let fov=0;
 
   /* ---------- The beast: tall, thin and made of the woods. Not a recolored animal ---------- */
@@ -179,6 +180,7 @@ function createHunt(env){
       if(dark){b.to.copy(b.p);b.stiff=true;b.sniff=false;b.wantBurn=.22;b.quick=.3;beastPose({neck:.35,head:0,roll:.12*side})}
       else{b.to.copy(s);b.speed=Math.max(.55,b.p.distanceTo(s)/(beat.d*.72));b.sniff=true;b.wantBurn=.16;b.quick=.2;beastPose({neck:beat.spot>6?.3:.62,head:.2,crouch:beat.spot>4?.12:.05})}
       follow();if(m.night===5&&R()<.6)env.mimic()}
+    if(ev==='stood')env.stood?.(friend.name);
     if(ev==='tease'){friend.perk=.5;friend.mood('alert')}
     if(ev==='snap'){sound?.snap();friend.perk=.6;friend.mood('alert');friend.sq=1;b.to.copy(b.p);b.sniff=false;b.wantBurn=.3;kick=.3;env.buzz('light')}
     if(ev==='warn'){b.sniff=false;b.growl=true;b.wantBurn=.35;b.to.copy(b.p);b.quick=.24;beastPose({neck:.2,head:.1,jaw:.12});friend.perk=.55;friend.mood('alert');sound?.warn();env.glow(.12);env.buzz('light')}
@@ -203,7 +205,7 @@ function createHunt(env){
   function words(){
     if(!m||m.over)return;if(waiting)return promptHold();const n=friend.name,st=m.state,N=m.night;
     if(st==='lunge')return say('LET GO!',`Let ${n} charge`);
-    if(st==='brush'&&m.off<=.3)return say(m.beast.name,'Pet slowly to fill the heart ring.');
+    if(st==='brush'&&m.off<=.3)return say(m.beast.name,N===1?'Pet slowly. Keep your thumb down until it says LET GO.':N===2?'Pet slowly. It hears everything.':'Pet slowly to fill the heart ring.');
     if(st==='feint')return say('Not yet!','Keep holding');
     if(st==='loom')return say("Don't move",'');
     if(st==='stare')return say(N===2?"It's listening. Freeze!":N===3&&m.beat.who?'The other one! Freeze!':"It's looking. Freeze!",'');
@@ -230,8 +232,17 @@ function createHunt(env){
     beast=makeBeast(m.night-1);beast.who=0;if(m.night===3){twin=makeBeast(2,true);twin.who=1}shards=makeShards();sound=makeSound();
     $('huntWash').style.transition='none';$('huntWash').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('huntWash').style.transition='';$('huntWash').style.opacity=0}));
     while(m.events.length)on(m.events.shift());
-    waiting='start';promptHold()}
+    lesson=opts.teach?{good:0,loud:0,done:0}:null;waiting='start';promptHold()}
+  /* The Listener, the first time: find out how slow is slow while nothing can hear you. The clock doesn't start until you have */
+  function practice(real,speed){
+    const L=lesson,on=touch.down;L.loud=Math.max(0,L.loud-real);
+    if(L.done){L.done-=real;if(L.done<=0){lesson=null;waiting=null;m.off=0;env.learned?.();words();return}}
+    else if(on&&speed>m.loudAt){if(!L.loud)sound?.caught();L.loud=.7}
+    else if(on&&speed>38&&!L.loud){L.good+=real;m.fear=Math.max(.06,m.fear-.1*real);if(L.good>1.8){L.done=2.4;env.hearts();env.buzz('light')}}
+    act(real,real,speed)}
   function promptHold(){
+    if(waiting==='practice'){const L=lesson;
+      return L.done?say("Good. That's quiet.",'Now keep your thumb down until it says LET GO.'):!touch.down?say('Hold '+friend.name,"Practice first. It can't hear you yet."):L.loud?say('Too loud!','Slower. Stay in the green.',true):say('Pet slowly',"Practice. It has no eyes, but it hears everything. Stay in the green.")}
     say(waiting==='start'?'Hold '+friend.name:'Hold again to resume',
       waiting==='start'?'Pet it to fill the heart ring. Freeze when the ears go up.':'The night waits for your touch.',false)
   }
@@ -243,6 +254,8 @@ function createHunt(env){
   function press(){
     if(!m||m.over)return;
     if(!waiting){m.grab();return}
+    if(waiting==='practice')return;
+    if(lesson){waiting='practice';words();return}
     waiting=null;
     m.off=0;
     if(m.state==='lunge'){
@@ -266,8 +279,9 @@ function createHunt(env){
     if(!active)return;if(camp){lamp.want=1.05;lantern(real,friend.clock);return}
     /* Before the first touch the woods are alive, but the night's clock isn't running. A resumed night stays frozen. */
     if(waiting==='start'){act(real,real,0);return}
+    const dt=real*slow,b=beast,w=Math.max(1,Math.min(innerWidth,520)),speed=touch.speed*390/w;hush=speed/m.loudAt;
+    if(waiting==='practice'){practice(real,speed);return}
     if(waiting){promptHold();return}
-    const dt=real*slow,b=beast,w=Math.max(1,Math.min(innerWidth,520)),speed=touch.speed*390/w;
     if(!m.over)m.step(real,touch.down,speed);
     while(m.events.length)on(m.events.shift());
     act(real,dt,speed)}
@@ -304,7 +318,7 @@ function createHunt(env){
     env.hush(m.over?(m.state==='won'&&end>1.2?1:0):m.looking||['warn','flick','dark'].includes(m.state)?0:m.state==='quiet'?1:clamp(.75-(m.beat?.c||0)));
     flash*=Math.exp(-real/.12);kick*=Math.exp(-real/.18);
     $('huntFlash').style.opacity=calm?flash*.25:flash*.8;$('dread').style.opacity=m.over?(m.state==='lost'?.8:0):clamp(m.seen*.85+(m.looking?.3:0)+fear*.12);
-    env.pips(m.seen)}
+    env.pips(m.seen,m.block)}
   function camera(cam,base){
     if(!active)return;if(camp){const t=friend.clock;cam.position.set(calm?0:Math.sin(t*.3)*.08,2.5,5.6);/* the friend's face sits above the menu */cam.lookAt(0,innerHeight<700?.35:.05,0);cam.fov=base;cam.updateProjectionMatrix();return}
     const t=beast.clock,b=beast;
@@ -321,6 +335,8 @@ function createHunt(env){
     for(let i=0;i<n;i++){const a=-PI/2+i/n*PI*2,cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r,s=i<lit?9:5;ink.globalAlpha=.55;ink.fillStyle='#0b0814';ink.fillRect(Math.round(cx-s/2)-2,Math.round(cy-s/2)-2,s+4,s+4);if(i<lit){ink.globalAlpha=1;ink.fillStyle=c;ink.fillRect(Math.round(cx-s/2),Math.round(cy-s/2),s,s)}}
     ink.globalAlpha=1;
     if(!on){const k=6+Math.sin(beast.clock*5)*2;ink.fillStyle='#fff1d6';ink.globalAlpha=.9;ink.fillRect(Math.round(x-k),Math.round(y-k),k*2,k*2);ink.globalAlpha=1;ink.font='700 17px "Pixelify Sans","Trebuchet MS",sans-serif';const t='Hold '+friend.name,tw=Math.ceil(ink.measureText(t).width)+20;ink.fillStyle='#120d1fe8';ink.fillRect(Math.round(x-tw/2),Math.round(y-r-44),tw,29);ink.fillStyle='#fff1d6';ink.textAlign='center';ink.textBaseline='middle';ink.fillText(t,x,y-r-29);ink.textAlign='start';ink.textBaseline='alphabetic'}
+    /* how loud your hand is. Only the Listener cares */
+    if(m.night===2&&on&&!m.looking&&waiting!=='start')env.meter(x,Math.max(y-r-30,h*.4),hush);
     /* pixel heart, beating */
     const hs=3+pulse*(.5+m.fear),hx=x,hy=y+r+18;ink.fillStyle=c;['.11.11.','1111111','1111111','.11111.','..111..','...1...'].forEach((row,j)=>[...row].forEach((k,i)=>{if(k==='1')ink.fillRect(Math.round(hx+(i-3.5)*hs),Math.round(hy+(j-3)*hs),Math.ceil(hs),Math.ceil(hs))}))}
   return{start,rest,stop,tick,camera,draw,interrupt,press,lift(){m?.release()},get active(){return active},get m(){return m},get beast(){return beast},get twin(){return twin},get camp(){return camp},get friend(){return friend},get glowing(){return m&&!m.looking}}

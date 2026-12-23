@@ -122,14 +122,14 @@ class Journey{
   static twists(day){return day<=5?[TWISTS[day-1]]:[TWISTS[1+(day-6)%4],TWISTS[1+(day-5)%4]]}
 
   /* How jumpy the animal is, and how fast the round's job goes */
-  static jumpy(level){return level<5?level*.6:Math.min(6.5,2.4+(level-4)*.22)}
-  static hard(level){return level<5?1:Math.min(1.9,1+(level-4)*.042)}
+  static jumpy(level){return level<5?level*.6:Math.min(9,2.4+(level-4)*.3)}
+  static hard(level){return level<5?1:Math.min(2,1+(level-4)*.042)}
   /* Strength by day: a stronger friend takes longer to spook */
   static brave(strength){return 1-.35*Math.min(1,strength/30)-.15*Math.min(1,Math.max(0,strength-30)/70)}
   /* Everything that shapes a round besides how jumpy the animal is */
   round(level,strength=0,animal=Journey.friend(level)){
     const day=Journey.dayOf(level),temper=Journey.temper(day,animal);
-    return{twist:Journey.twists(day).map(t=>t.id).filter(Boolean),temper,pace:TEMPERS[temper],job:Journey.job(day,animal),brave:Journey.brave(strength),
+    return{twist:Journey.twists(day).map(t=>t.id).filter(Boolean),temper,pace:TEMPERS[temper],job:Journey.job(day,animal),brave:Journey.brave(strength),armor:Journey.brave(strength),
       warn:this.has('antler')?.16:0,soft:this.has('hush')?.8:1,spare:this.has('fangs')?1:0};
   }
 
