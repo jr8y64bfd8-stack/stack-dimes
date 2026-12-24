@@ -37,6 +37,14 @@ const MOVES = {
     const edge = () => { const f = S.forward(g.s), l = Math.hypot(f[0], f[2]) || 1; return g.p.ground && !S.castWalls([g.at[0] + f[0] / l * .45, g.at[1] - .5, g.at[2] + f[2] / l * .45], [0, -1, 0], 2.2); };
     g.until(() => t >= run || edge() || (t > .3 && Math.hypot(g.p.v[0], g.p.v[2]) < 1), 3, () => { if (jump >= 0 && t <= jump && t + 1 / 60 > jump) g.jump(); t += 1 / 60; return { y: 1 }; }); if (g.s.held) g.press(0); g.wait(R(.3, 2), Math.random() < .5 ? { y: -1 } : {});
   },
+  // somebody who's good at basketball: standing, running or jumping, with the angle worked out so it comes down on the target, give or take a few degrees
+  lob(g, L, aim) {
+    if (!g.s.held) MOVES.take(g); if (!g.s.held) return; const at = aim || one(targets(L)), p = spot(L), run = Math.random() < .5 ? 4.4 : 0, up = Math.random() < .6 ? 5.4 : 0; g.walk(p[0], p[2], { near: .5, max: 3 });
+    const far = Math.max(.3, Math.hypot(at[0] - g.at[0], at[2] - g.at[2]) - (run ? 2.2 : 0)), high = at[1] - g.at[1] - .3, miss = a => { const r = a * Math.PI / 180, t = far / (9.5 * Math.cos(r) + run); return Math.abs((9.5 * Math.sin(r) + 1.6 + up) * t - 8 * t * t - high); };
+    let ways = []; for (let a = -10; a <= 84; a += 2) if (miss(a) < .5) ways.push(a); if (!ways.length) { let best = 0; for (let a = -10; a <= 84; a += 2) if (miss(a) < miss(best)) best = a; ways = [best]; }
+    const a = (one(ways) + R(-3, 3)) * Math.PI / 180; g.look([g.at[0] + (at[0] - g.at[0]) * 9, g.at[1] + Math.tan(a) * Math.hypot(at[0] - g.at[0], at[2] - g.at[2]) * 9, g.at[2] + (at[2] - g.at[2]) * 9], .05, 1.5);
+    if (run) g.wait(R(.4, .7), { y: 1 }); if (up && g.p.ground) { g.jump(); g.wait(R(.02, .12), { y: run ? 1 : 0 }); } if (g.s.held) g.press(0); g.wait(R(.8, 2.4), Math.random() < .5 ? { y: -1 } : {});
+  },
   set(g, L) { if (!g.s.held) return MOVES.take(g); const at = one(targets(L).filter(t => t[1] < g.at[1] + .5)) || L.start; const a = R(0, 6.3); g.walk(at[0] + Math.sin(a) * 1.5, at[2] + Math.cos(a) * 1.5, { near: .2, max: 4 }); g.look([at[0], g.feet + .25, at[2]], .06, 1.5); if (g.s.held) g.grabButton(); g.wait(.8); },
   pair(g, L) { if (g.s.held) g.grabButton(); for (const k of [0, 1]) MOVES.shot(g, L, k); },
   shot(g, L, k = one([0, 1])) {
@@ -54,18 +62,19 @@ const MOVES = {
 // one idea, over and over, a bit different every time. Most people play like this
 const STUBBORN = {
   throwing(g, L) { const at = one(targets(L)); for (let i = 0; i < 5 && !news(g); i++) { MOVES.take(g); MOVES.hurl(g, L, at); } },
+  lobbing(g, L) { const at = one(targets(L)); for (let i = 0; i < 5 && !news(g); i++) MOVES.lob(g, L, at); },
   stacking(g, L) { for (let i = 0; i < 3 && !news(g); i++) { MOVES.take(g); MOVES.set(g, L); } },
   looping(g, L) { if (g.s.held) g.grabButton(); g.look(S.add(g.at, [R(-1, 1), -2, R(-1, 1)]), .1, 1); g.press(0); g.look(S.add(g.at, [.01, 4, 0]), .1, 1); g.press(1); g.wait(.4); for (let i = 0; i < 3 && !news(g); i++) { MOVES.take(g); MOVES.feed(g, L); } }
 };
 // something just opened or broke: go and see
 const news = g => { const n = (g.seen.smash || 0) + (g.seen.padon || 0) + (g.seen.door2 || 0); if (n === g.old) return false; g.old = n; return true; };
-const BAG = ['take', 'take', 'hurl', 'hurl', 'hurl', 'hurl', 'set', 'set', 'pair', 'pair', 'shot', 'into', 'into', 'feed', 'feed', 'out', 'out', 'out', 'door', 'onto', 'roam', 'stay', 'leap'];
+const BAG = ['take', 'take', 'hurl', 'hurl', 'lob', 'lob', 'set', 'set', 'pair', 'pair', 'shot', 'into', 'into', 'feed', 'feed', 'out', 'out', 'out', 'door', 'onto', 'roam', 'stay', 'leap'];
 
 // one run. Hands back the player: g.won, and g.told is the story
 export function hunt(room, seed, seconds = 50) {
   dice(seed); const g = new Player(room, { wobble: 8 }); g.air = 0; g.swung = false; g.old = 0;
   g.watch = () => { if (g.s.fly.length && !g.p.ground && !g.wasFly) g.air++; g.wasFly = g.s.fly.length > 0; if (S.LV.tee && g.seen.slapped && !g.swung) g.swung = true; };
-  while (g.s.time < seconds && !g.won) { const t0 = g.s.time; try { const k = Math.random(); if (k < .45) STUBBORN[one(['throwing', 'throwing', 'stacking', 'looping'])](g, S.LV); else MOVES[one(BAG)](g, S.LV); if (Math.random() < .5) MOVES.out(g, S.LV); } catch (e) { if (/CHEAT/.test(e.message)) throw e; } if (g.s.time === t0) g.wait(.1); }
+  while (g.s.time < seconds && !g.won) { const t0 = g.s.time; try { const k = Math.random(); if (k < .45) STUBBORN[one(['throwing', 'throwing', 'lobbing', 'lobbing', 'stacking', 'looping'])](g, S.LV); else MOVES[one(BAG)](g, S.LV); if (Math.random() < .5) MOVES.out(g, S.LV); } catch (e) { if (/CHEAT/.test(e.message)) throw e; } if (g.s.time === t0) g.wait(.1); }
   g.wise = g.won && !!IDEA[S.LV.name](g); g.early = !!STEP[S.LV.name]?.(g); return g;
 }
 if (import.meta.url === 'file://' + process.argv[1]) {

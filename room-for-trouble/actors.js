@@ -1,5 +1,5 @@
 // The troublemakers. Each one is a box in the physics with a mind of its own.
-import { LV, add, sub, mul, dot, len, norm, qRot, look, bodyBox, tumble, watched, inside } from './sim.js';
+import { LV, add, sub, mul, dot, len, flatLen, norm, qRot, look, bodyBox, tumble, watched, inside } from './sim.js';
 import { makeBody, upness, hit, around, wake } from './bodies.js';
 
 const say = (s, who, mood, b) => s.events.push({ k: 'say', who, mood, b });
@@ -14,7 +14,8 @@ export function makeActor(kind, at, yaw = 0, run = null) {
   b.upright = true; b.nograb = true; if (kind !== 'goat') b.grip = .12;
   return { kind, b, mode: 'idle', t: 1.2, look: 0, n: 0, dir: [0, 0, 0], seen: 0, post: [...at], postYaw: yaw, cool: 0, trips: 0, air: 0 };
 }
-export const stepActors = (s, dt) => { for (const a of s.actors) { if (a.b ? a.b.idle : LV.wide && len(sub(a.at, s.p.e)) > 60) continue; a.t -= dt; ({ goat, cat, flop, tiny, fake })[a.kind](s, a, dt); } };
+const MINDS = { goat, cat, flop, tiny, fake };
+export const stepActors = (s, dt) => { for (const a of s.actors) { if (a.b ? a.b.idle : LV.wide && len(sub(a.at, s.p.e)) > 60) continue; a.t -= dt; MINDS[a.kind](s, a, dt); } };
 
 // ---------- Gertie ----------
 export const FAINT = 10, SCARE = 3.5;
@@ -38,7 +39,7 @@ function goat(s, a, dt) {
     if (sees && a.t <= 0) { a.mode = 'paw'; a.t = .85; say(s, 'goat', 'spot', a.b); s.events.push({ k: 'bleat' }); }
   } else if (a.mode === 'paw') { b.want = [0, 0, 0]; turn(b, to); if (a.t <= 0) { a.mode = 'charge'; a.t = 1.5; a.dir = mul(norm(to), 7.4); a.still = 0; } }
   else if (a.mode === 'charge') {
-    b.want = a.dir; turn(b, a.dir); const sp = Math.hypot(b.v[0], b.v[2]); a.still = sp < 2.4 && a.t < 1.2 ? a.still + dt : 0;
+    b.want = a.dir; turn(b, a.dir); const sp = flatLen(b.v[0], b.v[2]); a.still = sp < 2.4 && a.t < 1.2 ? a.still + dt : 0;
     const me = bodyBox(s.p.e, s.p.h), it = around(b, 1.2), close = me.min[0] < it.max[0] && me.max[0] > it.min[0] && me.min[1] < it.max[1] && me.max[1] > it.min[1] && me.min[2] < it.max[2] && me.max[2] > it.min[2];
     if (close || (far < 1.05 && Math.abs(s.p.e[1] - 1 - b.c[1]) < 1.3)) { butt(s, a, norm(a.dir), 1); a.mode = 'idle'; a.t = 1.9; a.dir = [0, 0, 0]; a.n = 200; }
     else if (a.still > .12) { a.mode = 'dizzy'; a.t = 1.6; b.want = [0, 0, 0]; b.v = mul(a.dir, -.35); b.v[1] = 2; s.events.push({ k: 'bonk', who: 'goat' }); say(s, 'goat', 'wall', a.b); }
@@ -69,13 +70,13 @@ function cat(s, a, dt) {
 // walk toward something, hopping over what's in the way. True once close enough.
 function go(b, to, speed, near, a, dt) {
   const d = flat(b.c, to), l = len(d); if (l < near) { b.want = [0, 0, 0]; return Math.abs(to[1] - b.c[1]) < 1; }
-  const u = mul(d, 1 / l); b.want = mul(u, speed); turn(b, u); a.slow = Math.hypot(b.v[0], b.v[2]) < speed * .35 ? (a.slow || 0) + dt : 0; if (a.slow > .25 && b.touch && b.m < 4) { b.v[1] = 5.6; a.slow = -.4; } return false;
+  const u = mul(d, 1 / l); b.want = mul(u, speed); turn(b, u); a.slow = flatLen(b.v[0], b.v[2]) < speed * .35 ? (a.slow || 0) + dt : 0; if (a.slow > .25 && b.touch && b.m < 4) { b.v[1] = 5.6; a.slow = -.4; } return false;
 }
 
 // ---------- Flop: anything within reach gets a slap ----------
 export const REACH = 1.8;
 function flop(s, a, dt) {
-  a.cool -= dt; a.hit = Math.max(0, a.hit - dt); const near = (c, r) => { const d = flat(a.at, c); return len(d) < r && Math.abs(c[1] - a.at[1] - 1) < 1.8; }, you = add(s.p.e, [0, -.8, 0]), things = s.bodies.filter(b => !b.off && !b.held), onTee = b => !!LV.tee && inside(b.c, LV.tee.at);
+  a.cool -= dt; a.hit = Math.max(0, a.hit - dt); if (a.mode === 'idle' ? a.cool > 0 : a.t > 0) return; const near = (c, r) => { const d = flat(a.at, c); return len(d) < r && Math.abs(c[1] - a.at[1] - 1) < 1.8; }, you = add(s.p.e, [0, -.8, 0]), things = s.bodies.filter(b => !b.off && !b.held), onTee = b => !!LV.tee && inside(b.c, LV.tee.at);
   if (a.mode === 'idle' && a.cool <= 0) { const w = near(you, REACH) ? you : (things.find(b => (near(b.c, REACH + .1) || onTee(b)) && (!LV.tee || ((b.touch || b.sleep) && len(b.v) < 2.2))) || {}).c; if (w) { a.mode = 'wind'; a.t = .34; a.dir = norm(flat(a.at, w)); s.events.push({ k: 'windup' }); } }
   else if (a.mode === 'wind' && a.t <= 0) {
     a.mode = 'idle'; a.cool = .75; a.hit = .4; let got = false;
@@ -91,7 +92,7 @@ function flop(s, a, dt) {
 export const FLAT = 12;
 function tiny(s, a, dt) {
   const b = a.b, to = flat(b.c, s.p.e), far = len(to), level = Math.abs(s.p.e[1] - .75 - b.c[1]) < 1.7; a.cool -= dt; a.air = b.touch || b.sleep ? 0 : a.air + dt;
-  a.grace = Math.max(0, (a.grace || 0) - dt); const knocked = !a.grace && ((b.trips || 0) !== a.trips || a.air > .35 || (a.mode === 'guard' && Math.hypot(b.v[0], b.v[2]) > 4.5)); a.trips = b.trips || 0;
+  a.grace = Math.max(0, (a.grace || 0) - dt); const knocked = !a.grace && ((b.trips || 0) !== a.trips || a.air > .35 || (a.mode === 'guard' && flatLen(b.v[0], b.v[2]) > 4.5)); a.trips = b.trips || 0;
   if (a.mode === 'down') { if (a.t <= 0) { a.mode = 'guard'; a.cool = .6; a.grace = 1.6; b.upright = true; b.grip = .12; b.v[1] = 2.5; wake(b); say(s, 'tiny', 'up'); s.events.push({ k: 'grunt' }); } else { if (knocked && a.t < FLAT - 1) a.t = Math.max(a.t, 6); if (b.touch && a.t < FLAT - .1 && a.t > 1 && upness(b) > .75 && len(b.w) < 1) { wake(b); b.w = mul(qRot(b.q, [1, 0, 0]), -3.6); b.v = add(b.v, [0, 1.6, 0]); } } return; }
   if (knocked) { a.mode = 'down'; a.t = FLAT; b.upright = false; b.want = [0, 0, 0]; b.grip = .03; wake(b); b.w = add(mul(qRot(b.q, [1, 0, 0]), -3.2), [0, (Math.random() - .5) * 5, 0]); say(s, 'tiny', 'fall'); s.events.push({ k: 'grunt' }); return; }
   if (a.mode === 'bump') { b.want = [0, 0, 0]; if (a.t < .2 && !a.done) { a.done = true; if (far < 2.1 && level) { const d = norm(to); s.p.v = [d[0] * 11.5, 5, d[2] * 11.5]; s.p.ground = false; s.p.air = 1; tumble(s, .85, [1, 0, 0]); s.events.push({ k: 'bump' }); say(s, 'tiny', 'bump'); } } if (a.t <= 0) { a.mode = 'guard'; a.cool = .5; } return; }

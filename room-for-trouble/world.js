@@ -137,7 +137,8 @@ export const FEATS = [['first', 'House guest', 'Bring a lost block home'], ['all
 const say = (s, who, mood, b) => s.events.push({ k: 'say', who, mood, b }), feat = (s, id) => { if (s.out.feats.has(id)) return; s.out.feats.add(id); const f = FEATS.find(q => q[0] === id); s.events.push({ k: 'feat', id, name: f[1], what: f[2] }); };
 const vol = z => (z.box.max[0] - z.box.min[0]) * (z.box.max[1] - z.box.min[1]) * (z.box.max[2] - z.box.min[2]);
 const PLUS = [9.4, .3, -6.6], sit = [0, 1, 0, 0]; // the extra seat, and which way everyone faces
-export const lostOnes = s => s.bodies.filter(b => b.it?.lost), homeCount = s => lostOnes(s).filter(b => b.homed).length;
+export const lostOnes = s => s.bodies.filter(b => b.it?.lost), homeCount = s => { let n = 0; for (const b of s.bodies) if (b.homed && b.it?.lost) n++; return n; };
+for (const z of zones) z.big = vol(z); const CLUB = { min: [56.5, 13, -94.5], max: [73.5, 19, -80.8] };
 
 const NAMES = things.filter(t => t.lost).map(t => t.lost.name), IDS = FEATS.map(f => f[0]);
 // walk out. stored: what's been done before. It can be damaged or from another version, so only names we know get a seat
@@ -159,6 +160,7 @@ function shot(s, f, o, d, far) {
 }
 function pop(s, f) { if (s.out.pops.has(f.pop)) return; s.out.pops.add(f.pop); s.events.push({ k: 'pop', i: f.pop, at: balloons[f.pop], n: s.out.pops.size }); if (s.out.pops.size === balloons.length) feat(s, 'pop'); }
 
+const isOpen = c => !c.green || c.gone;
 function tick(s, dt) {
   const o = s.out, p = s.p; if (!o) return; o.call = Math.max(0, o.call - dt); o.bell -= dt; const was = o.was; o.was = [...p.e];
   // lost blocks: shout when called, and hop to a seat once they're on the plaza
@@ -179,11 +181,11 @@ function tick(s, dt) {
   if (o.run && p.ground) { s.events.push({ k: 'hoopfail', n: o.run.i, name: o.run.h.name }); o.run = null; }
   // the bell
   if (o.bell <= 0) { const b = s.bodies.find(b => !b.held && !b.off && len(b.v) > 2 && inside(b.c, BELL)); if (b || (len(p.v) > 3 && inside(p.e, BELL))) { o.bell = 1.6; s.events.push({ k: 'bell', b }); if (b) feat(s, 'bell'); } }
-  // where are you
-  const z = zones.filter(z => inside(p.e, z.box)).sort((a, b) => vol(a) - vol(b))[0]; if (z && z.name !== o.zone && (p.ground || z.name === 'The Well')) { o.zone = z.name; const first = !o.seen.has(z.name); o.seen.add(z.name); s.events.push({ k: 'zone', name: z.name, first }); if (z.name === 'The Big Block' && p.e[1] > BIG.c[1] + .29 * BIG.S) { feat(s, 'head'); s.events.push({ k: 'say', who: 'big', mood: 'head' }); } }
-  if (inside(p.e, { min: [56.5, 13, -94.5], max: [73.5, 19, -80.8] })) feat(s, 'club'); if (len(p.v) > 35.4) feat(s, 'fast');
+  let z = null; for (const q of zones) if ((!z || q.big < z.big) && inside(p.e, q.box)) z = q; // the smallest place you're in
+  if (z && z.name !== o.zone && (p.ground || z.name === 'The Well')) { o.zone = z.name; const first = !o.seen.has(z.name); o.seen.add(z.name); s.events.push({ k: 'zone', name: z.name, first }); if (z.name === 'The Big Block' && p.e[1] > BIG.c[1] + .29 * BIG.S) { feat(s, 'head'); s.events.push({ k: 'say', who: 'big', mood: 'head' }); } }
+  if (inside(p.e, CLUB)) feat(s, 'club'); if (len(p.v) > 35.4) feat(s, 'fast');
   if (s.falls > (o.f0 || 0)) { o.f0 = s.falls; if (++o.falls >= 5) feat(s, 'fall'); }
-  if (s.actors.filter(a => a.kind === 'goat' && a.mode === 'out').length >= 4) feat(s, 'herd'); if (!o.feats.has('glass') && crack.every(c => !c.green || c.gone)) feat(s, 'glass');
+  let naps = 0; for (const a of s.actors) if (a.kind === 'goat' && a.mode === 'out') naps++; if (naps >= 4) feat(s, 'herd'); if (!o.feats.has('glass') && crack.every(isOpen)) feat(s, 'glass');
 }
 
 export const WORLD = {

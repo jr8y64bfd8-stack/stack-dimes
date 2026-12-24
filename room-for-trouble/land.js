@@ -98,14 +98,18 @@ export function makeLand(R, st, W, SUN) {
   }
   shadows();
 
-  const row = [0, 0, 0, 0].map(() => new THREE.Vector4()), VP = new THREE.Matrix4();
+  const VP = new THREE.Matrix4(), PL = new Float64Array(24); // up to six planes to be on the right side of, four numbers each
   return {
     g: all, boards, tris, chunks,
     // hide every chunk that can't be seen through this opening. sc: the opening on screen. gate: the portal we're looking out of
     cull(proj, cam, sc, vw, vh, gate) {
-      const e = VP.multiplyMatrices(proj, cam.matrixWorldInverse).elements, r = i => row[i].set(e[i], e[i + 4], e[i + 8], e[i + 12]), X = r(0), Y = r(1), Z = r(3), x0 = sc[0] / vw * 2 - 1, x1 = sc[2] / vw * 2 - 1, y0 = sc[1] / vh * 2 - 1, y1 = sc[3] / vh * 2 - 1, f = cam.matrixWorld.elements;
-      const planes = [[X, -x0, 1], [X, x1, -1], [Y, -y0, 1], [Y, y1, -1]].map(([q, k, s]) => { const a = q.x * s + Z.x * k, b = q.y * s + Z.y * k, c = q.z * s + Z.z * k, l = Math.hypot(a, b, c); return [a / l, b / l, c / l, (q.w * s + Z.w * k) / l]; }); planes.push([Z.x, Z.y, Z.z, Z.w]); if (gate) planes.push([...gate.n, -S.dot(gate.n, gate.c)]);
-      for (const c of chunks) { let ok = c.max > 1e8 || Math.hypot(c.c.x - f[12], c.c.y - f[13], c.c.z - f[14]) - c.r < c.max; if (ok) for (const p of planes) if (p[0] * c.c.x + p[1] * c.c.y + p[2] * c.c.z + p[3] < -c.r) { ok = false; break; } c.m.visible = ok; }
+      const e = VP.multiplyMatrices(proj, cam.matrixWorldInverse).elements, f = cam.matrixWorld.elements; let n = 0;
+      for (let i = 0; i < 4; i++) { // left, right, bottom and top of the opening
+        const q = i >> 1, s = i & 1 ? -1 : 1, k = -s * ((i & 1 ? sc[q ? 3 : 2] : sc[q]) / (q ? vh : vw) * 2 - 1), a = e[q] * s + e[3] * k, b = e[q + 4] * s + e[7] * k, c = e[q + 8] * s + e[11] * k, l = Math.sqrt(a * a + b * b + c * c);
+        PL[n++] = a / l; PL[n++] = b / l; PL[n++] = c / l; PL[n++] = (e[q + 12] * s + e[15] * k) / l;
+      }
+      PL[n++] = e[3]; PL[n++] = e[7]; PL[n++] = e[11]; PL[n++] = e[15]; if (gate) { PL[n++] = gate.n[0]; PL[n++] = gate.n[1]; PL[n++] = gate.n[2]; PL[n++] = -S.dot(gate.n, gate.c); }
+      for (const h of chunks) { const { x, y, z } = h.c, a = x - f[12], b = y - f[13], c = z - f[14]; let ok = h.max > 1e8 || Math.sqrt(a * a + b * b + c * c) - h.r < h.max; for (let i = 0; ok && i < n; i += 4) if (PL[i] * x + PL[i + 1] * y + PL[i + 2] * z + PL[i + 3] < -h.r) ok = false; h.m.visible = ok; }
     },
     showAll() { for (const c of chunks) c.m.visible = true; }
   };

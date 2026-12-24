@@ -216,11 +216,11 @@ export const LEVELS = [
 
   { name: 'Return to sender', who: 'block', teach: 'Your turn to fall',
     start: [3.7, 0, 5, .5], look: { wall: 0xb7b2e6, floor: 0x7d77b8, ceiling: 0xe3e0f9 },
-    air: [box(-5, 0, -6, 5, 11, 6), box(-4.4, 0, -10, -2.4, 2.6, -6)], saws: [{ at: [0, 0, 1.4], ax: 2, L: 3, W: .95, down: -1, to: [0, 7.4, -4.9], cap: 16.9 }],
-    add: [box(-5, 3.4, -6, 5, 7, -3.6), ...wallZ(-5, 1, -6, 6, 7, 11), ...wallZ(5, -1, -6, 6, 7, 11), ...wallZ(-5, 1, -3.6, 6, 2.3, 7), ...wallZ(5, -1, -3.6, 6, 2.3, 7), ...wallX(6, -1, -5, 5, 2.3, 11), ...wallX(-6, 1, -5, 5, 7, 11), ...wallX(-3.6, 1, -5, 5, 3.4, 7), ...roof(11, -5, 5, -6, 2.5), ...roof(11, -5, -1.2, 2.5, 5.2), ...roof(11, 1.2, 5, 2.5, 5.2), box(-5, 10.75, 5.3, 5, 11, 5.55), ...ridges(7, -5, -1.7, -6, -3.6), ...ridges(7, 1.7, 5, -6, -3.6)],
-    pads: [box(-1.5, 7, -5.9, 1.5, 7.08, -3.8)], door: box(-4.4, 0, -7.4, -2.4, 2.6, -7.15), hall: box(-4.4, 0, -10, -2.4, 2.6, -6), goal: box(-4.4, 0, -10, -2.4, 2.6, -8.6),
-    things: [{ kind: 'block', at: [3.1, .31, -1.9] }], back: [{ on: box(-5, 7, -6, 5, 11, -3.4), after: 3 }],
-    say: ['The pad is up there', 'Somebody has to fall. He went last time'],
+    air: [box(-5, 0, -6, 5, 17, 6), box(-4.4, 0, -10, -2.4, 2.6, -6)], saws: [{ at: [0, 0, 1.4], ax: 2, L: 3, W: .95, down: -1, to: [0, 12.8, -4.9], cap: 21.5 }], // (a jump and a throw straight up get him to 11.5 m, so the shelf is above that)
+    add: [box(-5, 3.4, -6, 5, 12.4, -3.6), ...wallZ(-5, 1, -6, 6, 12.4, 17), ...wallZ(5, -1, -6, 6, 12.4, 17), ...wallZ(-5, 1, -3.6, 6, 2.3, 12.4), ...wallZ(5, -1, -3.6, 6, 2.3, 12.4), ...wallX(6, -1, -5, 5, 2.3, 17), ...wallX(-6, 1, -5, 5, 12.4, 17), ...wallX(-3.6, 1, -5, 5, 3.4, 12.4), ...roof(17, -5, 5, -6, 2.5), ...roof(17, -5, -1.2, 2.5, 5.2), ...roof(17, 1.2, 5, 2.5, 5.2), box(-5, 16.75, 5.3, 5, 17, 5.55), ...ridges(12.4, -5, -1.7, -6, -3.6), ...ridges(12.4, 1.7, 5, -6, -3.6)],
+    pads: [box(-1.5, 12.4, -5.9, 1.5, 12.48, -3.8)], door: box(-4.4, 0, -7.4, -2.4, 2.6, -7.15), hall: box(-4.4, 0, -10, -2.4, 2.6, -6), goal: box(-4.4, 0, -10, -2.4, 2.6, -8.6),
+    things: [{ kind: 'block', at: [3.1, .31, -1.9] }], back: [{ on: box(-5, 12.4, -6, 5, 17, -3.4), after: 3 }],
+    say: ['The pad is way up there. Too high to throw him', 'Somebody has to fall. He went last time'],
     hints: ['Set the block on the low end of the seesaw.', 'Now something heavy has to land on the high end. Look in the mirror.', 'One portal on the flat spot over the high end, one on the floor beside you. Step in, come down hard, and he goes up.'] },
 
   { name: 'Moving day', who: 'fake', nerve: 1.15, teach: 'Both of them',

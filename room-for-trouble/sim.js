@@ -1,6 +1,6 @@
 // Room for Trouble: the rooms, the portals and the physics. No drawing in here,
 // so the same file runs in the game and in the automatic tests.
-import { makeBody, moveBodies, around, reach, hit, wake } from './bodies.js';
+import { makeBody, moveBodies, around, wrap, hugs, reach, hit, wake } from './bodies.js';
 import { makeActor, stepActors, scare } from './actors.js';
 import { LEVELS, solidsOf } from './levels.js';
 
@@ -10,7 +10,8 @@ export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const len = a => Math.hypot(a[0], a[1], a[2]);
+export const len = a => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+export const flatLen = (x, z) => Math.sqrt(x * x + z * z); // (Math.hypot makes garbage on every call, and rounds differently from one browser to the next)
 export const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -24,7 +25,7 @@ export const qRot = (q, v) => {
   const t = mul(cross(q, v), 2);
   return add(add(v, mul(t, q[3])), cross(q, t));
 };
-const qNorm = q => { const l = Math.hypot(...q) || 1; return q.map(x => x / l); };
+const qNorm = q => { const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
 export function qSlerp(a, b, t) {
   let c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
   if (c < 0) { b = b.map(x => -x); c = -c; }
@@ -62,54 +63,59 @@ let FIXED = []; // glass, jelly, pads, seesaws and Flop: you bump into them, and
 let WIDE = null; // the big world outside: everything sorted into squares, so each question only looks at what's close by
 export function enter(n) {
   LV = typeof n === 'number' ? LEVELS[n] : n; SOLIDS = solidsOf(LV); LV.pads ||= []; LV.hot ||= []; LV.rugs ||= []; LV.crack ||= []; for (const j of LV.jelly || []) j.jelly = true; for (const c of LV.crack) { c.crack = true; c.gone = false; c.tink = 0; c.ax = c.max[0] - c.min[0] < c.max[2] - c.min[2] ? 0 : 2; } for (const g of LV.glass || []) g.pane = true;
+  for (const P of LV.pads) P.zone = { min: P.min, max: [P.max[0], P.max[1] + 0.32, P.max[2]] }; // what counts as on it
   for (const P of LV.pads) P.deep = { soft: true, min: [P.min[0], P.min[1] - 0.6, P.min[2]], max: P.max }; // (a pad reaches down into the floor for loose boxes, so nothing can sink between the two)
   LV.rides = (LV.saws || []).map(makeSaw);
   FIXED = [...(LV.glass || []), ...LV.crack, ...(LV.jelly || []), ...LV.pads, ...LV.rugs, ...(LV.solid || []), ...LV.rides.flatMap(q => q.segs), ...(LV.things || []).filter(t => t.kind === 'flop').map(({ at: [x, y, z] }) => ({ min: [x - .42, y, z - .42], max: [x + .42, y + 2.3, z + .42] }))];
-  WIDE = LV.wide ? { walls: sort(SOLIDS), fixed: sort(FIXED) } : null;
+  WIDE = LV.wide ? { walls: sort(SOLIDS), fixed: sort(FIXED) } : null; WITH.from = null;
 }
-const SQ = 8, spotKey = (i, k) => (i + 512) * 1024 + k + 512;
+const drop = k => { FIXED = FIXED.filter(b => b !== k); if (WIDE) WIDE.fixed.drop(k); WITH.from = null; }; // a broken pane
+const SQ = 8, NONE = [], spotKey = (i, k) => (i + 512) * 1024 + k + 512;
 function sort(list) {
   const map = new Map(), hoods = new Map(); let stamp = 0;
   for (const b of list) for (let i = Math.floor(b.min[0] / SQ); i <= Math.floor((b.max[0] - 1e-6) / SQ); i++) for (let k = Math.floor(b.min[2] / SQ); k <= Math.floor((b.max[2] - 1e-6) / SQ); k++) { const c = spotKey(i, k); if (!map.has(c)) map.set(c, []); map.get(c).push(b); }
   return {
     // everything within 8 m or so, sideways
-    at(p) { const i = Math.floor(p[0] / SQ), k = Math.floor(p[2] / SQ), c = spotKey(i, k); let h = hoods.get(c); if (!h) { const all = new Set(); for (let a = -1; a < 2; a++) for (let e = -1; e < 2; e++) for (const b of map.get(spotKey(i + a, k + e)) || []) all.add(b); hoods.set(c, h = [...all]); } return h; },
+    at(p) { const i = Math.floor(p[0] / SQ), k = Math.floor(p[2] / SQ), c = spotKey(i, k); let h = hoods.get(c); if (!h) { const all = new Set(); for (let a = -1; a < 2; a++) for (let e = -1; e < 2; e++) for (const b of map.get(spotKey(i + a, k + e)) || NONE) all.add(b); hoods.set(c, h = [...all]); } return h; },
+    drop(k) { for (const [c, l] of map) if (l.includes(k)) map.set(c, l.filter(b => b !== k)); hoods.clear(); },
     // the first thing a line hits, walking the squares in order
     ray(o, d, max) {
-      let i = Math.floor(o[0] / SQ), k = Math.floor(o[2] / SQ), t = 0, best = null; const si = Math.sign(d[0]), sk = Math.sign(d[2]), dx = si ? Math.abs(SQ / d[0]) : Infinity, dz = sk ? Math.abs(SQ / d[2]) : Infinity; stamp++;
+      let i = Math.floor(o[0] / SQ), k = Math.floor(o[2] / SQ), t = 0; const si = Math.sign(d[0]), sk = Math.sign(d[2]), dx = si ? Math.abs(SQ / d[0]) : Infinity, dz = sk ? Math.abs(SQ / d[2]) : Infinity; stamp++; miss();
       let tx = si ? ((i + (si > 0 ? 1 : 0)) * SQ - o[0]) / d[0] : Infinity, tz = sk ? ((k + (sk > 0 ? 1 : 0)) * SQ - o[2]) / d[2] : Infinity;
       while (t <= max) {
-        for (const b of map.get(spotKey(i, k)) || []) if (b.seen !== stamp || b.by !== map) { b.seen = stamp; b.by = map; if (b.gone) continue; const h = rayBox(o, d, b); if (h && h.t <= max && (!best || h.t < best.t)) { best = h; best.box = b; } }
-        const next = Math.min(tx, tz); if ((best && best.t <= next) || next === Infinity) break; t = next; if (tx < tz) { i += si; tx += dx; } else { k += sk; tz += dz; }
+        for (const b of map.get(spotKey(i, k)) || NONE) if (b.seen !== stamp || b.by !== map) { b.seen = stamp; b.by = map; meet(o, d, b, max); }
+        const next = Math.min(tx, tz); if ((HIT.box && HIT.t <= next) || next === Infinity) break; t = next; if (tx < tz) { i += si; tx += dx; } else { k += sk; tz += dz; }
       }
-      return best;
+      return found();
     }
   };
 }
 // the walls near a point: all of them in a room, just the neighborhood outside
 export const near = p => WIDE ? WIDE.walls.at(p) : SOLIDS;
-const first = (list, o, d, max) => { let best = null; for (const b of list) { if (b.gone) continue; const h = rayBox(o, d, b); if (h && h.t <= max && (!best || h.t < best.t)) { best = h; best.box = b; } } return best; };
+// the nearest thing on a line so far. Only the winner gets written down as something new
+const HIT = { t: 0.5, box: null, ax: 0, sg: 0 }, miss = () => { HIT.box = null; HIT.t = Infinity; };
+function meet(o, d, b, max) { if (b.gone) return; const t = cut(o, d, b); if (t >= 0 && t <= max && t < HIT.t) { HIT.t = t; HIT.box = b; HIT.ax = AX; HIT.sg = SG; } }
+const found = () => { if (!HIT.box) return null; const n = [0, 0, 0]; n[HIT.ax] = HIT.sg; return { t: HIT.t, n, box: HIT.box }; };
+const first = (list, o, d, max) => { miss(); for (const b of list) meet(o, d, b, max); return found(); };
 export const castWalls = (o, d, max) => WIDE ? WIDE.walls.ray(o, d, max) : first(SOLIDS, o, d, max);
 const castExtras = (s, o, d, max) => WIDE ? WIDE.fixed.ray(o, d, max) : first(extras(s, 1), o, d, max);
 
 export const inside = (p, b, e = 0) => p[0] > b.min[0] - e && p[0] < b.max[0] + e && p[1] > b.min[1] - e && p[1] < b.max[1] + e && p[2] > b.min[2] - e && p[2] < b.max[2] + e;
 const overlaps = (a, b, e = 1e-5) => a.min[0] < b.max[0] - e && a.max[0] > b.min[0] + e && a.min[1] < b.max[1] - e && a.max[1] > b.min[1] + e && a.min[2] < b.max[2] - e && a.max[2] > b.min[2] + e;
-export const inSolid = (p, list) => (list || near(p)).some(b => inside(p, b));
+export function inSolid(p, list) { for (const b of list || near(p)) if (inside(p, b)) return true; return false; }
 
-export function rayBox(o, d, b) {
+// how far along a line this box starts, and which side of it you'd hit (AX and SG). -1: you'd miss
+let AX = 0, SG = 0;
+function cut(o, d, b) {
   let t0 = 0, t1 = Infinity, ax = -1, sg = 0;
   for (let i = 0; i < 3; i++) {
-    if (Math.abs(d[i]) < 1e-9) { if (o[i] <= b.min[i] || o[i] >= b.max[i]) return null; continue; }
-    let a = (b.min[i] - o[i]) / d[i], c = (b.max[i] - o[i]) / d[i], s = -1;
-    if (a > c) { [a, c] = [c, a]; s = 1; }
-    if (a > t0) { t0 = a; ax = i; sg = s; }
-    if (c < t1) t1 = c;
-    if (t0 > t1) return null;
+    const p = o[i], v = d[i], lo = b.min[i], hi = b.max[i]; if (Math.abs(v) < 1e-9) { if (p <= lo || p >= hi) return -1; continue; }
+    let a = (lo - p) / v, c = (hi - p) / v, k = -1; if (a > c) { const x = a; a = c; c = x; k = 1; }
+    if (a > t0) { t0 = a; ax = i; sg = k; } if (c < t1) t1 = c; if (t0 > t1) return -1;
   }
-  if (ax < 0) return null;
-  const n = [0, 0, 0]; n[ax] = sg;
-  return { t: t0, n };
+  if (ax < 0) return -1; AX = ax; SG = sg; return t0;
 }
+export function rayBox(o, d, b) { const t = cut(o, d, b); if (t < 0) return null; const n = [0, 0, 0]; n[AX] = SG; return { t, n }; }
 
 // a minus b, as up to six boxes
 export function carve(a, b) {
@@ -135,7 +141,7 @@ function stepSaws(s, dt) {
   for (const q of LV.rides) {
     const over = (c, foot) => q.segs.find(g => c[0] > g.min[0] - 0.05 && c[0] < g.max[0] + 0.05 && c[2] > g.min[2] - 0.05 && c[2] < g.max[2] + 0.05 && foot > g.max[1] - 0.35 && foot < g.max[1] + 0.2), on = [];
     const mine = (p.ground || p.air < 0.1) && over(p.e, p.e[1] - p.h); if (mine) on.push({ g: mine, m: 2, me: true });
-    for (const b of s.bodies) if (!b.held && !b.off && (b.touch || b.sleep)) { const g = over(b.c, b.c[1] - reach(b, [0, 1, 0])); if (g) on.push({ g, m: b.m, b }); }
+    for (const b of s.bodies) if (!b.held && !b.off && (b.touch || b.sleep) && beside(b.c, q)) { const g = over(b.c, b.c[1] - reach(b, [0, 1, 0])); if (g) on.push({ g, m: b.m, b }); }
     const load = on.reduce((n, o) => n + o.m * o.g.f, 0); if (Math.abs(load) > 0.12) q.goal = Math.sign(load);
     // something came down hard on the high end: everything on the other end goes flying
     let bang = null; if (p.slam && p.slam.g.saw === q) { bang = { g: p.slam.g, v: p.slam.v, m: 2 }; p.slam = null; }
@@ -165,7 +171,7 @@ function crash(s, c, half, v, dt, who, b) {
   for (const k of LV.crack) {
     if (k.gone || !overlaps(m, k)) continue; const hard = Math.abs(v[k.ax]); if (hard < 3) continue;
     if (hard < (k.need || SMASH)) { if (!(k.tink > s.time)) { k.tink = s.time + 0.6; s.events.push({ k: 'tink', v: hard, lamps: lampsFor(hard, k), box: k, who, b, at: [...c] }); } continue; }
-    k.gone = true; s.bodies.forEach(wake); s.events.push({ k: 'smash', v: sp, hard, who, b, box: k, at: [...c], dir: mul(v, 1 / sp) }); return true;
+    k.gone = true; drop(k); s.bodies.forEach(wake); s.events.push({ k: 'smash', v: sp, hard, who, b, box: k, at: [...c], dir: mul(v, 1 / sp) }); return true;
   }
   return false;
 }
@@ -193,10 +199,11 @@ export const openPair = s => !!(s.portals[0] && s.portals[1]);
 export const mapDir = (a, b, v) => add(add(mul(b.r, -dot(v, a.r)), mul(b.u, dot(v, a.u))), mul(b.n, -dot(v, a.n)));
 export const mapPoint = (a, b, p) => add(b.c, mapDir(a, b, sub(p, a.c)));
 export const mapQuat = (a, b) => qMul(qMul(b.q, [0, 1, 0, 0]), qConj(a.q));
-export const inRect = (p, q, e = 0) => {
-  const d = sub(q, p.c);
-  return Math.abs(dot(d, p.r)) <= T.portalW / 2 + e && Math.abs(dot(d, p.u)) <= T.portalH / 2 + e;
-};
+export function inRect(p, q, e = 0) {
+  const x = q[0] - p.c[0], y = q[1] - p.c[1], z = q[2] - p.c[2], r = p.r, u = p.u;
+  return Math.abs(x * r[0] + y * r[1] + z * r[2]) <= T.portalW / 2 + e && Math.abs(x * u[0] + y * u[1] + z * u[2]) <= T.portalH / 2 + e;
+}
+const ahead = (p, q) => (q[0] - p.c[0]) * p.n[0] + (q[1] - p.c[1]) * p.n[1] + (q[2] - p.c[2]) * p.n[2]; // how far in front of a portal
 // keep whatever comes out clear of the portal's edges (and off the floor below a wall one)
 function tidyExit(k, p, foot) {
   foot = Math.min(foot, T.portalH * 0.55);
@@ -206,7 +213,7 @@ function tidyExit(k, p, foot) {
 export function crossing(s, a, b, e = 0.06) {
   if (!openPair(s)) return -1;
   for (let i = 0; i < 2; i++) {
-    const p = s.portals[i], d0 = dot(sub(a, p.c), p.n), d1 = dot(sub(b, p.c), p.n);
+    const p = s.portals[i], d0 = ahead(p, a), d1 = ahead(p, b);
     if (d0 >= 0 && d1 < 0) {
       const k = d0 / (d0 - d1), at = add(a, mul(sub(b, a), k));
       if (inRect(p, at, e)) return i;
@@ -214,10 +221,15 @@ export function crossing(s, a, b, e = 0.06) {
   }
   return -1;
 }
-export const door2Shut = s => ({ shut: true, min: [LV.door2.min[0], LV.door2.min[1] + s.door2 * (LV.door2.max[1] - LV.door2.min[1]), LV.door2.min[2]], max: LV.door2.max }); // a contrary one: shut while the pads are down
-export const doorShut = s => ({ shut: true, min: [LV.door.min[0], LV.door.min[1] + s.door * (LV.door.max[1] - LV.door.min[1]), LV.door.min[2]], max: LV.door.max });
+const slab = { a: { shut: true, min: [0, 0, 0], max: null }, b: { shut: true, min: [0, 0, 0], max: null } }, part = (k, D, open) => { k.min[0] = D.min[0]; k.min[1] = D.min[1] + open * (D.max[1] - D.min[1]); k.min[2] = D.min[2]; k.max = D.max; return k; };
+export const door2Shut = s => part(slab.b, LV.door2, s.door2); // a contrary one: shut while the pads are down
+export const doorShut = s => part(slab.a, LV.door, s.door);
 // things you bump into that a portal can't go on
-export const extras = (s, open = 0.98, p = s.p.e) => { const l = WIDE ? WIDE.fixed.at(p) : FIXED, m = LV.crack.length ? l.filter(b => !b.gone) : l; const a = LV.door && s.door < open, b = LV.door2 && s.door2 < open; return a || b ? [...m, ...(a ? [doorShut(s)] : []), ...(b ? [door2Shut(s)] : [])] : m; };
+const WITH = { from: null, a: false, b: false, list: null };
+export function extras(s, open = 0.98, p = s.p.e) {
+  const l = WIDE ? WIDE.fixed.at(p) : FIXED, a = !!LV.door && s.door < open, b = !!LV.door2 && s.door2 < open; if (!a && !b) return l;
+  if (a) doorShut(s); if (b) door2Shut(s); if (WITH.from !== l || WITH.a !== a || WITH.b !== b) { WITH.from = l; WITH.a = a; WITH.b = b; WITH.list = [...l, ...(a ? [slab.a] : NONE), ...(b ? [slab.b] : NONE)]; } return WITH.list;
+}
 
 const extent = (r, u, e) => [0, 1, 2].map(i => Math.abs(r[i]) * (T.portalW / 2 + e) + Math.abs(u[i]) * (T.portalH / 2 + e));
 // everything that matters around one spot on a flat surface: what sticks out of it, and what it's made of
@@ -226,12 +238,13 @@ function nearby(s, p, n) {
   const close = b => b.min[i] < p[i] + R && b.max[i] > p[i] - R && b.min[j] < p[j] + R && b.max[j] > p[j] - R;
   const walls = near(p); return { ax, i, j, front: [...walls, ...extras(s, 0.95, p), LV.hall].filter(b => b && b.min[ax] < f && b.max[ax] > f && close(b)), back: walls.filter(b => b.min[ax] < k && b.max[ax] > k && close(b)) };
 }
+const backed = (q, a0, a1, b0, b1) => { const { i, j } = q; for (const b of q.back) if (b.min[i] < a0 && b.max[i] > a1 && b.min[j] < b0 && b.max[j] > b1) return true; return false; }; // is there one box behind all of this?
 function fits(q, c, r, u, n, other) {
   const { i, j } = q, hi = Math.abs(r[i]) * (T.portalW / 2 - 0.005) + Math.abs(u[i]) * (T.portalH / 2 - 0.005), hj = Math.abs(r[j]) * (T.portalW / 2 - 0.005) + Math.abs(u[j]) * (T.portalH / 2 - 0.005);
   const a0 = c[i] - hi, a1 = c[i] + hi, b0 = c[j] - hj, b1 = c[j] + hj;
   for (const b of q.front) if (b.min[i] < a1 && b.max[i] > a0 && b.min[j] < b1 && b.max[j] > b0) return false; // something is in the way
-  if (!q.back.some(b => b.min[i] < a0 && b.max[i] > a1 && b.min[j] < b0 && b.max[j] > b1)) // no single box behind it: check that several cover it
-    for (let x = 0; x <= 8; x++) for (let y = 0; y <= 8; y++) { const X = a0 + (a1 - a0) * x / 8, Y = b0 + (b1 - b0) * y / 8; if (!q.back.some(b => b.min[i] < X && b.max[i] > X && b.min[j] < Y && b.max[j] > Y)) return false; }
+  if (!backed(q, a0, a1, b0, b1)) // no single box behind it: check that several cover it
+    for (let x = 0; x <= 8; x++) for (let y = 0; y <= 8; y++) { const X = a0 + (a1 - a0) * x / 8, Y = b0 + (b1 - b0) * y / 8; if (!backed(q, X, X, Y, Y)) return false; }
   if (other && dot(other.n, n) > 0.9 && Math.abs(dot(sub(other.c, c), n)) < 0.01) {
     const a = extent(r, u, 0.06), b = extent(other.r, other.u, 0.06), d = sub(other.c, c);
     if ([0, 1, 2].every(i => Math.abs(d[i]) < a[i] + b[i] || Math.abs(n[i]) > 0.5)) return false;
@@ -255,6 +268,7 @@ export function look(s, o, d, max = LV.range || 60, maxHops = 0) {
 }
 
 // Where would a portal land if you aimed here? Slides to the nearest spot that fits.
+const TRY = [0.5, 0.5, 0.5];
 export function aim(s, which, o, d) {
   const h = look(s, o, d);
   if (!h || h.blocked) return { hit: h, spot: null };
@@ -264,7 +278,7 @@ export function aim(s, which, o, d) {
     const f = Math.abs(h.dir[0]) > Math.abs(h.dir[2]) ? [Math.sign(h.dir[0]), 0, 0] : [0, 0, Math.sign(h.dir[2]) || -1];
     u = f;
     // flying: line it up with where you're headed, so speed over the ground turns into height on the way out
-    const p = s.p, k = s.portals[1 - which], hs = Math.hypot(p.v[0], p.v[2]);
+    const p = s.p, k = s.portals[1 - which], hs = flatLen(p.v[0], p.v[2]);
     if (!p.ground && hs > 5) u = Math.abs(p.v[0]) > Math.abs(p.v[2]) ? [Math.sign(p.v[0]), 0, 0] : [0, 0, Math.sign(p.v[2])];
     else if (LV.fly && k && Math.abs(k.n[1]) > 0.5) u = [...k.u]; // floor to ceiling: you keep facing the same way
   }
@@ -275,9 +289,9 @@ export function aim(s, which, o, d) {
     const st = 0.1;
     for (let ring = 0; ring <= 15 && ring * st < bd + st; ring++) for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++) {
       if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue;
-      const e = Math.hypot(i, j) * st; if (e >= bd || e > 1.5) continue;
-      const c = add(h.p, add(mul(r, i * st), mul(up, j * st)));
-      if (fits(q, c, r, up, n, other)) { best = c; bd = e; }
+      const e = flatLen(i, j) * st; if (e >= bd || e > 1.5) continue;
+      const a = i * st, b = j * st; for (let k = 0; k < 3; k++) TRY[k] = h.p[k] + (r[k] * a + up[k] * b);
+      if (fits(q, TRY, r, up, n, other)) { best = [TRY[0], TRY[1], TRY[2]]; bd = e; }
     }
     if (!best) continue;
     // tighten up against the edge it slid away from
@@ -376,7 +390,7 @@ function rebuild(s) {
 export function wallsFor(s, pt, wide, into = -1) {
   if (!openPair(s)) return near(pt);
   let m = 0;
-  s.portals.forEach((p, i) => { const h = dot(sub(pt, p.c), p.n); if (h > -0.02 && (!WIDE || h < 5) && inRect(p, pt, i === into ? 0.25 : 0.02)) m |= 1 << i; });
+  for (let i = 0; i < 2; i++) { const p = s.portals[i], h = ahead(p, pt); if (h > -0.02 && (!WIDE || h < 5) && inRect(p, pt, i === into ? 0.25 : 0.02)) m |= 1 << i; }
   if (WIDE) return (m && (wide ? s.wide : s.walls)[m]) || near(pt);
   return (wide ? s.wide : s.walls)[m];
 }
@@ -409,16 +423,31 @@ function solidsFor(s, bare) {
   if (!bare) { const me = bodyBox(s.p.e, s.p.h); for (const b of s.bodies) if (!b.held && !b.off) { const k = around(b, 0.93); if (!overlaps(me, k, 1e-3)) l.push(k); } }
   return l;
 }
-const solidsNear = (s, b) => [...wallsFor(s, b.c, true), ...extras(s, 0.98, b.c).map(k => k.deep || k)];
-// how far can this box go along one axis?
-function sweep(b, ax, d, list) {
-  const i = (ax + 1) % 3, j = (ax + 2) % 3, e = 1e-4; let hit = false, by = null;
-  for (const k of list) {
-    if (b.min[i] >= k.max[i] - e || b.max[i] <= k.min[i] + e || b.min[j] >= k.max[j] - e || b.max[j] <= k.min[j] + e) continue;
-    if (d > 0 && k.min[ax] >= b.max[ax] - e * 5) { const g = Math.max(0, k.min[ax] - b.max[ax]); if (g < d) { d = g; hit = true; by = k; } }
-    else if (d < 0 && k.max[ax] <= b.min[ax] + e * 5) { const g = Math.min(0, k.max[ax] - b.min[ax]); if (g > d) { d = g; hit = true; by = k; } }
+// the same list for every step of walking around. It keeps only what's within arm's reach, in a list that gets used over and over
+const ARM = 1.6, CLOSE = [];
+function solidsHere(s) {
+  const p = s.p, [x, y, z] = p.e, lo = y - p.h - ARM, hi = y + ARM, here = k => k.max[0] > x - ARM && k.min[0] < x + ARM && k.max[2] > z - ARM && k.min[2] < z + ARM && k.max[1] > lo && k.min[1] < hi; let n = 0;
+  for (const k of s.burn > 0 ? near(p.e) : wallsFor(s, p.e, false, s.into)) if (here(k)) CLOSE[n++] = k; for (const k of extras(s)) if (here(k)) CLOSE[n++] = k;
+  let me = null; for (const b of s.bodies) {
+    if (b.held || b.off || Math.abs(b.c[0] - x) > ARM + b.rad || Math.abs(b.c[2] - z) > ARM + b.rad || b.c[1] < lo - b.rad || b.c[1] > hi + b.rad) continue;
+    me ||= bodyBox(p.e, p.h); const k = wrap(b, 0.93, b.hull ||= { min: [0, 0, 0], max: [0, 0, 0], body: b }); if (!overlaps(me, k, 1e-3)) CLOSE[n++] = k;
   }
-  return { d, hit, by: by && by.body, box: by };
+  CLOSE.length = n; return CLOSE;
+}
+// everything solid that touches the ball around one loose box, written into out. Says how many there are
+function solidsNear(s, b, out) {
+  let n = 0; for (const k of wallsFor(s, b.c, true)) if (hugs(b, k)) out[n++] = k; for (const e of extras(s, 0.98, b.c)) { const k = e.deep || e; if (hugs(b, k)) out[n++] = k; } return n;
+}
+// how far can this box go along one axis? The answer goes in a slip of paper that's used again next time, so read it before you ask again
+const slip = () => ({ d: 0.5, hit: false, by: null, box: null }), WENT = slip(), STEP = slip(), NOWHERE = { ...slip(), d: 0 };
+function sweep(b, ax, d, list, out = WENT) {
+  const i = (ax + 1) % 3, j = (ax + 2) % 3, e = 1e-4, i0 = b.min[i], i1 = b.max[i], j0 = b.min[j], j1 = b.max[j], lo = b.min[ax], hi = b.max[ax]; let box = null;
+  for (const k of list) {
+    if (i0 >= k.max[i] - e || i1 <= k.min[i] + e || j0 >= k.max[j] - e || j1 <= k.min[j] + e) continue;
+    if (d > 0 && k.min[ax] >= hi - e * 5) { const g = Math.max(0, k.min[ax] - hi); if (g < d) { d = g; box = k; } }
+    else if (d < 0 && k.max[ax] <= lo + e * 5) { const g = Math.min(0, k.max[ax] - lo); if (g > d) { d = g; box = k; } }
+  }
+  out.d = d; out.hit = !!box; out.by = box && box.body; out.box = box; return out;
 }
 
 // pick up, put down, or throw
@@ -451,7 +480,7 @@ export function canGrab(s) {
 
 function teleportView(s, a, b) {
   const p = s.p, q = qMul(mapQuat(a, b), eyeQuat(s)), f = qRot(q, [0, 0, -1]), u = qRot(q, [0, 1, 0]);
-  const flat = Math.hypot(f[0], f[2]);
+  const flat = flatLen(f[0], f[2]);
   const g = flat > 0.15 ? f : f[1] > 0 ? mul(u, -1) : u;
   p.pitch = clamp(Math.asin(clamp(f[1], -1, 1)), -1.5, 1.5);
   p.yaw = Math.atan2(-g[0], -g[2]);
@@ -470,8 +499,10 @@ export function step(s, inp, dt) {
   stepRoom(s, dt);
 }
 
+const beside = (c, q) => flatLen(c[0] - q.at[0], c[2] - q.at[2]) < q.L + 1; // anywhere near a seesaw?
+function onSaw(p) { for (const q of LV.rides) if (beside(p.e, q)) { const b = bodyBox(p.e, p.h + 0.1); for (const g of q.segs) if (overlaps(b, g)) return true; } return false; }
 function stepPlayer(s, inp, dt) {
-  const p = s.p; const list = solidsFor(s);
+  const p = s.p, list = solidsHere(s);
   if (s.burn > 0) { inp = { dyaw: inp.dyaw, dpitch: inp.dpitch }; if ((s.burn -= dt) <= 0) { p.e = [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.v = [0, 0, 0]; p.h = T.eye; p.yaw = LV.start[3]; p.pitch = 0; p.tilt = [0, 0, 0, 1]; p.flip = null; p.ground = true; s.events.push({ k: 'back' }); return; } }
   p.yaw += inp.dyaw || 0; p.pitch = clamp(p.pitch + (inp.dpitch || 0), -1.5, 1.5);
   if (p.tilt[3] < 1) {
@@ -483,10 +514,10 @@ function stepPlayer(s, inp, dt) {
 
   // where the stick wants to go
   const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
-  let ix = inp.x || 0, iy = inp.y || 0; const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
-  const wx = (-sy * iy + cy * ix) * T.walk, wz = (-cy * iy - sy * ix) * T.walk, ws = Math.hypot(wx, wz);
+  let ix = inp.x || 0, iy = inp.y || 0; const il = flatLen(ix, iy); if (il > 1) { ix /= il; iy /= il; }
+  const wx = (-sy * iy + cy * ix) * T.walk, wz = (-cy * iy - sy * ix) * T.walk, ws = flatLen(wx, wz);
   if (p.ground) {
-    const sp = Math.hypot(p.v[0], p.v[2]), k = 1 - Math.exp(-(sp > 7 ? 5 : 13) * dt);
+    const sp = flatLen(p.v[0], p.v[2]), k = 1 - Math.exp(-(sp > 7 ? 5 : 13) * dt);
     p.v[0] += (wx - p.v[0]) * k; p.v[2] += (wz - p.v[2]) * k; p.air = 0;
   } else {
     p.air += dt;
@@ -498,7 +529,7 @@ function stepPlayer(s, inp, dt) {
     if (p.v[1] < -5 && openPair(s)) for (const k of s.portals) if (k.n[1] > 0.9 && p.e[1] > k.c[1]) {
       const ox = k.c[0] - p.e[0], oz = k.c[2] - p.e[2];
       if (Math.abs(ox) < 1.4 && Math.abs(oz) < 1.4) {
-        const g = 1 - Math.exp(-(il > 0.3 ? 1.5 : 6) * dt), sp = Math.hypot(p.v[0], p.v[2]);
+        const g = 1 - Math.exp(-(il > 0.3 ? 1.5 : 6) * dt), sp = flatLen(p.v[0], p.v[2]);
         if (sp < 6) { p.v[0] += (ox * 5 - p.v[0]) * g; p.v[2] += (oz * 5 - p.v[2]) * g; }
       }
     }
@@ -542,10 +573,10 @@ function stepPlayer(s, inp, dt) {
     let b = bodyBox(p.e, p.h); r = sweep(b, ax, want, list);
     if (r.hit && !(r.box && r.box.jelly)) { // step up, or tuck your legs and scramble over an edge in the air
       const lift = p.ground || was ? T.step : 0.8, low = { min: [b.min[0], b.min[1] + lift, b.min[2]], max: b.max };
-      const r2 = p.h - lift > 0.3 ? sweep(low, ax, want, list) : { d: 0 };
+      const r2 = p.h - lift > 0.3 ? sweep(low, ax, want, list, STEP) : NOWHERE;
       if (Math.abs(r2.d) > Math.abs(r.d) + 1e-5) {
         p.e[ax] += r2.d; low.min[ax] += r2.d; low.max = [...low.max]; low.max[ax] += r2.d;
-        const dn = sweep(low, 1, -lift, list); p.h -= lift + dn.d; if (lift === T.step) p.ground = true; continue;
+        const dn = sweep(low, 1, -lift, list, STEP); p.h -= lift + dn.d; if (lift === T.step) p.ground = true; continue;
       }
     }
     p.e[ax] += r.d;
@@ -581,9 +612,9 @@ function stepPlayer(s, inp, dt) {
     fold(p, s, b.n[1] > 0.5);
     s.events.push({ k: 'warp', v: len(p.v), to: 1 - i });
   }
-  if (p.ground) p.walk += Math.hypot(p.v[0], p.v[2]) * dt;
+  if (p.ground) p.walk += flatLen(p.v[0], p.v[2]) * dt;
   if (LV.sky) { // outside there's no floor to the world: fall off and you come back down out of the sky, over the last place with solid ground all around it
-    p.calm = p.ground && !(s.burn > 0) && !LV.rides.some(q => q.segs.some(g => overlaps(bodyBox(p.e, p.h + 0.1), g))) ? (p.calm || 0) + dt : 0; if (p.calm > 0.35 && s.time > (p.look || 0)) { p.look = s.time + 0.2; if ([[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([x, z]) => castWalls([p.e[0] + x, p.e[1] - 0.6, p.e[2] + z], [0, -1, 0], 3))) p.safe = [...p.e]; }
+    p.calm = p.ground && !(s.burn > 0) && !onSaw(p) ? (p.calm || 0) + dt : 0; if (p.calm > 0.35 && s.time > (p.look || 0)) { p.look = s.time + 0.2; if ([[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([x, z]) => castWalls([p.e[0] + x, p.e[1] - 0.6, p.e[2] + z], [0, -1, 0], 3))) p.safe = [...p.e]; }
     if (p.e[1] < LV.void) { const a = p.safe || [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.e = [a[0], a[1] + LV.sky, a[2]]; p.v = [0, Math.max(-22, p.v[1]), 0]; s.falls = (s.falls || 0) + 1; s.events.push({ k: 'wrap' }); if (s.held) { s.held.c = add(p.e, [0, 0.2, 0]); s.held.v = [...p.v]; } }
   }
   if ((!LV.sky && p.e[1] < -14) || !Number.isFinite(p.e[0] + p.e[1] + p.e[2])) { p.e = [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.v = [0, 0, 0]; p.h = T.eye; }
@@ -610,7 +641,13 @@ function unstick(p, list, dt) {
   }
 }
 
-// ---------- the block and the mailboxes ----------
+// ---------- the block, and everybody else ----------
+const MINE = [], LOOSE = [], apart = (a, b) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return Math.sqrt(x * x + y * y + z * z); };
+// spin toward standing up straight, facing b.face
+function upright(b) {
+  const a = b.face / 2, sy = Math.sin(a), cy = Math.cos(a), a0 = cy * 0, a2 = -sy * 0, q = b.q, b0 = -q[0], b1 = -q[1], b2 = -q[2], b3 = q[3], w = cy * b3 - a0 * b0 - sy * b1 - a2 * b2, k = w < 0 ? -1 : 1;
+  b.w[0] = (cy * b0 + a0 * b3 + sy * b2 - a2 * b1) * k * 14; b.w[1] = (cy * b1 - a0 * b2 + sy * b3 + a2 * b0) * k * 14; b.w[2] = (cy * b2 + a0 * b1 - sy * b0 + a2 * b3) * k * 14;
+}
 function stepBodies(s, dt) {
   const p = s.p, held = s.held;
   if (held) {
@@ -625,31 +662,35 @@ function stepBodies(s, dt) {
     held.v = mul(sub(to, held.c), 16); const sp = len(held.v), cap = 14 + len(p.v); if (sp > cap) held.v = mul(held.v, cap / sp);
     let t = qMul(goal, qConj(held.q)); if (t[3] < 0) t = t.map(x => -x); held.w = mul([t[0], t[1], t[2]], 22); held.sleep = false;
     held.far = d > 1.5 ? held.far + dt : 0; // you fell through a portal and your hands went with you: bring along what they held
-    if (held.far > 0.06 && s.time - (s.tripAt ?? -9) < 0.8) { const r = [reach(held, [1, 0, 0]), reach(held, [0, 1, 0]), reach(held, [0, 0, 1])], here = solidsNear(s, { c: near }); for (const k of [1, 0.6]) { const at = add(p.e, mul(sub(near, p.e), k)); if (![-1, 0, 1].some(x => [-1, 0, 1].some(y => [-1, 0, 1].some(z => inSolid([at[0] + x * r[0], at[1] + y * r[1], at[2] + z * r[2]], here))))) { held.c = at; held.v = [...p.v]; held.far = 0; break; } } }
+    if (held.far > 0.06 && s.time - (s.tripAt ?? -9) < 0.8) { const r = [reach(held, [1, 0, 0]), reach(held, [0, 1, 0]), reach(held, [0, 0, 1])], here = [...wallsFor(s, near, true), ...extras(s, 0.98, near).map(k => k.deep || k)]; for (const k of [1, 0.6]) { const at = add(p.e, mul(sub(near, p.e), k)); if (![-1, 0, 1].some(x => [-1, 0, 1].some(y => [-1, 0, 1].some(z => inSolid([at[0] + x * r[0], at[1] + y * r[1], at[2] + z * r[2]], here))))) { held.c = at; held.v = [...p.v]; held.far = 0; break; } } }
     if (held.far > 0.6) letGo(s, [0, 0, 0], 0);
   }
-  let fast = 0;
-  if (LV.wide) for (const b of s.bodies) b.idle = !b.held && len(sub(b.c, p.e)) > (b.upright ? 60 : 110) && (b.sleep || b.upright || len(b.v) < 0.5); // too far away to matter: leave it be
-  const mine = LV.wide ? s.bodies.filter(b => !b.idle) : s.bodies;
-  for (const b of mine) if (b.shoved > 0) b.shoved -= dt;
-  for (const b of mine) if (b.upright && !b.off) { // on their feet, and going where they want to go
-    let t = qMul(viewQuat(b.face, 0), qConj(b.q)); if (t[3] < 0) t = t.map(x => -x); b.w = mul([t[0], t[1], t[2]], 14); b.sleep = false;
-    if (b.touch) { const k = 1 - Math.exp(-9 * dt); b.v[0] += (b.want[0] - b.v[0]) * k; b.v[2] += (b.want[2] - b.v[2]) * k; }
+  let fast = 0, m = 0;
+  for (const b of s.bodies) { if (LV.wide) { b.idle = !b.held && apart(b.c, p.e) > (b.upright ? 60 : 110) && (b.sleep || b.upright || len(b.v) < 0.5); if (b.idle) continue; } MINE[m++] = b; } // too far away to matter: leave it be
+  for (let i = 0; i < m; i++) if (MINE[i].shoved > 0) MINE[i].shoved -= dt;
+  const stiff = 1 - Math.exp(-9 * dt);
+  for (let i = 0; i < m; i++) { // on their feet, and going where they want to go
+    const b = MINE[i]; if (!b.upright || b.off) continue; upright(b); b.sleep = false;
+    if (b.touch) { b.v[0] += (b.want[0] - b.v[0]) * stiff; b.v[2] += (b.want[2] - b.v[2]) * stiff; }
   }
-  for (const b of mine) if (b.off) continue; else if (!b.held && !b.sleep) { b.v[1] -= T.gravity * dt; const sp = len(b.v); if (sp > T.maxSpeed) b.v = mul(b.v, T.maxSpeed / sp); fast = Math.max(fast, sp); if (sp > 2.5) funnel(s, b, dt); if (sp > 4 && crash(s, b.c, [0, 1, 2].map(i => reach(b, [+(i === 0), +(i === 1), +(i === 2)])), b.v, dt, b.name, b)) b.v = mul(b.v, 0.85); b.drop = Math.min(b.drop || 0, b.v[1]); } else if (b.held) fast = Math.max(fast, len(b.v));
+  for (let i = 0; i < m; i++) {
+    const b = MINE[i]; if (b.off) continue; if (b.held) { fast = Math.max(fast, len(b.v)); continue; } if (b.sleep) continue;
+    b.v[1] -= T.gravity * dt; const sp = len(b.v); if (sp > T.maxSpeed) b.v = mul(b.v, T.maxSpeed / sp); fast = Math.max(fast, sp); if (sp > 2.5) funnel(s, b, dt);
+    if (sp > 4 && LV.crack.length && crash(s, b.c, [reach(b, [1, 0, 0]), reach(b, [0, 1, 0]), reach(b, [0, 0, 1])], b.v, dt, b.name, b)) b.v = mul(b.v, 0.85); b.drop = Math.min(b.drop || 0, b.v[1]);
+  }
   const n = Math.min(4, Math.max(1, Math.ceil(fast * dt / 0.1))), h = dt / n;
   for (let k = 0; k < n; k++) {
-    const all = mine.filter(b => !b.off), was = all.map(b => b.c); moveBodies(all, b => solidsNear(s, b), h, s.events);
-    all.forEach((b, i) => throughPortal(s, b, was[i]));
+    let a = 0; for (let i = 0; i < m; i++) { const b = MINE[i]; if (b.off) continue; LOOSE[a++] = b; const w = b.was ||= [0, 0, 0]; w[0] = b.c[0]; w[1] = b.c[1]; w[2] = b.c[2]; }
+    moveBodies(LOOSE, a, solidsNear, s, h, s.events); for (let i = 0; i < a; i++) throughPortal(s, LOOSE[i], LOOSE[i].was);
   }
   // a falling box on the head. (One that flies past sideways just parts your hair: it keeps going where you sent it)
   const me = bodyBox(p.e, p.h); p.bonk -= dt;
-  for (const b of s.bodies) if (!b.held && !b.off && p.bonk <= 0 && b.v[1] < -4 && b.c[1] > p.e[1] - 0.2 && Math.hypot(b.v[0], b.v[2]) < 7 && overlaps(me, around(b, 0.9))) { p.bonk = 1; if (p.ground) { const dip = Math.min(0.4, p.h * 0.3); p.h -= dip; p.e[1] -= dip; } b.v[1] = 2.5; b.v[0] += (Math.random() - 0.5) * 3; b.v[2] += (Math.random() - 0.5) * 3; s.events.push({ k: 'bonk', who: b.name, b }); }
-  for (const b of mine) { // ended up inside a wall or out of the world: back to where it last made sense
-    if (b.off) continue; const edge = LV.wide ? 900 : 30;
+  for (const b of s.bodies) if (!b.held && !b.off && p.bonk <= 0 && b.v[1] < -4 && b.c[1] > p.e[1] - 0.2 && flatLen(b.v[0], b.v[2]) < 7 && overlaps(me, around(b, 0.9))) { p.bonk = 1; if (p.ground) { const dip = Math.min(0.4, p.h * 0.3); p.h -= dip; p.e[1] -= dip; } b.v[1] = 2.5; b.v[0] += (Math.random() - 0.5) * 3; b.v[2] += (Math.random() - 0.5) * 3; s.events.push({ k: 'bonk', who: b.name, b }); }
+  for (let i = 0; i < m; i++) { // ended up inside a wall or out of the world: back to where it last made sense
+    const b = MINE[i]; if (b.off) continue; const edge = LV.wide ? 900 : 30;
     if (LV.sky && b.c[1] < LV.void && !b.held) { const a = b.good || b.home; b.c = [a[0], a[1] + LV.sky, a[2]]; b.v = [0, Math.max(-18, b.v[1]), 0]; b.falls = (b.falls || 0) + 1; s.events.push({ k: 'bodywrap', who: b.name, b }); continue; }
     const bad = inSolid(b.c, wallsFor(s, b.c, true)) || !Number.isFinite(b.c[0] + b.c[1] + b.c[2] + b.q[0]) || (!LV.sky && b.c[1] < -14) || Math.abs(b.c[0]) > edge || Math.abs(b.c[2]) > edge + 10;
-    if (!bad) { b.lost = 0; if (!b.held && !inSolid(b.c) && (!LV.sky || ((b.touch || b.sleep) && len(b.v) < 1))) b.good = b.c; continue; }
+    if (!bad) { b.lost = 0; if (!b.held && !inSolid(b.c) && (!LV.sky || ((b.touch || b.sleep) && len(b.v) < 1))) { const g = b.good ||= [0, 0, 0]; g[0] = b.c[0]; g[1] = b.c[1]; g[2] = b.c[2]; } continue; }
     if ((b.lost += dt) > 0.12) { b.c = [...(b.good || b.home)]; b.v = [0, 0, 0]; b.w = [0, 0, 0]; if (!Number.isFinite(b.q[0])) b.q = viewQuat(b.homeYaw, 0); b.lost = 0; if (b.held) { b.held = false; s.held = null; } wake(b); }
   }
 }
@@ -665,7 +706,7 @@ function funnel(s, b, dt) {
   if (!openPair(s)) return;
   // falling nearly straight down over one: drift to the middle, the same way you do. Without this he wobbles out of a loop after two rounds
   if (b.v[1] < -5) for (const p of s.portals) {
-    const x = p.c[0] - b.c[0], z = p.c[2] - b.c[2]; if (p.n[1] < 0.9 || b.c[1] < p.c[1] || Math.abs(x) > 1.4 || Math.abs(z) > 1.4 || Math.hypot(b.v[0], b.v[2]) > 6) continue;
+    const x = p.c[0] - b.c[0], z = p.c[2] - b.c[2]; if (p.n[1] < 0.9 || b.c[1] < p.c[1] || Math.abs(x) > 1.4 || Math.abs(z) > 1.4 || flatLen(b.v[0], b.v[2]) > 6) continue;
     const g = 1 - Math.exp(-6 * dt); b.v = [b.v[0] + (x * 5 - b.v[0]) * g, b.v[1], b.v[2] + (z * 5 - b.v[2]) * g]; return;
   }
   for (const p of s.portals) {
@@ -676,22 +717,18 @@ function funnel(s, b, dt) {
   }
 }
 
+const HULL = { min: [0, 0, 0], max: [0, 0, 0] }, inWay = (s, D) => { if (overlaps(bodyBox(s.p.e, s.p.h), D)) return true; for (const b of s.bodies) if (!b.off && overlaps(wrap(b, 1, HULL), D)) return true; return false; };
 export const NEED = 0.95; // how much weight an ordinary pad wants. The empty carton isn't enough
 function stepRoom(s, dt) {
   LV.pads.forEach((P, i) => {
-    const q = s.pads[i], zone = { min: P.min, max: [P.max[0], P.max[1] + 0.32, P.max[2]] }, on = s.bodies.filter(b => !b.held && !b.off && overlaps(around(b, 0.95), zone)), me = s.p.ground && overlaps(bodyBox(s.p.e, s.p.h), zone), w = on.reduce((n, b) => n + b.m, me ? 2 : 0), down = w >= (P.need || NEED);
-    for (const b of on) if (!b.upright && !(b.shoved > 0)) { const k = Math.exp(-(Math.hypot(b.v[0], b.v[2]) > 6 ? 16 : 9) * dt); b.v[0] *= k; b.v[2] *= k; if (b.v[1] > 0) b.v[1] *= k; } // pads are soft: things land on them and stay
+    const q = s.pads[i], zone = P.zone, on = s.bodies.filter(b => !b.held && !b.off && overlaps(wrap(b, 0.95, HULL), zone)), me = s.p.ground && overlaps(bodyBox(s.p.e, s.p.h), zone), w = on.reduce((n, b) => n + b.m, me ? 2 : 0), down = w >= (P.need || NEED);
+    for (const b of on) if (!b.upright && !(b.shoved > 0)) { const k = Math.exp(-(flatLen(b.v[0], b.v[2]) > 6 ? 16 : 9) * dt); b.v[0] *= k; b.v[2] *= k; if (b.v[1] > 0) b.v[1] *= k; } // pads are soft: things land on them and stay
     q.load = on.length ? on.sort((a, b) => b.m - a.m)[0].name : null; q.things = on; q.short = !down && w > 0;
     if (down !== q.on) { q.on = down; s.padOn = s.pads.every(o => o.on); s.events.push({ k: down ? 'padon' : 'padoff', load: q.load, b: on[0], all: s.padOn, pad: i }); }
     q.t += clamp((down ? 1 : 0) - q.t, -dt * 8, dt * 8);
   });
-  if (LV.door) {
-    const busy = overlaps(bodyBox(s.p.e, s.p.h), LV.door) || s.bodies.some(b => !b.off && overlaps(around(b), LV.door));
-    if (s.padOn) s.door = Math.min(1, s.door + dt * 1.6); else if (!busy) s.door = Math.max(0, s.door - dt * 1.6);
-  }
-  if (LV.door2) {
-    const D = LV.door2, busy = overlaps(bodyBox(s.p.e, s.p.h), D) || s.bodies.some(b => !b.off && overlaps(around(b), D)); if (!s.padOn) { if (s.door2 === 0) s.events.push({ k: 'door2' }); s.door2 = Math.min(1, s.door2 + dt * 1.6); } else if (!busy) s.door2 = Math.max(0, s.door2 - dt * 1.6);
-  }
+  if (LV.door) { if (s.padOn) s.door = Math.min(1, s.door + dt * 1.6); else if (s.door > 0 && !inWay(s, LV.door)) s.door = Math.max(0, s.door - dt * 1.6); }
+  if (LV.door2) { if (!s.padOn) { if (s.door2 === 0) s.events.push({ k: 'door2' }); s.door2 = Math.min(1, s.door2 + dt * 1.6); } else if (s.door2 > 0 && !inWay(s, LV.door2)) s.door2 = Math.max(0, s.door2 - dt * 1.6); }
   for (const r of LV.back || []) for (const b of s.bodies) { // a block stuck somewhere you can't get to it finds its own way back
     if (b.held || b.off || (b.name !== 'block' && b.name !== 'fake') || !inside(b.c, r.on) || len(b.v) > 0.6 || s.pads.some(q => q.things?.includes(b)) || (r.you && !(s.p.ground && inside(s.p.e, r.you)))) { if (b.bored?.r === r) b.bored = null; continue; }
     if (b.bored?.r !== r) b.bored = { r, t: 0 }; if ((b.bored.t += dt) < (r.after || 5)) continue; b.bored = null; s.events.push({ k: 'poof', at: [...b.c], b }); b.c = [...b.home]; b.v = [0, 2, 0]; b.w = [0, 0, 0]; b.q = viewQuat(b.homeYaw, 0); wake(b); s.events.push({ k: 'poof', at: [...b.c], b }, { k: 'say', who: b.name, mood: 'back', b });
