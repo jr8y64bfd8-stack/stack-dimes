@@ -1,8 +1,8 @@
 // Your two hands: filler, heat, strike and stop, the torch stick, and tilt.
-import { $, G, store } from './state.js?v=5';
-import { SteadyHand } from './motion.js?v=5';
-import { Rock, ready } from './rock.js?v=5';
-import { snd } from './sound.js?v=5';
+import { $, G, store } from './state.js?v=6';
+import { SteadyHand } from './motion.js?v=6';
+import { Rock, ready } from './rock.js?v=6';
+import { snd } from './sound.js?v=6';
 
 const NEUTRAL = .102, deck = $('deck'), pad = $('pad'), nub = $('nub'), heat = $('heat'), cap = $('cap'), dabB = $('dab'), arcB = $('arc');
 export const hand = new SteadyHand(); const rock = new Rock();
@@ -42,7 +42,9 @@ export const onArc = f => { pull = () => { const n = performance.now(); if (n - 
 /* ---------- touches ---------- */
 // The iPhone clicks when a real finger flips a switch, and that's the only buzz it gives a web page. So there's an invisible switch lying on the Filler button and
 // every dab flips it. It only works if nothing cancels the touch. Other phones get a plain short vibration when the rod goes in.
-const tick = $('tick'); export const clicks = 'switch' in HTMLInputElement.prototype; if (!clicks) tick.hidden = true;
+// The iPhone app has the real thing, so there the switch comes off and every dab, strike, dip and stamp has its own weight.
+const motor = window.Capacitor?.Plugins?.Haptics, FEEL = { dab: 'LIGHT', strike: 'MEDIUM', restart: 'MEDIUM', dip: 'HEAVY', glass: 'HEAVY', stuck: 'HEAVY', blow: 'HEAVY', stamp: 'MEDIUM' };
+const tick = $('tick'); export const clicks = !motor && 'switch' in HTMLInputElement.prototype; if (!clicks) tick.hidden = true;
 const releases = [];
 function grab(el, down, move, up) {
   let id = null;
@@ -142,5 +144,5 @@ export function stickLabels(way) {
   const t = way === 'free' ? tilt.on ? ['Roll the ball', '', ''] : ['Push any way', '', ''] : tilt.on ? way === 'line' ? ['Lean left to go', 'level', ''] : ['Rock', 'Rock', ''] : way !== 'line' ? ['Rock', 'Rock', '◀ Faster'] : G.help.arc ? ['', '', '◀ Travel'] : ['Long arc', 'Tight arc', '◀ Travel'];
   ['pU', 'pD', 'pF'].forEach((k, i) => { $(k).textContent = t[i]; });
 }
-export const buzz = () => { if (!clicks) try { navigator.vibrate?.(12); } catch { } };
+export const buzz = k => { if (motor) { if (FEEL[k]) motor.impact({ style: FEEL[k] }).catch(() => { }); } else if (!clicks && k === 'dab') try { navigator.vibrate?.(12); } catch { } };
 export const wakeSound = () => { try { snd.start(); } catch { } };

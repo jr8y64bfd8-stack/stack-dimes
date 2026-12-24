@@ -1,6 +1,6 @@
 // The exhaust job, already fit up: a tube in the pie jaws of a small positioner, V-band flange on the open end. Real inches. The tube runs along z, middle of the tube at 0,0.
-import * as THREE from './three.js?v=5';
-import { mergeGeometries } from './three.js?v=5';
+import * as THREE from './three.js?v=6';
+import { mergeGeometries } from './three.js?v=6';
 const lin = (r, g, b) => new THREE.Color(r, g, b), TAU = Math.PI * 2;
 const merge = l => mergeGeometries(l.map(g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (!['position', 'normal'].includes(k)) q.deleteAttribute(k); return q; }));
 const spin = (pts, seg = 72) => { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); g.rotateX(Math.PI / 2); return g; };      // [radius, z], going around the tube

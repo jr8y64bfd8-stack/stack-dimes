@@ -200,6 +200,14 @@ test('the weld math is the live game’s, plus the one change the owner asked fo
   for (const f of ['sim', 'fast']) assert.equal(undo(text(f + '.js')), readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), f + '.js has some other change in it');
   for (const f of ['bead', 'fastb', 'holes', 'tube', 'motion', 'trials', 'cups', 'look']) assert.ok(readFileSync(at(f + '.js')).equals(readFileSync(new URL(`../${f}.js`, import.meta.url))), f + '.js was changed');
 });
+// Apple asks for a privacy page and a way to reach us, and it has to be true. Save something new? Say so in about.html, then add it here
+const SAVED = { records: 'your scores', trials: 'medals, daily streak', path: 'which orders you’ve passed', set: 'your settings', hand: 'which hand you use', mc3: 'your settings', 'pic.': 'pictures the game draws of your best welds' };
+test('the privacy page covers everything the game saves, and the help page is where the game looks for it', () => {
+  const page = text('about.html'), files = readdirSync(at('./')).filter(f => f.endsWith('.js') && f !== 'three.js');
+  for (const f of files) { for (const [, k] of text(f).matchAll(/store\.(?:get|set)\('([^']+)'/g)) assert.ok(SAVED[k], `${f} saves "${k}" and the privacy page doesn’t say so`); if (!['state.js', 'sw.js'].includes(f)) assert.doesNotMatch(text(f), /localStorage|sessionStorage|indexedDB|document\.cookie/, f + ' saves something on its own'); assert.doesNotMatch(text(f), /sendBeacon|XMLHttpRequest|WebSocket|getUserMedia/, f); }
+  for (const t of Object.values(SAVED)) assert.ok(page.includes(t), t); assert.match(text('paper.js'), /fetch\('about\.html\?v=\d+'\)/); assert.match(page, /<main>[\s\S]*id="help"[\s\S]*id="privacy"[\s\S]*id="licenses"[\s\S]*<\/main>/);
+  assert.match(page, /mailto:fwcreates@icloud\.com/); assert.doesNotMatch(page, /CAPACITOR_COPYRIGHT|\{\{|TODO/);
+});
 test('the offline copy has every file, all on the same version, and nothing comes off the internet', () => {
   const sw = text('sw.js'), v = sw.match(/const V = (\d+)/)[1], list = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(q => q[1]), has = f => assert.ok(list.includes(f), f + ' is missing from sw.js');
   for (const f of list) if (f !== './') assert.ok(existsSync(at(f.split('?')[0])), f + ' is in sw.js but not in the folder');

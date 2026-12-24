@@ -1,16 +1,16 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=5';
-import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=5';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=5';
-import * as hands from './hands.js?v=5';
-import * as paper from './paper.js?v=5';
-import * as machine from './machine.js?v=5';
-import { Rhythm, medals, record } from './trials.js?v=5';
-import { Scene3D } from './scene3d.js?v=5';
-import { SHAPE, toYZ } from './joints.js?v=5';
-import { CUPS, walks } from './cups.js?v=5';
-import { Tube, AROUND } from './tube.js?v=5';
-import { snd } from './sound.js?v=5';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=6';
+import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=6';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=6';
+import * as hands from './hands.js?v=6';
+import * as paper from './paper.js?v=6';
+import * as machine from './machine.js?v=6';
+import { Rhythm, medals, record } from './trials.js?v=6';
+import { Scene3D } from './scene3d.js?v=6';
+import { SHAPE, toYZ } from './joints.js?v=6';
+import { CUPS, walks } from './cups.js?v=6';
+import { Tube, AROUND } from './tube.js?v=6';
+import { snd } from './sound.js?v=6';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;
@@ -127,13 +127,13 @@ function event(e) {
   let n = e.n; const b = G.beat, play = G.mode === 'play';
   if (n === 'dab') {
     const x = m.dabs[m.dabs.length - 1]; if (m.kind === 'line') { const was = b.chain; b.mark(x); if (play && !m.noRod && G.spec.kind !== 'test') { const c = $('count'); if (b.chain >= 3) { c.firstChild.textContent = b.chain; c.hidden = false; if (!calm.matches) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } else if (was >= 3) c.hidden = true; } }
-    if (G.marks) V.hit(x); if (play) hands.buzz(); snd.drop(m, m.kind === 'line' ? b.chain : 0); if (G.gaps.length && G.free) G.gaps[G.gaps.length - 1].push(G.run); return;
+    if (G.marks) V.hit(x); if (play) hands.buzz('dab'); snd.drop(m, m.kind === 'line' ? b.chain : 0); if (G.gaps.length && G.free) G.gaps[G.gaps.length - 1].push(G.run); return;
   }
   if (['restart', 'dip', 'stuck'].includes(n)) b.breakRun();
   if (n === 'strike' || n === 'restart') { $('arc').classList.remove('call'); if (G.free) G.gaps.push([]); }
   if (n === 'blow') { G.st.slow = G.st.last.slice(-55).reduce((p, c) => p + c, 0) / Math.max(1, Math.min(55, G.st.last.length)) * 60; V.spill(); arc.kill(); if (G.free) tell('Blew through. Move over and keep going'); else { tell('Blew through'); m.done = true; } }
   if (n === 'dip') { if (G.cup.glass && m.gasR > .34) { m.gasR = .34; V.crack(); n = 'glass'; tell('Dipped it and cracked the glass'); } else tell('Dipped the tungsten'); }
-  snd.ev(n, m);
+  snd.ev(n, m); if (play) hands.buzz(n);
 }
 
 /* ---------- finished: grade it, take its picture, stamp the order ---------- */
@@ -171,7 +171,7 @@ function done() {
   }
   G.report = () => paper.report(r, spec.plan ? PLAN[spec.plan] : o ? o.name : paper.nameOf(m.joint), G.trial ? beat : null);
   V.inspect(true); $('stage').classList.add('looking', 'seen'); slipNow = { score: r.total, name: o ? o.name : spec.plan ? PLAN[spec.plan] : paper.nameOf(m.joint), best, stamp, note, good, open, next, again, dabs: line && !pass && m.dabs.length > 1 ? m.dabs : null }; only('slip'); fit();
-  V.view(nice()); V.glide(5.5); paper.slip(slipNow); if (!watch) snd.stamp(calm.matches ? 0 : .68);
+  V.view(nice()); V.glide(5.5); paper.slip(slipNow); if (!watch) { const t = calm.matches ? 0 : .68; snd.stamp(t); setTimeout(() => hands.buzz('stamp'), t * 1000); }
   if (key) { const u = V.photo(480, 320, true); if (u.length > 2000) pics.set(key, u); }
 }
 $('dNext').onclick = () => primary(); $('dAgain').onclick = () => second();
