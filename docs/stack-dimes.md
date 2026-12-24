@@ -71,7 +71,7 @@ Not checked: anything on a real iPhone.
 
 ### Putting it live, after the owner's OK
 
-Copy `next/` over the root, delete `logbook.js` and `start.jpg`, take the `noindex` line out of `index.html`, change `KIND` in `sw.js`, bump the version, delete `next/`. The test file finds the root by itself once `next/` is gone.
+`python3 docs/stack-dimes-live.py . <next version number>` does it. It copies `next/` over the root, deletes `logbook.js` and `start.jpg`, drops the `noindex` line, renames the offline copy and bumps the version. In `next/` it leaves one small page that sends people to the root. That page matters: phones that opened the test link keep a copy of it, and without the page they'd stay on the old test version for good. The tests and the iPhone app's build find the root by themselves. Practiced Dec 23 in a scratch copy with a phone that had played both versions: old scores and streak carried over, it ran with no signal, the old test link moved, and the other three games weren't touched.
 
 ## In the live game now
 - Six joints: butt, V-groove, T, lap, outside corner, edge. Stringer, weave, walk the cup, multiple passes, saw cut

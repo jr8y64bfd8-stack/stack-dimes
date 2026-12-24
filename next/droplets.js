@@ -1,7 +1,7 @@
 // Burn-through only. Adapt Stackday's falling offcuts to y-up world inches,
 // then Will It Clear's staggered cargo landing, short bounce and spreading splat.
 // Visual only: the TIG model already removed the metal that made the hole.
-import * as THREE from './three.js?v=9';
+import * as THREE from './three.js?v=10';
 
 const GRAVITY = 386.09, COUNT = 6;
 const clamp = x => Math.max(0, Math.min(1, x));
