@@ -24,6 +24,7 @@ The owner picked a clipboard for the jobs and results, and a real machine face f
 - **No filler can't pass.** A dry pass used to score 100. Now it tops out at 35. Free weld with no rod on purpose is still graded on tracing.
 - **Pause** holds the arc until a control is touched, so a phone call doesn't burn a hole.
 - **Works with no signal.** three.js and the fonts are in the folder and `sw.js` keeps a copy on the phone.
+- **Tap the photo** on any order to watch it get welded, even one that's still locked.
 - **Help, privacy and licenses** are one page, `about.html`. The link is at the bottom of the machine, and the game reads the page in without closing. The App Store's privacy and support links go to the same page. If the game ever saves something new, a test fails until the page says so.
 - **Vibration** goes through `buzz` in `hands.js`. In the iPhone app every dab, strike, dip, blow-through and stamp has its own weight. In a browser it's still the little click when you tap Filler.
 - **Hidden frame counter:** tap the green readout three times.

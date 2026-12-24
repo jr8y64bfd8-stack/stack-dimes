@@ -1,8 +1,8 @@
 // The clipboard: work orders, rush orders, the scrap plate, the weld test, the inspection slip and the wall of your welds.
-import { $, G, mc, save, path, pics, records, book, PLAN, X0, X1 } from './state.js?v=6';
-import { ORDERS, TOOLS, PASS, TEST, passed, reach, current, tools, opener, count, joints, at } from './path.js?v=6';
-import { medals, daily } from './trials.js?v=6';
-import { snd } from './sound.js?v=6';
+import { $, G, mc, save, path, pics, records, book, PLAN, X0, X1 } from './state.js?v=7';
+import { ORDERS, TOOLS, PASS, TEST, passed, reach, current, tools, opener, count, joints, at } from './path.js?v=7';
+import { medals, daily } from './trials.js?v=7';
+import { snd } from './sound.js?v=7';
 
 const J = window.TIG.JOINTS, NAME = { butt: 'Butt joint', vee: 'V-groove', tee: 'T joint', lap: 'Lap joint', corner: 'Outside corner', edge: 'Edge joint', tube: 'Exhaust tube' }, STOCK = { vee: '3/16 304', tube: '2" x 16 ga 304' };
 export const nameOf = j => NAME[j];
@@ -43,7 +43,7 @@ function orders() {
     ${opts ? `<div class="opts">${w.map(k => `<button class="pb" type="button" data-way="${k}" aria-pressed="${k === way}">${WAY[k]}</button>`).join('')}</div>` : ''}
     <div class="ten"><p><span>${count(p)} of ${ORDERS.length}<em> passed</em></span>${run ? `<button class="lk" type="button" id="run">${rank === 3 ? 'Run it for gold again' : 'Go for a medal'}</button>` : p.open ? '' : '<button class="lk" type="button" id="tst">Already weld? Take the test</button>'}</p><div>${ORDERS.map((q, n) => { const d = passed(p, q.id), r = reach(p, n); return `<button type="button" data-i="${n}" class="${n === i ? 'on ' : ''}${d ? 'ok' : r ? '' : 'no'}" aria-label="Order ${n + 1}, ${esc(q.name)}${d ? ', passed' : r ? '' : ', locked'}"${n === i ? ' aria-current="true"' : ''}>${n + 1}${d ? ring : ''}</button>`; }).join('')}</div></div>`;
   $('sheet').querySelectorAll('[data-way]').forEach(b => b.onclick = () => { mc.way[o.id] = b.dataset.way; save(); draw(); });
-  go(here ? ok ? 'Weld it again' : 'Weld it' : `Go to order ${current(p) + 1}`, here ? { kind: 'order', order: o, joint: j, way, job: o.job } : null, () => { i = current(path.p); draw('flop'); });
+  const spec = { kind: 'order', order: o, joint: j, way, job: o.job }; go(here ? ok ? 'Weld it again' : 'Weld it' : `Go to order ${current(p) + 1}`, here ? spec : null, () => { i = current(path.p); draw('flop'); }, here ? spec : { ...spec, locked: true });      // you can watch any order get welded, even one you can't weld yet
 }
 function rush() {
   const d = today(), j = medalOn || d.key, b = book[j] || {}, days = streak(), done = book.day === d.day, ask = [[1, '65+ and 3 even dabs in a row'], [2, '80+ and 6 in a row'], [3, '90+, 10 in a row, no dips, steady arc']];
@@ -68,7 +68,7 @@ function tests() {
     <div class="goal" style="margin-top:14px">${row('tee')}${row('vee')}</div>${fact([['To pass', `${TEST} on both`], ['Tries', 'No limit']])}<p class="ink">Pass it and every order opens.</p><div class="ten"><p><span></span><button class="lk" type="button" id="bk">Back to the orders</button></p></div>`;
   $('sheet').querySelector('dl').style.marginTop = '14px'; $('bk').onclick = () => show('orders'); go(next === 'tee' ? 'Weld the T joint' : 'Weld the V-groove', { kind: 'test', joint: next, way: 'line' });
 }
-function go(label, spec, other) { act = { spec, other }; $('go').dataset.t = label; label === 'wait' || ($('go').textContent = $('go').dataset.hold || label); }
+function go(label, spec, other, see = spec) { act = { spec, other, see }; $('go').dataset.t = label; label === 'wait' || ($('go').textContent = $('go').dataset.hold || label); }
 export const pressed = () => act;
 export function draw(how) {
   const t = tools(path.p), s = $('sheet'); $('tabs').hidden = !(t.has('medals') || t.has('scrap') || path.p.open) || tab === 'test';
@@ -111,7 +111,7 @@ export function wall() {
 // Help, privacy and licenses. It's the same page the App Store links to, read in here so the game doesn't have to close
 export async function about() {
   openBook('Help', 'Privacy and licenses are further down.'); body.className = 'about';
-  try { const r = await fetch('about.html?v=6'), d = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('main'); body.replaceChildren(...d.children); } catch { $('bookN').textContent = 'It didn’t load. Check your signal and try again, or email fwcreates@icloud.com.'; }
+  try { const r = await fetch('about.html?v=7'), d = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('main'); body.replaceChildren(...d.children); } catch { $('bookN').textContent = 'It didn’t load. Check your signal and try again, or email fwcreates@icloud.com.'; }
 }
 const pct = v => Math.round(100 * Math.min(1, Math.max(0, v))) + '%';
 export function report(r, name, beat) {

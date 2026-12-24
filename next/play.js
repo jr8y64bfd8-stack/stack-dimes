@@ -1,16 +1,16 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=6';
-import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=6';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=6';
-import * as hands from './hands.js?v=6';
-import * as paper from './paper.js?v=6';
-import * as machine from './machine.js?v=6';
-import { Rhythm, medals, record } from './trials.js?v=6';
-import { Scene3D } from './scene3d.js?v=6';
-import { SHAPE, toYZ } from './joints.js?v=6';
-import { CUPS, walks } from './cups.js?v=6';
-import { Tube, AROUND } from './tube.js?v=6';
-import { snd } from './sound.js?v=6';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=7';
+import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=7';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=7';
+import * as hands from './hands.js?v=7';
+import * as paper from './paper.js?v=7';
+import * as machine from './machine.js?v=7';
+import { Rhythm, medals, record } from './trials.js?v=7';
+import { Scene3D } from './scene3d.js?v=7';
+import { SHAPE, toYZ } from './joints.js?v=7';
+import { CUPS, walks } from './cups.js?v=7';
+import { Tube, AROUND } from './tube.js?v=7';
+import { snd } from './sound.js?v=7';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;
@@ -145,7 +145,7 @@ function done() {
   const c = m.J ? { ask: m.ask, amps: st.t ? st.a / st.t : m.ask, ipm: st.t > .5 ? st.d / st.t * 60 : 0, fed: st.t > .5 ? st.f / st.t : 1, gas: G.cup.gas, bigger: cups(path.p).some(k => CUPS[k].gas > G.cup.gas + .02), joint: m.joint, way: G.way, dabs: m.dabs, len: X1 - X0, held: G.help.arc || tilt.on, slow: st.slow, size: m.J.spec.size, prof: m.J.spec.prof, fillet: m.J.kind === 'fillet', around: m.tube ? (m.weldFar - m.X0) / AROUND : 0 } : {};
   const f = G.free ? null : m.tube ? faultTube(r, c) : fault(r, c); let note = f ? f.text : praise(r.total), good = !f, stamp, best = '', open = '', next = 'Weld it again', again = 'Clipboard', key = null; primary = () => begin(spec); second = home;
   const whole = !r.hole && r.part >= .94, line = m.kind === 'line' && !m.tube && !m.noRod;
-  if (watch) { stamp = ['Demo', 'blue']; note = 'That’s how it’s done. Your turn.'; good = true; next = 'Weld it'; }
+  if (watch) { stamp = ['Demo', 'blue']; note = spec.locked ? 'That’s what you’re working toward.' : 'That’s how it’s done. Your turn.'; good = true; next = 'Weld it'; if (spec.locked) { next = 'Back to the clipboard'; again = ''; primary = () => home(); } }
   else if (pass) { stamp = [r.hole ? 'Scrap' : r.total >= PASS ? 'Good' : 'Rework', r.total >= PASS && !r.hole ? '' : 'no']; best = `Pass ${n}. Practice`; next = 'Back to the clipboard'; primary = home; again = ''; }
   else if (spec.kind === 'order') {
     const ok = m.tube ? r.pass : whole && !r.starved && !r.bare, s = ok ? r.total : Math.min(r.total, PASS - 1), t = score(path.p, o.id, s), all = path.p.open; keepPath(t.p);
@@ -261,7 +261,7 @@ let queued = null; const start = (spec, watch) => {
   if (!V || !V.ready) { queued = [spec, watch]; $('go').textContent = 'One second'; return; }
   hands.wakeSound(); if (!watch && mc.steer === 'Tilt' && !(spec.order && help(path.p, spec.order).torch) && performance.now() - tilt.at > 400) tilt.start().then(ok => { if (ok) return; mc.steer = 'Stick'; save(); tilt.wire(false); hands.stickLabels(G.way); tell('No motion from the phone. Use the stick'); }); begin(spec, watch);
 };
-$('go').onclick = () => { const { spec, other } = paper.pressed(); spec ? start(spec) : other && other(); }; paper.onWatch(() => { const { spec } = paper.pressed(); if (spec) start(spec, true); });
+$('go').onclick = () => { const { spec, other } = paper.pressed(); spec ? start(spec) : other && other(); }; paper.onWatch(() => { const { see } = paper.pressed(); if (see) start(see, true); });
 $('bLog').onclick = paper.wall; $('bSet').onclick = () => { const { spec } = paper.pressed(); machine.open(spec?.joint === 'free' || !spec ? 110 : paper.told(spec.joint, spec.way || 'line'), () => { paper.draw(); $('bSet').focus({ preventScroll: true }); }); };
 export const P = window.__sd = { G, begin, home, tick, read, sharp, frame, fit, hands, paper, machine, path, mc, records, book, get V() { return V; }, get m() { return m; }, get mode() { return G.mode; } };
 

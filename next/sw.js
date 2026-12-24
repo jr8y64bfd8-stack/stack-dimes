@@ -1,11 +1,11 @@
 // Keeps a copy of the game on the phone so it opens with no signal.
 // Change a file? Bump V here and every ?v= to the same number, or phones keep the old one. tests/next.mjs checks that they match and that nothing is missing.
-const V = 6, KIND = 'stack-dimes-next-', NAME = KIND + V;
+const V = 7, KIND = 'stack-dimes-next-', NAME = KIND + V;
 const FILES = [
-  './', 'about.html?v=6', 'style.css?v=6', 'bead.js?v=6', 'braid.js?v=6', 'coach.js?v=6', 'cups.js?v=6', 'deposits.js?v=6', 'droplets.js?v=6',
-  'fast.js?v=6', 'fastb.js?v=6', 'hands.js?v=6', 'holes.js?v=6', 'joints.js?v=6', 'look.js?v=6', 'machine.js?v=6', 'motion.js?v=6', 'paper.js?v=6',
-  'path.js?v=6', 'play.js?v=6', 'posit.js?v=6', 'rock.js?v=6', 'scene3d.js?v=6', 'shop.js?v=6', 'sim.js?v=6', 'sound.js?v=6', 'state.js?v=6',
-  'three.js?v=6', 'trials.js?v=6', 'tube.js?v=6', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/hand.woff2',
+  './', 'about.html?v=7', 'style.css?v=7', 'bead.js?v=7', 'braid.js?v=7', 'coach.js?v=7', 'cups.js?v=7', 'deposits.js?v=7', 'droplets.js?v=7',
+  'fast.js?v=7', 'fastb.js?v=7', 'hands.js?v=7', 'holes.js?v=7', 'joints.js?v=7', 'look.js?v=7', 'machine.js?v=7', 'motion.js?v=7', 'paper.js?v=7',
+  'path.js?v=7', 'play.js?v=7', 'posit.js?v=7', 'rock.js?v=7', 'scene3d.js?v=7', 'shop.js?v=7', 'sim.js?v=7', 'sound.js?v=7', 'state.js?v=7',
+  'three.js?v=7', 'trials.js?v=7', 'tube.js?v=7', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/hand.woff2',
   'fonts/led.woff2', 'bench.jpg', 'crew.jpg', 'hall.jpg', 'icon.png', 'shop.jpg', 'walk.webp', 'parts/butt.jpg', 'parts/corner.jpg', 'parts/edge.jpg',
   'parts/lap.jpg', 'parts/tee.jpg', 'parts/tube.jpg', 'parts/vee.jpg'
 ];
