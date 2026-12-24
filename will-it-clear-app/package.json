@@ -1,0 +1,20 @@
+{
+  "name": "will-it-clear-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "iPhone and iPad app package for Will It Clear?. The game itself lives in ../will-it-clear-arcade",
+  "scripts": {
+    "web": "node build-web.mjs",
+    "sync": "npm run web && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.2.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.0",
+    "@capacitor/preferences": "9.0.3",
+    "@capacitor/share": "9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

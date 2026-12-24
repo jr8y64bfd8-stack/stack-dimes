@@ -2,8 +2,8 @@
 const scope=self.registration.scope;
 const prefix='will-it-clear@'+scope+'|';
 // Bump with each shell release so addAll installs the entire build atomically.
-const CACHE=prefix+'v22.1';
-const FILES=['index.html','watch.html','style.css','app.js','platform.js','rush.js','sidegames.js','engine.js','meta.js','hub.js','art.js','backdrop.js','goo.js','crash.js','surprises.js','audio.js','music.js','themes.js','title.js','card.js','icons.js','arcade.woff','mrdafoe.woff2','icon.png','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png','manifest.webmanifest'];
+const CACHE=prefix+'v23';
+const FILES=['index.html','watch.html','help.html','privacy.html','terms.html','licenses.html','pages.css','style.css','app.js','platform.js','rush.js','sidegames.js','engine.js','meta.js','hub.js','art.js','backdrop.js','goo.js','crash.js','surprises.js','audio.js','music.js','themes.js','title.js','card.js','icons.js','arcade.woff','mrdafoe.woff2','icon.png','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png','manifest.webmanifest'];
 // The directory, explicit index and challenge links all use the same document.
 // Keep watch.html separate. Only static files in this game's scope are eligible.
 const shell=new Map(FILES.map(path=>{

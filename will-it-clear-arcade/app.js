@@ -18,6 +18,10 @@ import {createSideGames} from './sidegames.js';
 const POLISH={stampDelay:0,popDelay:160,bubbleDelay:1100,medalDelay:1050,overStagger:70,gridStagger:35,zoomOut:420,
   rewardDelay:1150,quickNext:420,quickCrashNext:950,soundNudgeKey:'will-it-clear.sound-nudged'};
 const $=id=>document.getElementById(id);
+// The App Store build runs these same files inside a native shell (../will-it-clear-app).
+// Its native.js adds window.ClearNative before this file loads.
+const NATIVE=!!window.Capacitor?.isNativePlatform?.();
+if(NATIVE)document.documentElement.classList.add('native');
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const dialogOpen=()=>!!document.querySelector('dialog[open]');
 function incident(data){return (flyingLoo(data)?looGag:null)||surpriseGags[data.surprise]||(canOpener(data)?canGags[data.vehicle]:data.inches<0?gags[data.vehicle]:null);}
@@ -473,19 +477,27 @@ function bubble(data){
 // Cartoon goo smacks into the "camera" and runs down the glass.
 const goo=createGoo($('fx'));
 const bloodSwitch=$('blood');
+// Where the law asks for it (iOS 26.2 or later, new accounts in Texas for example), the app gets the
+// player's age range from Apple. Under 13, or not shared there, cartoon blood stays off. The saved
+// choice isn't touched, and nothing leaves the device.
+let kidLock=false;
+const bloodOn=()=>profile.blood&&!kidLock;
 function syncBlood(){
-  bloodSwitch.checked=profile.blood;
-  setBloodEnabled(profile.blood);
-  if(!profile.blood)goo.clear();
+  bloodSwitch.checked=bloodOn();
+  bloodSwitch.disabled=kidLock;
+  $('blood-note').hidden=!kidLock;
+  setBloodEnabled(bloodOn());
+  if(!bloodOn())goo.clear();
 }
 syncBlood();
+window.ClearNative?.ageGate?.then(r=>{if(r?.kid){kidLock=true;syncBlood();}}).catch(()=>{});
 bloodSwitch.addEventListener('change',()=>{
   profile.blood=bloodSwitch.checked;
   syncBlood();saveProfile(profile);
   scene.setLook({paint:look().paint});
 });
 function screenSplat(data){
-  if(!reducedMotion()&&!document.hidden)goo.splash(data,profile.blood);
+  if(!reducedMotion()&&!document.hidden)goo.splash(data,bloodOn());
 }
 
 // ---- Teasing ----
@@ -634,7 +646,10 @@ function shareText(s){
   return 'Will It Clear? 🚚🌉\n'+n(s.total)+' pts'+(mi>=0?' · '+MEDALS[mi][0]+' medal':'')+' · '+s.round+' rounds · best streak '+s.bestStreak+'\n'+grid(s).join('\n');
 }
 // The game's own address for share links. Inside Claude's artifact frame, use the artifact page if the browser reveals it.
+// The app has no web address of its own, so its links open the web version, where a friend can play the same bridges.
+const WEB_HOME='https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/';
 function shareBase(){
+  if(NATIVE)return WEB_HOME;
   const here=location.protocol.startsWith('http')?location.origin+location.pathname:'';
   if(window.top===window.self)return here;
   const ref=document.referrer||'';
@@ -846,6 +861,7 @@ let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
 window.addEventListener('appinstalled',()=>{installPrompt=null;});
 function canInstall(){
+  if(NATIVE)return false; // Already an app.
   if(document.documentElement.hasAttribute('data-portable')||window.top!==window.self||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return false;
   if(installPrompt)return 'prompt';
   // iPad Safari calls itself a Mac, so a touch screen gives it away.

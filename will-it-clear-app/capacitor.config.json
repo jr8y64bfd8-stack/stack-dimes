@@ -1,0 +1,7 @@
+{
+  "appId": "com.willitclear.app",
+  "appName": "Will It Clear?",
+  "webDir": "www",
+  "backgroundColor": "#05010d",
+  "ios": { "contentInset": "never", "allowsLinkPreview": false }
+}

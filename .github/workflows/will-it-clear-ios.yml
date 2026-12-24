@@ -1,0 +1,190 @@
+# Will It Clear? iPhone and iPad app.
+# After every change: builds the app on a GitHub Mac, plays the opening by itself on a simulated iPhone
+# and iPad, then builds the release version Apple would get. No Apple account needed, nothing is sent.
+# To send a build to TestFlight: Actions > "Will It Clear? app" > Run workflow, tick "Send to TestFlight".
+# That needs the four Apple secrets (docs/will-it-clear-store.md).
+name: Will It Clear? app
+on:
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Send to TestFlight (needs the Apple secrets)
+        type: boolean
+        default: false
+      mac:
+        description: Which GitHub Mac. Use macos-26-intel when the usual ones are all busy
+        default: macos-latest
+  push:
+    branches: [main, will-it-clear-app]
+    paths: ['will-it-clear-arcade/**', 'will-it-clear-app/**', 'tests/clear-engine.mjs', '.github/workflows/will-it-clear-ios.yml']
+permissions:
+  contents: read
+concurrency:
+  # A newer change cancels an older test run, but never a TestFlight upload.
+  group: will-it-clear-ios-${{ github.ref }}-${{ inputs.testflight && 'upload' || 'test' }}
+  cancel-in-progress: ${{ !inputs.testflight }}
+jobs:
+  test:
+    name: Build and play on a simulated iPhone and iPad
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: will-it-clear-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Game rules
+        working-directory: .
+        run: node tests/clear-engine.mjs
+      - name: Put the game in the app
+        run: |
+          npm ci
+          DEMO=1 npm run sync
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Play it on a simulated iPhone and iPad
+        run: |
+          step=start; trap 'echo "::error::Stopped while: $step"; tail -30 shots/*-console.txt 2>/dev/null' ERR
+          mkdir -p shots
+          pip3 install --quiet --break-system-packages pillow || true
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          # Prefers the screen sizes the App Store asks for: a 6.9-inch iPhone and a 13-inch iPad.
+          pick(){ xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          kind,best=sys.argv[1],sys.argv[2]
+          d=json.load(sys.stdin)['devices']
+          p=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith(kind)]
+          x=([y for y in p if best in y['name']] or p)[-1]
+          print(x['udid']+'|'+x['name'])" "$1" "$2"; }
+          play(){
+            who=$1; log=shots/$1-console.txt
+            # Waits for a line from the game instead of a fixed time, because some of these Macs are slow
+            until_says(){ for _ in $(seq 1 "$2"); do grep -q "$1" "$log" && return 0; sleep 1; done; echo "::warning::$who never said: $1"; }
+            snap(){ xcrun simctl io "$ID" screenshot "shots/$who-$1.png" >/dev/null; }
+            step="picking a simulated $who"; IFS='|' read -r ID NAME < <(pick "$who" "$2"); echo "::notice title=$who::$NAME"
+            step="starting the simulated $who"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
+            step="installing the app on the $who"; xcrun simctl install "$ID" "$APP"
+            step="opening the app on the $who"; : > "$log"
+            (xcrun simctl launch --console-pty "$ID" com.willitclear.app > "$log" 2>&1 &)
+            sleep 3; snap 0-loading
+            until_says "DEMO ready" 240; step="taking pictures on the $who"; snap 1-title
+            until_says "DEMO started" 40; sleep 1; snap 2-drive
+            until_says "DEMO result" 40; snap 3-result
+            until_says "DEMO menu" 40; snap 4-menu
+            step="checking the $who"
+            grep "DEMO" "$log" | while read -r line; do echo "::notice title=On the simulated $who::$line"; done
+            check(){ grep -qE "$1" "$log" || { tail -80 "$log"; echo "::error::$who: $2"; exit 1; }; }
+            check "DEMO ready true native true haptics true" "the game or its plugins didn't load"
+            check "DEMO ready .* kid false install false" "the age check or the install button is wrong"
+            check "DEMO started true" "the first round didn't start"
+            check "DEMO result [A-Za-z]" "the first guess got no result"
+            check "DEMO menu true links 3 watch none" "the menu, its Help/Privacy/Terms links or the hidden watch link are wrong"
+            if grep -iE "JS Eval error|SyntaxError|ReferenceError|TypeError" "$log"; then echo "::error::$who: the game logged an error"; exit 1; fi
+            python3 - "$who" <<'PY'
+          import sys
+          from PIL import Image
+          who=sys.argv[1]
+          for n in ('1-title','2-drive','3-result','4-menu'):
+              i=Image.open(f'shots/{who}-{n}.png').convert('RGB');c=len(set(i.resize((60,130)).getdata()))
+              print(f'::notice title={who} {n}::{i.size[0]}x{i.size[1]}, {c} colors');assert c>300,f'blank screen: {who} {n}'
+          PY
+            xcrun simctl shutdown "$ID" || true
+          }
+          play iPhone "Pro Max"
+          play iPad "13-inch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-screens
+          path: will-it-clear-app/shots
+          retention-days: 14
+
+  release:
+    name: Release build (and TestFlight when asked)
+    needs: test
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: will-it-clear-app
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the Apple secrets are in
+        if: inputs.testflight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=""
+          for s in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do [ -n "${!s}" ] || missing="$missing $s"; done
+          [ -z "$missing" ] || { echo "::error::Add these GitHub secrets first:$missing. Steps are in docs/will-it-clear-store.md"; exit 1; }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Put the game in the app
+        run: |
+          npm ci
+          npm run sync
+      - name: Build the release version (not signed yet)
+        # Signing here would make a new development certificate on every run, so the archive is built
+        # unsigned and Apple's cloud certificate signs it in the last step.
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive -derivedDataPath build/dd CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive | tail -40
+      - name: Put the app's permissions in it
+        # The last step keeps only the permissions (entitlements) already in the app's signature, so sign
+        # it ad hoc (no certificate) with them first. Apple's certificate replaces this signature.
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          APP=build/App.xcarchive/Products/Applications/App.app
+          TEAM=${APPLE_TEAM_ID:-TEAMIDTEST}
+          cp ios/App/App/App.entitlements build/permissions.plist
+          /usr/libexec/PlistBuddy -c "Add :application-identifier string $TEAM.com.willitclear.app" build/permissions.plist
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $TEAM" build/permissions.plist
+          if [ -d "$APP/Frameworks" ]; then for f in "$APP"/Frameworks/*; do codesign --force --sign - "$f"; done; fi
+          codesign --force --sign - --entitlements build/permissions.plist "$APP"
+          codesign -d --entitlements - "$APP" > build/permissions-check.txt 2>/dev/null || true
+          cat build/permissions-check.txt
+          grep -q "com.apple.developer.declared-age-range" build/permissions-check.txt || { echo "::error::The age-range permission isn't in the app"; exit 1; }
+          echo "::notice title=Release build::Version $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist") is ready"
+      - name: Sign with Apple's cloud certificate and send to TestFlight
+        if: inputs.testflight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          trap 'rm -f "$KEY"' EXIT
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"; chmod 600 "$KEY"
+          cat > build/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>teamID</key><string>$APPLE_TEAM_ID</string>
+          <key>uploadSymbols</key><true/>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tail -80
+          echo "::notice title=TestFlight::Build ${{ github.run_number }} sent. Apple takes about 5 to 30 minutes to process it, then it shows in TestFlight."

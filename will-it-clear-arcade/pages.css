@@ -1,0 +1,13 @@
+/* Help, Privacy, Terms and Licenses for Will It Clear? */
+@font-face{font-family:Arcade;src:url(arcade.woff) format("woff");font-display:swap}
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:#0b0420 radial-gradient(ellipse 120% 50% at 50% -8%,#4a1670 0%,rgba(74,22,112,0) 70%) no-repeat;color:#fff2d2;font:17px/1.55 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:660px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) calc(env(safe-area-inset-right,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 40px) calc(env(safe-area-inset-left,0px) + 20px)}
+h1{font:400 30px/1.15 Arcade,system-ui,sans-serif;letter-spacing:.03em;margin:22px 0 6px;color:#ffd267;text-shadow:0 0 14px rgba(255,79,216,.45)}
+h2{font-size:21px;line-height:1.25;margin:32px 0 6px;color:#ff8fe4}p,ul,ol{margin:8px 0}ul,ol{padding-left:22px}li{margin:5px 0}
+a{color:#7ff6ff;text-underline-offset:3px}a:hover{color:#fff}a:focus-visible,button:focus-visible{outline:3px solid #ffd267;outline-offset:3px;border-radius:4px}
+nav{display:flex;flex-wrap:wrap;gap:8px}nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:#22104a;border:1px solid #4a2a78;border-radius:8px;text-decoration:none;font-weight:600;color:#fff2d2}nav a[aria-current]{background:#ff4fd8;border-color:#ff4fd8;color:#2a0f2c}
+.when{color:#cdbde6;font-size:15px}.short{background:#1d0d3d;border:1px solid #4a2a78;border-radius:10px;padding:14px 18px;margin:18px 0}.short p{margin:0}
+button{min-height:48px;padding:0 18px;border:0;border-radius:9px;font-family:inherit;font-size:17px;font-weight:600;background:linear-gradient(180deg,#fff46b,#ffb03b 55%,#ff5a7a);color:#2a0f2c;cursor:pointer}button+button{margin-left:8px}button.plain{background:#35226a;color:#fff2d2}
+kbd{background:#22104a;border:1px solid #4a2a78;border-radius:5px;padding:2px 7px;font:600 15px/1.4 ui-monospace,monospace}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace;background:#120828;border:1px solid #2c1a52;border-radius:10px;padding:14px}

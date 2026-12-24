@@ -842,3 +842,10 @@ canvas.g-preview.g-locked{filter:grayscale(.55) brightness(.6)}
 /* v22.1: both settings checkboxes match, in the theme's accent (Scanlines was plain browser blue). */
 #blood,#crt{flex:none;width:26px;height:26px;margin:8px;accent-color:var(--accent)}
 .drive-setting select{color:var(--ink);background:rgba(16,6,36,.85);border-color:var(--edge-soft)}
+/* v23: app build and the about pages. */
+.native .watch-link{display:none}
+.native,.native body{overscroll-behavior:none}
+.legal-links{display:flex;justify-content:center;gap:4px 16px;flex-wrap:wrap;margin-top:2px}
+.legal-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--dim);font:600 13px var(--mono);text-underline-offset:3px}
+.setting-note{margin-left:auto;font:600 11px/1.2 var(--mono);color:var(--dim);text-align:right}
+#blood:disabled{opacity:.45}
