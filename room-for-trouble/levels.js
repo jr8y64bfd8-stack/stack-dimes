@@ -8,9 +8,10 @@ const stripsZ = (x, side, y0, y1, zs) => zs.map(z => side > 0 ? box(x - .25, y0,
 const stripsX = (z, y0, y1, xs) => xs.map(x => box(x, y0, z, x + .25, y1, z + .25)); // on the far wall
 const beams = (x0, x1, y, zs) => zs.map(z => box(x0, y - .3, z, x1, y, z + .25)); // across the ceiling
 
-// long rails for the big flying rooms: two rails less than 2 m apart leave nowhere for an upright portal
-const railsZ = (x, side, z0, z1, ys) => ys.map(y => side > 0 ? box(x - .2, y, z0, x, y + .25, z1) : box(x, y, z0, x + .2, y + .25, z1)); // on a side wall
-const railsX = (z, side, x0, x1, ys) => ys.map(y => side > 0 ? box(x0, y, z - .2, x1, y + .25, z) : box(x0, y, z, x1, y + .25, z + .2)); // on an end wall
+// long rails for the big flying rooms: two rails less than 2 m apart leave nowhere for an upright portal.
+// slip: too narrow to stand on, you slide off that way. (They used to be a footpath all the way over the hot floor)
+const railsZ = (x, side, z0, z1, ys) => ys.map(y => ({ ...(side > 0 ? box(x - .2, y, z0, x, y + .25, z1) : box(x, y, z0, x + .2, y + .25, z1)), slip: [0, -side] })); // on a side wall
+const railsX = (z, side, x0, x1, ys) => ys.map(y => ({ ...(side > 0 ? box(x0, y, z - .2, x1, y + .25, z) : box(x0, y, z, x1, y + .25, z + .2)), slip: [2, -side] })); // on an end wall
 const roofZ = (y, z0, z1, xs) => xs.map(x => box(x, y - .25, z0, x + .25, y, z1)); // under a ceiling
 const EIGHT = [-3.05, -1.75, -.45, .85, 2.15, 3.2]; // enough of them for an 8 m wide ceiling
 // strips spaced by themselves, so no flat spot is left between a and b
@@ -47,7 +48,7 @@ export const LEVELS = [
     add: [...stripsX(-9, 3, 10, [-3.2, -2.1, -1.25, 1, 2, 3]), ...railsX(-9, -1, -1, 1, [5.7, 7.85]), ...stripsZ(-4, -1, 2, 10, [-8.1, -7, -5.9, -4.8, -3.7, -2.6, -1.5, -.4, .7]), ...stripsZ(4, 1, 2, 10, [-8.1, -7, -5.9, -4.8, -3.7, -2.6, -1.5, -.4, .7]), ...beams(-4, 4, 10, [-8.2, -7, -5.8, -4.6, -3.4, -2.2, -1, .2])],
     hall: box(-1, 3, -12, 1, 5.6, -9), goal: box(-1, 3, -12, 1, 5.6, -10.3),
     say: ['Too far and too high to walk', 'You keep your speed through a portal'],
-    hints: ['The faster you go in, the faster you come out.', 'It is a long way down. What if there was a portal at the bottom?', 'One at the bottom of the pit. The other as high as you can on the wall behind you. Then jump in.'] },
+    hints: ['The faster you go in, the faster you come out.', 'It is a long way down. What if there was a portal at the bottom?', 'Stand at the edge and look straight down: one goes at the bottom of the pit. The other as high as you can on the wall behind you. Then jump in.'] },
 
   { name: 'Heavy lifting', who: null, teach: 'The block and glass',
     start: [-5, 0, 4.6, 0], look: { wall: 0xb9a3d8, floor: 0x8069ad, ceiling: 0xe2d6f3 },
@@ -118,8 +119,8 @@ export const LEVELS = [
 
   { name: 'Fall forever', who: null, teach: 'Top speed', fly: true,
     start: [0, 4, -1.5, Math.PI], look: { wall: 0xa79fe0, floor: 0x6f66ad, ceiling: 0xd9d5f6 },
-    air: [box(-4, 0, -27, 4, 15, 3), box(-1, 6, -30, 1, 8.6, -27)], hot: [box(-4, -.1, -18, 4, .4, -5)], rugs: [box(-4, 6, -27, 4, 6.06, -18.05)], paint: [box(-4, 4, 2.9, 4, 15, 3.1)],
-    add: [box(-4, 0, -5, 4, 4, 3), box(-4, 0, -27, 4, 6, -18), ...EIGHT.map(x => box(x, 0, -18, x + .25, .25, -5)), ...railsZ(-4, -1, -27, 3, [1.6, 3.75, 5.9, 8.05, 10.2, 12.35, 13.9]), ...railsZ(4, 1, -27, 3, [1.6, 3.75, 5.9, 8.05, 10.2, 12.35, 13.9]), ...roofZ(15, -27, -5, EIGHT), ...railsX(-27, -1, -4, -1, [7.6]), ...railsX(-27, -1, 1, 4, [7.6]), ...railsX(-27, -1, -4, 4, [8.7, 10.85, 13])],
+    air: [box(-4, 0, -27, 4, 15, 3), box(-1, 6, -30, 1, 8.6, -27)], hot: [box(-4, -.1, -16.8, 4, .4, -5)], rugs: [box(-4, 6, -27, 4, 6.06, -16.85)], paint: [box(-4, 9.9, 2.9, 4, 15, 3.1)], // (anywhere on the pale part gets you there)
+    add: [box(-4, 0, -5, 4, 4, 3), box(-4, 0, -27, 4, 6, -16.8), ...EIGHT.map(x => box(x, 0, -16.8, x + .25, .25, -5)), ...railsX(3, 1, -4, 4, [5.6, 7.7, 9.65]), ...railsZ(-4, -1, -27, 3, [1.6, 3.75, 5.9, 8.05, 10.2, 12.35, 13.9]), ...railsZ(4, 1, -27, 3, [1.6, 3.75, 5.9, 8.05, 10.2, 12.35, 13.9]), ...roofZ(15, -27, -5, EIGHT), ...railsX(-27, -1, -4, -1, [7.6]), ...railsX(-27, -1, 1, 4, [7.6]), ...railsX(-27, -1, -4, 4, [8.7, 10.85, 13])],
     hall: box(-1, 6, -30, 1, 8.6, -27), goal: box(-1, 6, -30, 1, 8.6, -28.2),
     say: ['One portal below you, one above you', 'You only stop speeding up when you want to'],
     hints: ['Put a portal on the floor and one on the ceiling straight above it. Step in and keep falling.', 'You gain speed every time around. Falling will not get you across by itself, though.', 'While you are falling, face the pale wall and tap high up on it. That moves the top portal there, and the next time you hit the bottom one you leave like a cannonball.'] },
@@ -143,7 +144,7 @@ export const LEVELS = [
   { name: 'Frequent flyer', who: null, teach: 'Turn in mid-air', fly: true, turn: true,
     start: [-2, 2.5, 1.2, 0], look: { wall: 0x8c9bd6, floor: 0x5f6cae, ceiling: 0xcdd5f3 },
     air: [box(-4, 0, -3, 4, 12, 3), box(-8, 0, -12, 19, 12, -3), box(19, 2.5, -6, 22, 5.1, -4)], hot: [box(-4, -.1, -3.1, 4, .3, 3), box(-8, -.1, -12, 9, .3, -3)], rugs: [box(9.05, 2.5, -12, 19, 2.56, -3)], paint: [box(-4, 0, 2.9, 4, 9.5, 3.1), box(-8.1, 0, -5.8, -7.9, 9.5, -3)],
-    add: [box(-4, 0, 0, 0, 2.5, 3), box(9, 0, -12, 19, 2.5, -3), ...railsZ(-4, -1, -3, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(4, 1, -3, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(3, 1, -4, 4, [9.5]), ...railsX(-12, -1, -8, 19, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(-3, 1, -8, -4, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(-3, 1, 4, 19, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(-8, -1, -12, -5.8, [1.6, 3.75, 5.9, 8.05, 9.5]), ...railsZ(-8, -1, -5.8, -3, [9.5]), ...railsZ(19, 1, -12, -6, [4.1]), ...railsZ(19, 1, -4, -3, [4.1]), ...railsZ(19, 1, -12, -3, [5.2, 7.35, 9.5, 11]), ...roofZ(12, -3, 3, EIGHT), ...[-11, -9.75, -8.5, -7.25, -6, -4.75, -3.9].map(z => box(-8, 11.75, z, 19, 12, z + .25))],
+    add: [box(-4, 0, 0, 0, 2.5, 3), box(9, 0, -12, 19, 2.5, -3), ...railsZ(-4, -1, -3, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(4, 1, -3, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(3, 1, -4, 4, [9.5, 11.4]), ...railsX(-12, -1, -8, 19, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(-3, 1, -8, -4, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(-3, 1, 4, 19, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(-8, -1, -12, -5.8, [1.6, 3.75, 5.9, 8.05, 9.5, 11.4]), ...railsZ(-8, -1, -5.8, -3, [9.5, 11.4]), ...railsZ(19, 1, -12, -6, [4.1]), ...railsZ(19, 1, -4, -3, [4.1]), ...railsZ(19, 1, -12, -3, [5.2, 7.35, 9.5, 11]), ...roofZ(12, -3, 3, EIGHT), ...[-11, -9.75, -8.5, -7.25, -6, -4.75, -3.9].map(z => box(-8, 11.75, z, 19, 12, z + .25))],
     hall: box(19, 2.5, -6, 22, 5.1, -4), goal: box(20.2, 2.5, -6, 22, 5.1, -4),
     say: ['The way out is around the corner', 'Two pale walls'],
     hints: ['The first jump is the same as always. It only takes you to the corner.', 'Your second launch wall is on the left at the corner. You can only see it once you are flying.', 'Two shots in one flight: tap the marker on the floor, then look left and tap the other pale wall before you land.'] },

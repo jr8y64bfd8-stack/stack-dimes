@@ -1,6 +1,6 @@
 // Room for Trouble: outside. Floating islands in deep space, all hand placed. This file is where everything is and the rules out here.
 // No drawing. Sizes are in meters: x is left to right, y is up, minus z is straight ahead from where you walk out.
-import { carve, inside, add, sub, mul, dot, len, norm, T } from './sim.js';
+import { carve, inside, inSolid, castWalls, add, sub, mul, dot, len, norm, T } from './sim.js';
 import { mendWorld } from './saves.js';
 
 export const FLOOR = -62; // below this you're falling off the world, and you come back out of the sky
@@ -145,11 +145,16 @@ const NAMES = things.filter(t => t.lost).map(t => t.lost.name), IDS = FEATS.map(
 export function begin(s, stored) {
   const w = mendWorld(stored), home = w.home.filter(n => NAMES.includes(n)).slice(0, seats.length);
   s.out = { feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, was: [...s.p.e], falls: w.falls };
-  for (const b of lostOnes(s)) { const n = home.indexOf(b.it.lost.name); if (n < 0) continue; b.homed = n + 1; b.off = b.nograb = true; b.c = [...seats[n]]; b.q = [...sit]; b.seat = [...b.c]; }
+  for (const b of lostOnes(s)) { const n = home.indexOf(b.it.lost.name), at = w.moved[b.it.lost.name]; if (n < 0) { if (at && !inSolid(at) && castWalls(at, [0, -1, 0], 3)) { b.c = [...at]; b.good = [...at]; } continue; } b.homed = n + 1; b.off = b.nograb = true; b.c = [...seats[n]]; b.q = [...sit]; b.seat = [...b.c]; }
   if (w.plus) { const a = s.actors.find(a => a.kind === 'fake'); if (a) { a.mode = 'home'; a.b.homed = a.b.off = a.b.nograb = true; a.b.c = [...PLUS]; a.b.q = [...sit]; a.b.seat = [...PLUS]; } }
   return s;
 }
-export const keep = s => ({ feats: [...s.out.feats], pops: [...s.out.pops], best: s.out.best, seen: [...s.out.seen], falls: s.out.falls, home: lostOnes(s).filter(b => b.homed || b.ride).sort((a, b) => (a.homed || a.ride.n) - (b.homed || b.ride.n)).map(b => b.it.lost.name), plus: s.actors.some(a => a.mode === 'home') });
+// where you left the ones you've picked up. If you were carrying him when the game closed, he's where you last stood on solid ground
+const spots = s => {
+  const out = {}, feet = s.p.safe && [s.p.safe[0], s.p.safe[1] - T.eye + .31, s.p.safe[2]];
+  for (const b of lostOnes(s)) { if (b.homed || b.ride) continue; const at = b.held ? feet : b.sleep || b.touch ? b.c : b.good; if (at && len(sub(at, b.home)) > 2) out[b.it.lost.name] = at.map(v => Math.round(v * 100) / 100); } return out;
+};
+export const keep = s => ({ moved: spots(s), feats: [...s.out.feats], pops: [...s.out.pops], best: s.out.best, seen: [...s.out.seen], falls: s.out.falls, home: lostOnes(s).filter(b => b.homed || b.ride).sort((a, b) => (a.homed || a.ride.n) - (b.homed || b.ride.n)).map(b => b.it.lost.name), plus: s.actors.some(a => a.mode === 'home') });
 // everybody lights up. The four closest ones shout back
 export const call = s => { if (s.out.call > 0) return false; s.out.call = 7.5; s.events.push({ k: 'whistle' }); lostOnes(s).filter(b => !b.homed && !b.held && !b.ride).sort((a, b) => len(sub(a.c, s.p.e)) - len(sub(b.c, s.p.e))).slice(0, 4).forEach((b, i) => { b.shout = .5 + i * .45; }); return true; };
 

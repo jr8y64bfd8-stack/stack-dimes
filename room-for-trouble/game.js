@@ -641,7 +641,7 @@ $('tap').checked = set.tap;
 // what moves by itself. Until you touch a switch it does what the phone's Reduce Motion setting says
 const motion = () => { s.flips = moves('flip'); hands.steer = moves('steer'); hands.calm = !moves('sway'); for (const k of MOTION) $(k).checked = moves(k); };
 for (const k of MOTION) $(k).onchange = e => { set[k] = e.target.checked; motion(); save(); }; calm.addEventListener?.('change', motion); motion();
-const side = () => { document.body.classList.toggle('left', set.left); if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = e.target.checked; side(); save(); }; side();
+const side = () => { document.body.classList.toggle('left', set.left); $('how').textContent = set.left ? 'Right thumb walks, left thumb looks.' : 'Left thumb walks, right thumb looks.'; if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = e.target.checked; side(); save(); }; side();
 $('sens').oninput = e => { sens(+e.target.value); save(); }; $('tap').onchange = e => { set.tap = e.target.checked; save(); };
 $('vol').value = set.vol; $('vol').oninput = e => { set.vol = +e.target.value; snd.volume(set.vol); save(); }; $('vol').onchange = () => { wake(); snd.play('launch', 0, set.gear.gun); setTimeout(() => snd.play('shoot', 0), 160); };
 $('mus').value = set.music; $('mus').oninput = e => { set.music = +e.target.value; wake(); snd.music(set.music); nameTrack(); save(); };
@@ -681,8 +681,9 @@ function showWay() {
   const out = back || Math.abs(x) > wide || y > up || y < -low, k = out ? 1 / Math.max(Math.abs(x) / wide, y > 0 ? y / up : -y / low, 1e-3) : 1, t = `Home ${Math.round(far)} m`, to = (v, a, b) => Math.max(a, Math.min(b, v * k));
   if (t !== wayAt) { wayAt = t; el.lastElementChild.textContent = t; } el.firstElementChild.style.transform = `rotate(${out ? Math.atan2(x, y) : Math.PI}rad)`; el.style.transform = `translate(${vw / 2 + to(x, -wide, wide)}px,${vh / 2 - to(y, -low, up)}px) translate(-50%,-50%)`;
 }
-let chips = '', toastT = 0, chipHome = null; const toasts = [];
+let chips = '', toastT = 0, chipHome = null, keepT = 0, kept = ''; const toasts = [];
 function tally(dt) {
+  if ((keepT += dt) > 10) { keepT = 0; const w = JSON.stringify(keep(s)); if (w !== kept) { kept = w; bank(); save(); } } // every ten seconds, in case the phone shuts us down without a word
   const t = homeCount(s) + '/' + lostOnes(s).length + ' ' + s.out.pops.size + '/' + WORLD.balloons.length; if (t !== chips) { chips = t; const [a, b] = t.split(' '); $('tB').textContent = a; $('tP').textContent = b; }
   const at = homePortal(s); if (at !== chipHome) { chipHome = at; const c = $('tH'); c.setAttribute('aria-label', at < 0 ? 'No portal at home' : `${COLORS[at]} portal at home`); c.firstElementChild.className = 'io' + (at < 0 ? '' : ' ' + 'ab'[at]); $('tHt').textContent = at < 0 ? 'None at home' : 'At home'; }
   showWay(); $('callBtn').classList.toggle('busy', s.out.call > 0); if ((toastT -= dt) <= 0) { const n = toasts.shift(); $('toast').classList.toggle('on', !!n); if (n) { toastT = 3.6; $('toast').children[0].textContent = n[0]; $('toast').children[1].textContent = n[1]; snd.play(n[2] || 'feat'); } else toastT = 0; }
@@ -714,8 +715,9 @@ function loop(now) {
   draw();
 }
 wear(); buildRoom(); stock(); dj(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; addEventListener('resize', resize); draw();
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
+save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;
 const test = window.__roomTest; // the automatic tests step the clock themselves
-if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, hands, saved, memory, set, snd, wear, dress, racks, locker: () => locker, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
+if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, levels: LEVELS, guide: () => guide, hands, saved, memory, set, snd, wear, dress, racks, locker: () => locker, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);

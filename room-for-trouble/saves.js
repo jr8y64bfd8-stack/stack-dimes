@@ -30,6 +30,12 @@ const pickTimes = (v, bad) => { // names and best times, in seconds
   for (const [k, t] of Object.entries(v)) if (isName(k) && inside(t, .01, 1e6)) out[k] = t; else bad();
   return out;
 };
+const pickSpots = (v, bad) => { // names and places
+  const out = {}; if (v === undefined) return out;
+  if (!isObj(v)) { bad(); return out; }
+  for (const [k, p] of Object.entries(v)) if (isName(k) && Array.isArray(p) && p.length === 3 && p.every(x => inside(x, -900, 900))) out[k] = [...p]; else bad();
+  return out;
+};
 const quicker = (a, b) => { const out = { ...b }; for (const k in a) out[k] = Math.min(a[k], out[k] ?? Infinity); return out; };
 
 // ---------- what's been done outside ----------
@@ -41,7 +47,7 @@ export function mendWorld(w, bad = () => {}) {
     ...d,
     feats: pickList(d.feats, isName, bad), seen: pickList(d.seen, isName, bad), home: pickList(d.home, isName, bad),
     pops: pickList(d.pops, v => Number.isInteger(v) && v >= 0 && v < 1000, bad),
-    best: pickTimes(d.best, bad), falls: inside(d.falls, 0, 1e9) ? Math.floor(d.falls) : 0, plus: d.plus === true
+    best: pickTimes(d.best, bad), falls: inside(d.falls, 0, 1e9) ? Math.floor(d.falls) : 0, plus: d.plus === true, moved: pickSpots(d.moved, bad)
   };
 }
 const mergeWorld = (a, b) => ({

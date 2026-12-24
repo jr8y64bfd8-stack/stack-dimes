@@ -12,13 +12,16 @@ async function start() { // Playwright's own browser first, then one that's alre
   const o = kind === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] } : {}; if (process.env.CHROME) o.executablePath = own;
   try { return await pw[kind].launch(o); } catch (e) { if (kind !== 'chromium' || !own) throw e; return pw.chromium.launch({ ...o, executablePath: own }); }
 }
-export async function open(w, h, { dpr = 1, live = false, seed = 0 } = {}) {
-  const b = await start(), c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, ...(kind === 'firefox' ? {} : { isMobile: true }) });
-  const p = await c.newPage(), errs = []; p.on('console', m => ['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text()) && errs.push(m.text())); p.on('pageerror', e => errs.push('' + e));
+// live: the page runs its own clock. seed: same luck every time. reduce: the phone has Reduce Motion on.
+// store: what's in the phone's storage before the game opens. again: open another tab on the same phone (hand it a page's context)
+export async function open(w, h, { dpr = 1, live = false, seed = 0, reduce = false, store = null, again = null } = {}) {
+  const b = again ? again.browser() : await start(), c = again || await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, reducedMotion: reduce ? 'reduce' : 'no-preference', ...(kind === 'firefox' ? {} : { isMobile: true }) });
+  const p = await c.newPage(), errs = []; p.setDefaultNavigationTimeout(120000); // (drawing in software is slow) p.on('console', m => ['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text()) && errs.push(m.text())); p.on('pageerror', e => errs.push('' + e));
   await p.route('https://cdn.jsdelivr.net/npm/three@0.184.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(here, '../vendor', path.basename(r.request().url()))) })); // no internet needed
   if (!live) await p.addInitScript(() => { window.__roomTest = {}; }); // hands the clock to the test
   if (seed) await p.addInitScript(q => { Math.random = () => { q = (q + 0x6D2B79F5) | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, seed); // same luck every time
-  await p.goto(`http://localhost:${port}/`); try { await p.waitForFunction(() => !document.getElementById('play').disabled, null, { timeout: 25000 }); } catch (e) { console.log('PAGE DID NOT START', errs.slice(0, 5)); await b.close(); srv.close(); process.exit(1); }
+  if (store) await p.addInitScript(o => { if (!sessionStorage.stocked) { sessionStorage.stocked = 1; for (const k in o) localStorage.setItem(k, o[k]); } }, store);
+  await p.goto(`http://localhost:${port}/`); try { await p.waitForFunction(() => !document.getElementById('play').disabled, null, { timeout: 90000 }); } catch (e) { console.log('PAGE DID NOT START', errs.slice(0, 5)); await b.close(); srv.close(); process.exit(1); }
   return { b, p, errs };
 }
 export const done = () => srv.close();

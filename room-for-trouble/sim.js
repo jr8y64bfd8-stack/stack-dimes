@@ -122,8 +122,8 @@ export function carve(a, b) {
   if (!overlaps(a, b)) return [a];
   const out = [], min = [...a.min], max = [...a.max];
   for (let i = 0; i < 3; i++) {
-    if (b.min[i] > min[i] + 1e-6) { const m = [...max]; m[i] = b.min[i]; out.push({ min: [...min], max: m, prop: a.prop }); min[i] = b.min[i]; }
-    if (b.max[i] < max[i] - 1e-6) { const m = [...min]; m[i] = b.max[i]; out.push({ min: m, max: [...max], prop: a.prop }); max[i] = b.max[i]; }
+    if (b.min[i] > min[i] + 1e-6) { const m = [...max]; m[i] = b.min[i]; out.push({ min: [...min], max: m, prop: a.prop, slip: a.slip }); min[i] = b.min[i]; }
+    if (b.max[i] < max[i] - 1e-6) { const m = [...min]; m[i] = b.max[i]; out.push({ min: m, max: [...max], prop: a.prop, slip: a.slip }); max[i] = b.max[i]; }
   }
   return out;
 }
@@ -314,12 +314,15 @@ function groundUnder(p, below) {
   return top;
 }
 
+// close enough for the portal to reel you in? x and y: how far off the middle you'd hit it. The marker asks the same question, so it never warns you about a spot you won't come down on
+const pulls = (k, x, y) => { const big = LV.fly || LV.wide; return Math.abs(x) <= 0.25 + (big ? 1.4 : 1.05) && Math.abs(y) <= (Math.abs(k.n[1]) > 0.5 ? 0.35 : 0.45) + (big ? 2.1 : 1.4); };
+
 // Where you'll come down if you don't touch anything. LV.fly rooms draw this in the air.
 export function predict(s, max = 3) {
   const q = 0.05, path = [[...s.p.e]]; let e = s.p.e, v = [...s.p.v];
   for (let t = 0; t < max; t += q) {
     const m = [v[0] * q, v[1] * q - T.gravity * q * q / 2, v[2] * q], l = len(m); if (l < 1e-6) { v[1] -= T.gravity * q; continue; } const d = mul(m, 1 / l), w = castWalls(e, d, l), x = castExtras(s, e, d, w ? w.t : l), best = x && (!w || x.t < w.t) ? x : w;
-    if (best) { const p = add(e, mul(d, best.t)); path.push(p); return { p, n: best.n, t: t + q * best.t / l, path, v, portal: openPair(s) ? s.portals.findIndex(k => dot(k.n, best.n) > 0.9 && Math.abs(dot(sub(p, k.c), k.n)) < 0.02 && inRect(k, p, 0.9)) : -1, hot: best.n[1] > 0.5 && LV.hot.some(b => inside(p, b, 0.05)) }; }
+    if (best) { const p = add(e, mul(d, best.t)); path.push(p); return { p, n: best.n, t: t + q * best.t / l, path, v, portal: openPair(s) ? s.portals.findIndex(k => dot(k.n, best.n) > 0.9 && Math.abs(ahead(k, p)) < 0.02 && pulls(k, dot(sub(p, k.c), k.r), dot(sub(p, k.c), k.u))) : -1, hot: best.n[1] > 0.5 && LV.hot.some(b => inside(p, b, 0.05)) }; }
     e = add(e, m); path.push(e); v[1] -= T.gravity * q;
   }
   return { p: e, n: null, t: max, path, v, portal: -1, hot: false };
@@ -539,7 +542,7 @@ function stepPlayer(s, inp, dt) {
     const k = s.portals[i], d = sub(p.e, k.c), h = dot(d, k.n), vn = dot(p.v, k.n), up = k.n[1]; if (h < 0.02 || h > 14 || (vn > -2 && up < 0.5)) continue;
     const t = up > 0.5 ? (p.v[1] + Math.sqrt(p.v[1] * p.v[1] + 2 * T.gravity * h)) / T.gravity : up < -0.5 ? (vn * vn > 2 * T.gravity * h + 12 ? (-vn - Math.sqrt(vn * vn - 2 * T.gravity * h)) / T.gravity : 9) : h / -vn; if (t > 0.75) continue;
     const x = dot(d, k.r) + dot(p.v, k.r) * t, y = dot(d, k.u) + dot(p.v, k.u) * t - (Math.abs(up) < 0.5 ? T.gravity * t * t / 2 : 0), w = 0.25, H = up ? 0.35 : 0.45;
-    if (Math.abs(x) > w + (LV.fly || LV.wide ? 1.4 : 1.05) || Math.abs(y) > H + (LV.fly || LV.wide ? 2.1 : 1.4)) continue; s.into = i;
+    if (!pulls(k, x, y)) continue; s.into = i;
     const g = (1 - Math.exp(-11 * dt)) / Math.max(t, 0.07); p.v = add(p.v, add(mul(k.r, (clamp(x, -w, w) - x) * g), mul(k.u, (clamp(y, -H, H) - y) * g))); break;
   }
   if (inp.jump && (p.ground || p.air < 0.1) && p.v[1] < 1) { p.v[1] = T.jump; p.ground = false; p.air = 1; s.jumps++; s.events.push({ k: 'jump' }); }
@@ -557,7 +560,8 @@ function stepPlayer(s, inp, dt) {
   } else if (r.hit && r.by && p.v[1] > 2.5) { // coming up under something loose: it goes flying, you don't stop
     r.by.v = [r.by.v[0] + (Math.random() - 0.5) * 3, p.v[1] * 0.85, r.by.v[2] + (Math.random() - 0.5) * 3]; r.by.w = [Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4]; wake(r.by); s.events.push({ k: 'bonk', who: r.by.name }); p.v[1] *= 0.85;
   } else if (r.hit) {
-    if (p.v[1] < 0) {
+    if (p.v[1] < 0 && r.box.slip) { const [ax, k] = r.box.slip; p.v[ax] = k * Math.max(1.8, k * p.v[ax]); } // a rail on the wall is no place to stand
+    else if (p.v[1] < 0) {
       if (r.box.saw && p.v[1] < -4) p.slam = { g: r.box, v: -p.v[1] };
       if (!was && p.v[1] < -3) {
         s.events.push({ k: 'land', v: -p.v[1] });
