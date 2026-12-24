@@ -11,6 +11,18 @@
 - Endless pixel-art guess-the-clearance arcade game
 - **Baseline, December 22, 2026**. The connected GitHub account listed only stack-dimes. Standalone willitclear was unavailable. Arcade on Sites was dated December 1 and the original Site November 30. The December 1 copy imported in 13dfd4d was the latest accessible source at main e74a4cf. Source parity remains unverified. Keep the Site separate until its files can be compared.
 
+### Arcade v23 and the iPhone/iPad app
+
+On branch `will-it-clear-app` until the owner OKs the merge. Rules, scoring, saves and seeds are unchanged.
+
+**Pages**: Help, Privacy, Terms and Licenses (`help.html`, `privacy.html`, `terms.html`, `licenses.html`, styled by `pages.css`), linked under the menu's hub links. Maker FW Creates, email fwcreates@icloud.com. Privacy has an Erase button that clears every `will-it-clear.` key, in the app's own storage too. All five are in the offline list (`sw.js`, cache `v23`).
+
+**App-aware game**: `app.js` knows when it runs inside the app (`window.Capacitor`). There it hides the Install button and the Watch link, sends share links to the web address so friends without the app can play, and locks cartoon blood off when the app's age check says the player is under 13 (`window.ClearNative.ageGate`, note under the switch).
+
+**Icon**: AI art made with Higgsfield, picked by the owner ("AI 1"). The web icons (`icon*.png`) now match the app icon. `will-it-clear-app/art/make-icons.py` remakes all of them from the app icon.
+
+**The app**: `will-it-clear-app/` wraps this folder with Capacitor 9 for iPhone (portrait) and iPad (any way up). Its README covers how it's built. The store listing, age rating and privacy answers are in `docs/will-it-clear-store.md`, the screenshots in `will-it-clear-app/store/`. Bundle ID `com.willitclear.app`.
+
 ### Arcade v22
 
 80s–90s synthwave all the way through. Rules, scoring, saves and seeds are unchanged. Audit and details: `docs/audits/2026-12-23-claude-will-it-clear.md`.
@@ -64,5 +76,5 @@ Arcade keeps its three hearts, limited peeks and streak multipliers. Results sho
 - Run `node tests/clear-engine.mjs` and `python tests/clear-browser.py` from the repo root with Python Playwright and Chromium installed. The browser test serves its own loopback site. It presses START on the title screen first; any new browser test should do the same, or load `?play`.
 - Serve this folder with `python -m http.server 3000`. Use `/?sw` locally to test offline caching. Update the shell list and cache version in `sw.js` and the HTML version queries on release. An older installation may need a second launch for the new worker to serve its shell.
 - On iPhone Safari and Home Screen, test the smallest display and a notched device, rotation, thumb drags, ½″ reads, audio after calls and lock, saved runs, and offline relaunch. Measure frame pacing against 16.7 ms during effects, memory and heat over a long run. Verify Watch taps and text on the intended wrist browser. Chromium emulation cannot establish hardware performance.
-- For iOS, bundle this folder separately with Capacitor, mark the bundled document `data-portable`, and use a cloud macOS simulator build. Connect `window.ClearNative.haptic(kind)` in the native wrapper. The browser fallback uses Vibration where supported. Safari on iPhone lacks that API. Verify bundled storage migration and challenge links before release.
-- No advertising, purchases or tracking are installed. If approved later, offer optional ads between completed runs only. Keep StoreKit entitlement verification and restore in the native layer, suppress ads for paid users, and review privacy and consent before enabling any SDK.
+- The iPhone and iPad app (`will-it-clear-app/`) copies this folder in using the `sw.js` file list, so a new file must go in that list or the app won't have it. Its GitHub Mac build plays the opening on a simulated iPhone and iPad after every push that touches this folder. `window.ClearNative.haptic(kind)` is wired to real iPhone vibration there.
+- No advertising, purchases or tracking are installed, and the App Store answers say "Data Not Collected". If approved later, offer optional ads between completed runs only. Keep StoreKit entitlement verification and restore in the native layer, suppress ads for paid users, and redo the privacy answers, `privacy.html` and `PrivacyInfo.xcprivacy` before enabling any SDK.

@@ -48,6 +48,8 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Saves your score picture to Photos when you pick Save Image while sharing.</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.arcade-games</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
