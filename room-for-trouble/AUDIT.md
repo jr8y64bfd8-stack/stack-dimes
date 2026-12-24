@@ -1,6 +1,8 @@
 # Audit brief: Room for Trouble
 
-For whoever didn't build it. Claude wrote this game in two days and tested it with bots, so assume Claude missed something. Nobody but Claude has read the code. The owner has played up to room 12 at least. As of this brief he hasn't reported back on the newest half: rooms 16 to 25, free roam and five of the six music tracks.
+For whoever didn't build it. Claude wrote this game in two days and tested it with bots, so assume Claude missed something. The owner has played up to room 12 at least. He hasn't reported back on the newest half: rooms 16 to 25, free roam and five of the six music tracks.
+
+It has been through this once: [Codex's review](../docs/audits/2026-12-24-codex-room-for-trouble.md) and [what was done about it](../docs/audits/2026-12-24-claude-room-for-trouble.md). Both give away how some rooms are solved, so read them after you've played.
 
 **Review only.** Don't change game code. Write one report to `docs/audits/YYYY-MM-DD-<who>-room-for-trouble.md` on this branch, add one line to the HANDOFF.md log, and push only those two files. The owner decides what gets fixed and who fixes it.
 
@@ -34,30 +36,48 @@ Pictures land in `shots/`. The move list is at the top of `test/drive.mjs`, and 
 
 ## Checks
 
-Run these from `room-for-trouble/`. The first six need only Node. The rest need Playwright: `npm i --no-save playwright && npx playwright install chromium`. If that download is blocked, `CHROME=/path/to/chrome` uses a browser you already have. No internet after that, since three.js is in `vendor/`. Pages use port 8123 (`PORT=` changes it), so run them one at a time.
+Run these from `room-for-trouble/`. `node test/all.mjs` runs all the rules tests, `node test/all.mjs page` everything that needs a browser. `ok` is a pass, anything else exits with 1. `SEED=2` rolls other dice, and that's worth doing: it found four bugs the first dice missed. `QUICK=1` does fewer runs of everything, `ONLY="room 17"` picks tests by name.
+
+The rules need only Node:
 
 | Command | What it checks | Time |
 |---|---|---|
-| `node test/walls.test.mjs` | No two surfaces in the same place in any room (that flickers) | 2 s |
-| `node test/fly.mjs` | Flying rooms 11 to 15 by hand-picked shots: which ones should win and which shouldn't | 2 s |
-| `node test/blocks.test.mjs` | A bot plays 16 to 25 the intended way and tries a few ways that shouldn't work | 15 s |
-| `node test/world.test.mjs` | Outside: reach every lost block, carry all twelve home, both hoop courses, falling off, 10 minutes of running around | 30 s |
-| `node test/luck2.mjs` | Random stumbling in 16 to 25 | 3 min |
-| `node test/rooms.test.mjs` | A bot plays 1 to 10, what each character does, random stumbling in 1 to 15, six minutes of nonsense in every room | 5 to 8 min |
-| `node test/live.mjs` | Two thumbs and a tapping finger, the buttons, the menu | 15 s |
+| `node test/walls.test.mjs` | No two surfaces in the same place in any room (that flickers), and the far shadows still fit this three.js | 4 s |
+| `node test/spots.test.mjs` | Where a portal may open: never through glass or a wall, never outside the room | 1 min |
+| `node test/hands.test.mjs` | What a tap, a button and a swipe do, slow motion, calm mode | 1 s |
+| `node test/guide.test.mjs` | Which tip shows up outside, and when | 5 s |
+| `node test/fly.test.mjs` | Rooms 11 to 15: the right number of taps gets you there, fewer never does | 3 s |
+| `node test/saves.test.mjs` | Damaged, half missing, old and blocked saves | 1 s |
+| `node test/blocks.test.mjs` | Rooms 16 to 25: what has to work and what must not. Throws at every angle, standing, running and jumping | 20 s |
+| `node test/perf.test.mjs` | How much memory the rules throw away, and that the same luck gives the same run | 4 s |
+| `node test/world.test.mjs` | Outside: every lost block, both hoop courses, falling off, 10 minutes of running around | 20 s |
+| `node test/roam.test.mjs` | Outside from the first step with thumbs only: six blocks brought home, then three in a row | 20 s |
+| `node test/rooms.test.mjs` | All 25 rooms played fairly several times over, what each character does, blind luck with a limit for each room, six minutes of nonsense in every room | 2 min |
+| `node test/breaks.mjs` | Breaks 96 rules one at a time in a copy. Every one has to be noticed. `COVER=1` also lists tests that no break ever trips | 6 min |
+| `node test/hunter.mjs [room] [runs] [seed]` | A pushy player looking for shortcuts. Prints the moves if it finds one | 2 min for 40 runs a room |
+
+`player.mjs` is the player: a stick, swipes, buttons and taps, the same path the phone uses. A referee throws `CHEAT` if anything moves without one of those. `solve.mjs` has one fair way through every room, so it's one big spoiler.
+
+The page tests need Playwright: `npm i --no-save playwright && npx playwright install chromium`. If that download is blocked, `CHROME=/path/to/chrome` uses a browser you already have. No internet after that, since three.js is in `vendor/`. Pages use port 8123 (`PORT=` changes it), so run them one at a time.
+
+| Command | What it checks | Time |
+|---|---|---|
+| `node test/live.mjs` | Two thumbs and a tapping finger, the buttons, the menu, the end card | 20 s |
 | `node test/look.mjs` | Looking around: slow drags, swipes, coasting, tapping while moving, the look speed panel | 15 s |
 | `node test/menuflow.mjs` | Every menu button, there and back | 15 s |
 | `node test/gearflow.mjs` | The gear screen from start to finish, saved after closing the page | 90 s |
-| `node test/outlive.mjs` | Outside with thumbs: balloon, carry a block home, Call, fall off, close the page and come back | 40 s |
-| `node test/flight.mjs` | All five flying rooms with taps on the marker | 2 min |
+| `node test/pause.mjs` | Pausing in mid-air, leaving the app, Reduce Motion and its three switches | 20 s |
+| `node test/recover.mjs` | Damaged saves, no storage, a killed page and two tabs, in the real page | 50 s |
+| `node test/outlive.mjs` | Outside with thumbs: balloon, carry a block home, Call, fall off, close the page and come back | 25 s |
+| `node test/thumbs.mjs [room]` | All 25 rooms with touches in the real page | 4 min |
 | `node test/again.mjs` | Outside: keep a flight going for six trips | 10 s |
 | `node test/seam.mjs` | The picture just before and just after a portal should match | 5 s |
-| `node test/tune.mjs` | Music starts on the first touch, stays off when it's off, keeps going in slow motion | 20 s |
-| `xvfb-run -a python3 test/safari.py` | Starts and draws in Safari's engine: four rooms, through a portal, outside, the cave (setup is at the top of the file) | 30 s |
+| `node test/tune.mjs` | Music starts on the first touch, stays off when it's off, comes back when you raise it | 20 s |
+| `node test/small.mjs` | The smallest phone, held sideways | 5 s |
+| `node test/perfpage.mjs` | Memory thrown away and work done for each picture, in five places | 2 min |
+| `xvfb-run -a python3 test/safari.py` | Safari's engine: draws, plays nine rooms by touch, times the music (setup is at the top of the file) | 3 min |
 
-All of them passed on 2026-12-24. `ok` is a pass, and anything else exits with 1. In `blocks.test`, `some` means it worked in only some of its six tries. `SEED=2` in front of `blocks.test`, `world.test` or `rooms.test` rolls different dice.
-
-Pictures and numbers, no pass or fail: `node test/see.mjs name 18 23:x,y,z,yaw,pitch` (rooms), `node test/out.mjs name x,y,z,yaw,pitch` (outside), `node test/jump.mjs` (both hoop courses in flight), `node test/menus.mjs` (every screen at three sizes), `node test/perf.mjs` and `node test/perfout.mjs` (script time a frame), `node test/sound.mjs` (loudness of each sound), `node test/music.mjs name 90 3 dark` then `python3 test/hear.py name` (a track as a wav, measured).
+Pictures and numbers, no pass or fail: `node test/see.mjs name 18 23:x,y,z,yaw,pitch` (rooms), `node test/out.mjs name x,y,z,yaw,pitch` (outside), `node test/jump.mjs` (both hoop courses in flight), `node test/menus.mjs` (every screen at three sizes), `node test/sound.mjs` (loudness of each sound), `node test/music.mjs name 90 3 dark` then `python3 test/hear.py name` (a track as a wav, measured).
 
 In a test page the clock is yours. Set `window.__roomTest = {}` before the page loads and you get `load(n)` (0 is room 1, `'out'` is outside), `go()`, `tick(dt)`, `draw()`, `tapAt(x, y)`, `s` (everything about the player, portals and blocks), `S` (the rules in sim.js), `snd`, `info()` and `flight()`.
 
@@ -65,42 +85,43 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 
 | File | What's in it |
 |---|---|
-| `sim.js` | The rules: portals, player, doors, pads, glass, seesaws, flight. No drawing |
+| `sim.js` | The rules: portals, player, doors, pads, glass, seesaws. No drawing |
+| `hands.js` | What a tap or a button does, slow motion, the landing marker. The phone and the bots both go through it |
 | `bodies.js`, `actors.js` | Tumbling blocks. Gertie the goat, Duchess the cat, Flop the tube man, Tiny the bouncer and one more |
 | `levels.js`, `world.js` | Every room. Everything outside and its rules |
+| `guide.js` | The tips outside, and the way home |
+| `saves.js` | Settings and progress: reading, mending, the second copy |
 | `lines.js` | What everybody says |
-| `game.js` | Drawing through portals, touch, slow motion, menus, saves |
+| `game.js` | Drawing through portals, touch, menus |
 | `walls.js`, `land.js`, `sky.js`, `outside.js`, `props.js`, `parts.js` | Turning boxes into walls and islands, space, balloons, hoops and models |
 | `gear.js`, `locker.js` | Guns, outfits and the screen for picking them |
 | `sound.js`, `music.js`, `pads.js` | Sounds and music, made live |
 
 ## Where Claude is least sure
 
-1. **Speed outside on a real iPhone.** The last number from the owner's phone was 60 fps in room 12, two builds ago. There's no number for outside yet. Each portal you can see draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms), and the 2048 shadow map redraws every frame until the game has turned the sharpness down, then every other one. The view from the start is about 140,000 triangles and 150 draws with no portals open, and about 210,000 and 200 on the plaza with two.
-2. **Garbage.** `sim.js` and `bodies.js` make new small arrays for almost every bit of vector math, 120 steps a second. That may show up as hitches on a phone. Measure how much memory gets thrown away per second and name the worst lines.
-3. **Whether rooms 16 to 25 make sense to a person.** The bots were told the answers. 18, 23, 24 and 25 are the likeliest to feel random.
-4. **The first minute outside.** Two short lines of text, two signs and a Call button have to explain twelve lost blocks. The trick that makes it fun is leaving one portal at home, and only a third sign and one late tip say so.
-5. **Mid-air shots with real thumbs.** The slow motion was tuned with bots (`flight`, `flyOut` and `steady` in game.js).
-6. **The far shadows** in `land.js` work by swapping text inside three.js's own shader. If the match ever fails, nothing complains.
+1. **Speed outside on a real iPhone.** The last number from the owner's phone was 60 fps in room 12, three builds ago. There's no number for outside yet. The garbage is gone, but each portal you can see still draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms), and the 2048 shadow map redraws every frame until the game has turned the sharpness down, then every other one. The view from the start is about 143,000 triangles and 151 draws with no portals open, and about 262,000 and 243 with two.
+2. **Whether rooms 16 to 25 make sense to a person.** The bots were told the answers. 23 and 25 are the likeliest to feel random.
+3. **The first minute outside.** It has been rewritten (`guide.js`, bigger signs, a painted spot, an arrow home) but no new player has tried it.
+4. **Mid-air shots with real thumbs.** The slow motion was tuned with bots (`hands.js`).
+5. **Thick glass.** Five lamps on the pane are meant to say "faster". Do they?
 
 ## Where to push hardest
 
 1. **Portals.** Doorways at corners and edges. Two portals side by side, or on the same floor. Moving a portal while you or a block are halfway through it. Going through while holding the block, while spinning, while landing on a seesaw. Look for falling out of a room, getting stuck, speed from nowhere, or a view that jumps as you cross.
-2. **Shortcuts.** Try to beat every room without its idea: throwing, stacking, standing on characters, portals from odd angles, jumping at the right moment. A trick that takes thought is fine. A lucky one isn't. Random stumbling cleared room 18 once in 60 tries, and `test/fly.mjs` shows room 13 can be done with one mid-air shot when it's meant to take two (wall portal at about 4 m).
+2. **Shortcuts.** Try to beat every room without its idea: throwing, stacking, standing on characters, portals from odd angles, jumping at the right moment. A trick that takes thought is fine. A lucky one isn't. `test/hunter.mjs` finds none at the moment. It only knows the moves somebody taught it.
 3. **Dead ends.** Can you put the block, a character or yourself somewhere that needs Start over, in a room or outside?
-4. **Safari.** The game lives on iPhone. `test/safari.py` shows it starting and drawing in Safari's engine on Linux, and that's all it shows. Take it further: real touches, sound, a long walk outside, and pictures side by side with Chromium.
+4. **Safari.** The game lives on iPhone. `test/safari.py` plays nine rooms in Safari's engine on Linux. That's not a phone. Take it further: sound, a long walk outside, and pictures side by side with Chromium.
 5. **Bad moments.** Pause in mid-air, in slow motion and halfway through a portal. Switch apps mid-flight. Turn the phone. Three fingers. Mash Yellow and Pink. Lose the 3D context.
 6. **Saves.** Damaged, half missing, from the version before free roam, or blocked by the browser. Close the page in the middle of carrying a block home.
 7. **Comfort and access.** Motion sickness: tumbling, slow motion, the view that turns by itself. Does Reduce Motion do enough? Yellow against pink for color blind players, text size, contrast, menus with VoiceOver, left-handed play.
 8. **Sound.** Everything at full volume with the loudest track. Coming back from another app, a phone call, the silent switch.
-9. **The tests themselves.** Break three rules on purpose in a scratch copy, for example gravity, the speed you keep through a portal, and what a pad weighs. Which tests notice?
+9. **The tests themselves.** `test/breaks.mjs` breaks 96 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
 10. **Would you keep playing?** Where does it get boring, where does it get annoying, and is anything actually funny?
 
 ## Known gaps, no need to report
 
 - three.js loads from a web address. It has to ship inside the app, and the game doesn't work offline yet.
 - No Help, Privacy or Licenses pages, no app icon, no iPhone package.
-- Saves have no version number, and with two tabs open the last one to save wins.
 - Lines in the code are very long. Say so only if you have a split that's worth the risk.
 
 ## The report
@@ -128,17 +149,17 @@ Read this after you've played.
 9. Floor portal under Tiny, ceiling portal over the pad.
 10. Duchess in the box on one pad, Gertie fainted on the other (16 seconds), Flop launches you.
 11. One mid-air shot on the marker.
-12. Loop floor to ceiling until you're at top speed, then shoot the pale wall.
+12. Fall twice, floor to ceiling, then shoot the pale wall. One fall isn't enough.
 13. Two mid-air shots in a row.
 14. Flop slaps you over a fence. Shoot the floor behind it.
 15. Two shots in one flight: the floor, then a second pale wall around the corner.
 16. Stand on the block, then bring him up through a portal under him.
-17. Drop him in a pit portal so he flies out of the pale wall onto the far pad.
-18. Loop him until he's fast, then tap the wall across from the cracked glass.
+17. Drop him in a pit portal so he flies out of the pale wall onto the far pad. Or throw him at a run. Both are fine.
+18. The glass is thick. Loop him floor to ceiling until he has fallen twice, then tap the wall across from the glass.
 19. A portal drops him on the high end of the seesaw with you on the low end.
 20. The first door wants a block on the pad, the second wants it off. Duchess knocks it off.
 21. The one on the floor is an impostor and walks off when nobody's looking. The real block is on the shelf.
 22. Watch the impostor through a portal while you back out of the door.
-23. Flop swats the block off the mat, through portals, into the glass.
-24. You fall on the seesaw and the block flies to the high pad.
-25. All of it: the impostor breaks the glass, the real block goes in the walled pad, and somebody has to keep an eye on the impostor.
+23. Stand the block on the red mat and let Flop swat him through portals into the glass. Nothing you can throw is hard enough.
+24. You fall on the seesaw and the block flies to the high pad. It's higher than you can throw.
+25. All of it: loop the impostor until he's fast enough for the thick glass, drop the real block into the cage through the ceiling, then carry the impostor to the other pad and back out watching him.
