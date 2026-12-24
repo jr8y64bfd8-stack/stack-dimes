@@ -1,8 +1,8 @@
 // The clipboard: work orders, rush orders, the scrap plate, the weld test, the inspection slip and the wall of your welds.
-import { $, G, mc, save, path, pics, records, book, PLAN, X0, X1 } from './state.js?v=8';
-import { ORDERS, FREE, TOOLS, PASS, TEST, isFull, passed, reach, current, tools, opener, count, joints, at } from './path.js?v=8';
-import { medals, daily } from './trials.js?v=8';
-import { snd } from './sound.js?v=8';
+import { $, G, mc, save, path, pics, records, book, PLAN, X0, X1 } from './state.js?v=9';
+import { ORDERS, FREE, TOOLS, PASS, TEST, isFull, passed, reach, current, tools, opener, count, joints, at } from './path.js?v=9';
+import { medals, daily } from './trials.js?v=9';
+import { snd } from './sound.js?v=9';
 
 const J = window.TIG.JOINTS, NAME = { butt: 'Butt joint', vee: 'V-groove', tee: 'T joint', lap: 'Lap joint', corner: 'Outside corner', edge: 'Edge joint', tube: 'Exhaust tube' }, STOCK = { vee: '3/16 304', tube: '2" x 16 ga 304' };
 export const nameOf = j => NAME[j];
@@ -111,7 +111,7 @@ export function wall() {
 // Help, privacy and licenses. It's the same page the App Store links to, read in here so the game doesn't have to close
 export async function about() {
   openBook('Help', 'Privacy and licenses are further down.'); body.className = 'about';
-  try { const r = await fetch('about.html?v=8'), d = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('main'); body.replaceChildren(...d.children); } catch { $('bookN').textContent = 'It didn’t load. Check your signal and try again, or email fwcreates@icloud.com.'; }
+  try { const r = await fetch('about.html?v=9'), d = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('main'); body.replaceChildren(...d.children); } catch { $('bookN').textContent = 'It didn’t load. Check your signal and try again, or email fwcreates@icloud.com.'; }
 }
 const pct = v => Math.round(100 * Math.min(1, Math.max(0, v))) + '%';
 export function report(r, name, beat) {
