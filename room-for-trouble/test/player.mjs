@@ -8,7 +8,7 @@
 import * as S from '../sim.js'; import { LEVELS } from '../levels.js'; import { Hands } from '../hands.js';
 import * as W from '../world.js';
 
-const FRAME = 1 / 60, TURN = 5.5; // radians a second, about as fast as a quick swipe
+export const FRAME = 1 / 60, TURN = 5.5; // radians a second, about as fast as a quick swipe
 const WIDE = 396, TALL = 755; // the screen, in points
 export const roomNo = n => { const i = typeof n === 'number' ? n : LEVELS.findIndex(l => l.name === n); if (i < 0) throw new Error('no room called ' + n); return i; };
 export const f1 = v => v.map(x => x.toFixed(1)).join(', ');
@@ -16,10 +16,8 @@ const flatTo = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]);
 
 export class Stuck extends Error {}
 export class Player {
-  constructor(room, { steer = true, saved, wobble = 4 } = {}) {
-    this.s = room === 'out' ? W.begin(S.newState(W.WORLD), saved) : S.newState(roomNo(room));
-    this.hands = new Hands(this.s, { steer }); this.wobble = wobble; this.seen = {}; this.told = []; this.watch = null; this.sign();
-  }
+  constructor(room, { steer = true, saved, wobble = 4 } = {}) { this.wobble = wobble; this.seen = {}; this.told = []; this.watch = null; this.open(room, steer, saved); this.sign(); }
+  open(room, steer, saved) { this.s = room === 'out' ? W.begin(S.newState(W.WORLD), saved) : S.newState(roomNo(room)); this.hands = new Hands(this.s, { steer }); }
   get p() { return this.s.p; } get won() { return this.s.won; } get at() { return this.s.p.e; } get feet() { return this.s.p.e[1] - this.s.p.h; }
   body(name) { return this.s.bodies.find(b => b.name === name || b.it?.lost?.name === name); }
   who(kind) { return this.s.actors.find(a => a.kind === kind); }
@@ -40,13 +38,15 @@ export class Player {
   check() { const now = this.state(); if (now.length !== this.last.length || now.some((v, i) => v !== this.last[i] && !(Number.isNaN(v) && Number.isNaN(this.last[i])))) throw new Error('CHEAT: something moved without an input'); }
 
   // ---------- one picture ----------
+  play(inp) { this.hands.frame(FRAME, { ...inp, jump: !!this.jumping }, !!inp.dyaw || !!inp.dpitch || !!this.finger); }
   frame(inp = {}) {
-    this.check(); if (this.won) { this.s.events.length = 0; return this; }
+    this.check(); if (this.won) { this.heard().length = 0; return this; }
     if (Math.hypot(inp.x || 0, inp.y || 0) > 1.0001) throw new Error('CHEAT: the stick only goes to 1');
     if (Math.abs(inp.dyaw || 0) > TURN * FRAME + 1e-9 || Math.abs(inp.dpitch || 0) > TURN * FRAME + 1e-9) throw new Error('CHEAT: nobody turns that fast');
-    this.hands.frame(FRAME, { ...inp, jump: !!this.jumping }, !!inp.dyaw || !!inp.dpitch || !!this.finger); this.jumping = false; this.listen(); this.watch?.(this); this.sign(); return this;
+    this.play(inp); this.jumping = false; this.listen(); this.watch?.(this); this.sign(); return this;
   }
-  listen() { for (const e of this.s.events) { this.seen[e.k] = (this.seen[e.k] || 0) + 1; if (e.k === 'smash') this.broke = e; if (e.k === 'tink') { this.tink = e; this.best = Math.max(this.best || 0, e.v); } if (process.env.V && !['thud', 'say', 'land', 'jump', 'tink'].includes(e.k)) console.log('     ', this.s.time.toFixed(2), e.k, e.who || '', e.v ? e.v.toFixed(1) : ''); } this.s.events.length = 0; }
+  heard() { return this.s.events; }
+  listen() { for (const e of this.heard()) { this.seen[e.k] = (this.seen[e.k] || 0) + 1; if (e.k === 'smash') this.broke = e; if (e.k === 'tink') { this.tink = e; this.best = Math.max(this.best || 0, e.v); } if (process.env.V && !['thud', 'say', 'land', 'jump', 'tink'].includes(e.k)) console.log('     ', this.s.time.toFixed(2), e.k, e.who || '', e.v ? e.v.toFixed(1) : ''); } this.heard().length = 0; }
   wait(sec, inp = {}) { for (let i = 0; i < sec / FRAME && !this.won; i++) this.frame(inp); return this; }
   // run until something is true. False if it never was
   until(ok, max = 6, inp = {}) { for (let i = 0; i < max / FRAME; i++) { if (ok()) return true; if (this.won) return ok(); this.frame(typeof inp === 'function' ? inp() : inp); } return ok(); }

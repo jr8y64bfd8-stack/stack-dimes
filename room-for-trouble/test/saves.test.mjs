@@ -28,11 +28,11 @@ const JUNK = [null, 0, -1, 2.5, 1e99, 'x', '', true, false, [], {}, [null], [1, 
 test('broken settings leave progress alone', () => { for (const bad of ['{', '', 'null', '[]', '"x"', '7', '{"vol":', 'undefined']) { const p = good(); p.m.set(KEYS.set, bad); const g = open(p); has(g.saved, bad); g.saved.last = 1; g.save(); has(p.json(KEYS.save), 'after a save, ' + bad); assert.equal(g.set.vol, .6); } });
 test('broken progress leaves settings alone', () => { const p = good(); p.m.set(KEYS.save, '{"best":{"Mi'); const g = open(p); assert.equal(g.set.sens, 1.4); assert.equal(g.set.gear.gun, 'chicken'); g.save(); assert.equal(p.json(KEYS.set).sens, 1.4); });
 test('one bad field only loses itself', () => {
-  let n = 0;
+  let n = 0; const times = (o, msg) => { for (const [k, t] of Object.entries(o)) assert(typeof t === 'number' && t > 0 && t < 1e6, `${msg}: ${k} has the time ${text(t)}`); };
   for (const k of ['best', 'last', 'world']) for (const v of JUNK) { const d = structuredClone(GOOD); d[k] = v; const p = new Phone({ [KEYS.save]: text(d) }), g = open(p); g.save(); const back = p.json(KEYS.save); n++;
-    if (k !== 'best') assert.equal(back.best.Boing, 31.2, k + ' ' + text(v)); if (k !== 'world') assert(back.world.home.includes('Pip'), k + ' ' + text(v)); assert(Number.isInteger(back.last) && back.last >= 0 && back.last < rooms.length); }
+    if (k !== 'best') assert.equal(back.best.Boing, 31.2, k + ' ' + text(v)); if (k !== 'world') assert(back.world.home.includes('Pip'), k + ' ' + text(v)); assert(Number.isInteger(back.last) && back.last >= 0 && back.last < rooms.length); times(back.best, `${k} = ${text(v)}`); times(g.saved.best, `${k} = ${text(v)}`); times(back.world?.best || {}, `${k} = ${text(v)}`); }
   for (const k of Object.keys(GOOD.world)) for (const v of JUNK) { const d = structuredClone(GOOD); d.world[k] = v; const p = new Phone({ [KEYS.save]: text(d) }), g = open(p); g.save(); const w = p.json(KEYS.save).world; n++;
-    for (const o of ['feats', 'pops', 'seen', 'home']) if (o !== k) assert.deepEqual(w[o], GOOD.world[o], `${k} = ${text(v)} hurt ${o}`); if (k !== 'best') assert.equal(w.best['The Long Jump'], 3.4); }
+    for (const o of ['feats', 'pops', 'seen', 'home']) if (o !== k) assert.deepEqual(w[o], GOOD.world[o], `${k} = ${text(v)} hurt ${o}`); if (k !== 'best') assert.equal(w.best['The Long Jump'], 3.4); times(w.best, `world ${k} = ${text(v)}`); }
   return n + ' damaged saves';
 });
 test('damaged text is put aside, not thrown away', () => { const bad = '{"best":{"Mind the gap":12.5},"last":', p = new Phone({ [KEYS.save]: bad }), g = open(p); g.save(); g.save(); open(p).save(); assert.deepEqual(p.json(KEYS.odd)[KEYS.save], [bad]); });

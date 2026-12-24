@@ -128,7 +128,7 @@ export const SOLVE = {
     g.go(3.4, z, { face: () => b.c, near: .3 }); g.need(pad(g), 'lost him on the way out of the nook'); g.go(0, -.6, { face: () => b.c, near: .2 }); g.look([0, 1.1, 5], .1, 1); g.need(pad(g), 'lost him turning to the portal'); g.walk(0, -16.4, { face: [0, 1.1, 5], near: .1, max: 7 }); g.need(g.won, 'lost him in the hall, pad ' + pad(g));
   },
   'Batter up'(g) {
-    const b = g.body('block'); g.wait(.3); g.go(-1, 1, { near: .4 }); g.portal(0, [6, 1, 2]); g.go(-3, .6, { near: .3 }); g.portal(1, [-3, 3.4, 6]);
+    const b = g.body('block'); g.wait(.3); g.go(-1, -.2, { near: .3 }); g.portal(0, [6, 1, 1.9]); g.go(-3, .6, { near: .3 }); g.portal(1, [-3, 3.4, 6]);
     for (let i = 0; i < 6 && !glassGone(); i++) { g.take(b); g.go(1.3, -.9, { near: .15, slow: true }); g.throwAt([4.1, .9, 2]); g.until(glassGone, 3.4); } g.need(glassGone(), 'the glass held. Best was ' + (g.best || 0).toFixed(1)); g.need(g.seen.slapped, 'Flop never swung'); g.wait(1.2);
     g.go(-3, -1.5, { near: .3 }); if (!pad(g)) { g.take(b); g.go(-3, -3.8, { near: .3 }); g.put(-3, -5.8, [0, 1.6]); } g.need(pad(g), 'block missed the pad, it is at ' + f1(b.c)); g.go(-4.5, -6, { near: .3 }); g.go(-3.4, -7.5, { near: .3 }); g.exit();
   },

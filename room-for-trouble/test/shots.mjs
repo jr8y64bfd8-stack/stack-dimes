@@ -2,7 +2,7 @@
 // env: SITE another copy of the game, PORT, BROWSER chromium | webkit | firefox, CHROME path to a browser you already have
 import { createRequire } from 'node:module';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-const here = path.dirname(fileURLToPath(import.meta.url)), root = process.env.SITE || path.join(here, '..'), port = +(process.env.PORT || 8123), mime = { '.html': 'text/html', '.js': 'text/javascript' };
+const here = path.dirname(fileURLToPath(import.meta.url)), root = process.env.SITE || path.join(here, '..'), port = +(process.env.PORT || 8123), mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript' };
 process.chdir(path.join(here, '..')); fs.mkdirSync('shots', { recursive: true }); // pictures land in room-for-trouble/shots, which git ignores
 let pw; for (const from of [here, process.cwd(), '/opt/npm-tools/node_modules', path.join(process.execPath, '../../lib/node_modules')]) for (const name of ['playwright', 'playwright-core']) if (!pw) try { pw = createRequire(from + '/')(name); } catch {}
 if (!pw) { console.log('Playwright is missing. Run: npm i --no-save playwright && npx playwright install chromium'); process.exit(1); }
