@@ -610,7 +610,9 @@ function stepPlayer(s, inp, dt) {
   if (i >= 0) {
     const a = s.portals[i], b = s.portals[1 - i];
     p.e = tidyExit(b, mapPoint(a, b, p.e), 0.15); p.v = mapDir(a, b, p.v); teleportView(s, a, b); p.flip = null;
-    if (b.n[1] > 0.5 && p.v[1] < T.floorPop) p.v[1] = T.floorPop;
+    if (b.n[1] > 0.5 && p.v[1] < T.floorPop) {
+      p.v[1] = T.floorPop; if (LV.wide && il < 0.2 && flatLen(p.v[0], p.v[2]) < 2.4) { p.v[0] = -Math.sin(p.yaw) * 2.4; p.v[2] = -Math.cos(p.yaw) * 2.4; } // outside, with your thumb off the stick, you step out next to the hole instead of dropping back in and going back and forth
+    }
     if (Math.abs(b.n[1]) < 0.5) { const o = dot(p.v, b.n); if (o < 1.2) p.v = add(p.v, mul(b.n, 1.2 - o)); }
     p.ground = false; p.air = 1; s.trips++; s.tripAt = s.time; s.lastIn = i;
     fold(p, s, b.n[1] > 0.5);

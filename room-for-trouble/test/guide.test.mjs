@@ -1,0 +1,28 @@
+// The first minutes outside, read along: does the game say the right thing before you need it? With the pretend player.
+import assert from 'node:assert/strict'; import * as S from '../sim.js'; import { WORLD, homeCount } from '../world.js'; import { Guide, homePortal } from '../guide.js'; import { Player, f1 } from './player.mjs'; import { suite, dice, SEED } from './kit.mjs';
+const { test, end } = suite();
+// a player who reads. g.says: what's on the screen, g.read: every line so far and when it came up
+const reader = () => { dice(SEED); const g = new Player('out'), guide = new Guide(); g.read = []; g.says = ''; g.watch = () => { const t = guide.line(g.s, g.hands, 1 / 60); if (t !== g.says) { g.says = t; if (t) g.read.push([+g.s.time.toFixed(1), t]); } }; return g; };
+const when = (g, word) => g.read.find(([, t]) => t.includes(word))?.[0] ?? Infinity, all = g => g.read.map(([t, x]) => `${t}: ${x}`).join(' / ');
+
+test('somebody new brings Pip home by doing what it says', () => {
+  const g = reader(), pip = g.body('Pip'); g.wait(1); assert(/lost/.test(g.says), g.says); g.wait(5); assert(/Walk over/.test(g.says), g.says);
+  g.go(pip.c[0], pip.c[2] + 2, { near: .6 }); g.frame(); assert(/Tap Pip/.test(g.says), g.says); g.take(pip); g.frame(); assert(/Carry Pip to the light/.test(g.says), g.says);
+  g.go(0, 8, { near: 1, stop: () => /Set him down/.test(g.says) }); g.frame(); assert(/Set him down/.test(g.says), g.says); g.grabButton(); assert(g.until(() => pip.homed, 6), 'he never took his seat'); assert(g.s.time < 25, 'took ' + g.s.time.toFixed(0) + ' s'); g.wait(1);
+  assert(/leave that portal behind/.test(g.says), 'and then it says: ' + g.says); return 'home after ' + g.s.time.toFixed(0) + ' s, ' + g.read.length + ' lines';
+});
+test('then it teaches leaving a portal at home, before you need it', () => {
+  const g = reader(); g.wait(1); g.look([5, 6, 0]); g.press(0); g.wait(3.4); assert(when(g, 'Leave one portal on the plaza') < 4.5, 'first shot, nothing said: ' + all(g)); g.go(0, 16, { near: .5, max: 12 }); g.portal(0, [-4, .14, 11.4], 1.6); g.frame(); assert.equal(homePortal(g.s), 0); g.wait(.5); assert(/^Yellow stays here\. Shoot Pink/.test(g.says), g.says);
+  // taps never move the one at home, however many there are
+  const home = [...g.s.portals[0].c]; for (const at of [[4, 0, 18], [-6, 0, 22], [3, 0, 24], [6, 0, 17]]) { g.look(at, .2); g.tap(at); g.until(() => !g.s.fly.length, 1); } assert.deepEqual(g.s.portals[0].c, home, 'a tap moved the home portal'); assert(g.s.portals[1]); return 'says so ' + when(g, 'Leave one') + ' s in';
+});
+test('carrying somebody far away: the quick way home, step by step', () => {
+  const g = reader(); g.go(0, 16, { near: .5, max: 12 }); g.portal(0, [-4, .14, 11.4], 1.6); g.go(4, 24, { near: .6 }); const pip = g.body('Pip'); g.take(pip); g.go(10, 30, { near: .8 }); g.wait(.3); assert(/^Set Pip down, shoot Pink next to you/.test(g.says), g.says);
+  g.look([10, .3, 26]); g.wait(.2); g.grabButton(); g.portal(1, [7, 0, 30], 2); g.take(pip); g.frame(); assert(/^Walk Pip through Pink\. The other side is home/.test(g.says), g.says); g.into(1); assert(g.at[2] < 15, 'came out at ' + f1(g.at)); g.settle(); if (g.s.held) g.grabButton(); assert(g.until(() => homeCount(g.s) === 1, 6), 'not home: ' + f1(pip.c)); return 'done in ' + g.s.time.toFixed(0) + ' s';
+});
+test('it goes by seconds, not by pictures', () => { // a phone at 30 pictures a second has to get the same help at the same time
+  const out = [60, 30, 20].map(fps => { dice(SEED); const g = new Player('out'), s = g.s, guide = new Guide(), log = []; let was = ''; for (let i = 0; i < 40 * fps; i++) { g.hands.frame(1 / fps, {}, false); s.events.length = 0; const t = guide.line(s, g.hands, 1 / fps); if (t !== was) { was = t; log.push([t, i / fps]); } } return log; });
+  for (const o of out) { assert.deepEqual(o.map(x => x[0]), out[0].map(x => x[0])); o.forEach(([t, at], i) => assert(Math.abs(at - out[0][i][1]) < .2, `"${t}" at ${at.toFixed(1)} s instead of ${out[0][i][1].toFixed(1)}`)); } return out[0].map(([t, at]) => `${at.toFixed(0)} s "${t.slice(0, 22)}"`).join(', ');
+});
+test('the signs and the painted spot are where they say', () => { const near = (re, at) => { const q = WORLD.signs.find(s => re.test(s.text)); assert(q, 'no sign ' + re); assert(Math.hypot(q.at[0] - at[0], q.at[2] - at[2]) < 9, `${q.text} is at ${f1(q.at)}`); assert(q.k > 1.5, q.text + ' is small'); }; near(/LEAVE A PORTAL/, [-4, 0, 11]); near(/BLOCKS GO HERE/, [0, 0, 10]); near(/LOST/, [0, 0, 28]); const g = reader(); g.go(0, 16, { near: .5, max: 12 }); g.portal(1, [-4, .14, 11.4], .5); assert.equal(homePortal(g.s), 1, 'the painted spot does not count as home'); });
+end();

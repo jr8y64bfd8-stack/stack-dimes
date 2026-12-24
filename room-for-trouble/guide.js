@@ -13,22 +13,22 @@ export const homePortal = s => { const at = [0, 1].filter(i => s.portals[i] && o
 const seesPlaza = s => [[0, .3, 4], [-6, .3, 10], [6, .3, 10]].some(c => { const d = S.sub(c, s.p.e), l = S.len(d); return !S.castWalls(s.p.e, S.mul(d, 1 / l), l - .6); });
 
 export class Guide {
-  constructor() { this.shown = {}; this.held = 0; this.look = 0; this.sees = false; this.first = true; }
+  constructor() { this.shown = {}; this.held = 0; this.look = 0; this.sees = false; this.had = false; this.fired = false; }
   // show a line for so many seconds, once
   once(key, text, sec, dt) { const t = this.shown[key] || 0; if (t >= sec) return ''; this.shown[key] = t + dt; return text; }
 
   // dt: how much of your own time went by since the last picture. Seconds, not pictures, so a slow phone gets the same help
   line(s, hands, dt) {
     const o = s.out, n = homeCount(s), h = s.held, away = Math.hypot(s.p.e[0] - SEATS[0], s.p.e[2] - SEATS[2]), at = homePortal(s), other = at < 0 ? -1 : 1 - at;
-    if (at >= 0) this.had = true; if (n > 0) this.first = false;
+    if (at >= 0) this.had = true; if (s.fly.length) this.fired = true;
     if (o.run) return `Hoop ${o.run.i + 1} of ${o.run.h.rings.length}`;
 
     if (h?.it?.lost) {
       const name = h.it.lost.name; this.held += dt;
-      if (away < 9 || onPlaza(s.p.e, -1)) return 'Set him down';
+      if (onPlaza(h.c, -.4)) return 'Set him down';
       if (at >= 0 && s.portals[other] && S.len(S.sub(s.portals[other].c, s.p.e)) < 30) return `Walk ${name} through ${COLORS[other]}. The other side is home`;
-      if (at >= 0) return `Shoot ${COLORS[other]} next to you and walk ${name} home`;
-      if (this.held > 1.2 && away > 34) { if ((this.look -= dt) <= 0) { this.look = .5; this.sees = seesPlaza(s); } if (this.sees && !this.done) return this.held % 16 < 9 ? 'Quick way: put one portal on the plaza from here, and one next to you' : `Carry ${name} to the light`; }
+      if (at >= 0) return `Set ${name} down, shoot ${COLORS[other]} next to you, then carry him through`; // (your hands are full, so a shot right now would throw him)
+      if (this.held > 1.2 && away > 34) { if ((this.look -= dt) <= 0) { this.look = .5; this.sees = seesPlaza(s); } if (this.sees) return this.held % 16 < 9 ? 'Quick way: set him down, put one portal on the plaza from here and one next to you' : `Carry ${name} to the light`; }
       return `Carry ${name} to the light`;
     }
     this.held = 0; // (put him down and it starts over)
@@ -39,7 +39,7 @@ export class Guide {
     // the portal at home
     if (at >= 0) { const t = this.once('stays', `${COLORS[at]} stays here. Shoot ${COLORS[other]} at another island, then step into ${COLORS[at]}`, 9, dt); if (t && away < 40) return t; }
     if (n > 0 && at < 0 && !this.had && away < 26) { const t = this.once('leave', 'The rest are far off. Shoot the ground here and leave that portal behind', 14, dt); if (t) return t; }
-    if (n === 0 && at < 0 && s.shots > 0 && s.time > 3) { const t = this.once('shot', 'Leave one portal on the plaza. Then every block is one step from home', 7, dt); if (t) return t; }
+    if (n === 0 && at < 0 && this.fired && s.time > 1) { const t = this.once('shot', 'Leave one portal on the plaza. Then every block is one step from home', 7, dt); if (t) return t; }
 
     // the first minute
     if (n === 0) {
