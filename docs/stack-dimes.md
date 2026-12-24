@@ -27,7 +27,7 @@ The owner picked a clipboard for the jobs and results, and a real machine face f
 - **Tap the photo** on any order to watch it get welded, even one that's still locked.
 - **Help, privacy and licenses** are one page, `about.html`. The link is at the bottom of the machine, and the game reads the page in without closing. The App Store's privacy and support links go to the same page. If the game ever saves something new, a test fails until the page says so.
 - **Free to start, in the iPhone app only.** The first four orders and what they open are free (`FREE` in `path.js`), including medal runs and the daily rush order. One purchase, the full shop, opens the rest (`buy.js`). You still earn orders in order, or pass the weld test. A locked order can still be watched. The web has no till, so everything's open there. A bad signal or a blank answer from Apple never takes away what somebody bought; only a refund does
-- **Vibration** goes through `buzz` in `hands.js`. In the iPhone app every dab, strike, dip, blow-through and stamp has its own weight. In a browser it's still the little click when you tap Filler.
+- **Vibration** goes through `buzz` in `hands.js`. In the iPhone app every dab, strike, dip, blow-through and stamp has its own weight, and on a weave or a walk you feel each rock land. In a browser it's still the little click when you tap Filler.
 - **Hidden frame counter:** tap the green readout three times.
 
 Cut: the Coming tiles, the settings panel start screen, the puddle readout, the always-on Reset view (it shows up only after you move the view), the Watch it run button (tap the photo instead).

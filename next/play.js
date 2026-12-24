@@ -1,17 +1,17 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=8';
-import { ORDERS, FREE, PASS, TEST, isFull, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=8';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=8';
-import * as hands from './hands.js?v=8';
-import * as paper from './paper.js?v=8';
-import * as machine from './machine.js?v=8';
-import { sell, openTill } from './buy.js?v=8';
-import { Rhythm, medals, record } from './trials.js?v=8';
-import { Scene3D } from './scene3d.js?v=8';
-import { SHAPE, toYZ } from './joints.js?v=8';
-import { CUPS, walks } from './cups.js?v=8';
-import { Tube, AROUND } from './tube.js?v=8';
-import { snd } from './sound.js?v=8';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=9';
+import { ORDERS, FREE, PASS, TEST, isFull, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=9';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=9';
+import * as hands from './hands.js?v=9';
+import * as paper from './paper.js?v=9';
+import * as machine from './machine.js?v=9';
+import { sell, openTill } from './buy.js?v=9';
+import { Rhythm, medals, record } from './trials.js?v=9';
+import { Scene3D } from './scene3d.js?v=9';
+import { SHAPE, toYZ } from './joints.js?v=9';
+import { CUPS, walks } from './cups.js?v=9';
+import { Tube, AROUND } from './tube.js?v=9';
+import { snd } from './sound.js?v=9';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;
@@ -118,7 +118,7 @@ function tick(dt) {
   const q = hands.quickTap(); if (q) m.dab = true; m.step(); m.step(); if (q) m.dab = false;
   if (mode !== 'done' && m.kind === 'line') G.beat.sample(m); m.surface(dt); V.d.step(dt);
   if (!G.there && m.on && !G.free && (m.tube ? m.weldFar : m.x) >= (m.tube ? m.X1 : X1) - .03) { G.there = true; if (mode === 'play') snd.click(); }      // made it to the line, or tied in on the tube
-  G.pace += ((m.on ? m.v * 60 : 0) - G.pace) * Math.min(1, dt / .9); if (G.free) G.run += Math.hypot(m.v, m.vy) * dt; G.pws += (m.pw - G.pws) * Math.min(1, dt * 4); if (m.v > .01) G.moved = m.t; if (m.rod > .8 || !m.dabs.length) G.fed = m.t; if (m.bead.rv.length !== G.nrev) { G.nrev = m.bead.rv.length; G.swung = m.t; } if (m.noRod ? m.path < .05 : !m.dabs.length) G.swung = m.t;
+  G.pace += ((m.on ? m.v * 60 : 0) - G.pace) * Math.min(1, dt / .9); if (G.free) G.run += Math.hypot(m.v, m.vy) * dt; G.pws += (m.pw - G.pws) * Math.min(1, dt * 4); if (m.v > .01) G.moved = m.t; if (m.rod > .8 || !m.dabs.length) G.fed = m.t; if (m.bead.rv.length !== G.nrev) { G.nrev = m.bead.rv.length; G.swung = m.t; if (mode === 'play') hands.buzz('toe'); } if (m.noRod ? m.path < .05 : !m.dabs.length) G.swung = m.t;
   if (m.on && (mode === 'watch' || arc.on) && (m.dabs.length || m.noRod)) { st.t += dt; st.d += Math.max(0, m.v) * dt; st.a += m.amps * dt; if (m.dab) st.f += dt; st.last.push(m.v); if (st.last.length > 70) st.last.shift(); }
   for (const e of m.events) event(e); m.events.length = 0;
   if (mode === 'play') coach(dt);
