@@ -24,7 +24,8 @@ concurrency:
 jobs:
   test:
     name: Build it, buy from it, and play it on a simulated iPhone and iPad
-    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    # The Intel Macs, because the usual ones (macos-latest) were all busy on Dec 24. After 15 minutes in line GitHub gives up on a build
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     timeout-minutes: 45
     defaults:
       run:
