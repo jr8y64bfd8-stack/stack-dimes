@@ -2,11 +2,12 @@
 // taps and the on-screen buttons, all sent as touches to whatever is on the screen at that spot. The page does the rest.
 import * as S from '../sim.js'; import { LEVELS } from '../levels.js'; import { Player, Stuck, FRAME, f1 } from './player.mjs'; import { SOLVE } from './solve.mjs'; import { dice } from './kit.mjs';
 const $ = id => document.getElementById(id), mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-const STICK = 1, EYE = 2, PRESS = 3, REACH = 46, PER = .0056, BASE = [82, 610], REST = [262, 330]; // PER: how far the view turns for one point of finger
+const STICK = 1, EYE = 2, PRESS = 3, REACH = 46, PER = .0056; // PER: how far the view turns for one point of finger
+let BASE = [82, 610], REST = [262, 330]; // where the thumbs come down
 
 export class Thumbs extends Player {
   open(room) { // the way anybody opens it: Rooms, then the tile
-    const t = this.t = window.__roomTest; this.now = performance.now(); this.touches = 0; this.down = new Map();
+    const t = this.t = window.__roomTest, W = innerWidth, H = innerHeight; this.size = [W, H]; BASE = [W * .2, H * .8]; REST = [W * .66, H * .44]; this.now = performance.now(); this.touches = 0; this.down = new Map();
     if (!$('veil').hidden && !$('win').hidden) this.click('replay'); if ($('veil').hidden) this.click('menuBtn'); this.click(!$('start').hidden ? 'roomsBtn2' : 'roomsBtn'); document.querySelectorAll('#rooms .tile')[LEVELS.findIndex(l => l.name === room)].click(); if (!$('veil').hidden) throw new Error('the room did not open');
     this.s = t.s; this.hands = t.hands; this.ears = []; const push = this.s.events.push; this.s.events.push = (...e) => { this.ears.push(...e); return push.apply(this.s.events, e); }; t.draw();
   }
@@ -27,7 +28,7 @@ export class Thumbs extends Player {
     if (m > .02) { if (!this.down.has(STICK)) this.send('pointerdown', STICK, ...BASE); const l = REACH * (Math.min(1, m) * .84 + .16) - 1e-6; this.send('pointermove', STICK, BASE[0] + inp.x / m * l, BASE[1] - inp.y / m * l); } else if (this.down.has(STICK)) this.send('pointermove', STICK, ...BASE);
     if (inp.dyaw || inp.dpitch) {
       if (!this.down.has(EYE)) this.send('pointerdown', EYE, ...REST); let f = this.down.get(EYE), x = f.x - (inp.dyaw || 0) / PER, y = f.y - (inp.dpitch || 0) / PER / .9;
-      if ((x < 190 || x > 380 || y < 110 || y > 540) && f.moved > 14) { this.lift(EYE); this.send('pointerdown', EYE, ...REST); f = this.down.get(EYE); x = f.x - (inp.dyaw || 0) / PER; y = f.y - (inp.dpitch || 0) / PER / .9; } this.send('pointermove', EYE, x, y);
+      if ((x < this.size[0] * .48 || x > this.size[0] - 14 || y < 110 || y > this.size[1] * .72) && f.moved > 14) { this.lift(EYE); this.send('pointerdown', EYE, ...REST); f = this.down.get(EYE); x = f.x - (inp.dyaw || 0) / PER; y = f.y - (inp.dpitch || 0) / PER / .9; } this.send('pointermove', EYE, x, y);
     } else if (!this.finger) this.letGoOfEye();
     if (this.jumping) this.button('jump'); this.t.tick(FRAME); this.t.time.value += FRAME; this.now += FRAME * 1000; if (this.down.has(PRESS)) this.lift(PRESS);
   }

@@ -9,14 +9,14 @@ import * as S from '../sim.js'; import { LEVELS } from '../levels.js'; import { 
 import * as W from '../world.js';
 
 export const FRAME = 1 / 60, TURN = 5.5; // radians a second, about as fast as a quick swipe
-const WIDE = 396, TALL = 755; // the screen, in points
 export const roomNo = n => { const i = typeof n === 'number' ? n : LEVELS.findIndex(l => l.name === n); if (i < 0) throw new Error('no room called ' + n); return i; };
 export const f1 = v => v.map(x => x.toFixed(1)).join(', ');
 const flatTo = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]);
 
 export class Stuck extends Error {}
 export class Player {
-  constructor(room, { steer = true, saved, wobble = 4 } = {}) { this.wobble = wobble; this.seen = {}; this.told = []; this.watch = null; this.open(room, steer, saved); this.sign(); }
+  constructor(room, { steer = true, saved, wobble = 4 } = {}) { this.size = [396, 755]; this.wobble = wobble; // size: of the screen, in points
+    this.seen = {}; this.told = []; this.watch = null; this.open(room, steer, saved); this.sign(); }
   open(room, steer, saved) { this.s = room === 'out' ? W.begin(S.newState(W.WORLD), saved) : S.newState(roomNo(room)); this.hands = new Hands(this.s, { steer }); }
   get p() { return this.s.p; } get won() { return this.s.won; } get at() { return this.s.p.e; } get feet() { return this.s.p.e[1] - this.s.p.h; }
   body(name) { return this.s.bodies.find(b => b.name === name || b.it?.lost?.name === name); }
@@ -57,9 +57,9 @@ export class Player {
   swipe(at) { const m = TURN * FRAME, [y, x] = this.off(at), k = v => Math.max(-m, Math.min(m, v * .45)); return { dyaw: k(y), dpitch: k(x) }; }
   look(at, tight = .012, max = 3) { const spot = typeof at === 'function' ? at : () => at; if (!this.until(() => { const [y, x] = this.off(spot()); return Math.abs(y) < tight && Math.abs(x) < tight && this.p.tilt[3] > .9995; }, max, () => this.swipe(spot()))) this.fail('could not look at ' + f1(spot())); return this; }
   // where a spot is on the screen, in points from the top left. Null if it's behind you or off the edge
-  screen(at) { const d = S.qRot(S.qConj(S.eyeQuat(this.s)), S.sub(at, this.at)); if (d[2] > -.05) return null; const x = (d[0] / -d[2] / S.VIEW[0] * .5 + .5) * WIDE, y = (.5 - d[1] / -d[2] / S.VIEW[1] * .5) * TALL; return x < 6 || x > WIDE - 6 || y < 6 || y > TALL - 6 ? null : [x, y]; }
-  ray([x, y]) { return S.qRot(S.eyeQuat(this.s), S.norm([(x / WIDE - .5) * 2 * S.VIEW[0], (.5 - y / TALL) * 2 * S.VIEW[1], -1])); }
-  busy([x, y]) { return (x > WIDE - 170 && y > TALL - 180) || (y < 60 && x > WIDE - 60); } // under the buttons
+  screen(at) { const [WIDE, TALL] = this.size, d = S.qRot(S.qConj(S.eyeQuat(this.s)), S.sub(at, this.at)); if (d[2] > -.05) return null; const x = (d[0] / -d[2] / S.VIEW[0] * .5 + .5) * WIDE, y = (.5 - d[1] / -d[2] / S.VIEW[1] * .5) * TALL; return x < 6 || x > WIDE - 6 || y < 6 || y > TALL - 6 ? null : [x, y]; }
+  ray([x, y]) { const [WIDE, TALL] = this.size; return S.qRot(S.eyeQuat(this.s), S.norm([(x / WIDE - .5) * 2 * S.VIEW[0], (.5 - y / TALL) * 2 * S.VIEW[1], -1])); }
+  busy([x, y]) { const [WIDE, TALL] = this.size; return (x > WIDE - 170 && y > TALL - 180) || (y < 60 && x > WIDE - 60); } // under the buttons
 
   // ---------- the buttons ----------
   jump() { this.jumping = true; return this; }
