@@ -13,5 +13,7 @@ Drafted 2026-12-23. Check each one against the form when it's filled in, because
 | Sign-in needed for review | No | |
 | Countries | Start with the United States | Selling in the EU makes the seller's address and phone public |
 
+Age laws: Texas makes app makers read the age group Apple reports, for every app sold there (in force since June 4, 2026), and California starts January 1, 2027. This game is the same for every age and Apple already asks a parent before a kid buys anything, so nothing is built for it yet. Will It Clear? has an age check that could be copied in (`will-it-clear-app/`). What a game like this has to do is a lawyer question.
+
 Left out on purpose: "made by a welder". It would help sell it, but the owner wants FW Creates kept separate from the welding business. Ask him.
 No other app or brand names anywhere on the page. Apple rejects for that.

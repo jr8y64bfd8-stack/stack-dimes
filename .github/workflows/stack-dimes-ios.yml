@@ -1,9 +1,14 @@
 # Builds the Stack Dimes iPhone app on a GitHub Mac, then runs it on a simulated iPhone and iPad.
-# No Apple account, no signing, nothing gets sent to Apple.
-name: Stack Dimes iPhone test build
+# No Apple account needed for that, and nothing gets sent to Apple.
+# To send a build to TestFlight: Actions > "Stack Dimes app" > Run workflow, tick "Send to TestFlight". Needs the four Apple secrets (docs/app-store-setup.md).
+name: Stack Dimes app
 on:
   workflow_dispatch:
     inputs:
+      testflight:
+        description: Send to TestFlight (needs the Apple secrets)
+        type: boolean
+        default: false
       mac:
         description: Which GitHub Mac. Use macos-26-intel when the usual ones are all busy
         default: macos-latest
@@ -13,10 +18,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: stack-dimes-ios-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer change cancels an older test run, but never a TestFlight upload
+  group: stack-dimes-ios-${{ github.ref }}-${{ inputs.testflight && 'upload' || 'test' }}
+  cancel-in-progress: ${{ !inputs.testflight }}
 jobs:
-  build:
+  test:
+    name: Build it, buy from it, and play it on a simulated iPhone and iPad
     runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 45
     defaults:
@@ -99,3 +106,61 @@ jobs:
           name: iphone-screens
           path: stack-dimes-app/shots
           retention-days: 14
+
+  testflight:
+    name: Send to TestFlight
+    if: inputs.testflight
+    needs: test
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: stack-dimes-app
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the Apple secrets are in
+        run: |
+          missing=""
+          for s in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do [ -n "${!s}" ] || missing="$missing $s"; done
+          [ -z "$missing" ] || { echo "::error::Add these GitHub secrets first:$missing. Steps are in docs/app-store-setup.md"; exit 1; }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Build it for Apple (not signed yet)
+        # Signing here would make a new certificate on every run, so Apple's cloud certificate signs it in the last step instead
+        run: |
+          npm ci && npm run sync
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive -derivedDataPath build/dd CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive | tail -30
+          APP=build/App.xcarchive/Products/Applications/App.app
+          echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict/></plist>' > build/permissions.plist
+          /usr/libexec/PlistBuddy -c "Add :application-identifier string $APPLE_TEAM_ID.com.stackdimes.app" -c "Add :com.apple.developer.team-identifier string $APPLE_TEAM_ID" build/permissions.plist
+          if [ -d "$APP/Frameworks" ]; then for f in "$APP"/Frameworks/*; do codesign --force --sign - "$f"; done; fi
+          codesign --force --sign - --entitlements build/permissions.plist "$APP"
+      - name: Sign it with Apple's cloud certificate and send it
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"; trap 'rm -f "$KEY"' EXIT
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"; chmod 600 "$KEY"
+          cat > build/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>teamID</key><string>$APPLE_TEAM_ID</string>
+          <key>uploadSymbols</key><true/>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tail -60
+          echo "::notice title=TestFlight::Build ${{ github.run_number }} sent. It shows up in TestFlight after Apple processes it."
