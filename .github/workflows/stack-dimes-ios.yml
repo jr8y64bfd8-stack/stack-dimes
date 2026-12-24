@@ -42,6 +42,16 @@ jobs:
           for k in CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString DTSDKName MinimumOSVersion UIDeviceFamily UISupportedInterfaceOrientations; do echo "::notice title=App::$k $(plutil -extract $k json -o - "$APP/Info.plist" 2>/dev/null || plutil -extract $k raw -o - "$APP/Info.plist")"; done
           echo "::notice title=App::size $(du -sh "$APP" | cut -f1)"
           if grep -rl "DEMO" "$APP/public"; then echo "::error::The test driver got into the real app"; exit 1; fi
+      - name: Buy, restore and refund against Apple's practice store
+        run: |
+          ruby ios-tests/add-tests.rb
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];p=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];print(p[-1]['udid'])")
+          set -o pipefail
+          xcodebuild test -project ios/App/App.xcodeproj -scheme TillTests -destination "id=$ID" -derivedDataPath build-tests -resultBundlePath till.xcresult CODE_SIGNING_ALLOWED=NO \
+            | grep -E "Test Case|error:|XCTAssert|wanted|skipped|Executed|BUILD|TEST" | tee till.txt | tail -60
+          grep -E "Test Case .* (passed|failed|skipped)" till.txt | sed -E "s/.*TillTests ([A-Za-z]+)\]' ([a-z]+).*/::notice title=Purchase::\1 \2/" || true
+          mkdir -p shots && xcrun xcresulttool export attachments --path till.xcresult --output-path shots/purchase || true
+          git checkout -q ios/App/App.xcodeproj && git clean -fdq ios/App/App.xcodeproj
       - name: A copy that plays itself, for the simulator
         run: |
           DEMO=1 npm run sync
@@ -62,7 +72,7 @@ jobs:
           sleep 2; pic 0-opening; says iphone "DEMO ready" 130; pic 1-clipboard
           step="welding"; says iphone "DEMO first order" 40; pic 2-first-order
           says iphone "DEMO weave going" 60; pic 3-weave; says iphone "DEMO finished" 90; pic 4-slip
-          says iphone "DEMO help page" 30; pic 5-help; says iphone "DEMO copied saves" 30
+          says iphone "DEMO help page" 40; pic 5-help; says iphone "DEMO copied saves" 30
           step="wiping the web saves to see the copy put them back"; xcrun simctl terminate "$ID" $BID || true; sleep 2
           rm -rf "$(xcrun simctl get_app_container "$ID" $BID data)/Library/WebKit"; open_it "$ID" again; says again "DEMO ready" 130; pic 6-after-wipe; xcrun simctl shutdown "$ID" || true
           step="running it on an iPad"; ID=$(pick iPad); xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b; xcrun simctl install "$ID" "$APP"; open_it "$ID" ipad; says ipad "DEMO ready" 130; pic 7-ipad
@@ -72,6 +82,8 @@ jobs:
           grep -q "DEMO ready true haptics true copy true" shots/iphone.txt || bad iphone "The game, its vibration or its saves copy didn't load"
           grep -qE "DEMO finished true, score (6[5-9]|[7-9][0-9]|100)" shots/iphone.txt || bad iphone "The demo weave didn't finish with a passing score"
           grep -q "DEMO buzzed" shots/iphone.txt || bad iphone "Vibration didn't answer"
+          grep -q "DEMO help page true" shots/iphone.txt || bad iphone "The help and privacy page didn't open"
+          grep -q "DEMO order 5 button: Open the full shop" shots/iphone.txt || bad iphone "Order 5 should be in the full shop"
           grep -q "score saved before: 91" shots/again.txt || bad again "The saves didn't come back after the phone cleared them"
           grep -q "DEMO ready true" shots/ipad.txt || bad ipad "It didn't open on an iPad"
           pip3 install --quiet --break-system-packages pillow || true

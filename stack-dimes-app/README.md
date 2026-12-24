@@ -6,6 +6,7 @@ The iPhone package (Capacitor 9). The game itself lives in `../next` (or the rep
 - `.github/workflows/stack-dimes-ios.yml` builds it on a GitHub Mac after every change. It builds the real app, then a copy that plays itself on a simulated iPhone and iPad. Pictures are under the run's "iphone-screens".
 - `native.js` keeps a second copy of the scores and settings in the app's own storage and puts them back if iOS clears the first one. The build wipes the web saves on purpose to check that.
 - `demo.js` only goes in the self-playing test copy. The build fails if it ever gets into the real app.
+- `TillPlugin.swift` sells the one thing there is to buy, with Apple's StoreKit. The game's side is `buy.js`. The build buys, restores and refunds it against Apple's practice store (`ios-tests/`), pressing the game's own buttons.
 - Vibration: `buzz` in the game's `hands.js`.
 - App ID `com.stackdimes.app` can still change. After the first upload to Apple it can't.
 - iPhone only, portrait only, iOS 16 or later. No tracking, no data collected, no internet needed.
@@ -18,4 +19,5 @@ The iPhone package (Capacitor 9). The game itself lives in `../next` (or the rep
 2. Apple Developer account, $99 a year (owner)
 3. Signing and the TestFlight upload, added to the workflow as GitHub secrets (owner enters them)
 4. Play it on a real iPhone: frame rate, heat, sound, vibration, tilt, saves after a restart
-5. Price, then submit
+5. Paid Apps agreement, tax form and bank account (owner). Make the purchase in App Store Connect: `store/in-app-purchase.md`
+6. Submit the app and the purchase together

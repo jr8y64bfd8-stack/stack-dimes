@@ -1,0 +1,34 @@
+{
+  "identifier" : "5D1E0001",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "5D1E0002",
+      "localizations" : [
+        {
+          "description" : "Every order, cup and trick. Pay once.",
+          "displayName" : "The full shop",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.stackdimes.app.fullshop",
+      "referenceName" : "Full shop",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

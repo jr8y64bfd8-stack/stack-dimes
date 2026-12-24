@@ -1,4 +1,6 @@
-No account, no internet and no purchases needed. Everything is on the phone.
+No account and no internet needed. Everything is on the phone.
+
+One in-app purchase: The full shop (com.stackdimes.app.fullshop), paid once. To see it, tap 5 on the clipboard, then Open the full shop. Restore is on the same screen. Orders 1 to 4 are free.
 
 Quick look: tap Weld it. The first order runs the torch by itself. Tap Filler each time a red mark reaches the puddle. It takes about 40 seconds and ends on a graded slip.
 
