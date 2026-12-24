@@ -1,9 +1,9 @@
 // Carries the weld model and its freeze record (bead.js, the same file the game uses) over to the graphics chip.
 const soft = v => v / Math.pow(1 + (v / .095) ** 4, .25);         // melt depth levels off before it gets through the plate
-import { SHAPE } from './joints.js?v=7';
-import { gradeTube, WALL } from './tube.js?v=7';
-import { Holes } from './holes.js?v=7';
-import { Braid } from './braid.js?v=7';
+import { SHAPE } from './joints.js?v=8';
+import { gradeTube, WALL } from './tube.js?v=8';
+import { Holes } from './holes.js?v=8';
+import { Braid } from './braid.js?v=8';
 const m_holes = d => { const n = d.holes.seen; d.holes.step(); return d.holes.seen !== n; };      // just dropped out: redraw around it
 function spill(c, k, a, N) { let v = c[k], t = c[k - a] - 72; if (t > v) v = t; t = c[k - N] - 72; if (t > v) v = t; t = c[k - N - 1] - 102; if (t > v) v = t; t = c[k - N + 1] - 102; if (t > v) v = t; t = c[k - N - 2] - 161; if (t > v) v = t; t = c[k - N + 2] - 161; if (t > v) v = t; t = c[k - N - N - 1] - 161; if (t > v) v = t; t = c[k - N - N + 1] - 161; if (t > v) v = t; c[k] = v; }      // heat color a cell gets from the eight around it that are already done
 const cl = q => Math.max(0, Math.min(1, q)), off = (v, lo, hi, s) => v < lo ? (lo - v) / s : v > hi ? (v - hi) / s : 0;

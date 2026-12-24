@@ -26,6 +26,7 @@ The owner picked a clipboard for the jobs and results, and a real machine face f
 - **Works with no signal.** three.js and the fonts are in the folder and `sw.js` keeps a copy on the phone.
 - **Tap the photo** on any order to watch it get welded, even one that's still locked.
 - **Help, privacy and licenses** are one page, `about.html`. The link is at the bottom of the machine, and the game reads the page in without closing. The App Store's privacy and support links go to the same page. If the game ever saves something new, a test fails until the page says so.
+- **Free to start, in the iPhone app only.** The first four orders and what they open are free (`FREE` in `path.js`), including medal runs and the daily rush order. One purchase, the full shop, opens the rest (`buy.js`). You still earn orders in order, or pass the weld test. A locked order can still be watched. The web has no till, so everything's open there. A bad signal or a blank answer from Apple never takes away what somebody bought; only a refund does
 - **Vibration** goes through `buzz` in `hands.js`. In the iPhone app every dab, strike, dip, blow-through and stamp has its own weight. In a browser it's still the little click when you tap Filler.
 - **Hidden frame counter:** tap the green readout three times.
 
@@ -48,7 +49,7 @@ Steel that sat hot long enough to go gray now fades out through blue, purple and
 
 ### Files that are new
 
-`path.js` orders, unlocks, old saves. `rock.js` weave and walk control. `braid.js` how a weave or a walk looks. `coach.js` every word on the weld screen and slip. `state.js` saves and settings. `hands.js` filler, heat, strike, stick, tilt, keyboard. `paper.js` clipboard, slip, My welds. `machine.js` machine face. `play.js` runs the weld and grades it. `style.css`. `about.html` help, privacy, licenses. `sw.js` offline copy. `three.js` the bundle.
+`path.js` orders, unlocks, old saves. `rock.js` weave and walk control. `braid.js` how a weave or a walk looks. `coach.js` every word on the weld screen and slip. `state.js` saves and settings. `hands.js` filler, heat, strike, stick, tilt, keyboard. `paper.js` clipboard, slip, My welds. `machine.js` machine face. `play.js` runs the weld and grades it. `style.css`. `buy.js` the purchase screen, asleep on the web. `about.html` help, privacy, licenses. `sw.js` offline copy. `three.js` the bundle.
 
 Saves: `dimes.path` and `dimes.set` are new. `dimes.records`, `dimes.trials` and `dimes.hand` are shared with the live game. `dimes.mc3` is read once and never written.
 

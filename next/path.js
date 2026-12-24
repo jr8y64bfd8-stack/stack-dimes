@@ -57,18 +57,22 @@ export function carry({ records, trials, best } = {}) {
   return p;
 }
 
+// The iPhone app is free to start: the first four orders and what they open. One purchase opens the rest (buy.js). On the web there's nothing to buy, so it's all open
+export const FREE = 4; let full = true; export const setFull = v => { full = !!v; }; export const isFull = () => full;
+const have = o => full || ORDERS.indexOf(o) < FREE;
+
 export const passed = (p, id) => (p.best[id] || 0) >= PASS;
-export const reach = (p, i) => i >= 0 && i < ORDERS.length && (p.open || i === 0 || passed(p, ORDERS[i].id) || passed(p, ORDERS[i - 1].id));
+export const reach = (p, i) => i >= 0 && i < ORDERS.length && have(ORDERS[i]) && (p.open || i === 0 || passed(p, ORDERS[i].id) || passed(p, ORDERS[i - 1].id));
 export function current(p) {                                    // the order that belongs on top of the clipboard
-  const i = ORDERS.findIndex((o, n) => reach(p, n) && !passed(p, o.id)); return i < 0 ? ORDERS.length - 1 : i;
+  const i = ORDERS.findIndex((o, n) => reach(p, n) && !passed(p, o.id)); return i < 0 ? full ? ORDERS.length - 1 : FREE : i;
 }
 export const count = p => ORDERS.filter(o => passed(p, o.id)).length;
 export function tools(p) {                                      // everything you've got so far
-  const t = new Set(); for (const o of ORDERS) if (p.open || passed(p, o.id)) for (const k of o.opens) t.add(k); return t;
+  const t = new Set(); for (const o of ORDERS) if (have(o) && (p.open || passed(p, o.id))) for (const k of o.opens) t.add(k); return t;
 }
 export const opener = k => ORDERS.find(o => o.opens.includes(k));
 export const cups = p => { const t = tools(p); return ['std', 's8', 'lava', 'glass', 'big', 'bowl'].filter(c => c === 'std' || t.has(c)); };
-export const joints = p => JOINTS.filter(j => p.open || ORDERS.some(o => o.joint === j && !o.way && passed(p, o.id)));      // the ones you can run for a medal
+export const joints = p => JOINTS.filter(j => ORDERS.some(o => o.joint === j && !o.way && have(o) && (p.open || passed(p, o.id))));      // the ones you can run for a medal
 
 // What the game still does for you on this order
 export function help(p, o) {

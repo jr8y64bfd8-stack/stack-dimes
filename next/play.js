@@ -1,16 +1,17 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=7';
-import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=7';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=7';
-import * as hands from './hands.js?v=7';
-import * as paper from './paper.js?v=7';
-import * as machine from './machine.js?v=7';
-import { Rhythm, medals, record } from './trials.js?v=7';
-import { Scene3D } from './scene3d.js?v=7';
-import { SHAPE, toYZ } from './joints.js?v=7';
-import { CUPS, walks } from './cups.js?v=7';
-import { Tube, AROUND } from './tube.js?v=7';
-import { snd } from './sound.js?v=7';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=8';
+import { ORDERS, FREE, PASS, TEST, isFull, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=8';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=8';
+import * as hands from './hands.js?v=8';
+import * as paper from './paper.js?v=8';
+import * as machine from './machine.js?v=8';
+import { sell, openTill } from './buy.js?v=8';
+import { Rhythm, medals, record } from './trials.js?v=8';
+import { Scene3D } from './scene3d.js?v=8';
+import { SHAPE, toYZ } from './joints.js?v=8';
+import { CUPS, walks } from './cups.js?v=8';
+import { Tube, AROUND } from './tube.js?v=8';
+import { snd } from './sound.js?v=8';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;
@@ -163,7 +164,7 @@ function done() {
     if (rank && day) open = `Rush order done. ${book.streak === 1 ? 'Come back tomorrow to start a streak.' : `That’s ${book.streak} days in a row.`}`; if (rank) { next = 'Back to the clipboard'; again = 'Weld it again'; primary = home; second = () => begin(spec); }
   } else if (spec.kind === 'test') {
     const t = testScore(path.p, m.joint, whole && !r.starved ? r.total : Math.min(r.total, TEST - 1)); keepPath(t.p); const won = whole && r.total >= TEST; stamp = won ? ['Passed', ''] : r.hole ? ['Scrap', 'no'] : ['Not yet', 'no']; best = `Weld test, ${TEST} to pass`;
-    if (t.hired) { stamp = ['Hired', 'blue']; open = 'You’re in. Every order, cup and trick is open.'; next = 'See the orders'; again = ''; primary = () => home(true); if (!mc.picked) { mc.cup = 'big'; save(); } }
+    if (t.hired) { stamp = ['Hired', 'blue']; open = isFull() ? 'You’re in. Every order, cup and trick is open.' : `You’re in. Skip around orders 1 to ${FREE} all you want. The full shop has the rest.`; next = 'See the orders'; again = ''; primary = () => home(true); if (!mc.picked) { mc.cup = 'big'; save(); } }
     else if (won) { const j = t.left[0]; next = `Now the ${paper.nameOf(j)}`; primary = () => begin({ ...spec, joint: j }); }
   } else {
     const has = G.segs.length && spec.plan !== 'blank', [t, g] = noteFree(r, has, m.noRod); note = t; good = !!g; const ok = has && !r.holes && r.cov >= .9, was = records[spec.plan]; stamp = r.holes ? ['Holes', 'no'] : ok ? r.total >= 80 ? ['Nice', ''] : ['Good', 'blue'] : has ? ['Not done', 'no'] : ['Scrap', 'blue'];
@@ -262,6 +263,7 @@ let queued = null; const start = (spec, watch) => {
   hands.wakeSound(); if (!watch && mc.steer === 'Tilt' && !(spec.order && help(path.p, spec.order).torch) && performance.now() - tilt.at > 400) tilt.start().then(ok => { if (ok) return; mc.steer = 'Stick'; save(); tilt.wire(false); hands.stickLabels(G.way); tell('No motion from the phone. Use the stick'); }); begin(spec, watch);
 };
 $('go').onclick = () => { const { spec, other } = paper.pressed(); spec ? start(spec) : other && other(); }; paper.onWatch(() => { const { see } = paper.pressed(); if (see) start(see, true); });
+paper.onSell(sell); openTill(done => { if (G.mode === 'idle') paper.draw(done ? 'flip' : ''); machine.redraw(); });
 $('bLog').onclick = paper.wall; $('bSet').onclick = () => { const { spec } = paper.pressed(); machine.open(spec?.joint === 'free' || !spec ? 110 : paper.told(spec.joint, spec.way || 'line'), () => { paper.draw(); $('bSet').focus({ preventScroll: true }); }); };
 export const P = window.__sd = { G, begin, home, tick, read, sharp, frame, fit, hands, paper, machine, path, mc, records, book, get V() { return V; }, get m() { return m; }, get mode() { return G.mode; } };
 

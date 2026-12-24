@@ -1,6 +1,6 @@
 // The shop behind you. It stays out of focus, so all of it is flat: one picture that goes all the way around, four guys working,
 // a few people walking the aisle, and sparks the graphics chip works out on its own. It moves with the camera, like anything far off does.
-import * as THREE from './three.js?v=7';
+import * as THREE from './three.js?v=8';
 const D = Math.PI / 180, R0 = 21, at = (a, e, r) => [Math.sin(a * D) * Math.cos(e * D) * r, Math.sin(e * D) * r, -Math.cos(a * D) * Math.cos(e * D) * r];
 // grinding, welding, plasma cutting, welding: middle of the picture (degrees around, degrees up), then where the work is
 const JOB = [[37.44, -14.18, 40.22, -13.54], [58.75, -13.23, 56.57, -12.58], [102.39, -14.77, 105.36, -14.86], [-145.29, -15.82, -142.54, -15.09]];

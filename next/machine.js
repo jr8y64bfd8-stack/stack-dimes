@@ -1,15 +1,15 @@
 // The front of the machine: pulse, torch, steering, sound. Nothing here has to be touched to weld.
-import { $, G, mc, save, path } from './state.js?v=7';
-import { CUPS, CAPS } from './cups.js?v=7';
-import { ORDERS, tools, opener, cups } from './path.js?v=7';
-import { canTilt, tilt } from './hands.js?v=7';
-import { snd } from './sound.js?v=7';
-import { about } from './paper.js?v=7';
+import { $, G, mc, save, path } from './state.js?v=8';
+import { CUPS, CAPS } from './cups.js?v=8';
+import { ORDERS, FREE, isFull, tools, opener, cups } from './path.js?v=8';
+import { canTilt, tilt } from './hands.js?v=8';
+import { snd } from './sound.js?v=8';
+import { about } from './paper.js?v=8';
 
 const HZ = [.5, .6, .8, 1, 1.2, 1.5, 1.8, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 18, 20, 25, 33, 50, 75, 100, 125, 150, 200, 300, 500], LIM = { weld: [15, 250, 5], pon: [10, 90, 5], pamp: [5, 95, 5] };
 export const hzT = v => v % 1 ? v.toFixed(1) : String(v);
 export const pulseOf = () => mc.pulse && has('pulse') ? { peak: mc.weld, base: Math.max(5, mc.weld * mc.pamp / 100), pps: mc.hz, on: mc.pon / 100 } : null;
-const has = k => path.p.open || tools(path.p).has(k), share = () => mc.pon / 100 + mc.pamp / 100 * (1 - mc.pon / 100);
+const has = k => tools(path.p).has(k), share = () => mc.pon / 100 + mc.pamp / 100 * (1 - mc.pon / 100);
 export const fitPulse = need => { mc.weld = Math.max(15, Math.min(250, Math.round(need / share() / 5) * 5)); };
 const NOPE = 'The phone didn’t share its motion, so you’re on the stick. Close the page, open it again and tap Allow.';
 
@@ -17,7 +17,7 @@ const box = $('machine'), pics = {}; let need = 130, tiltT = '', kitT = '', shut
 const sw = (id, now, l) => `<div class="sw" role="group" data-s="${id}">${l.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v === now}">${t || v}</button>`).join('')}</div>`;
 const line = (t, sub, ctl) => `<div class="line"><span>${t}${sub ? `<small${/^Opens/.test(sub) ? ' class="lock"' : ''}>${sub}</small>` : ''}</span>${ctl}</div>`;
 const dial = (k, v, t) => `<div class="st" data-k="${k}"><button class="key" type="button" aria-label="${t} down">−</button><span><b class="led">${v}</b>${t}</span><button class="key" type="button" aria-label="${t} up">+</button></div>`;
-const after = k => `Opens with order ${ORDERS.indexOf(opener(k)) + 1}`;
+const after = k => { const n = ORDERS.indexOf(opener(k)); return isFull() || n < FREE ? `Opens with order ${n + 1}` : 'Opens with the full shop'; };
 
 function draw() {
   const can = has('pulse'), on = mc.pulse && can, mine = cups(path.p), cup = mine.includes(mc.cup) ? mc.cup : 'std', avg = Math.round(mc.weld * share()), d = avg - need, y = box.scrollTop;

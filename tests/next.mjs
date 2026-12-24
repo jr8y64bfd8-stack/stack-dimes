@@ -200,8 +200,20 @@ test('the weld math is the live game’s, plus the one change the owner asked fo
   for (const f of ['sim', 'fast']) assert.equal(undo(text(f + '.js')), readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), f + '.js has some other change in it');
   for (const f of ['bead', 'fastb', 'holes', 'tube', 'motion', 'trials', 'cups', 'look']) assert.ok(readFileSync(at(f + '.js')).equals(readFileSync(new URL(`../${f}.js`, import.meta.url))), f + '.js was changed');
 });
+// Only the iPhone app sells anything. On the web isFull() is always true, which is what every other test here runs on
+test('the app is free for the first four orders, and one purchase opens the rest', () => {
+  assert.equal(P.isFull(), true, 'the web version has to start with everything open'); const all = P.ORDERS.map(o => o.id), pass = ids => ({ ...P.fresh(), best: Object.fromEntries(ids.map(i => [i, 90])) }), can = p => all.filter((_, i) => P.reach(p, i));
+  P.setFull(false);
+  try {
+    const four = all.slice(0, P.FREE); assert.deepEqual(four, ['first', 'travel', 'tee', 'lap']); assert.deepEqual(can(P.fresh()), ['first']); assert.deepEqual(can(pass(['first'])), ['first', 'travel']);
+    for (const p of [pass(four), pass(all), { ...P.fresh(), open: true }]) { assert.deepEqual(can(p), four); assert.deepEqual([...P.tools(p)].sort(), ['lava', 'medals', 's8']); assert.deepEqual(P.cups(p), ['std', 's8', 'lava']); assert.deepEqual(P.joints(p), ['butt', 'tee', 'lap']); }
+    assert.equal(P.current(pass(four)), P.FREE, 'done with the free ones, so the clipboard should turn to the first one that isn’t'); assert.equal(P.finish(pass(four), 'corner', 90).opened.length, 0);
+    const t = P.test(P.test(P.fresh(), 'tee', 80).p, 'vee', 80); assert.equal(t.hired, true); assert.deepEqual(can(t.p), four, 'the weld test skips ahead, it doesn’t get around paying');
+  } finally { P.setFull(true); }
+  assert.deepEqual(can(pass(four4())), [...four4(), 'corner'], 'what you earned before you paid still counts'); function four4() { return all.slice(0, 4); }
+});
 // Apple asks for a privacy page and a way to reach us, and it has to be true. Save something new? Say so in about.html, then add it here
-const SAVED = { records: 'your scores', trials: 'medals, daily streak', path: 'which orders you’ve passed', set: 'your settings', hand: 'which hand you use', mc3: 'your settings', 'pic.': 'pictures the game draws of your best welds' };
+const SAVED = { records: 'your scores', trials: 'medals, daily streak', path: 'which orders you’ve passed', set: 'your settings', hand: 'which hand you use', mc3: 'your settings', 'pic.': 'pictures the game draws of your best welds', full: 'whether you’ve bought the full shop' };
 test('the privacy page covers everything the game saves, and the help page is where the game looks for it', () => {
   const page = text('about.html'), files = readdirSync(at('./')).filter(f => f.endsWith('.js') && f !== 'three.js');
   for (const f of files) { for (const [, k] of text(f).matchAll(/store\.(?:get|set)\('([^']+)'/g)) assert.ok(SAVED[k], `${f} saves "${k}" and the privacy page doesn’t say so`); if (!['state.js', 'sw.js'].includes(f)) assert.doesNotMatch(text(f), /localStorage|sessionStorage|indexedDB|document\.cookie/, f + ' saves something on its own'); assert.doesNotMatch(text(f), /sendBeacon|XMLHttpRequest|WebSocket|getUserMedia/, f); }

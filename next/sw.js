@@ -1,13 +1,13 @@
 // Keeps a copy of the game on the phone so it opens with no signal.
 // Change a file? Bump V here and every ?v= to the same number, or phones keep the old one. tests/next.mjs checks that they match and that nothing is missing.
-const V = 7, KIND = 'stack-dimes-next-', NAME = KIND + V;
+const V = 8, KIND = 'stack-dimes-next-', NAME = KIND + V;
 const FILES = [
-  './', 'about.html?v=7', 'style.css?v=7', 'bead.js?v=7', 'braid.js?v=7', 'coach.js?v=7', 'cups.js?v=7', 'deposits.js?v=7', 'droplets.js?v=7',
-  'fast.js?v=7', 'fastb.js?v=7', 'hands.js?v=7', 'holes.js?v=7', 'joints.js?v=7', 'look.js?v=7', 'machine.js?v=7', 'motion.js?v=7', 'paper.js?v=7',
-  'path.js?v=7', 'play.js?v=7', 'posit.js?v=7', 'rock.js?v=7', 'scene3d.js?v=7', 'shop.js?v=7', 'sim.js?v=7', 'sound.js?v=7', 'state.js?v=7',
-  'three.js?v=7', 'trials.js?v=7', 'tube.js?v=7', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/hand.woff2',
-  'fonts/led.woff2', 'bench.jpg', 'crew.jpg', 'hall.jpg', 'icon.png', 'shop.jpg', 'walk.webp', 'parts/butt.jpg', 'parts/corner.jpg', 'parts/edge.jpg',
-  'parts/lap.jpg', 'parts/tee.jpg', 'parts/tube.jpg', 'parts/vee.jpg'
+  './', 'about.html?v=8', 'style.css?v=8', 'bead.js?v=8', 'braid.js?v=8', 'buy.js?v=8', 'coach.js?v=8', 'cups.js?v=8', 'deposits.js?v=8',
+  'droplets.js?v=8', 'fast.js?v=8', 'fastb.js?v=8', 'hands.js?v=8', 'holes.js?v=8', 'joints.js?v=8', 'look.js?v=8', 'machine.js?v=8', 'motion.js?v=8',
+  'paper.js?v=8', 'path.js?v=8', 'play.js?v=8', 'posit.js?v=8', 'rock.js?v=8', 'scene3d.js?v=8', 'shop.js?v=8', 'sim.js?v=8', 'sound.js?v=8',
+  'state.js?v=8', 'three.js?v=8', 'trials.js?v=8', 'tube.js?v=8', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2',
+  'fonts/hand.woff2', 'fonts/led.woff2', 'bench.jpg', 'crew.jpg', 'hall.jpg', 'icon.png', 'shop.jpg', 'walk.webp', 'parts/butt.jpg',
+  'parts/corner.jpg', 'parts/edge.jpg', 'parts/lap.jpg', 'parts/tee.jpg', 'parts/tube.jpg', 'parts/vee.jpg'
 ];
 const MINE = new Set(FILES.map(f => new URL(f, self.registration.scope).href)), HOME = new URL('./', self.registration.scope);
 

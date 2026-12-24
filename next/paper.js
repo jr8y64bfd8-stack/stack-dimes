@@ -1,8 +1,8 @@
 // The clipboard: work orders, rush orders, the scrap plate, the weld test, the inspection slip and the wall of your welds.
-import { $, G, mc, save, path, pics, records, book, PLAN, X0, X1 } from './state.js?v=7';
-import { ORDERS, TOOLS, PASS, TEST, passed, reach, current, tools, opener, count, joints, at } from './path.js?v=7';
-import { medals, daily } from './trials.js?v=7';
-import { snd } from './sound.js?v=7';
+import { $, G, mc, save, path, pics, records, book, PLAN, X0, X1 } from './state.js?v=8';
+import { ORDERS, FREE, TOOLS, PASS, TEST, isFull, passed, reach, current, tools, opener, count, joints, at } from './path.js?v=8';
+import { medals, daily } from './trials.js?v=8';
+import { snd } from './sound.js?v=8';
 
 const J = window.TIG.JOINTS, NAME = { butt: 'Butt joint', vee: 'V-groove', tee: 'T joint', lap: 'Lap joint', corner: 'Outside corner', edge: 'Edge joint', tube: 'Exhaust tube' }, STOCK = { vee: '3/16 304', tube: '2" x 16 ga 304' };
 export const nameOf = j => NAME[j];
@@ -35,15 +35,15 @@ const fact = l => `<dl>${l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div
 const title = t => `<h1${t.length > 13 ? ' class="long"' : ''}>${t}</h1>`;
 
 function orders() {
-  const p = path.p, o = ORDERS[i], ok = passed(p, o.id), here = reach(p, i), j = joint(o), best = p.best[o.id] || 0, t = tools(p), rank = !o.way && !o.job && o.id !== 'first' ? book[j]?.rank || 0 : 0, w = ways(o), way = o.way || (w.includes(wayOf(o)) ? wayOf(o) : 'line'), run = !o.way && !o.job && o.id !== 'first' && t.has('medals') && (ok || p.open);
+  const p = path.p, o = ORDERS[i], ok = passed(p, o.id), here = reach(p, i), j = joint(o), best = p.best[o.id] || 0, t = tools(p), rank = !o.way && !o.job && o.id !== 'first' ? book[j]?.rank || 0 : 0, w = ways(o), way = o.way || (w.includes(wayOf(o)) ? wayOf(o) : 'line'), buy = i >= FREE && !isFull(), run = here && !o.way && !o.job && o.id !== 'first' && t.has('medals') && (ok || p.open);
   const mark = (ok ? '<i class="stamp">Passed</i>' : '') + (rank ? medal(rank) : ''), opts = here && (ok || p.open) && w.length > 1;
   $('sheet').innerHTML = `<header><b>Stack Dimes</b><span>Work order ${i + 1}</span></header>${title(o.name)}<div class="pic">${photo({ key: o.id, joint: j }, mark)}${symbol(j)}</div>
     ${fact([['Material', o.stock], ['Heat', told(j, way) + ' A'], ok ? ['Best', best] : ['To pass', o.job ? 75 : PASS]])}
-    ${!here ? `<p class="ink">Pass order ${i} first, then this one’s yours.</p>` : opts && ok ? '' : `<p class="ink">${o.note}</p>`}
+    ${buy ? `<p class="ink">Comes with the full shop. Tap the photo to watch it get welded.</p>` : !here ? `<p class="ink">Pass order ${i} first, then this one’s yours.</p>` : opts && ok ? '' : `<p class="ink">${o.note}</p>`}
     ${opts ? `<div class="opts">${w.map(k => `<button class="pb" type="button" data-way="${k}" aria-pressed="${k === way}">${WAY[k]}</button>`).join('')}</div>` : ''}
     <div class="ten"><p><span>${count(p)} of ${ORDERS.length}<em> passed</em></span>${run ? `<button class="lk" type="button" id="run">${rank === 3 ? 'Run it for gold again' : 'Go for a medal'}</button>` : p.open ? '' : '<button class="lk" type="button" id="tst">Already weld? Take the test</button>'}</p><div>${ORDERS.map((q, n) => { const d = passed(p, q.id), r = reach(p, n); return `<button type="button" data-i="${n}" class="${n === i ? 'on ' : ''}${d ? 'ok' : r ? '' : 'no'}" aria-label="Order ${n + 1}, ${esc(q.name)}${d ? ', passed' : r ? '' : ', locked'}"${n === i ? ' aria-current="true"' : ''}>${n + 1}${d ? ring : ''}</button>`; }).join('')}</div></div>`;
   $('sheet').querySelectorAll('[data-way]').forEach(b => b.onclick = () => { mc.way[o.id] = b.dataset.way; save(); draw(); });
-  const spec = { kind: 'order', order: o, joint: j, way, job: o.job }; go(here ? ok ? 'Weld it again' : 'Weld it' : `Go to order ${current(p) + 1}`, here ? spec : null, () => { i = current(path.p); draw('flop'); }, here ? spec : { ...spec, locked: true });      // you can watch any order get welded, even one you can't weld yet
+  const spec = { kind: 'order', order: o, joint: j, way, job: o.job }; go(here ? ok ? 'Weld it again' : 'Weld it' : buy ? 'Open the full shop' : `Go to order ${current(p) + 1}`, here ? spec : null, buy ? () => sell() : () => { i = current(path.p); draw('flop'); }, here ? spec : { ...spec, locked: true });      // you can watch any order get welded, even one you can't weld yet
 }
 function rush() {
   const d = today(), j = medalOn || d.key, b = book[j] || {}, days = streak(), done = book.day === d.day, ask = [[1, '65+ and 3 even dabs in a row'], [2, '80+ and 6 in a row'], [3, '90+, 10 in a row, no dips, steady arc']];
@@ -54,7 +54,7 @@ function rush() {
   go(done && !medalOn ? 'Weld it again' : 'Weld it', { kind: 'trial', joint: j, way: 'line' });
 }
 function scrap() {
-  const t = tools(path.p), can = k => k !== 'word' || t.has('word') || path.p.open; if (!can(mc.plan)) mc.plan = 'circle'; const best = records[mc.plan];
+  const t = tools(path.p), can = k => k !== 'word' || t.has('word'); if (!can(mc.plan)) mc.plan = 'circle'; const best = records[mc.plan];
   $('sheet').innerHTML = `<header><b>Stack Dimes</b><span>Scrap plate</span></header>${title('Weld anything')}<p class="ink" style="margin-top:9px">${{ circle: 'One loop. Same speed all the way around.', square: 'Four straight runs, four corners.', heart: 'Two curves, a notch and a point.', star: 'Ten straights, ten sharp corners.', word: 'Up to 6 letters. Stop between strokes.', blank: 'A bare 5 x 3 plate. Go nuts.' }[mc.plan]}</p>
     <div class="plans">${Object.entries(PLAN).map(([k, n]) => `<button type="button" data-p="${k}" aria-pressed="${k === mc.plan}"><svg viewBox="0 0 44 26" aria-hidden="true">${SHAPES[k]}</svg>${n}</button>`).join('')}</div>${mc.plan === 'word' ? '<input id="word" type="text" maxlength="6" placeholder="TIG" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Word to weld, up to 6 letters">' : ''}
     <div class="foot">${fact([['Plate', '11 ga 304'], ['Heat', '110 A'], ['Best', best ?? '–']])}</div>`;
@@ -65,19 +65,19 @@ function scrap() {
 function tests() {
   const t = path.p.test, next = (t.tee || 0) < TEST ? 'tee' : 'vee', row = j => `<div>${(t[j] || 0) >= TEST ? '<i class="stamp" style="font-size:13px;padding:3px 3px 2px">ok</i>' : '<span></span>'}<span><b>${NAME[j]}</b> ${t[j] ? `your best is ${t[j]}` : 'not run yet'}</span></div>`;
   $('sheet').innerHTML = `<header><b>Stack Dimes</b><span>Weld test</span></header>${title('Weld test')}<p class="ink">Two coupons: a T joint, then a V-groove. No red marks and nobody talking in your ear.</p>
-    <div class="goal" style="margin-top:14px">${row('tee')}${row('vee')}</div>${fact([['To pass', `${TEST} on both`], ['Tries', 'No limit']])}<p class="ink">Pass it and every order opens.</p><div class="ten"><p><span></span><button class="lk" type="button" id="bk">Back to the orders</button></p></div>`;
+    <div class="goal" style="margin-top:14px">${row('tee')}${row('vee')}</div>${fact([['To pass', `${TEST} on both`], ['Tries', 'No limit']])}<p class="ink">${isFull() ? 'Pass it and every order opens.' : `Pass it and you skip ahead. Orders ${FREE + 1} to ${ORDERS.length} still come with the full shop.`}</p><div class="ten"><p><span></span><button class="lk" type="button" id="bk">Back to the orders</button></p></div>`;
   $('sheet').querySelector('dl').style.marginTop = '14px'; $('bk').onclick = () => show('orders'); go(next === 'tee' ? 'Weld the T joint' : 'Weld the V-groove', { kind: 'test', joint: next, way: 'line' });
 }
 function go(label, spec, other, see = spec) { act = { spec, other, see }; $('go').dataset.t = label; label === 'wait' || ($('go').textContent = $('go').dataset.hold || label); }
 export const pressed = () => act;
 export function draw(how) {
-  const t = tools(path.p), s = $('sheet'); $('tabs').hidden = !(t.has('medals') || t.has('scrap') || path.p.open) || tab === 'test';
-  $('tabs').querySelector('[data-t=rush]').hidden = !(t.has('medals') || path.p.open) || !joints(path.p).length; $('tabs').querySelector('[data-t=scrap]').hidden = !(t.has('scrap') || path.p.open);
+  const t = tools(path.p), s = $('sheet'); $('tabs').hidden = !(t.has('medals') || t.has('scrap')) || tab === 'test';
+  $('tabs').querySelector('[data-t=rush]').hidden = !t.has('medals') || !joints(path.p).length; $('tabs').querySelector('[data-t=scrap]').hidden = !t.has('scrap');
   $('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab)); $('tabs').querySelector('[data-t=rush]').textContent = book.day === today().day ? 'Rush order' : 'Rush order ●';
   ({ orders, rush, scrap, test: tests })[tab](); const see = $('see'); if (see) see.onclick = () => watch(); const run = $('run'); if (run) run.onclick = () => { medalOn = joint(ORDERS[i]); show('rush', true); }; const tst = $('tst'); if (tst) tst.onclick = () => show('test');
   s.querySelectorAll('[data-i]').forEach(b => b.onclick = () => turn(+b.dataset.i)); s.classList.remove('flip', 'flop'); if (how) { snd.page(); void s.offsetWidth; s.classList.add(how); }
 }
-let watch = () => { }; export const onWatch = f => { watch = f; };
+let watch = () => { }, sell = () => { }; export const onWatch = f => { watch = f; }; export const onSell = f => { sell = f; };
 export const show = (t, run) => { tab = t; if (!run) medalOn = null; draw('flip'); };
 export const turn = n => { if (n === i || n < 0 || n >= ORDERS.length) return; const how = n > i ? 'flip' : 'flop'; i = n; draw(how); };
 export const toCurrent = () => { tab = 'orders'; medalOn = null; i = current(path.p); };
@@ -102,7 +102,7 @@ function ruler(d, end) {
 
 /* ---------- my welds ---------- */
 const box = $('book'), body = $('entries'); $('bookX').onclick = () => box.close(); box.addEventListener('click', e => { if (e.target === box) box.close(); });
-const openBook = (t, n) => { $('bookT').textContent = t; $('bookN').textContent = n; body.replaceChildren(); box.showModal(); box.scrollTop = 0; };
+export const openBook = (t, n) => { $('bookT').textContent = t; $('bookN').textContent = n; body.replaceChildren(); box.showModal(); box.scrollTop = 0; };
 export function wall() {
   const p = path.p, l = ORDERS.filter(o => p.best[o.id] || pics.get(o.id)).map(o => ({ key: o.id, name: o.name, n: p.best[o.id], rank: !o.way && !o.job && o.id !== 'first' ? book[o.joint]?.rank : 0 })); for (const [k, n] of Object.entries(PLAN)) if (records[k] != null || pics.get(k)) l.push({ key: k, name: n, n: records[k] });
   openBook('My welds', l.length ? 'Your best one of each. Beat it and the picture changes.' : 'Nothing on the wall yet. Pass an order and its picture goes up here.'); body.className = 'wall';
@@ -111,7 +111,7 @@ export function wall() {
 // Help, privacy and licenses. It's the same page the App Store links to, read in here so the game doesn't have to close
 export async function about() {
   openBook('Help', 'Privacy and licenses are further down.'); body.className = 'about';
-  try { const r = await fetch('about.html?v=7'), d = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('main'); body.replaceChildren(...d.children); } catch { $('bookN').textContent = 'It didn’t load. Check your signal and try again, or email fwcreates@icloud.com.'; }
+  try { const r = await fetch('about.html?v=8'), d = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('main'); body.replaceChildren(...d.children); } catch { $('bookN').textContent = 'It didn’t load. Check your signal and try again, or email fwcreates@icloud.com.'; }
 }
 const pct = v => Math.round(100 * Math.min(1, Math.max(0, v))) + '%';
 export function report(r, name, beat) {

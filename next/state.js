@@ -1,6 +1,6 @@
 // Everything the other files share: saves, settings and the weld that's on the bench.
-import { CUPS, CAPS } from './cups.js?v=7';
-import { carry, repair, cups, ORDERS } from './path.js?v=7';
+import { CUPS, CAPS } from './cups.js?v=8';
+import { carry, repair, cups, ORDERS, setFull } from './path.js?v=8';
 
 export const $ = id => document.getElementById(id);
 export const { X0, X1 } = window.TIG;
@@ -15,6 +15,9 @@ if (NEW) {                                                      // clean every t
   let same = false; try { same = !!sessionStorage.getItem('dimes.new'); sessionStorage.setItem('dimes.new', '1'); } catch { }
   if (!same) try { for (const k of Object.keys(localStorage)) if (k.startsWith(KEY)) localStorage.removeItem(k); } catch { }
 }
+
+// Only the iPhone app has a till (buy.js). Until it says the full shop is paid for, the app opens with the free orders
+export const till = window.Capacitor?.Plugins?.Till; if (till) setFull(store.get('full', false) === true);
 
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 export const PLAN = { circle: 'Circle', square: 'Square', heart: 'Heart', star: 'Star', word: 'Word', blank: 'Blank' };
