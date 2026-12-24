@@ -12,7 +12,7 @@ This repo is public. Anything the owner should hear privately goes to him in cha
 
 A first-person puzzle game for iPhone, held upright. You put two linked portals onto any flat wall, floor or ceiling and use them to get yourself, and a talking block, where you need to be. 25 rooms, then a free roam world of floating islands. It's a web page now and headed for the App Store. No ads, accounts, tracking, picture files or sound files. The only files that aren't code are two fonts, both under the Open Font License (`fonts/`). "Room for Trouble" is a working title.
 
-It's getting a new look: a grand hotel that drifted off into space and came apart. You carry the master key, and the portals are a yellow and a pink door. So far the key, the doors, the menus and rooms 1 to 5 have it. Rooms 6 to 25 and the outside still have the old walls and still say "portal" and "block".
+A new look was started: a grand hotel that drifted off into space and came apart. The owner isn't going on with it and is picking another place, so report what's broken in it, not what could be prettier. You carry the master key, and the portals are a yellow and a pink door. So far the key, the doors, the menus and rooms 1 to 5 have it. Rooms 6 to 25 and the outside still have the old walls and still say "portal" and "block".
 
 These are the owner's calls, so they aren't findings:
 - A portal can go anywhere there's a flat spot 1.2 m wide and 2 m tall. Raised strips, rails and beams are how rooms block them.
