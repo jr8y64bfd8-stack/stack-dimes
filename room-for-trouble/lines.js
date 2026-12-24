@@ -50,6 +50,7 @@ export const SAY = {
   flop: {
     you: ['HIGH FIVE!', 'WoooOOOO!', 'Personal space!', 'Safe travels!', 'Sorry! Not sorry! Sorry!', 'I DO NOT CONTROL THE ARMS!', 'And stay... up there?'],
     thing: ['Get that outta here!', 'Swatted!', 'Nope! NOPE!', 'WoooOOOO!'],
+    tee: ['OUTTA THE PARK!', 'GOING, GOING, GONE!', 'I SAW IT THE WHOLE WAY!', 'That one had a FAMILY!'],
     miss: ['Come back here!', 'So close!', 'I had you!']
   },
   tiny: {

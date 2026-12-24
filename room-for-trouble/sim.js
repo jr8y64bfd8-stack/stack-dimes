@@ -61,7 +61,7 @@ export let LV = null, SOLIDS = [];
 let FIXED = []; // glass, jelly, pads, seesaws and Flop: you bump into them, and a portal can't go on them
 let WIDE = null; // the big world outside: everything sorted into squares, so each question only looks at what's close by
 export function enter(n) {
-  LV = typeof n === 'number' ? LEVELS[n] : n; SOLIDS = solidsOf(LV); LV.pads ||= []; LV.hot ||= []; LV.rugs ||= []; LV.crack ||= []; for (const j of LV.jelly || []) j.jelly = true; for (const c of LV.crack) { c.crack = true; c.gone = false; }
+  LV = typeof n === 'number' ? LEVELS[n] : n; SOLIDS = solidsOf(LV); LV.pads ||= []; LV.hot ||= []; LV.rugs ||= []; LV.crack ||= []; for (const j of LV.jelly || []) j.jelly = true; for (const c of LV.crack) { c.crack = true; c.gone = false; c.tink = 0; c.ax = c.max[0] - c.min[0] < c.max[2] - c.min[2] ? 0 : 2; } for (const g of LV.glass || []) g.pane = true;
   for (const P of LV.pads) P.deep = { soft: true, min: [P.min[0], P.min[1] - 0.6, P.min[2]], max: P.max }; // (a pad reaches down into the floor for loose boxes, so nothing can sink between the two)
   LV.rides = (LV.saws || []).map(makeSaw);
   FIXED = [...(LV.glass || []), ...LV.crack, ...(LV.jelly || []), ...LV.pads, ...LV.rugs, ...(LV.solid || []), ...LV.rides.flatMap(q => q.segs), ...(LV.things || []).filter(t => t.kind === 'flop').map(({ at: [x, y, z] }) => ({ min: [x - .42, y, z - .42], max: [x + .42, y + 2.3, z + .42] }))];
@@ -155,13 +155,17 @@ function stepSaws(s, dt) {
 }
 
 // ---------- cracked glass: hit it hard enough and it's gone ----------
-export const SMASH = 12.5;
+// Only speed straight into the pane counts, sliding along it doesn't. need: how much a pane wants, in m/s.
+// An ordinary window breaks from a running throw (14). Thick glass (see THICK in levels.js) wants more than any throw has,
+// and it says how close you got on a row of five lamps.
+export const SMASH = 11, LAMPS = 5;
+export const lampsFor = (hard, k) => Math.min(LAMPS, Math.floor(hard / (k.need || SMASH) * LAMPS));
 function crash(s, c, half, v, dt, who, b) {
   const sp = len(v); if (!LV.crack.length || sp < 4) return false; const m = { min: [0, 1, 2].map(i => c[i] - half[i] - 0.03 + Math.min(0, v[i] * dt)), max: [0, 1, 2].map(i => c[i] + half[i] + 0.03 + Math.max(0, v[i] * dt)) };
   for (const k of LV.crack) {
-    if (k.gone || !overlaps(m, k)) continue;
-    if (sp < SMASH) { if (!(k.tink > s.time)) { k.tink = s.time + 0.6; s.events.push({ k: 'tink', v: sp, who, b, at: [...c] }); } continue; }
-    k.gone = true; s.bodies.forEach(wake); s.events.push({ k: 'smash', v: sp, who, b, box: k, at: [...c], dir: mul(v, 1 / sp) }); return true;
+    if (k.gone || !overlaps(m, k)) continue; const hard = Math.abs(v[k.ax]); if (hard < 3) continue;
+    if (hard < (k.need || SMASH)) { if (!(k.tink > s.time)) { k.tink = s.time + 0.6; s.events.push({ k: 'tink', v: hard, lamps: lampsFor(hard, k), box: k, who, b, at: [...c] }); } continue; }
+    k.gone = true; s.bodies.forEach(wake); s.events.push({ k: 'smash', v: sp, hard, who, b, box: k, at: [...c], dir: mul(v, 1 / sp) }); return true;
   }
   return false;
 }
@@ -210,8 +214,8 @@ export function crossing(s, a, b, e = 0.06) {
   }
   return -1;
 }
-export const door2Shut = s => ({ min: [LV.door2.min[0], LV.door2.min[1] + s.door2 * (LV.door2.max[1] - LV.door2.min[1]), LV.door2.min[2]], max: LV.door2.max }); // a contrary one: shut while the pads are down
-export const doorShut = s => ({ min: [LV.door.min[0], LV.door.min[1] + s.door * (LV.door.max[1] - LV.door.min[1]), LV.door.min[2]], max: LV.door.max });
+export const door2Shut = s => ({ shut: true, min: [LV.door2.min[0], LV.door2.min[1] + s.door2 * (LV.door2.max[1] - LV.door2.min[1]), LV.door2.min[2]], max: LV.door2.max }); // a contrary one: shut while the pads are down
+export const doorShut = s => ({ shut: true, min: [LV.door.min[0], LV.door.min[1] + s.door * (LV.door.max[1] - LV.door.min[1]), LV.door.min[2]], max: LV.door.max });
 // things you bump into that a portal can't go on
 export const extras = (s, open = 0.98, p = s.p.e) => { const l = WIDE ? WIDE.fixed.at(p) : FIXED, m = LV.crack.length ? l.filter(b => !b.gone) : l; const a = LV.door && s.door < open, b = LV.door2 && s.door2 < open; return a || b ? [...m, ...(a ? [doorShut(s)] : []), ...(b ? [door2Shut(s)] : [])] : m; };
 
@@ -308,14 +312,16 @@ export function predict(s, max = 3) {
 }
 
 // Fire the launcher: the portal opens when the shot lands.
-export function launch(s, which, o, d) {
+export function launch(s, which, o, d, far) { // far: how long the trip looks, if the shot starts somewhere other than your eye
   const a = aim(s, which, o, d); if (!a.hit) { if (!LV.wide) return false; a.hit = { p: add(o, mul(d, 140)), dist: 140 }; a.sky = true; } // outside you can shoot at nothing at all
-  s.fly = s.fly.filter(f => f.which !== which); const f = { which, o: [...o], d, t: 0, T: Math.min(LV.wide ? 0.5 : 0.3, 0.05 + a.hit.dist / (LV.wide ? 160 : 55)), to: a.hit.p, ok: !!a.spot, sky: a.sky }; s.fly.push(f); if (LV.shot) LV.shot(s, f, o, d, a.hit.dist);
+  s.fly = s.fly.filter(f => f.which !== which); const f = { which, o: [...o], d, t: 0, T: Math.min(LV.wide ? 0.5 : 0.3, 0.05 + (far ?? a.hit.dist) / (LV.wide ? 160 : 55)), to: a.hit.p, ok: !!a.spot, sky: a.sky }; s.fly.push(f); if (LV.shot) LV.shot(s, f, o, d, a.hit.dist);
   s.events.push({ k: 'launch', which, ok: !!a.spot }); return !!a.spot;
 }
+// why a shot opened nothing, so the game can tell you: glass, jelly, a door, something soft, the way out, or no flat spot big enough
+const whyNot = ({ hit }) => { if (!hit) return 'sky'; const b = hit.box; return !hit.blocked ? (LV.hall && inside(hit.p, LV.hall, 0.05) ? 'hall' : 'flat') : b.crack || b.pane ? 'glass' : b.jelly ? 'jelly' : b.shut ? 'door' : 'soft'; };
 export function shoot(s, which, o, d) {
   const a = aim(s, which, o, d);
-  if (!a.spot) { s.events.push({ k: 'fizzle', which, at: a.hit && a.hit.first }); return false; }
+  if (!a.spot) { s.events.push({ k: 'fizzle', which, at: a.hit && a.hit.first, why: whyNot(a) }); return false; }
   s.portals[which] = makePortal(a.spot.c, a.spot.n, a.spot.u);
   s.shots++;
   s.events.push({ k: 'shoot', which, at: a.hit.first });
@@ -636,9 +642,9 @@ function stepBodies(s, dt) {
     const all = mine.filter(b => !b.off), was = all.map(b => b.c); moveBodies(all, b => solidsNear(s, b), h, s.events);
     all.forEach((b, i) => throughPortal(s, b, was[i]));
   }
-  // a falling box on the head
+  // a falling box on the head. (One that flies past sideways just parts your hair: it keeps going where you sent it)
   const me = bodyBox(p.e, p.h); p.bonk -= dt;
-  for (const b of s.bodies) if (!b.held && !b.off && p.bonk <= 0 && b.v[1] < -4 && b.c[1] > p.e[1] - 0.2 && overlaps(me, around(b, 0.9))) { p.bonk = 1; if (p.ground) { const dip = Math.min(0.4, p.h * 0.3); p.h -= dip; p.e[1] -= dip; } b.v[1] = 2.5; b.v[0] += (Math.random() - 0.5) * 3; b.v[2] += (Math.random() - 0.5) * 3; s.events.push({ k: 'bonk', who: b.name, b }); }
+  for (const b of s.bodies) if (!b.held && !b.off && p.bonk <= 0 && b.v[1] < -4 && b.c[1] > p.e[1] - 0.2 && Math.hypot(b.v[0], b.v[2]) < 7 && overlaps(me, around(b, 0.9))) { p.bonk = 1; if (p.ground) { const dip = Math.min(0.4, p.h * 0.3); p.h -= dip; p.e[1] -= dip; } b.v[1] = 2.5; b.v[0] += (Math.random() - 0.5) * 3; b.v[2] += (Math.random() - 0.5) * 3; s.events.push({ k: 'bonk', who: b.name, b }); }
   for (const b of mine) { // ended up inside a wall or out of the world: back to where it last made sense
     if (b.off) continue; const edge = LV.wide ? 900 : 30;
     if (LV.sky && b.c[1] < LV.void && !b.held) { const a = b.good || b.home; b.c = [a[0], a[1] + LV.sky, a[2]]; b.v = [0, Math.max(-18, b.v[1]), 0]; b.falls = (b.falls || 0) + 1; s.events.push({ k: 'bodywrap', who: b.name, b }); continue; }
@@ -657,6 +663,11 @@ function throughPortal(s, b, was) {
 // a throw that is nearly on target gets steered into the opening
 function funnel(s, b, dt) {
   if (!openPair(s)) return;
+  // falling nearly straight down over one: drift to the middle, the same way you do. Without this he wobbles out of a loop after two rounds
+  if (b.v[1] < -5) for (const p of s.portals) {
+    const x = p.c[0] - b.c[0], z = p.c[2] - b.c[2]; if (p.n[1] < 0.9 || b.c[1] < p.c[1] || Math.abs(x) > 1.4 || Math.abs(z) > 1.4 || Math.hypot(b.v[0], b.v[2]) > 6) continue;
+    const g = 1 - Math.exp(-6 * dt); b.v = [b.v[0] + (x * 5 - b.v[0]) * g, b.v[1], b.v[2] + (z * 5 - b.v[2]) * g]; return;
+  }
   for (const p of s.portals) {
     const d = sub(b.c, p.c), h = dot(d, p.n), vn = dot(b.v, p.n); if (h < 0.05 || h > 3.2 || vn > -2.2) continue;
     const t = h / -vn, x = dot(d, p.r) + dot(b.v, p.r) * t, y = dot(d, p.u) + dot(b.v, p.u) * t - (Math.abs(p.u[1]) > 0.5 ? 0.5 * T.gravity * t * t : 0), w = T.portalW / 2 - 0.3, H = T.portalH / 2 - 0.35;

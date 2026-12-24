@@ -1,6 +1,7 @@
 // Room for Trouble: outside. Floating islands in deep space, all hand placed. This file is where everything is and the rules out here.
 // No drawing. Sizes are in meters: x is left to right, y is up, minus z is straight ahead from where you walk out.
 import { carve, inside, add, sub, mul, dot, len, norm, T } from './sim.js';
+import { mendWorld } from './saves.js';
 
 export const FLOOR = -62; // below this you're falling off the world, and you come back out of the sky
 const solids = [], nop = [], decor = [], hot = [], jelly = [], crack = [], glass = [], saws = [], things = [], zones = [], balloons = [], hoops = [], seats = [], signs = [], marks = []; // marks: painted on, nothing you can trip over
@@ -29,7 +30,7 @@ const flowers = (x0, z0, x1, z1, y, n) => { const free = (x, z) => x > x0 && x <
 const rock = (x, y, z, w, h, d) => box(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, 'rock');
 const rubble = (x, y, z, w, h, d) => { box(x - w / 2, y - h, z - d / 2, x + w / 2, y, z + d / 2, 'turf'); box(x - w * .32, y - h * 1.9, z - d * .32, x + w * .32, y - h, z + d * .32, 'rock'); }; // a little floating rock
 const balloon = (x, y, z) => balloons.push([x, y, z]);
-const sign = (x, y, z, yaw, text) => { no(x - .09, y, z - .09, x + .09, y + 1.28, z + .09, 'wood'); signs.push({ at: [x, y + 1.55, z], yaw, text }); }; // yaw 0 faces you as you walk out
+const sign = (x, y, z, yaw, text, k = 1) => { no(x - .09, y, z - .09, x + .09, y + 1.28, z + .09, 'wood'); signs.push({ at: [x, y + 1.55 + (k - 1) * .4, z], yaw, text, k }); }; // yaw 0 faces you as you walk out. k: how big
 const monolith = (x, y, z, w = 2.4, h = 4.2, d = 1) => box(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, 'stone'); // somewhere to aim, on a rock you'd like to stand on
 // a lost block. Each one has a name and something to say when you find it
 const lost = (name, at, found) => things.push({ kind: 'block', at: [at[0], at[1] + .31, at[2]], lost: { name, found } });
@@ -42,10 +43,11 @@ export const PLAZA = { min: [-9.3, -.2, -4.2], max: [9.3, 2.4, 14.3] };
 box(-1.7, 0, 35.2, -1.2, 3.4, 35.7, 'coral'); box(1.2, 0, 35.2, 1.7, 3.4, 35.7, 'coral'); box(-1.7, 3.4, 35.2, 1.7, 3.9, 35.7, 'coral'); no(-1.2, 0, 35.38, 1.2, 3.4, 35.52, 'dark'); // the door you came out of
 for (const [x, z, h, k] of [[-28, 24, 3.6, 0], [-22, 27, 2.8, 1], [-30, 14, 3, 2], [27, 26, 3.4, 1], [30, 18, 2.8, 0], [-13, 38, 3, 2], [14, 39, 2.6, 0], [-25, -12, 3.2, 1], [-29, -24, 3.8, 0], [28, -26, 3, 2], [17, -14, 2.6, 1], [-14, 20, 2.4, 0]]) tree(x, 0, z, h, k);
 for (const a of [[-20, 0, 6, 2.4, 1.4, 1.8], [-18.4, 0, 7.4, 1.4, .8, 1.4], [24, 0, 14, 2.6, 2.2, 2], [31, 0, -28, 3, 1.6, 2.4], [-31, 0, -6, 2.2, 2.6, 2]]) rock(...a);
-lost('Pip', [5.4, 0, 24], 'Oh thank goodness. A person with arms.');
+lost('Pip', [2.6, 0, 22.6], 'Oh thank goodness. A person with arms.'); // the first one is right in front of you
 balloon(-4, 7, -14); balloon(12, 5, 16); balloon(-30, 9, 20);
 
-sign(-3.6, 0, 27.4, .25, 'LOST:|12 BLOCKS'); sign(3.4, 0, 16.4, -.2, 'BLOCKS GO HERE|(THEY LIKE IT)'); sign(-7.4, 0, 16.2, .22, 'LEAVE A PORTAL HERE|QUICK WAY HOME');
+sign(-3.2, 0, 25.4, .2, 'LOST:|12 BLOCKS', 1.7); sign(4.6, 0, 15.2, -.16, 'BLOCKS GO HERE|(THEY LIKE IT)', 1.9); sign(-4, .14, 9.4, .1, 'LEAVE A PORTAL HERE|QUICK WAY HOME', 1.9);
+for (const [a, b, c, d] of [[-4.8, 10.2, -3.2, 10.36], [-4.8, 12.44, -3.2, 12.6], [-4.8, 10.36, -4.64, 12.44], [-3.36, 10.36, -3.2, 12.44]]) marks.push({ min: [a, .1, b], max: [c, .2, d], m: 'gold' }); // an outline on the plaza, just the size of a portal
 
 // the mesa, the Needle on it, and the Fin
 box(-28, 0, -42, 21, 6, -22, 'cliff'); stairs(0, 0, -13.2, 'n', 18, 5, 1 / 3, .49);
@@ -137,14 +139,16 @@ const vol = z => (z.box.max[0] - z.box.min[0]) * (z.box.max[1] - z.box.min[1]) *
 const PLUS = [9.4, .3, -6.6], sit = [0, 1, 0, 0]; // the extra seat, and which way everyone faces
 export const lostOnes = s => s.bodies.filter(b => b.it?.lost), homeCount = s => lostOnes(s).filter(b => b.homed).length;
 
-// walk out. saved: what's been done before
-export function begin(s, saved = {}) {
-  s.out = { feats: new Set(saved.feats || []), pops: new Set(saved.pops || []), best: saved.best || {}, seen: new Set(saved.seen || []), zone: null, run: null, call: 0, bell: 0, chat: 4, was: [...s.p.e], falls: saved.falls || 0 };
-  for (const b of lostOnes(s)) if ((saved.home || []).includes(b.it.lost.name)) { const n = saved.home.indexOf(b.it.lost.name); b.homed = n + 1; b.off = b.nograb = true; b.c = [...seats[n]]; b.q = [...sit]; b.seat = [...b.c]; }
-  if (saved.plus) { const a = s.actors.find(a => a.kind === 'fake'); if (a) { a.mode = 'home'; a.b.homed = a.b.off = a.b.nograb = true; a.b.c = [...PLUS]; a.b.q = [...sit]; a.b.seat = [...PLUS]; } }
+const NAMES = things.filter(t => t.lost).map(t => t.lost.name), IDS = FEATS.map(f => f[0]);
+// walk out. stored: what's been done before. It can be damaged or from another version, so only names we know get a seat
+export function begin(s, stored) {
+  const w = mendWorld(stored), home = w.home.filter(n => NAMES.includes(n)).slice(0, seats.length);
+  s.out = { feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, was: [...s.p.e], falls: w.falls };
+  for (const b of lostOnes(s)) { const n = home.indexOf(b.it.lost.name); if (n < 0) continue; b.homed = n + 1; b.off = b.nograb = true; b.c = [...seats[n]]; b.q = [...sit]; b.seat = [...b.c]; }
+  if (w.plus) { const a = s.actors.find(a => a.kind === 'fake'); if (a) { a.mode = 'home'; a.b.homed = a.b.off = a.b.nograb = true; a.b.c = [...PLUS]; a.b.q = [...sit]; a.b.seat = [...PLUS]; } }
   return s;
 }
-export const keep = s => ({ feats: [...s.out.feats], pops: [...s.out.pops], best: s.out.best, seen: [...s.out.seen], falls: s.out.falls, home: lostOnes(s).filter(b => b.homed).sort((a, b) => a.homed - b.homed).map(b => b.it.lost.name), plus: s.actors.some(a => a.mode === 'home') });
+export const keep = s => ({ feats: [...s.out.feats], pops: [...s.out.pops], best: s.out.best, seen: [...s.out.seen], falls: s.out.falls, home: lostOnes(s).filter(b => b.homed || b.ride).sort((a, b) => (a.homed || a.ride.n) - (b.homed || b.ride.n)).map(b => b.it.lost.name), plus: s.actors.some(a => a.mode === 'home') });
 // everybody lights up. The four closest ones shout back
 export const call = s => { if (s.out.call > 0) return false; s.out.call = 7.5; s.events.push({ k: 'whistle' }); lostOnes(s).filter(b => !b.homed && !b.held && !b.ride).sort((a, b) => len(sub(a.c, s.p.e)) - len(sub(b.c, s.p.e))).slice(0, 4).forEach((b, i) => { b.shout = .5 + i * .45; }); return true; };
 
@@ -184,7 +188,7 @@ function tick(s, dt) {
 
 export const WORLD = {
   name: 'Outside', wide: true, solids, solid: nop, decor, hot, pads: [], jelly, crack, glass, saws, things, zones, balloons, hoops, seats, signs, marks, rugs: [], tick, shot, pop,
-  start: [0, 0, 32, 0], sky: 62, void: FLOOR, range: 330, top: TOP, faint: 16, back: [], look: { wall: 0x0b1022, floor: 0x7cc79a, ceiling: 0x7d74ad },
+  plaza: PLAZA, start: [0, 0, 32, 0], sky: 62, void: FLOOR, range: 330, top: TOP, faint: 16, back: [], look: { wall: 0x0b1022, floor: 0x7cc79a, ceiling: 0x7d74ad },
   // falling forever in the Well: time slows a little where you can see out
   peek: { min: [-83, -5, -41], max: [-77, 20, -35] }
 };

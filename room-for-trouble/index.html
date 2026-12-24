@@ -21,19 +21,25 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #menuBtn{top:8px;right:8px;width:44px;height:44px;border-radius:12px;background:rgba(16,38,38,.7);pointer-events:auto;display:grid;place-items:center}
 #menuBtn i{width:18px;height:12px;border-block:3px solid var(--ink);position:relative}
 #menuBtn i::after{content:"";position:absolute;inset:1.5px 0 auto;height:3px;background:var(--ink)}
-#tally{top:74px;left:10px;display:none;flex-direction:column;gap:5px;font-size:16px;font-variant-numeric:tabular-nums}#tally span{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 7px;border-radius:10px;background:rgba(14,18,44,.62)}#tally b{font-weight:800}.ib{width:17px;height:17px;border-radius:3px;background:#f58a35;box-shadow:inset 0 0 0 3px #ffb566}.ip{width:15px;height:18px;border-radius:50%;margin:0 1px;background:#ff7fb1}
+#tally{top:74px;left:10px;display:none;flex-direction:column;gap:5px;font-size:16px;font-variant-numeric:tabular-nums}#tally span{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 7px;border-radius:10px;background:rgba(14,18,44,.62)}#tally b{font-weight:800}.ib{width:17px;height:17px;border-radius:3px;background:#f58a35;box-shadow:inset 0 0 0 3px #ffb566}.ip{width:15px;height:18px;border-radius:50%;margin:0 1px;background:#ff7fb1}.io{width:14px;height:19px;margin:0 1px 0 2px;border:2px dashed rgba(255,248,230,.6);border-radius:3px}.io.a{border:4px solid var(--a)}.io.b{border:4px solid var(--b)}#tally small{font-size:13px;font-weight:700}
 #callBtn{top:66px;right:8px;display:none;min-width:64px;height:44px;padding:0 14px;border-radius:12px;background:#ff9b45;color:#1b2b2b;font-weight:800;pointer-events:auto;box-shadow:inset 0 -5px rgba(0,0,0,.18)}#callBtn.busy{opacity:.45}.out #tally{display:flex}.out #callBtn{display:block}
+/* which way home is, while you're carrying somebody */
+#way{left:0;top:0;padding:5px 10px 5px 8px;border-radius:10px;background:rgba(14,18,44,.72);color:#9ff3e2;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;white-space:nowrap}#way[hidden]{display:none}#way i{width:0;height:0;border:6px solid transparent;border-bottom:10px solid #7ff0d8;transform-origin:50% 68%}
 #toast{top:74px;left:50%;transform:translate(-50%,-14px);opacity:0;transition:opacity .25s,transform .25s;width:max-content;max-width:calc(100% - 190px);padding:8px 16px 10px;border-radius:14px;background:#ffd23f;color:#1b2b2b;text-align:center;box-shadow:0 4px 0 rgba(10,14,36,.4)}#toast.on{opacity:1;transform:translate(-50%,0)}#toast b{display:block;font-size:18px;font-weight:800;line-height:1.15}#toast span{font-size:14px}
 #feats ul{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:5px}#feats li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;padding:6px 10px 6px 34px;border-radius:10px;background:rgba(255,248,230,.1);position:relative;font-size:14px;line-height:1.25;align-items:baseline}#feats li b{font-size:15px;font-weight:800}#feats li span{opacity:.8;text-align:right}#feats li::before{content:"";position:absolute;left:10px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(255,248,230,.4)}#feats li.done::before{background:var(--a);box-shadow:none}#feats li.done{background:rgba(255,210,63,.16)}
 .say.big{max-width:min(320px,76vw);font-size:20px}
 #cross{left:50%;top:50%;width:34px;height:34px;margin:-17px;transition:transform .12s}
-#cross{border:3px solid var(--a);border-radius:7px;width:26px;height:26px;margin:-13px}#cross.k{border-color:var(--b)}
-#cross u{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--ink)}
+/* yellow is a square with one dot, pink a ring with two. The buttons and the portals carry the same marks, so color is never the only way to tell */
+#cross{border:3px solid var(--a);border-radius:4px;width:26px;height:26px;margin:-13px}#cross.k{border-color:var(--b);border-radius:50%}
+#cross u{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--ink);border-radius:1px}#cross.k u{margin-left:-5px;box-shadow:6px 0 0 var(--ink)}
 #cross.no{transform:rotate(45deg) scale(.75)}
 .pad{right:14px;bottom:26px;display:grid;grid-template-columns:68px 68px;gap:12px;pointer-events:none}
 .pad button{width:68px;height:68px;border-radius:18px;pointer-events:auto;font-size:14px;color:#1b2b2b;box-shadow:inset 0 -6px rgba(0,0,0,.2);transition:transform .08s}
 .pad button.down{transform:translateY(3px) scale(.96)}
 #ba{background:var(--a)}#bb{background:var(--b)}
+#ba::before,#bb::before{content:"";display:block;width:13px;height:13px;margin:-3px auto 4px;border:3px solid #1b2b2b;border-radius:3px}#bb::before{border-radius:50%}.hold #ba::before{display:none}
+/* left-handed: everything your thumbs use changes sides */
+.left .pad{right:auto;left:14px;direction:rtl}.left #stick{left:auto;right:22px}.left #callBtn{right:auto;left:8px}.left #tally{left:auto;right:10px;align-items:flex-end;top:66px}
 #jump{background:rgba(255,248,230,.86)}
 #grab{background:#ff9b45;visibility:hidden}#grab.show{visibility:visible}
 .hold #ba{background:#ff9b45}.hold #bb{visibility:hidden}
@@ -76,7 +82,7 @@ h1.sub{font-size:28px}
 .tune .hud{opacity:1}.tune .hud>*{visibility:hidden!important}.tune .hud>#cross{visibility:visible!important}
 .row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;font-size:16px}
 .row input[type=range]{flex:1;max-width:210px;height:44px;accent-color:var(--a);touch-action:auto}
-.row input[type=checkbox]{width:26px;height:26px;accent-color:var(--a)}
+.row input[type=checkbox]{flex:none;width:26px;height:26px;accent-color:var(--a)}.card h2{margin:14px 0 0;font-size:15px;font-weight:800;opacity:.8}.card .warn{padding:9px 12px;border-radius:10px;background:#5b2a1c;font-size:15px}.warn[hidden]{display:none}.card h1:focus{outline:none}
 #lookBtn{margin-bottom:8px}.pickr{display:flex;align-items:center;gap:6px;flex:1;max-width:236px}.pickr button{width:46px;height:44px;border-radius:12px;background:rgba(255,248,230,.16);font-size:26px;line-height:1;font-weight:800;padding-bottom:4px}.pickr output{flex:1;text-align:center;font-weight:700;line-height:1.15}.pickr small{display:block;font-size:13px;font-weight:500;opacity:.75}
 .stats{display:flex;gap:22px;margin:4px 0 8px}.stats div{font-size:14px;font-weight:500}.stats strong{display:block;font-size:26px;line-height:1.1}
 #err{font-weight:600}
@@ -92,10 +98,11 @@ h1.sub{font-size:28px}
   <div id="fps">-- fps</div>
   <div id="hint" role="status"></div>
   <button id="menuBtn" aria-label="Menu"><i></i></button>
-  <div id="tally"><span aria-label="Blocks home"><i class="ib"></i><b id="tB"></b></span><span aria-label="Balloons popped"><i class="ip"></i><b id="tP"></b></span></div>
+  <div id="tally"><span aria-label="Blocks home"><i class="ib"></i><b id="tB"></b></span><span aria-label="Balloons popped"><i class="ip"></i><b id="tP"></b></span><span id="tH" aria-label="No portal at home"><i class="io"></i><small id="tHt">None at home</small></span></div>
+  <div id="way" hidden><i></i><b></b></div>
   <button id="callBtn">Call</button>
   <div id="toast" role="status"><b></b><span></span></div>
-  <div id="cross"><u></u></div>
+  <div id="cross" aria-hidden="true"><u></u></div>
   <div id="talk"></div>
   <div id="title"><b id="rName"></b><span id="rWhat"></span></div>
   <div id="stick"><i></i></div>
@@ -119,7 +126,7 @@ h1.sub{font-size:28px}
   <button class="big" id="gearDone">Done</button>
 </div>
 <div id="fade"></div>
-<div id="veil">
+<div id="veil" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="card" id="start">
     <h1>Room for Trouble</h1>
     <p>Tap any wall, floor or ceiling and a portal goes there. Left thumb walks, right thumb looks.</p>
@@ -127,9 +134,11 @@ h1.sub{font-size:28px}
     <div class="pair"><button class="big alt" id="roamBtn2" hidden>Free roam</button><button class="big alt" id="roomsBtn2">Rooms</button></div>
     <div class="pair"><button class="big alt" id="gearBtn2">Your gear</button><button class="big alt" id="setBtn2">Settings</button></div>
     <p id="err" hidden></p>
+    <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
   </div>
   <div class="card" id="menu" hidden>
     <h1 id="mName" class="sub"></h1>
+    <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
     <div id="hintList"></div>
     <button class="big" id="resume">Keep playing</button>
     <div class="pair"><button class="big alt" id="tell">Give me a hint</button><button class="big alt" id="todoBtn" hidden></button><button class="big alt" id="again">Start over</button></div>
@@ -154,7 +163,11 @@ h1.sub{font-size:28px}
     <label class="row" for="vol">Sounds <input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
     <label class="row" for="mus">Music <input type="range" id="mus" min="0" max="1" step="0.05" value="0.6"></label>
     <label class="row" for="tap">Tap a wall to place <input type="checkbox" id="tap" checked></label>
+    <label class="row" for="left">Left-handed <input type="checkbox" id="left"></label>
+    <h2>Motion</h2>
     <label class="row" for="flip">Tumble when you get launched <input type="checkbox" id="flip"></label>
+    <label class="row" for="steer">Turn the view where you fly <input type="checkbox" id="steer"></label>
+    <label class="row" for="sway">Zoom, sway and roll <input type="checkbox" id="sway"></label>
     <button class="big alt" id="setBack">Back</button>
   </div>
   <div class="card" id="win" hidden>
@@ -162,11 +175,12 @@ h1.sub{font-size:28px}
     <div class="stats"><div><strong id="wTime"></strong>time</div><div><strong id="wShots"></strong>portals</div><div><strong id="wTop"></strong>top speed</div></div>
     <p id="wNote"></p>
     <button class="big" id="nextBtn">Next room</button>
+    <button class="big alt" id="missBtn" hidden></button>
     <button class="big alt" id="replay">Do it again, faster</button>
   </div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js"}}</script>
-<link rel="modulepreload" href="./sim.js"><link rel="modulepreload" href="./bodies.js"><link rel="modulepreload" href="./actors.js"><link rel="modulepreload" href="./levels.js"><link rel="modulepreload" href="./lines.js"><link rel="modulepreload" href="./walls.js"><link rel="modulepreload" href="./parts.js"><link rel="modulepreload" href="./props.js"><link rel="modulepreload" href="./world.js"><link rel="modulepreload" href="./land.js"><link rel="modulepreload" href="./sky.js"><link rel="modulepreload" href="./outside.js"><link rel="modulepreload" href="./gear.js"><link rel="modulepreload" href="./locker.js"><link rel="modulepreload" href="./sound.js"><link rel="modulepreload" href="./music.js"><link rel="modulepreload" href="./pads.js">
+<link rel="modulepreload" href="./sim.js"><link rel="modulepreload" href="./bodies.js"><link rel="modulepreload" href="./actors.js"><link rel="modulepreload" href="./levels.js"><link rel="modulepreload" href="./hands.js"><link rel="modulepreload" href="./saves.js"><link rel="modulepreload" href="./guide.js"><link rel="modulepreload" href="./lines.js"><link rel="modulepreload" href="./walls.js"><link rel="modulepreload" href="./parts.js"><link rel="modulepreload" href="./props.js"><link rel="modulepreload" href="./world.js"><link rel="modulepreload" href="./land.js"><link rel="modulepreload" href="./sky.js"><link rel="modulepreload" href="./outside.js"><link rel="modulepreload" href="./gear.js"><link rel="modulepreload" href="./locker.js"><link rel="modulepreload" href="./sound.js"><link rel="modulepreload" href="./music.js"><link rel="modulepreload" href="./pads.js">
 <script type="module" src="./game.js" onerror="play.textContent='Didn\'t load';err.hidden=false;err.textContent='The game didn\'t finish loading. Check your signal and reload the page.'"></script>
 </body>
 </html>

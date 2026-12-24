@@ -16,15 +16,22 @@ import { WORLD, FEATS, begin, keep, call, lostOnes, homeCount } from './world.js
 import { makeLand } from './land.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
+import { openSaves, MOTION } from './saves.js';
+import { Hands } from './hands.js';
+import { Guide, homePortal, COLORS } from './guide.js';
 const OUT = 'out'; // the room number for outside
 const { T } = S, $ = id => document.getElementById(id), COLOR = [0xffd23f, 0xff4d94];
 
-const saved = { best: {}, last: 0 }, set = { sens: 1, boost: true, tap: true, vol: .6, music: .6, track: 'shuffle', flip: !matchMedia('(prefers-reduced-motion:reduce)').matches, gear: null };
-try { Object.assign(set, JSON.parse(localStorage.getItem('rft-set') || '{}')); Object.assign(saved, JSON.parse(localStorage.getItem('rft-save') || '{}')); for (const k in saved.best) if (/^\d+$/.test(k)) { if (k < 3) saved.best[LEVELS[k].name] ??= saved.best[k]; delete saved.best[k]; } } catch {}
-{ const g = set.gear || {}; set.gear = { gun: GUNS.some(q => q.id === g.gun) ? g.gun : 'halo', look: LOOKS.some(q => q.id === g.look) ? g.look : 'astro', paint: g.paint || {}, suit: g.suit || {}, skin: Math.min(SKIN.length - 1, g.skin ?? 1) }; }
-if (set.snd === false) set.vol = 0; delete set.snd; // the old on and off switch
-const save = () => { try { localStorage.setItem('rft-set', JSON.stringify(set)); localStorage.setItem('rft-save', JSON.stringify(saved)); } catch {} };
-let room = Math.min(LEVELS.length - 1, Math.max(0, saved.last | 0)), s = S.newState(room);
+// what the phone remembers (saves.js keeps it safe). Motion switches nobody has touched follow the phone's Reduce Motion setting
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const memory = openSaves(() => localStorage, {
+  rooms: LEVELS.map(l => l.name),
+  fresh: { sens: 1, boost: true, tap: true, vol: .6, music: .6, track: 'shuffle', left: false, flip: null, steer: null, sway: null, gear: null },
+  look: { guns: GUNS.map(g => g.id), looks: LOOKS.map(l => l.id), paints: PAINT.length, skins: SKIN.length, tracks: TRACKS.map(t => t.id) }
+});
+const { set, saved } = memory, save = () => memory.save(), moves = k => set[k] ?? !calm.matches;
+let room = saved.last, s = S.newState(room), guide = new Guide();
+const hands = new Hands(s);
 
 // ---------- renderer ----------
 const canvas = $('game');
@@ -70,8 +77,8 @@ function aimSun(L) { // fit the shadow picture tightly around the room, turned a
 let isles = null, sky = null, roam = null; const haze = new THREE.Fog(0x2a2f66, 70, 900), SUN_OUT = new THREE.Vector3(.46, .66, .60).normalize(), SX = new THREE.Vector3(0, 1, 0).cross(SUN_OUT).normalize(), SY = SUN_OUT.clone().cross(SX);
 function mood() { // the light, and how far you can see
   const out = !!S.LV.wide; hemi.color.setHex(out ? 0xd4dcff : 0xffffff); hemi.groundColor.setHex(out ? 0x8a78c8 : 0xcfe0d8); hemi.intensity = out ? 1.75 : 2.35; sun.color.setHex(out ? 0xffecd0 : 0xfff0cf); sun.intensity = out ? 3 : 1.5; scene.fog = out ? haze : null; lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
-  if (out && !isles) { isles = makeLand(R, st, WORLD, SUN_OUT); sky = makeSky(R, st, SUN_OUT); roam = makeOutside(WORLD, st); scene.add(isles.g, sky.g, roam.glow.mesh, roam.beams); }
-  if (isles) for (const o of [isles.g, sky.g, roam.glow.mesh, roam.beams]) o.visible = out;
+  if (out && !isles) { isles = makeLand(R, st, WORLD, SUN_OUT); sky = makeSky(R, st, SUN_OUT); roam = makeOutside(WORLD, st); scene.add(isles.g, sky.g, roam.glow.mesh, roam.beams, roam.home); }
+  if (isles) { for (const o of [isles.g, sky.g, roam.glow.mesh, roam.beams]) o.visible = out; roam.home.visible = false; }
 }
 // the sharp shadows cover the ground around you. It moves in whole dots, so the edges hold still while you walk
 function followSun() {
@@ -185,7 +192,7 @@ const glassMat = st(new THREE.MeshLambertMaterial({ color: 0xdff6ff, transparent
 let door = null, doorB = null, caps = [], lamps = [], jellies = [], rides = [], panes = [];
 const FACES = { block: [[0, 0, 0, .74, .74, .04, O], [-.13, .07, .025, .09, .14, .02, DK], [.13, .07, .025, .09, .14, .02, DK], [0, -.1, .025, .13, .045, .02, DK]], heavy: [[0, -.12, 0, .74, .42, .05, DK], [0, .13, 0, .56, .12, .05, DK], ...mir([[.13, .26, 0, .07, .16, .05, DK]]), [0, .33, 0, .33, .07, .05, DK]] };
 function furnish() {
-  const L = S.LV, put = (m, sh = true) => { m.castShadow = m.receiveShadow = sh; world.add(m); return m; }, P = L.pads; door = doorB = null; caps = []; lamps = []; jellies = []; rides = L.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = L.wide ? [(() => { const f = paneField(L.crack, L.solid.filter(b => b.m === 'glass'), st, glassMat); world.add(f.g); return f; })()] : L.crack.map(k => { const m = crackModel(k, st, glassMat); world.add(m.g); return m; }); if (L.door2) doorB = put(contraryDoor(L.door2));
+  const L = S.LV, put = (m, sh = true) => { m.castShadow = m.receiveShadow = sh; world.add(m); return m; }, P = L.pads; door = doorB = null; caps = []; lamps = []; jellies = []; rides = L.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = L.wide ? [(() => { const f = paneField(L.crack, L.solid.filter(b => b.m === 'glass'), st, glassMat); world.add(f.g); return f; })()] : L.crack.map(k => { const m = crackModel(k, st, glassMat, Math.sign(L.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); if (L.door2) doorB = put(contraryDoor(L.door2));
   if (L.door) {
     const D = L.door, w = D.max[0] - D.min[0], h = D.max[1] - D.min[1]; door = put(part([[0, h / 2, 0, w, h, .22, 0xe8735a], [0, h / 2, .115, w - .3, h - .3, .03, 0xf28d74]]));
     P.forEach((q, i) => { const one = P.length < 2, z = one ? 1.05 : .62, x = one ? 0 : (i - (P.length - 1) / 2) * .8; lamps.push(part([[x, 1.45, .14, z, z, .03, 0x9a3b2a]])); door.add(lamps[i]); if (one) door.add(part(q.need > 1 ? FACES.heavy : FACES.block, 0, 1.45, .165)); });
@@ -199,7 +206,7 @@ function furnish() {
     const bub = []; for (let i = 0; i < 22; i++) { const z = .05 + (i * .37 % 1) * .09; bub.push([(i * .618 % 1 - .5) * (v[0] - .3), .08 + (i * .414 % 1) * (v[1] - .16), (i * .732 % 1 - .5) * (v[2] - .3), z, z, z, i % 3 ? 0x3fae6d : 0xc9ffd9]); } g.add(part(bub)); jellies.push({ g, geo: m.geometry, rest: Float32Array.from(m.geometry.attributes.position.array), box: q, v, a: 0, t: 9, x: 0, z: 0, flat: true });
   }
   for (const g of L.glass || []) { const v = [0, 1, 2].map(i => g.max[i] - g.min[i]), c = [0, 1, 2].map(i => (g.max[i] + g.min[i]) / 2), m = put(new THREE.Mesh(new THREE.BoxGeometry(...v), glassMat), false); m.position.set(...c); m.renderOrder = 3; const e = .09, ax = v[0] < v[2] ? 0 : 2, o = 2 - ax; for (const [dy, dl, hy, hl] of [[v[1] / 2, 0, e, v[o]], [-v[1] / 2, 0, e, v[o]], [0, v[o] / 2 - e / 2, v[1], e], [0, -v[o] / 2 + e / 2, v[1], e]]) { const s3 = [0, 0, 0], p3 = [...c]; s3[ax] = v[ax] + .03; s3[o] = hl; s3[1] = hy; p3[1] += dy; p3[o] += dl; put(part([[0, 0, 0, ...s3, 0xf2fbff]], ...p3)); } }
-  for (const r of L.rugs) if (r.soft) { const w = r.max[0] - r.min[0], d = r.max[2] - r.min[2], x = (r.min[0] + r.max[0]) / 2, z = (r.min[2] + r.max[2]) / 2, y = r.min[1]; put(part([[x, y + .03, z, w, .06, d, 0xc23b52], [x, y + .04, z, w - .24, .06, d - .24, 0xe35a70], [x, y + .05, z, .34, .06, .34, 0xfff3dc]])); } else { const w = r.max[0] - r.min[0], d = r.max[2] - r.min[2], x = (r.min[0] + r.max[0]) / 2, z = (r.min[2] + r.max[2]) / 2, y = r.min[1]; put(part([[x, y + .03, z, w - .3, .06, d - .1, 0xc23b52], ...(w > d ? [-1, 1].map(k => [x, y + .04, z + k * (d / 2 - .4), w - .5, .08, .14, 0xf2c14e]) : [-1, 1].map(k => [x + k * (w / 2 - .5), y + .04, z, .14, .08, d - .3, 0xf2c14e]))])); }
+  for (const r of L.rugs) if (r.soft) { const w = r.max[0] - r.min[0], d = r.max[2] - r.min[2], x = (r.min[0] + r.max[0]) / 2, z = (r.min[2] + r.max[2]) / 2, y = r.min[1]; put(part([[x, y + .03, z, w, .06, d, 0xc23b52], [x, y + .04, z, w - .24, .06, d - .24, 0xe35a70], ...(L.tee ? [[-.12, .3], [.1, .3], [.1, .74], [.19, .54], [.28, .34], [.37, .14]].map(([a, b], i) => i < 1 ? [x - .1, y + .05, z, .5, .06, b * .6, 0xfff3dc] : [x + a + .08, y + .05, z, .1, .06, b, 0xfff3dc]) : [[x, y + .05, z, .34, .06, .34, 0xfff3dc]])])); } else { const w = r.max[0] - r.min[0], d = r.max[2] - r.min[2], x = (r.min[0] + r.max[0]) / 2, z = (r.min[2] + r.max[2]) / 2, y = r.min[1]; put(part([[x, y + .03, z, w - .3, .06, d - .1, 0xc23b52], ...(w > d ? [-1, 1].map(k => [x, y + .04, z + k * (d / 2 - .4), w - .5, .08, .14, 0xf2c14e]) : [-1, 1].map(k => [x + k * (w / 2 - .5), y + .04, z, .14, .08, d - .3, 0xf2c14e]))])); }
 }
 // jelly: the spot you hit sinks, a ring runs out from it, and the whole slab jiggles
 function moveJelly(dt) {
@@ -213,7 +220,7 @@ function poke(e, at) { const j = jellies.find(j => Math.abs(j.box.min[0] - e.box
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V3 = (a) => new THREE.Vector3(...a), ONE = new THREE.Vector3(1, 1, 1);
 
 // ---------- the launcher in your hands ----------
-const handScene = new THREE.Scene(), handCam = new THREE.PerspectiveCamera(50, 1, .02, 5), gun = new THREE.Group(), spinner = grp(gun, 0, -.034, -.012); let held = null, hands = null; // held: the gun you picked. spinner: it can twirl around the trigger
+const handScene = new THREE.Scene(), handCam = new THREE.PerspectiveCamera(50, 1, .02, 5), gun = new THREE.Group(), spinner = grp(gun, 0, -.034, -.012); let held = null, arms = null; // held: the gun you picked. spinner: it can twirl around the trigger
 const handSky = new THREE.HemisphereLight(0xffffff, 0x9aa9a4, .35), handKey = new THREE.DirectionalLight(0xfff0cf, 1.15); handKey.position.set(-1.5, 3, 2); handScene.add(handSky, handKey, gun); gun.scale.setScalar(.8);
 let shine = null; try { shine = light(R); } catch (e) { console.warn('no reflections', e); }
 const junk = o => o && o.traverse(q => { q.geometry?.dispose(); });
@@ -223,7 +230,7 @@ const outfit = () => ({ gun: set.gear.gun, look: set.gear.look, paint: PAINT[gun
 // put it on
 function wear() {
   const G = set.gear, { paint, suit, skin } = outfit();
-  junk(held?.g); junk(hands); held?.g.removeFromParent(); hands?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); hands = makeArms(held.hold, G.look, suit, skin); gun.add(hands);
+  junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms);
   you?.g.removeFromParent(); you = makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g);
 }
 const feel = { kick: [0, 0], back: 0, up: 0, down: 0, tx: 0, ty: 0, aim: 0, sx: 0, sy: 0, spin: 0, spinV: 0, idle: 0, twirl: 0, jam: 0, dip: 0 };
@@ -232,10 +239,10 @@ function moveGun(dt) {
   f.down += ((s.held ? 1 : 0) - f.down) * ease(12); f.sx += (Math.max(-.12, Math.min(.12, inp.dyaw * 1.6)) - f.sx) * ease(10); f.sy += (Math.max(-.1, Math.min(.1, inp.dpitch * 1.4)) - f.sy) * ease(10);
   if (!f.aim) { f.tx *= Math.exp(-6 * dt); f.ty *= Math.exp(-6 * dt); } f.spinV *= Math.exp(-2.6 * dt); f.spin += f.spinV * dt;
   const busy = s.held || Math.hypot(s.p.v[0], s.p.v[2]) > .5 || !s.p.ground || inp.dyaw || inp.dpitch || f.aim; f.idle = busy ? 0 : f.idle + dt; if (f.idle > 11) { f.idle = -6; f.twirl = 1.1; snd.play('throw'); } if (f.twirl > 0 && (f.twirl -= dt) <= 0) { f.twirl = 0; snd.play('grab'); }
-  const wide = Math.max(0, Math.min(1, (vw / vh - .6) / 1.2)), sp = Math.min(1, Math.hypot(s.p.v[0], s.p.v[2]) / T.walk) * (s.p.ground ? 1 : 0), b = s.p.walk * 3.2, air = s.p.ground ? 0 : Math.max(-.05, Math.min(.05, -s.p.v[1] * .005)), tw = f.twirl ? 1 - f.twirl / 1.1 : 0, shake = f.jam ? Math.sin(f.jam * 60) * .06 : 0, look = Math.sin(Math.PI * tw), both = held.hold.L;
+  const wide = Math.max(0, Math.min(1, (vw / vh - .6) / 1.2)), sp = hands.calm ? 0 : Math.min(1, Math.hypot(s.p.v[0], s.p.v[2]) / T.walk) * (s.p.ground ? 1 : 0), b = s.p.walk * 3.2, air = s.p.ground ? 0 : Math.max(-.05, Math.min(.05, -s.p.v[1] * .005)), tw = f.twirl ? 1 - f.twirl / 1.1 : 0, shake = f.jam ? Math.sin(f.jam * 60) * .06 : 0, look = Math.sin(Math.PI * tw), both = held.hold.L;
   gun.position.set(.02 + wide * .2 + Math.sin(b) * .008 * sp + f.sx * .25, -.2 - wide * .015 - f.down * .3 - f.dip * .08 + Math.abs(Math.cos(b)) * .008 * sp + air + look * (both ? .05 : .03) + Math.sin(time.value * 1.6) * .002, -.62 + f.back * .07);
   gun.rotation.set(.13 + f.ty + f.up * .3 - f.down * .7 + f.sy + (both ? look * .2 : 0), .1 + wide * .16 + f.tx + f.sx + shake + (both ? look * .5 : 0), f.sx * .8 + shake * .5 - (both ? look * .75 : 0), 'YXZ'); spinner.rotation.x = both ? 0 : -tw * Math.PI * 4; // bored: turn it over to look at it, or twirl it if one hand is enough
-  held.live(dt, { kick: f.kick, spin: f.spin, spinV: f.spinV, next, t: time.value });
+  held.live(dt, { kick: f.kick, spin: f.spin, spinV: f.spinV, next: hands.next, t: time.value });
 }
 // where the shot leaves the gun, out in the room
 const tipV = new THREE.Vector3();
@@ -245,7 +252,7 @@ function muzzle() {
 
 // ---------- portals ----------
 const W = T.portalW, H = T.portalH, F = .075;
-const bars = (d, o = 0) => { const g = blocks([[-(W + F) / 2 - o, 0, d / 2, F, H + F * 2 + o * 2, d, 0xffffff], [(W + F) / 2 + o, 0, d / 2, F, H + F * 2 + o * 2, d, 0xffffff], [0, (H + F) / 2 + o, d / 2, W + o * 2, F, d, 0xffffff], [0, -(H + F) / 2 - o, d / 2, W + o * 2, F, d, 0xffffff]]); return g; };
+const bars = (d, o = 0, studs = []) => { const g = blocks([...studs.map(x => [x, (H + F) / 2 + F * 1.6, d / 2, .13, .13, d * 1.4, 0xffffff]), [-(W + F) / 2 - o, 0, d / 2, F, H + F * 2 + o * 2, d, 0xffffff], [(W + F) / 2 + o, 0, d / 2, F, H + F * 2 + o * 2, d, 0xffffff], [0, (H + F) / 2 + o, d / 2, W + o * 2, F, d, 0xffffff], [0, -(H + F) / 2 - o, d / 2, W + o * 2, F, d, 0xffffff]]); return g; };
 const glowTex = (() => {
   const c = document.createElement('canvas'); c.width = 128; c.height = 192; const g = c.getContext('2d'), im = g.createImageData(128, 192);
   for (let y = 0; y < 192; y++) for (let x = 0; x < 128; x++) {
@@ -254,9 +261,9 @@ const glowTex = (() => {
   } g.putImageData(im, 0, 0); return new THREE.CanvasTexture(c);
 })();
 const time = { value: 0 };
-const gates = COLOR.map(hex => {
+const gates = COLOR.map((hex, i) => {
   const g = new THREE.Group(); g.matrixAutoUpdate = false; g.visible = false; scene.add(g);
-  const frame = new THREE.Mesh(bars(.05), st(new THREE.MeshBasicMaterial({ color: hex })));
+  const frame = new THREE.Mesh(bars(.05, 0, i ? [-.13, .13] : [0]), st(new THREE.MeshBasicMaterial({ color: hex })));
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.4, H + 1.4).translate(0, 0, .002), st(new THREE.MeshBasicMaterial({ color: hex, map: glowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })));
   const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, 0, .005), st(new THREE.ShaderMaterial({
     uniforms: { t: time, c: { value: new THREE.Color(hex) } },
@@ -408,7 +415,9 @@ function draw() {
 }
 
 // ---------- sound ----------
-const snd = makeSound(); snd.volume(set.vol); snd.music(set.music); document.addEventListener('visibilitychange', () => { snd.rest(document.hidden); if (document.hidden && room === OUT) { bank(); save(); } });
+const snd = makeSound(); snd.volume(set.vol); snd.music(set.music);
+// another app, a call, the lock screen: put everything away and stop the clock, so you don't come back in the middle of a fall
+document.addEventListener('visibilitychange', () => { snd.rest(document.hidden); if (!document.hidden) return; if (playing && !s.won) pause(); else { bank(); save(); } });
 const wake = () => snd.wake(); for (const k of ['click', 'touchend']) addEventListener(k, wake, { capture: true, passive: true });
 let shout = '', shoutT = 0, stepped = 0, wide = false; // wide: the door is open
 const pick = a => a[Math.random() * a.length | 0], quiet = {};
@@ -441,13 +450,14 @@ function reactOut(e) {
   if (e.k === 'confetti') { poof(e.at, [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff][Math.random() * 5 | 0], 14); if (Math.random() < .3) snd.play('pop', 1 + Math.random() * 10 | 0); }
   if (e.k === 'feat') { toasts.push([e.name, e.what, e.id === 'all' ? 'course' : 'feat']); bank(); save(); }
 }
+const WHY = { flat: 'No flat spot big enough for a portal there', glass: 'Shots stop at glass', jelly: 'Not on jelly', door: 'Not on a door', soft: 'Portals only stick to bare walls and floors', hall: 'Not in the way out' }; let whys = {};
 function react() {
   for (const e of s.events) {
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
     if (e.k === 'launch') { snd.play('launch', e.which, set.gear.gun); feel.kick[e.which] = 1; feel.back = 1.5; feel.up = 1.5; feel.spinV = 26; kick = Math.max(kick, 3.5); const f = s.fly.find(f => f.which === e.which); if (f) { f.from = muzzle(e.which); puff(f.from, f.d, COLOR[e.which]); } }
     if (e.k === 'shoot') { const p = s.portals[e.which]; snd.play('shoot', e.which); burst(p.c, p.n, p.r, p.u, COLOR[e.which]); }
-    if (e.k === 'fizzle') { snd.play('fizzle'); feel.jam = .3; if (e.at) puff(e.at, [0, 1, 0], 0x9aa3a0); $('cross').classList.add('no'); setTimeout(() => $('cross').classList.remove('no'), 180); }
+    if (e.k === 'fizzle') { const why = WHY[e.why]; if (why && (whys[e.why] = (whys[e.why] || 0) + 1) < 3) { shout = why; shoutT = 2.2; } snd.play('fizzle'); feel.jam = .3; if (e.at) puff(e.at, [0, 1, 0], 0x9aa3a0); $('cross').classList.add('no'); setTimeout(() => $('cross').classList.remove('no'), 180); }
     if (e.k === 'warp') snd.play('warp', v);
     if (e.k === 'bodywarp') { const wild = box && e.v > 15; if (!wild || (e.b.trips & 1)) snd.play('warp', wild ? .4 : 0); say(e.who, wild ? 'loop' : 'warp', false, e.b); }
     if (e.k === 'land') { snd.play('land', v); feel.dip = Math.min(1, v * 1.6); }
@@ -455,12 +465,12 @@ function react() {
     if (e.k === 'boing') { snd.play('boing', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
     if (e.k === 'windup' || e.k === 'miss') snd.play(e.k); if (e.k === 'miss') say('flop', 'miss');
     if (e.k === 'slapped') { snd.play('slapped'); if (!e.who) { feel.dip = 1; kick += 15; } }
-    if (e.k === 'tink') { snd.play('tink', Math.min(1, e.v / 12)); if (box) say(e.who, 'tink', false, e.b); }
+    if (e.k === 'tink') { snd.play('tink', Math.min(1, e.v / 12)); if (box) say(e.who, 'tink', false, e.b); if (e.box.need) { panes.forEach(m => m.k === e.box && m.hit(e.lamps)); for (let i = 0; i < e.lamps; i++) snd.play('lamp', i); shout = `${['No lamps', 'One lamp', 'Two lamps', 'Three lamps', 'Four lamps'][e.lamps]}. It takes five`; shoutT = 2.4; } }
     if (e.k === 'smash') { snd.play('smash'); shatter(e.box, e.at, e.dir, e.v); if (e.who === 'you') { feel.dip = 1; kick += 12; shout = pick(SAY.you.smash); shoutT = 1.8; } else if (box) say(e.who, 'smash', true, e.b); }
     if (e.k === 'slam') { snd.play('slam', Math.min(1, e.v / 18)); rides.forEach(m => m.q.at === e.at && m.hit()); poof(S.add(e.at, [0, .3, 0]), 0xe3cd9f, 12); }
     if (e.k === 'launched') { snd.play('boing', Math.min(1, e.v / 20)); if (!e.who) { feel.dip = 1; kick += 12; } else if (box) say(e.who, 'launched', true, e.b); }
     if (e.k === 'stand' && box) { snd.play('pat', .5); say(e.who, 'stand', false, e.b); }
-    if (['creak', 'sprout', 'freeze', 'door2'].includes(e.k)) snd.play(e.k);
+    if (['creak', 'sprout', 'freeze', 'door2', 'slow', 'fast'].includes(e.k)) snd.play(e.k);
     if (e.k === 'poof') { snd.play('poof'); poof(e.at); }
     if (e.k === 'bump') { snd.play('bump'); feel.dip = 1; kick += 10; }
     if (e.k === 'grunt') snd.play('grunt');
@@ -478,7 +488,7 @@ function react() {
     if (e.k === 'say') say(e.who, e.mood, true, e.b);
     if (e.k === 'padon') { snd.play('on'); if (e.all) { snd.play('door'); wide = true; } if (e.load === 'block' || e.load === 'fake') say(e.load, 'pad', false, e.b); }
     if (e.k === 'padoff') { snd.play('off'); if (wide) snd.play('door'); wide = false; }
-    if (e.k === 'win') { snd.play('win'); setTimeout(showWin, 500); }
+    if (e.k === 'win') { snd.play('win'); bankWin(); setTimeout(showWin, 500); }
     if (s.out) reactOut(e);
   }
   s.events.length = 0;
@@ -487,74 +497,31 @@ function react() {
 }
 
 // ---------- flying ----------
-let land = null, landT = 0, speed = 1, slowLeft = 0, trip = -1, looked = 9, veer = 0, slowed = false; // speed: how fast time runs
+// hands.js works out where you'll come down and how fast time runs. This draws the frame that waits for a portal there, and a dotted line to it
 const flat = v => { const l = Math.hypot(v[0], v[2]) || 1; return [v[0] / l, 0, v[2] / l]; };
-// which color goes there: a floor shot moves the floor portal, a wall shot moves the wall one. If you're already dropping into one, it's always the other
-function colorFor(n) {
-  if (land && land.portal >= 0) return 1 - land.portal; const kind = v => v[1] > .5 ? 1 : v[1] < -.5 ? -1 : 0, P = s.portals; if (!P[0] || !P[1]) return P[0] ? 1 : P[1] ? 0 : next;
-  const same = [0, 1].filter(i => kind(P[i].n) === kind(n)); return same.length === 1 ? same[0] : next;
+function showLanding() {
+  const m = hands.mark, p = s.p; spot.visible = !!m; dots.count = 0; if (!m) return;
+  const f = flat(p.v), n = [0, 1, 0], u = Math.abs(f[0]) > Math.abs(f[2]) ? [Math.sign(f[0]), 0, 0] : [0, 0, Math.sign(f[2]) || -1], path = m.land.path; ghost.visible = false;
+  basis({ c: S.add(m.land.p, [0, .02, 0]), n, u, r: S.cross(u, n) }, 1 + Math.sin(time.value * 11) * .06, spot.matrix);
+  let c = 0; for (let i = 3; i < path.length && c < 40; i += 2) if (S.len(S.sub(path[i], p.e)) > m.clear) { M4.makeRotationY(i + time.value * 2).setPosition(...path[i]); dots.setMatrixAt(c++, M4); }
+  dots.count = c; dots.instanceMatrix.needsUpdate = true;
 }
-// close to the marker counts as on it
-function steady(d) { if (!land || !(land.hot || (S.LV.wide && spot.visible)) || land.portal >= 0) return d; const h = S.look(s, s.p.e, d); return h && h.n[1] > .5 && Math.hypot(h.p[0] - land.p[0], h.p[2] - land.p[2]) < 2.6 ? S.norm(S.sub(land.p, s.p.e)) : d; }
-function flight(dt) {
-  const L = S.LV, p = s.p; const turned = Math.abs(inp.dyaw) + Math.abs(inp.dpitch); looked = turned ? 0 : looked + dt; veer += turned; let want = 1; spot.visible = false; dots.count = 0;
-  if (L.wide) return flyOut(dt); if (!L.fly) { speed = 1; land = null; return; }
-  if (s.trips !== trip || p.ground) { trip = s.trips; slowLeft = L.turn ? 6 : 2.8; landT = 0; veer = 0; }
-  if (s.flying && !s.burn) {
-    if ((landT -= dt) <= 0) { landT = .05; land = S.predict(s); }
-    const [a, b] = s.portals, looping = a && b && Math.abs(a.n[1]) > .5 && Math.abs(b.n[1]) > .5, open = land.hot && land.portal < 0 && !s.fly.length;
-    if ((open || (L.turn && land.portal >= 0 && s.shots < shotsAt + 2 && !looping)) && slowLeft > 0) { want = open ? .27 : .17; slowLeft -= dt; } else if (looping && land.portal >= 0 && S.len(p.v) > 16) want = .5;
-    if (land.hot && land.portal < 0) { // show the way down
-      const f = flat(p.v), u = Math.abs(f[0]) > Math.abs(f[2]) ? [Math.sign(f[0]), 0, 0] : [0, 0, Math.sign(f[2]) || -1], n = [0, 1, 0], k = 1 + Math.sin(time.value * 11) * .06; spot.visible = true; basis({ c: S.add(land.p, [0, .02, 0]), n, u, r: S.cross(u, n) }, k, spot.matrix); ghost.visible = false;
-      let c = 0; for (let i = 3; i < land.path.length && c < 40; i += 2) { const q = land.path[i]; if (S.len(S.sub(q, p.e)) < 3.6) continue; M4.makeRotationY(i + time.value * 2).setPosition(...q); dots.setMatrixAt(c++, M4); } dots.count = c; dots.instanceMatrix.needsUpdate = true;
-    }
-    if (looked > (veer > .12 ? 1.2 : .45) && !eyeP) { // eyes on where you're going, until you take over
-      const to = open ? S.sub(land.p, p.e) : land.portal >= 0 ? null : S.add(flat(p.v), [0, -.12, 0]); if (to) { const yaw = Math.atan2(-to[0], -to[2]), pitch = Math.atan2(to[1], Math.hypot(to[0], to[2])), k = 1 - Math.exp(-(open ? 6 : 3) * dt); let q = yaw - p.yaw; q -= Math.round(q / 6.28319) * 6.28319; p.yaw += q * k; p.pitch += (Math.max(-1.3, pitch) - p.pitch) * k; }
-    }
-  } else { land = null; if (p.ground) shotsAt = s.shots; }
-  if (want < .9 !== slowed) { slowed = want < .9; snd.play(slowed ? 'slow' : 'fast'); }
-  speed += (want - speed) * Math.min(1, dt * 13);
-  if (L.hot.length && Math.random() < dt * 14) { const h = L.hot[Math.random() * L.hot.length | 0], q = [0, 1, 2].map(i => i === 1 ? .05 : Math.max(h.min[i], Math.min(h.max[i], p.e[i] + (Math.random() - .5) * 14))); if (!S.inSolid(S.add(q, [0, .1, 0])) && live.length < 30) live.push({ p: q, v: [(Math.random() - .5) * .6, 3 + Math.random() * 1.6, (Math.random() - .5) * .6], t: 0, d: .7 + Math.random() * .4, k: new THREE.Color(Math.random() < .5 ? 0xffc04a : 0xff7a3a) }); }
-}
-let shotsAt = 0;
-// outside: a marker where you'll come down. If you came out of a portal fast, time slows a little before you land, so you can put a portal there and keep going
-let slowT = 0;
-function flyOut(dt) {
-  const p = s.p, L = S.LV, v = S.len(p.v); let want = 1; if (p.ground) { trip = s.trips; slowT = 1.6; landT = 0; } const shot = s.trips !== trip; if (s.lastTrip !== s.trips) { s.lastTrip = s.trips; slowT = Math.min(1.6, slowT + .9); }
-  if (s.flying) {
-    if ((landT -= dt) <= 0) { landT = .05; land = S.predict(s, 4); } const good = land.n && land.n[1] > .5 && land.portal < 0;
-    if (good && land.t > .18) {
-      const f = flat(p.v), u = Math.abs(f[0]) > Math.abs(f[2]) ? [Math.sign(f[0]), 0, 0] : [0, 0, Math.sign(f[2]) || -1], n = [0, 1, 0], z = 1 + Math.sin(time.value * 11) * .06; spot.visible = true; basis({ c: S.add(land.p, [0, .02, 0]), n, u, r: S.cross(u, n) }, z, spot.matrix); ghost.visible = false;
-      let c = 0; for (let i = 3; i < land.path.length && c < 40; i += 2) { const q = land.path[i]; if (S.len(S.sub(q, p.e)) < 5) continue; M4.makeRotationY(i + time.value * 2).setPosition(...q); dots.setMatrixAt(c++, M4); } dots.count = c; dots.instanceMatrix.needsUpdate = true;
-      if (shot && land.t < .75 && v > 13 && slowT > 0 && !s.fly.length) { want = .4; slowT -= dt; }
-    }
-    if (v > 26 && S.inside(p.e, L.peek, .5)) want = .3; // the open part of the Well: time to look around and shoot
-    // shot out of a wall: your eyes follow the way you're flying (or the next hoop), until you put a finger down to look around
-    const run = s.out.run, side = Math.hypot(p.v[0], p.v[2]); if (shot && !eyeP && looked > .5 && (run || side > 11)) { let to = run ? S.sub(run.h.rings[run.i].c, p.e) : p.v; if (run && to[0] * p.v[0] + to[2] * p.v[2] <= 0) to = p.v; const yaw = Math.atan2(-to[0], -to[2]), pitch = Math.max(-.85, Math.atan2(to[1], Math.hypot(to[0], to[2]))), k = 1 - Math.exp(-(run ? 5 : 2.6) * dt); let q = yaw - p.yaw; q -= Math.round(q / 6.28319) * 6.28319; p.yaw += q * k; p.pitch += (pitch - p.pitch) * k; }
-  } else land = null;
-  if (want < .9 !== slowed) { slowed = want < .9; snd.play(slowed ? 'slow' : 'fast'); } speed += (want - speed) * Math.min(1, dt * 13);
+// embers off the hot floors
+function embers(dt) {
+  const hot = S.LV.hot; if (!hot.length || S.LV.wide || Math.random() >= dt * 14 || live.length >= 30) return;
+  const h = hot[Math.random() * hot.length | 0], q = [0, 1, 2].map(i => i === 1 ? .05 : Math.max(h.min[i], Math.min(h.max[i], s.p.e[i] + (Math.random() - .5) * 14))); if (S.inSolid(S.add(q, [0, .1, 0]))) return;
+  live.push({ p: q, v: [(Math.random() - .5) * .6, 3 + Math.random() * 1.6, (Math.random() - .5) * .6], t: 0, d: .7 + Math.random() * .4, k: new THREE.Color(Math.random() < .5 ? 0xffc04a : 0xff7a3a) });
 }
 
 // ---------- controls ----------
-const inp = { x: 0, y: 0, dyaw: 0, dpitch: 0, jump: false }, keys = new Set(); let next = 0, playing = false, stick = null, eyeP = null;
+const inp = { x: 0, y: 0, dyaw: 0, dpitch: 0, jump: false }, keys = new Set(); let playing = false, stick = null, eyeP = null;
 const rayFrom = (x, y) => { const v = new THREE.Vector3(x / vw * 2 - 1, 1 - y / vh * 2, .5).applyMatrix4(cams[0].projectionMatrixInverse).applyMatrix4(cams[0].matrixWorld).sub(V3(s.p.e)).normalize(); return [v.x, v.y, v.z]; };
-const toss = (d = S.forward(s)) => S.letGo(s, d, T.throwSpeed);
-function fire(which, d) {
-  if (!playing) return; if (s.held) return toss(d);
-  if (d) { const l = S.qRot(S.qConj(S.eyeQuat(s)), d); feel.tx = Math.max(-.55, Math.min(.55, Math.atan2(-l[0], -l[2]))); feel.ty = Math.max(-.5, Math.min(.6, Math.asin(l[1]))); feel.aim = .22; } // swing the barrels to where you tapped
-  if ((S.LV.fly || S.LV.wide) && s.flying) d = steady(d || S.forward(s));
-  feel.idle = 0; feel.twirl = 0; if (S.launch(s, which, s.p.e, d || S.forward(s))) next = 1 - which; ghostT = 0;
-}
-function tapAt(x, y, p) { // p: the touch. The shot goes to the spot that was under your finger when it came down, even if you've moved since
-  const ray = rayFrom(x, y); let d = ray; if (p && p.hit && p.trip === s.trips) { const q = S.sub(p.hit, s.p.e); if (S.len(q) > .3) d = S.norm(q); }
-  const b = S.canGrab(s); if (b) { const box = around(b, 1.2); if (S.rayBox(s.p.e, d, box) || S.rayBox(s.p.e, ray, box)) return void S.grab(s); } // tapped something you can pick up
-  if (s.held) return void toss(d);
-  if (set.tap) { if (S.LV.fly || (S.LV.wide && s.flying && land)) { const e = steady(d), h = S.look(s, s.p.e, e); if (h) next = colorFor(h.n); } else { const i = looping(d); if (i >= 0) next = i; } fire(next, d); }
-}
-// something is going round and round between floor and ceiling, and you shot a wall: that moves the top portal, so whatever it is comes out sideways
-function looping(d) {
-  if (!S.openPair(s)) return -1; const up = s.portals.findIndex(p => p.n[1] < -.5), dn = s.portals.findIndex(p => p.n[1] > .5); if (up < 0 || dn < 0) return -1; const f = s.portals[dn].c, falls = o => Math.abs(o[0] - f[0]) < 1.3 && Math.abs(o[2] - f[2]) < 1.3;
-  if (!s.bodies.some(b => !b.held && !b.off && Math.abs(b.v[1]) > 7 && falls(b.c)) && !(Math.abs(s.p.v[1]) > 9 && falls(s.p.e))) return -1; const h = S.look(s, s.p.e, d); return h && Math.abs(h.n[1]) < .5 ? up : -1;
+// swing the gun to where you tapped
+const swing = d => { const l = S.qRot(S.qConj(S.eyeQuat(s)), d); feel.tx = Math.max(-.55, Math.min(.55, Math.atan2(-l[0], -l[2]))); feel.ty = Math.max(-.5, Math.min(.6, Math.asin(l[1]))); feel.aim = .22; };
+const fired = () => { feel.idle = 0; feel.twirl = 0; ghostT = 0; };
+function fire(which) { if (playing && hands.fire(which) === 'shot') fired(); } // the Yellow and Pink buttons
+function tapAt(x, y, p) { // p: the touch
+  if (!playing) return; const r = hands.tap(rayFrom(x, y), p && p.trip === s.trips ? p.hit : null, set.tap); if (r.did === 'shot') { swing(r.d); fired(); }
 }
 const touch = $('touch'), stickEl = $('stick'), knob = stickEl.firstElementChild;
 // Looking around. A slow drag is exact. A quick swipe turns farther and coasts to a stop, so a quarter turn is one flick.
@@ -584,7 +551,7 @@ function endStick() { stick = null; inp.x = inp.y = 0; stickEl.classList.remove(
 const finger = (e, button = false) => ({ id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: 0, t: e.timeStamp, at: e.timeStamp, v: 0, w: [0, 0], button, hit: button || tuning ? null : S.look(s, s.p.e, rayFrom(e.clientX, e.clientY))?.p, trip: s.trips });
 touch.addEventListener('pointerdown', e => {
   wake(); if (dressing) { e.preventDefault(); if (!eyeP) eyeP = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: e.timeStamp }; return; } if (!playing && !tuning) return; e.preventDefault(); try { touch.setPointerCapture(e.pointerId); } catch {}
-  if (!tuning && e.pointerType !== 'mouse' && e.clientX < vw * .45 && e.clientY > vh * .3 && !stick) { stick = finger(e); stickEl.classList.add('live'); place(e.clientX, e.clientY); }
+  if (!tuning && e.pointerType !== 'mouse' && (set.left ? e.clientX > vw * .55 : e.clientX < vw * .45) && e.clientY > vh * .3 && !stick) { stick = finger(e); stickEl.classList.add('live'); place(e.clientX, e.clientY); }
   else if (!eyeP) { still(); eyeP = finger(e); }
 });
 function move(e) { if (dressing) { if (eyeP && e.pointerId === eyeP.id) { const dx = e.clientX - eyeP.x, dy = e.clientY - eyeP.y; eyeP.x = e.clientX; eyeP.y = e.clientY; eyeP.moved += Math.abs(dx) + Math.abs(dy); if (eyeP.moved > 4) { locker.drag(dx, dy); $('gearTip').classList.add('done'); } } return; } if (stick && e.pointerId === stick.id) setStick(e); else if (eyeP && e.pointerId === eyeP.id) look(e); }
@@ -613,9 +580,15 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); if (stick) endStick(); eyeP = null; });
 
 // ---------- screens ----------
-const show = id => { if (id) snd.hush(); $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of ['start', 'menu', 'win', 'rooms', 'settings', 'feats']) $(c).hidden = c !== id; document.body.classList.toggle('on', !id); playing = !id; still(); if (id) { if (stick) endStick(); eyeP = null; keys.clear(); if (id === 'rooms') tiles(); if (id === 'start' || id === 'menu') base = id; } };
+const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats'], hudEl = document.querySelector('.hud');
+const show = id => {
+  if (id) snd.hush(); $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
+  document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
+  if (stick) endStick(); eyeP = null; keys.clear(); if (id === 'rooms') tiles(); if (id === 'start' || id === 'menu') base = id; if (id === 'settings') { snd.warm(); nameTrack(); }
+  for (const w of document.querySelectorAll('.warn')) w.hidden = memory.ok; const h = $(id).querySelector('h1'); $('veil').setAttribute('aria-label', h.textContent); h.tabIndex = -1; h.focus({ preventScroll: true }); $('veil').scrollTop = 0; // a screen reader starts at the top of the card
+};
 let base = 'start'; // the screen that Back goes back to
-const go = () => { wake(); show(null); last = 0; };
+const go = () => { wake(); show(null); last = 0; hands.resume(); }; // (in mid-air, time starts slow)
 const pause = () => { const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Room ${room + 1}: ${LEVELS[room].name}`; $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
 // what you've done outside, and what's left to do
 function feats() {
@@ -628,22 +601,27 @@ const bank = () => { if (room === OUT && s.out) saved.world = keep(s); }; // put
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
-  bank(); pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = set.flip; wide = false; land = null; speed = 1; trip = -1; shoutT = 0; shotsAt = 0; $('fade').classList.remove('on'); buildRoom(); stock(); next = 0; stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); dj(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; $('rName').textContent = L.wide ? 'Free roam' : `Room ${n + 1}`; $('rWhat').textContent = L.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go');
+  bank(); pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); hands.start(s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); dj(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; $('rName').textContent = L.wide ? 'Free roam' : `Room ${n + 1}`; $('rWhat').textContent = L.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go');
 }
-const restart = () => { if (room === OUT) { bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; land = null; } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
+const restart = () => { if (room === OUT) { bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
+// the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
+function bankWin() { const nm = LEVELS[room].name; saved.best[nm] = Math.min(saved.best[nm] ?? Infinity, s.time); saved.last = Math.min(LEVELS.length - 1, room + 1); save(); }
+const open = () => LEVELS.map((l, i) => i).filter(i => !saved.best[LEVELS[i].name]); // rooms you haven't finished
 function showWin() {
-  const nm = LEVELS[room].name, b = saved.best[nm], t = s.time; if (!b || t < b) saved.best[nm] = t; if (room + 1 < LEVELS.length) saved.last = room + 1; save(); const end = room + 1 >= LEVELS.length;
-  $('wHead').textContent = end ? `All ${LEVELS.length} rooms done` : `Room ${room + 1} done`; $('wTime').textContent = clock(t); $('wShots').textContent = s.shots; $('wTop').textContent = Math.round(s.top * 2.237) + ' mph'; $('wNote').textContent = end ? 'That was every room so far. There is a whole world outside.' : LEVELS[room + 1].who ? `Next: ${LEVELS[room + 1].name}. Good luck.` : `Next: ${LEVELS[room + 1].name}`; $('nextBtn').textContent = end ? 'Go outside' : 'Next room'; show('win');
+  const t = s.time, end = room + 1 >= LEVELS.length, left = open(), miss = $('missBtn'); miss.hidden = !end || !left.length; if (left.length) miss.textContent = `Go back to room ${left[0] + 1}`;
+  $('wHead').textContent = end && !left.length ? `All ${LEVELS.length} rooms done` : `Room ${room + 1} done`; $('wTime').textContent = clock(t); $('wShots').textContent = s.shots; $('wTop').textContent = Math.round(s.top * 2.237) + ' mph';
+  $('wNote').textContent = !end ? `Next: ${LEVELS[room + 1].name}${LEVELS[room + 1].who ? '. Good luck.' : ''}` : left.length ? `${LEVELS.length - left.length} of ${LEVELS.length} rooms finished. ${left.length === 1 ? 'Only one left' : `${left.length} are still waiting for you`}: ${left.slice(0, 6).map(i => i + 1).join(', ')}${left.length > 6 ? ' and more' : ''}.` : 'That was every room so far. There is a whole world outside.';
+  $('nextBtn').textContent = end ? 'Go outside' : 'Next room'; show('win');
 }
-function tiles() { for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; b.className = 'tile' + (i === room ? ' at' : ''); b.innerHTML = '<b></b><i></i>'; b.children[0].textContent = i + 1; b.children[1].textContent = t ? clock(t) : 'new'; b.ariaLabel = `Room ${i + 1}, ${l.name}`; b.onclick = () => { load(i); go(); }; el.append(b); }); } }
-$('play').onclick = go; $('resume').onclick = go; $('again').onclick = restart; $('replay').onclick = restart; $('menuBtn').onclick = pause; $('nextBtn').onclick = e => { if (room + 1 >= LEVELS.length) return walkOut(e); load(room + 1); go(); }; $('roamBtn').onclick = $('roamBtn2').onclick = walkOut; $('callBtn').onclick = () => { wake(); if (playing && s.out) call(s); };
+function tiles() { for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; b.className = 'tile' + (i === room ? ' at' : ''); b.innerHTML = '<b></b><i></i>'; b.children[0].textContent = i + 1; b.children[1].textContent = t ? clock(t) : 'new'; b.setAttribute('aria-label', `Room ${i + 1}, ${l.name}. ${t ? 'Best time ' + clock(t) : 'Not finished yet'}`); if (i === room) b.setAttribute('aria-current', 'true'); b.onclick = () => { load(i); go(); }; el.append(b); }); } }
+$('play').onclick = go; $('resume').onclick = go; $('again').onclick = restart; $('replay').onclick = restart; $('menuBtn').onclick = pause; $('missBtn').onclick = () => { load(open()[0] ?? 0); go(); }; $('nextBtn').onclick = e => { if (room + 1 >= LEVELS.length) return walkOut(e); load(room + 1); go(); }; $('roamBtn').onclick = $('roamBtn2').onclick = walkOut; $('callBtn').onclick = () => { wake(); if (playing && s.out) call(s); };
 $('tell').onclick = () => { told++; tellHint(); };
 for (const [id, to] of [['roomsBtn', 'rooms'], ['roomsBtn2', 'rooms'], ['setBtn', 'settings'], ['setBtn2', 'settings'], ['todoBtn', 'feats']]) $(id).onclick = () => { wake(); show(to); }; $('roomsBack').onclick = $('setBack').onclick = $('featsBack').onclick = () => show(base); $('roamBtn').hidden = $('roamBtn2').hidden = false;
 // your gear: pick a gun and an outfit, and paint them
 let locker = null, dressing = false, rack = 'gun', cameFrom = 'menu';
 function dress(on, from) {
   if (on) { cameFrom = from; dressing = true; locker ??= makeLocker(R, shine); locker.wear(outfit()); $('veil').hidden = true; $('gearBar').hidden = $('gearTip').hidden = false; $('gearTip').classList.remove('done'); eyeP = null; racks(rack); }
-  else { dressing = false; $('gearBar').hidden = $('gearTip').hidden = true; eyeP = null; wear(); save(); for (const m of mats) m.stencilRef = 0; if (cameFrom === 'start') show('start'); else go(); }
+  else { dressing = false; $('gearBar').hidden = $('gearTip').hidden = true; eyeP = null; wear(); save(); for (const m of mats) m.stencilRef = 0; show(cameFrom); }
 }
 function racks(which) {
   rack = which; locker.show(which); const G = set.gear, isGun = which === 'gun', list = isGun ? GUNS : LOOKS, at = isGun ? G.gun : G.look; for (const [id, on] of [['tabGun', isGun], ['tabYou', !isGun]]) $(id).ariaSelected = on;
@@ -655,14 +633,18 @@ function racks(which) {
 $('tabGun').onclick = () => racks('gun'); $('tabYou').onclick = () => racks('you'); $('gearDone').onclick = () => dress(false); $('gearBtn').onclick = () => dress(true, 'menu'); $('gearBtn2').onclick = () => dress(true, 'start');
 
 // look speed, set while you look around the room you're in
-function tune(on) { tuning = on; $('lookBar').hidden = !on; document.body.classList.toggle('tune', on); eyeP = null; still(); if (on) { $('veil').hidden = true; ghost.visible = false; } else go(); }
+function tune(on) { tuning = on; $('lookBar').hidden = !on; document.body.classList.toggle('tune', on); eyeP = null; still(); hudEl.inert = !on; if (on) { $('veil').hidden = true; ghost.visible = false; $('lookDone').focus({ preventScroll: true }); } else show('settings'); }
 function sens(v) { set.sens = Math.round(Math.max(.4, Math.min(3, v)) * 10) / 10; $('sens').value = set.sens; $('sensV').textContent = $('lookV').textContent = set.sens.toFixed(1) + 'x'; }
 $('lookBtn').onclick = () => tune(true); $('lookDone').onclick = () => tune(false); $('slower').onclick = () => { sens(set.sens - .1); save(); }; $('faster').onclick = () => { sens(set.sens + .1); save(); };
 $('boost').checked = set.boost; $('boost').onchange = e => { set.boost = e.target.checked; save(); }; sens(set.sens);
-$('tap').checked = set.tap; $('flip').checked = set.flip; $('flip').onchange = e => { set.flip = s.flips = e.target.checked; save(); }; s.flips = set.flip;
+$('tap').checked = set.tap;
+// what moves by itself. Until you touch a switch it does what the phone's Reduce Motion setting says
+const motion = () => { s.flips = moves('flip'); hands.steer = moves('steer'); hands.calm = !moves('sway'); for (const k of MOTION) $(k).checked = moves(k); };
+for (const k of MOTION) $(k).onchange = e => { set[k] = e.target.checked; motion(); save(); }; calm.addEventListener?.('change', motion); motion();
+const side = () => { document.body.classList.toggle('left', set.left); if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = e.target.checked; side(); save(); }; side();
 $('sens').oninput = e => { sens(+e.target.value); save(); }; $('tap').onchange = e => { set.tap = e.target.checked; save(); };
 $('vol').value = set.vol; $('vol').oninput = e => { set.vol = +e.target.value; snd.volume(set.vol); save(); }; $('vol').onchange = () => { wake(); snd.play('launch', 0, set.gear.gun); setTimeout(() => snd.play('shoot', 0), 160); };
-$('mus').value = set.music; $('mus').oninput = e => { set.music = +e.target.value; wake(); snd.music(set.music); save(); };
+$('mus').value = set.music; $('mus').oninput = e => { set.music = +e.target.value; wake(); snd.music(set.music); nameTrack(); save(); };
 
 // which track plays. Left on shuffle, every five rooms have their own pair, and it changes after a few minutes
 const MIX = [['drift', 'light'], ['light', 'ice'], ['ice', 'choir'], ['choir', 'dark'], ['dark', 'whale']]; let song = '', songT = 0;
@@ -670,7 +652,11 @@ function dj() {
   let id = set.track; if (id === 'shuffle') { const two = room === OUT ? ['whale', 'drift', 'light', 'dark'] : MIX[Math.min(MIX.length - 1, Math.floor(room / 5))]; id = two.includes(song) && songT < 380 ? song : two[(two.indexOf(song) + 1) % two.length]; }
   if (id !== song) { song = id; songT = 0; snd.track(id); } nameTrack();
 }
-const nameTrack = () => { const n = TRACKS.find(t => t.id === song)?.name || '', o = $('trackV'); o.textContent = set.track === 'shuffle' ? 'Shuffle' : n; if (set.track === 'shuffle') { const i = document.createElement('small'); i.textContent = n; o.append(i); } };
+const nameTrack = () => {
+  const n = TRACKS.find(t => t.id === song)?.name || '', o = $('trackV'), soon = set.music > 0 && ac() && !snd.band; o.textContent = set.track === 'shuffle' ? 'Shuffle' : n;
+  if (set.track === 'shuffle' || soon) { const i = document.createElement('small'); i.textContent = soon ? 'Getting ready' : n; o.append(i); } if (soon && !$('settings').hidden) setTimeout(nameTrack, 250);
+};
+const ac = () => snd.awake; // has the phone let us make a sound yet?
 function flip(k) { const all = ['shuffle', ...TRACKS.map(t => t.id)]; set.track = all[(all.indexOf(set.track) + k + all.length) % all.length]; wake(); dj(); save(); }
 $('trackL').onclick = () => flip(-1); $('trackR').onclick = () => flip(1); if (set.track !== 'shuffle' && !TRACKS.some(t => t.id === set.track)) set.track = 'shuffle';
 
@@ -678,23 +664,28 @@ let hintNow = '', ghostT = 0, heldT = 0;
 function hud(dt) {
   const can = S.canGrab(s), b = $('grab'); b.classList.toggle('show', !!(s.held || can)); const w = s.held ? 'Drop' : 'Grab'; if (b.textContent !== w) b.textContent = w;
   document.body.classList.toggle('hold', !!s.held); const y = s.held ? 'Throw' : 'Yellow'; if ($('ba').textContent !== y) $('ba').textContent = y;
-  $('cross').classList.toggle('k', !!next);
-  shoutT -= dt; const L = S.LV; if (L.wide) tally(dt); const i = L.wide ? -1 : !room ? (s.trips ? 3 : s.portals[0] && s.portals[1] ? 2 : s.shots ? 1 : 0) : s.time < 2.4 ? -1 : Math.floor((s.time - 2.4) / 6.5), h = shoutT > 0 ? shout : L.wide ? tipOut() : s.held && s.time < 200 && (heldT += dt) < 5 ? 'Tap to throw. Drop sets it down' : L.say[i] || (s.time > 75 && s.time < 83 && !s.won ? 'Stuck? There are hints in the menu' : '');
+  $('cross').classList.toggle('k', !!hands.next);
+  shoutT -= dt; const L = S.LV; if (L.wide) tally(dt); const i = L.wide ? -1 : !room ? (s.trips ? 3 : s.portals[0] && s.portals[1] ? 2 : s.shots ? 1 : 0) : s.time < 2.4 ? -1 : Math.floor((s.time - 2.4) / 6.5), h = shoutT > 0 ? shout : L.wide ? guide.line(s, hands, dt) : s.held && s.time < 200 && (heldT += dt) < 5 ? 'Tap to throw. Drop sets it down' : L.say[i] || (s.time > 75 && s.time < 83 && !s.won ? 'Stuck? There are hints in the menu' : '');
   if (h !== hintNow) { hintNow = h; $('hint').textContent = h; $('hint').style.visibility = h ? 'visible' : 'hidden'; }
   if ((ghostT -= dt) <= 0) { // where would a shot at the middle of the screen land?
-    ghostT = .09; const a = S.aim(s, next, s.p.e, S.forward(s)); ghost.visible = !!a.spot && a.hit.dist > .6 && !s.held && !spot.visible; if (L.fly && a.hit) next = colorFor(a.hit.n); if (a.spot) { basis(a.spot, 1, ghost.matrix); ghost.material.color.setHex(COLOR[next]); }
+    ghostT = .09; const a = S.aim(s, hands.next, s.p.e, S.forward(s)); ghost.visible = !!a.spot && a.hit.dist > .6 && !s.held && !spot.visible; if (L.fly && a.hit) hands.next = hands.colorFor(a.hit.n); if (a.spot) { basis(a.spot, 1, ghost.matrix); ghost.material.color.setHex(COLOR[hands.next]); }
   }
 }
 
-// outside: a few words when you need them, and how many you've found
-function tipOut() {
-  const o = s.out, n = homeCount(s), h = s.held; if (o.run) return `Hoop ${o.run.i + 1} of ${o.run.h.rings.length}`; if (h?.it?.lost) { const near = s.p.e[0] ** 2 + (s.p.e[2] - 5) ** 2 < 70; carryT = near ? 0 : carryT + .016; return near ? 'Set him down' : carryT > 9 && carryT < 18 && n < 3 ? 'Next time, leave a portal at home first' : `Take ${h.it.lost.name} back to the seats`; }
-  if (spot.visible && s.trips) return n || s.trips > 6 ? '' : 'Tap the marker to keep flying'; if (S.len(s.p.v) > 26 && S.inside(s.p.e, WORLD.peek, .5)) return 'Now. Shoot the pale wall'; if (n || h) return ''; const t = s.time; return t < 7 ? 'Go anywhere. Shoot anything' : t < 16 || (t > 50 && t < 58) ? 'Twelve blocks are lost out here. Tap Call to hear them' : '';
+// outside: which way home is, while you're carrying somebody. On the screen if you can see it, at the edge if you can't
+const wayV = new THREE.Vector4(); let wayAt = '';
+function showWay() {
+  const on = !!s.held?.it?.lost, far = Math.hypot(s.p.e[0], s.p.e[2] + 5), el = $('way'); el.hidden = !on || far < 13; if (el.hidden) return;
+  wayV.set(0, 3.4, -6, 1).applyMatrix4(cams[0].matrixWorldInverse); const back = wayV.z > 0; wayV.applyMatrix4(cams[0].projectionMatrix);
+  const k0 = (back ? -.5 : .5) / Math.abs(wayV.w || 1), x = wayV.x * k0 * vw, y = wayV.y * k0 * vh, wide = vw / 2 - 72, up = vh * .24, low = vh * .14; // how far from the middle it may sit
+  const out = back || Math.abs(x) > wide || y > up || y < -low, k = out ? 1 / Math.max(Math.abs(x) / wide, y > 0 ? y / up : -y / low, 1e-3) : 1, t = `Home ${Math.round(far)} m`, to = (v, a, b) => Math.max(a, Math.min(b, v * k));
+  if (t !== wayAt) { wayAt = t; el.lastElementChild.textContent = t; } el.firstElementChild.style.transform = `rotate(${out ? Math.atan2(x, y) : Math.PI}rad)`; el.style.transform = `translate(${vw / 2 + to(x, -wide, wide)}px,${vh / 2 - to(y, -low, up)}px) translate(-50%,-50%)`;
 }
-let chips = '', toastT = 0, carryT = 0; const toasts = [];
+let chips = '', toastT = 0, chipHome = null; const toasts = [];
 function tally(dt) {
   const t = homeCount(s) + '/' + lostOnes(s).length + ' ' + s.out.pops.size + '/' + WORLD.balloons.length; if (t !== chips) { chips = t; const [a, b] = t.split(' '); $('tB').textContent = a; $('tP').textContent = b; }
-  $('callBtn').classList.toggle('busy', s.out.call > 0); if ((toastT -= dt) <= 0) { const n = toasts.shift(); $('toast').classList.toggle('on', !!n); if (n) { toastT = 3.6; $('toast').children[0].textContent = n[0]; $('toast').children[1].textContent = n[1]; snd.play(n[2] || 'feat'); } else toastT = 0; }
+  const at = homePortal(s); if (at !== chipHome) { chipHome = at; const c = $('tH'); c.setAttribute('aria-label', at < 0 ? 'No portal at home' : `${COLORS[at]} portal at home`); c.firstElementChild.className = 'io' + (at < 0 ? '' : ' ' + 'ab'[at]); $('tHt').textContent = at < 0 ? 'None at home' : 'At home'; }
+  showWay(); $('callBtn').classList.toggle('busy', s.out.call > 0); if ((toastT -= dt) <= 0) { const n = toasts.shift(); $('toast').classList.toggle('on', !!n); if (n) { toastT = 3.6; $('toast').children[0].textContent = n[0]; $('toast').children[1].textContent = n[1]; snd.play(n[2] || 'feat'); } else toastT = 0; }
 }
 
 // ---------- the clock ----------
@@ -703,11 +694,9 @@ function tick(dt) {
   const k = c => keys.has(c) ? 1 : 0, kx = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), ky = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown');
   turnHead(dt);
   if (tuning) { s.p.yaw += inp.dyaw; s.p.pitch = Math.max(-1.5, Math.min(1.5, s.p.pitch + inp.dpitch)); moveGun(dt); inp.dyaw = inp.dpitch = 0; return; } // setting the look speed: the room holds still, only your head moves
-  flight(dt); snd.time(speed); const real = dt; if ((songT += dt) > 380) dj(); dt *= speed;
-  const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, one = { hurry: 1 / speed, x: stick ? inp.x : kx, y: stick ? inp.y : ky, dyaw: inp.dyaw / n, dpitch: inp.dpitch / n };
-  for (let i = 0; i < n; i++) S.step(s, { ...one, jump: inp.jump && i === 0 }, h);
-  dt = real; react(); moveGun(dt); hud(dt); moveBubbles(dt); inp.dyaw = inp.dpitch = 0; inp.jump = false;
-  const sp = S.len(s.p.v), want = speed < .8 ? -5 : Math.max(0, Math.min(12, (sp - 6) * .8)); kick += (want - kick) * Math.min(1, dt * 7);
+  hands.frame(dt, { x: stick ? inp.x : kx, y: stick ? inp.y : ky, dyaw: inp.dyaw, dpitch: inp.dpitch, jump: inp.jump }, !!eyeP); snd.time(hands.speed); if ((songT += dt) > 380) dj();
+  showLanding(); embers(dt); react(); moveGun(dt); hud(dt); moveBubbles(dt); inp.dyaw = inp.dpitch = 0; inp.jump = false;
+  const sp = S.len(s.p.v), want = hands.speed < .8 ? -5 : Math.max(0, Math.min(12, (sp - 6) * .8)); kick = hands.calm ? 0 : kick + (want - kick) * Math.min(1, dt * 7);
 }
 let was = 0, useless = 0, pinned = 0, worst = 0;
 function pace(ms) { // drop sharpness if the phone can't keep up, and bring it back when it can
@@ -728,5 +717,5 @@ wear(); buildRoom(); stock(); dj(); resize(); moveGun(.016); $('play').dataset.l
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;
 const test = window.__roomTest; // the automatic tests step the clock themselves
-if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, set, snd, wear, dress, racks, locker: () => locker, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, flight: () => { let at = null; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - slowLeft }; } });
+if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, hands, saved, memory, set, snd, wear, dress, racks, locker: () => locker, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);

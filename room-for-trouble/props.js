@@ -1,6 +1,6 @@
 // Room for Trouble: things in the block rooms. The impostor, the seesaw, the cracked glass and the contrary door.
 import * as THREE from 'three';
-import { part, grp, bit, mir } from './parts.js';
+import { part, grp, bit, mir, dye } from './parts.js';
 
 const O = 0xf58a35, OL = 0xffb566, OD = 0xc9651c, DK = 0x2b2320, WT = 0xfffaf0;
 const edges = (k, z = .14) => { const l = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const w of [-1, 1]) l.push([x * .235, y * .235, w * .235, z, z, z, k]); return l; };
@@ -39,13 +39,27 @@ function cracks() {
   }
   web = new THREE.CanvasTexture(c); web.colorSpace = THREE.SRGBColorSpace; web.wrapS = web.wrapT = THREE.RepeatWrapping; return web;
 }
+// thick glass: a bolted steel frame and five lamps on top. A hit lights them one by one, so you can see how close it was.
+// out: which way the room is (1 or -1)
+const LIT = 0xffd23f, UNLIT = 0x3b3431, WARM = 0x8a6a2c;
+function thickFrame(k, g, ax, w, h, out) {
+  const at = (side, y, off) => { const q = [0, y, 0]; q[2 - ax] = side; q[ax] = off * out; return q; }, size = (side, y, deep) => { const q = [0, y, 0]; q[2 - ax] = side; q[ax] = deep; return q; }, d = k.max[ax] - k.min[ax], ST = 0x59626b, BO = 0x9aa5ae;
+  const frame = [[0, h / 2 - .07, w, .14], [0, -h / 2 + .07, w, .14], [-w / 2 + .07, 0, .14, h], [w / 2 - .07, 0, .14, h]].map(([x, y, a, b]) => [...at(x, y, 0), ...size(a, b, d + .16), ST]);
+  for (const x of [-1, 1]) for (const y of [-1, 0, 1]) frame.push([...at(x * (w / 2 - .07), y * (h / 2 - .07), d / 2 + .09), ...size(.1, .1, .04), BO]);
+  bit(g, frame); const top = new THREE.Group(); top.position.copy(g.position);
+  bit(top, [[...at(0, h / 2 + .34, d / 2 + .03), ...size(2.05, .42, .1), 0x2b2f36]]);
+  const lamps = [0, 1, 2, 3, 4].map(i => bit(top, [[0, 0, 0, ...size(.27, .27, .1), UNLIT]], ...at((i - 2) * .38 * (ax ? out : -out), h / 2 + .34, d / 2 + .1)));
+  let n = 0, t = 9, best = 0;
+  return { top, hit(k) { n = k; t = 0; best = Math.max(best, k); }, live(dt) { t += dt; const on = t < 3.2 ? Math.min(n, Math.floor(t / .09) + 1) : 0; lamps.forEach((m, i) => { const lit = k.gone || i < on; dye(m, lit ? LIT : i < best ? WARM : UNLIT); m.scale.setScalar(lit && t < 3.2 ? 1 + .25 * Math.max(0, 1 - Math.abs(t - i * .09 - .05) * 8) : 1); }); } };
+}
 // st: tags a material so it only draws inside the portal being filled. glass: the plain glass material
-export function crackModel(k, st, glass) {
+export function crackModel(k, st, glass, out = 1) {
   const v = [0, 1, 2].map(i => k.max[i] - k.min[i]), c = [0, 1, 2].map(i => (k.max[i] + k.min[i]) / 2), ax = v[0] < v[2] ? 0 : 2, w = v[2 - ax], g = new THREE.Group(); g.position.set(...c);
   const pane = new THREE.Mesh(new THREE.BoxGeometry(...v), glass); pane.renderOrder = 3; g.add(pane); crackModel.mat ??= st(new THREE.MeshBasicMaterial({ map: cracks(), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .9 }));
   const geo = new THREE.PlaneGeometry(w, v[1]), uv = geo.attributes.uv, n = Math.max(1, Math.round(w / 3)), m = Math.max(1, Math.round(v[1] / 3)); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * n, uv.getY(i) * m); const lines = new THREE.Mesh(geo, crackModel.mat); if (!ax) lines.rotation.y = Math.PI / 2; lines.renderOrder = 4; g.add(lines);
   const e = .08, s = (x, y, a, b) => { const q = [0, 0, 0, 0, 0, 0]; q[2 - ax] = x; q[1] = y; q[3 + 2 - ax] = a; q[4] = b; q[3 + ax] = v[ax] + .03; return [...q, 0xf2fbff]; }; bit(g, [s(0, v[1] / 2 - e / 2, w, e), s(0, -v[1] / 2 + e / 2, w, e), s(-w / 2 + e / 2, 0, e, v[1]), s(w / 2 - e / 2, 0, e, v[1])]);
-  return { g, k, live() { g.visible = !k.gone; } };
+  const thick = k.need ? thickFrame(k, g, ax, w, v[1], out) : null; // (the lamps stay up after the glass is gone)
+  return { g, k, top: thick?.top, hit: n => thick?.hit(n), live(dt = .016) { g.visible = !k.gone; thick?.live(dt); } };
 }
 
 // lots of panes at once, for outside. Two draws for the whole lot. clear: plain glass that never breaks

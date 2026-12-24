@@ -91,6 +91,7 @@ export function makeSound(given) {
     // glass: a hard crack, a rush of pieces, then bits still landing
     smash: () => { wind(5200, 1500, .16, 2, { type: 'bandpass', q: .5, atk: .001, room: .7 }); thump(70, .8, .35); for (let i = 0; i < 26; i++) { const t = .02 + (i / 26) ** 1.7 * .95, f = 900 + Math.random() * 1500; osc(f, f * .97, .05 + Math.random() * .1, .2 * (1 - i / 34), { type: 'triangle', wait: t, atk: .001, room: .5 }); wind(3600, 2200, .03, .42 * (1 - i / 32), { type: 'bandpass', q: 1.4, wait: t, atk: .001, room: .4 }); } },
     tink: v => { for (const [m, a] of [[1, .5], [1.51, .3], [2.32, .2]]) osc(760 * m, 750 * m, .3, a * (.5 + v * .5), { type: 'triangle', atk: .001, room: .5 }); wind(3000, 1600, .03, .5, { type: 'bandpass', atk: .001 }); },
+    lamp: n => { const f = 262 * 2 ** ([0, 3, 5, 7, 12][n] / 12); osc(f, f, .22, .2, { type: 'triangle', wait: .06 + n * .09, atk: .004, room: .5 }); knock(f * 1.4, .1, { wait: .06 + n * .09 }); }, // one more lamp on the thick glass, one step higher
     slam: v => { thump(48, .7 + v * .4, .45); knock(150, .9); knock(108, .8, { wait: .015 }); wind(1300, 260, .16, .6, { atk: .001, room: .5 }); osc(210, 330, .3, .3, { type: 'triangle', wait: .03, atk: .01 }); }, // a big plank slapping down
     creak: () => { for (let i = 0; i < 9; i++) osc(rnd(150, 170) + i * 7, rnd(140, 160) + i * 7, .05, .13, { type: 'sawtooth', wait: i * .042 + rnd(0, .012), atk: .004, room: .2 }); },
     // somewhere behind you, legs come out and somebody giggles
@@ -128,6 +129,8 @@ export function makeSound(given) {
   function conduct() { if (!ac || ac.state !== 'running') return; if (!band && tones && loud > 0) { band = makeMusic(ac, tones, stage, { track: song }); band.far(open); band.time(bend); } band?.plan(ac.currentTime + 3.5); }
   if (!given && typeof setInterval === 'function') setInterval(conduct, 900);
   return {
+    get awake() { return !!ac; },
+    warm() { brew(); }, // somebody opened the settings: have the tones ready before the slider moves
     // phones only allow sound after a touch
     wake() { if (!ac) try { ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)(); build(); } catch { ac = null; return; } if (ac.state !== 'running') ac.resume?.().catch(() => {}); if (!given) { loops(); conduct(); } },
     play: (k, a = 0, b) => { if (live() && SET[k]) SET[k](a, b); },

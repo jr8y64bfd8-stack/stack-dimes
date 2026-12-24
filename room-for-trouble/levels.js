@@ -20,6 +20,11 @@ const wallZ = (x, face, z0, z1, y0, y1) => every(z0, z1).map(z => box(face > 0 ?
 const roof = (y, x0, x1, z0, z1) => every(z0, z1).map(z => box(x0, y - .25, z, x1, y, z + .25)); // under a ceiling
 const ridges = (y, x0, x1, z0, z1) => every(z0, z1).map(z => box(x0, y, z, x1, y + .2, z + .25)); // on a floor
 
+// thick glass, in m/s straight into the pane. A standing throw is 9.5, a running one 14, one fall from a high ceiling 18.
+// So nobody gets through by hand: it takes falling twice, or Flop with a full swing (25)
+export const THICK = 21;
+const pane = (...b) => ({ ...box(...b), need: THICK });
+
 export const LEVELS = [
   { name: 'Mind the gap', who: null, teach: 'Portals',
     start: [0, 0, 4.4, 0], look: { wall: 0x8fcabf, floor: 0x5f9a97, ceiling: 0xc4e6dc },
@@ -56,7 +61,7 @@ export const LEVELS = [
   { name: 'Boing', who: null, teach: 'Jelly',
     start: [-3.4, 0, 4.8, -.35], look: { wall: 0xf0c987, floor: 0xb98a4b, ceiling: 0xfbe8c6 },
     air: [box(-5, 0, -4, 5, 12, 6), box(-5, 8, -7, 5, 12, -4), box(-1, 8, -10, 1, 10.6, -7)],
-    add: [...stripsX(-7, 8, 12, [-4.25, -3, -1.9, 1.65, 2.75, 4]), ...stripsZ(-5, -1, 3.4, 12, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsZ(5, 1, 3.4, 12, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsX(5.75, 3.4, 12, [-4, -2.8, -1.6, -.4, .8, 2, 3.2]), ...stripsX(-4, 2.2, 8, [-4, -2.8, -1.6, -.4, .8, 2, 3.2]), ...beams(-5, 5, 12, [-6.2, -5, -3.8, -2.6, -1.4, -.2])],
+    add: [...stripsX(-7, 8, 12, [-4.25, -3, -1.9, 1.65, 2.75, 4]), ...stripsZ(-5, -1, 3.4, 12, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsZ(5, 1, 3.4, 12, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsX(5.75, 3.4, 12, [-4, -2.8, -1.6, -.4, .8, 2, 3.2, 4.3]), ...stripsX(-4, 2.2, 8, [-4, -2.8, -1.6, -.4, .8, 2, 3.2, 4.3]), ...beams(-5, 5, 12, [-6.2, -5, -3.8, -2.6, -1.4, -.2])],
     jelly: [box(-1.7, 0, .4, 1.7, .55, 3.6)], hall: box(-1, 8, -10, 1, 10.6, -7), goal: box(-1, 8, -10, 1, 10.6, -8.3),
     say: ['Jelly gives back what you put in'],
     hints: ['A little hop gets you a little bounce. A big fall gets you a big one.', 'Where is the highest flat spot in here?', 'Ceiling right over the jelly, and the floor by you. Then steer for the ledge on the way up.'] },
@@ -121,16 +126,16 @@ export const LEVELS = [
 
   { name: 'Keep going', who: null, teach: 'Twice is faster than once', fly: true,
     start: [0, 1.5, 1.2, 0], look: { wall: 0x86cdb9, floor: 0x5c9c8b, ceiling: 0xc9ece2 },
-    air: [box(-4, 0, -26, 4, 11, 3), box(-1, 2.5, -29, 1, 5.1, -26)], hot: [box(-4, -.1, -18, 4, .3, 0)], rugs: [box(-4, 2.5, -26, 4, 2.56, -18.05)], paint: [box(-4, 1.5, 2.9, 4, 6, 3.1)],
-    add: [box(-4, 0, 0, 4, 1.5, 3), box(-4, 0, -26, 4, 2.5, -18), ...railsZ(-4, -1, -26, 3, [1.6, 3.75, 5.9, 8.05, 9.7]), ...railsZ(4, 1, -26, 3, [1.6, 3.75, 5.9, 8.05, 9.7]), ...roofZ(11, -26, 3, EIGHT), ...railsX(3, 1, -4, 4, [6, 8.15, 9.9]), ...railsX(-26, -1, -4, -1, [4.1]), ...railsX(-26, -1, 1, 4, [4.1]), ...railsX(-26, -1, -4, 4, [5.2, 7.35, 9.5])],
-    hall: box(-1, 2.5, -29, 1, 5.1, -26), goal: box(-1, 2.5, -29, 1, 5.1, -27.2),
+    air: [box(-4, 0, -28, 4, 11, 3), box(-1, 2.5, -31, 1, 5.1, -28)], hot: [box(-4, -.1, -22, 4, .3, 0)], rugs: [box(-4, 2.5, -28, 4, 2.56, -22.05)], paint: [box(-4, 1.5, 2.9, 4, 6, 3.1)],
+    add: [box(-4, 0, 0, 4, 1.5, 3), box(-4, 0, -28, 4, 2.5, -22), ...railsZ(-4, -1, -28, 3, [1.6, 3.75, 5.9, 8.05, 9.7]), ...railsZ(4, 1, -28, 3, [1.6, 3.75, 5.9, 8.05, 9.7]), ...roofZ(11, -28, 3, EIGHT), ...railsX(3, 1, -4, 4, [6, 8.15, 9.9]), ...railsX(-28, -1, -4, -1, [4.1]), ...railsX(-28, -1, 1, 4, [4.1]), ...railsX(-28, -1, -4, 4, [5.2, 7.35, 9.5])],
+    hall: box(-1, 2.5, -31, 1, 5.1, -28), goal: box(-1, 2.5, -31, 1, 5.1, -29.2),
     say: ['Once will not be enough this time'],
     hints: ['Start it the same way: one portal on the pale wall, one on the floor below the ledge, and jump.', 'Every time you drop into the floor in mid-air you come out faster than before.', 'Put the wall portal as high as it goes. Then tap the marker, fly, and tap the next marker too.'] },
 
   { name: 'Flop Airlines', who: 'flop', teach: 'Now boarding', fly: true, runway: [0, 0, -1],
     start: [-2.9, 1, 2, -.5], look: { wall: 0xb9bdea, floor: 0x7f84bd, ceiling: 0xe2e4fa },
     air: [box(-4, 0, -19, 4, 14, 3), box(-1, 9, -22, 1, 11.6, -19)], hot: [box(-4, -.1, -19, 4, .3, -3.5)], rugs: [box(-4, 9, -19, 4, 9.06, -7)], paint: [box(-4, 1, 2.9, 4, 5, 3.1)],
-    add: [box(-4, 0, -3.5, 4, 1, 3), box(-4, 8, -19, 4, 9, -7), box(-4, 0, -11, 4, 1.15, -10.6), ...railsZ(-4, -1, -19, 3, [1.6, 3.75, 5.9, 7.7, 10.2, 12.3]), ...railsZ(4, 1, -19, 3, [1.6, 3.75, 5.9, 7.7, 10.2, 12.3]), ...roofZ(14, -19, 3, EIGHT), ...roofZ(8, -19, -7, EIGHT), ...railsX(-7, -1, -4, 4, [8.3]), ...railsX(3, 1, -4, 4, [5, 7.15, 9.3, 11.45]), ...railsX(-19, -1, -4, 4, [1.6, 3.75, 5.9]), ...railsX(-19, -1, -4, -1, [10.6]), ...railsX(-19, -1, 1, 4, [10.6]), ...railsX(-19, -1, -4, 4, [11.7])],
+    add: [box(-4, 0, -3.5, 4, 1, 3), box(-4, 8, -19, 4, 9, -7), box(-4, 0, -11, 4, 1.15, -10.6), ...railsZ(-4, -1, -19, 3, [1.6, 3.75, 5.9, 7.7, 9.2, 10.9, 12.6]), ...railsZ(4, 1, -19, 3, [1.6, 3.75, 5.9, 7.7, 9.2, 10.9, 12.6]), ...roofZ(14, -19, 3, EIGHT), ...roofZ(8, -19, -7, EIGHT), ...railsX(-7, -1, -4, 4, [8.3]), ...railsX(3, 1, -4, 4, [5, 7.15, 9.3, 11.45, 12.9]), ...railsX(-19, -1, -4, 4, [1.6, 3.75, 5.9]), ...railsX(-19, -1, -4, -1, [10.6]), ...railsX(-19, -1, 1, 4, [10.6]), ...railsX(-19, -1, -4, 4, [11.7])],
     hall: box(-1, 9, -22, 1, 11.6, -19), goal: box(-1, 9, -22, 1, 11.6, -20.2), things: [{ kind: 'flop', at: [0, 1, -1.1] }],
     say: ['Now boarding. Please stand in front of Flop'],
     hints: ['You need to go up a long way. Flop has the speed for that, but he only hits sideways.', 'A portal on the floor turns speed along the ground into speed going up.', 'One portal on the pale wall first. Stand between Flop and the edge. He slaps you over the fence, and you tap the marker behind it before you land.'] },
@@ -159,14 +164,14 @@ export const LEVELS = [
     pads: [box(-1.5, 3, -18.6, 1.5, 3.08, -14.9)], door: box(-7.5, 12, 1.5, -5.5, 14.6, 1.75), hall: box(-7.5, 12, -1.5, -5.5, 14.6, 2), goal: box(-7.5, 12, -1.5, -5.5, 14.6, .4),
     things: [{ kind: 'block', at: [1.9, 12.31, 5.2] }], back: [{ on: box(-4, 3, -21, 4, 7, -14.6), after: 1.6 }, { on: box(-4, 0, -14.6, 4, 3, 2), you: box(-9, 12, 2, 4, 16, 8), after: 4 }],
     say: ['The pad is over there. You are over here', 'It is hot over there, too'],
-    hints: ['You can not throw him that far. He needs a running start. Or a falling one.', 'One portal on the floor at the bottom of the pit. One on the pale wall behind you. Drop him in.', 'Higher on the pale wall means he lands farther away. A little below the middle is right.'] },
+    hints: ['Standing still, nobody throws that far. He needs a running start. Or a falling one.', 'Falling: one portal on the floor at the bottom of the pit, one on the pale wall behind you. Drop him in and he flies out of the wall.', 'Higher on the pale wall means he lands farther away. About the middle is right.', 'Running: back up, run straight at the edge, and throw just before it. You add your speed to his.'] },
 
   { name: 'Knock knock', who: 'block', teach: 'Cracked glass',
     start: [-3, 0, 4.3, -.5], look: { wall: 0xb8d8a8, floor: 0x7ca56b, ceiling: 0xe2f1d9 },
-    air: [box(-5, 0, -6, 5, 10, 6), box(-1, 0, -10, 1, 2.6, -6)], crack: [box(-1.25, 0, -6, 1.25, 2.85, -5.88)], hall: box(-1, 0, -10, 1, 2.6, -6), goal: box(-1, 0, -10, 1, 2.6, -8),
+    air: [box(-5, 0, -6, 5, 10, 6), box(-1, 0, -10, 1, 2.6, -6)], crack: [pane(-1.25, 0, -6, 1.25, 2.85, -5.88)], hall: box(-1, 0, -10, 1, 2.6, -6), goal: box(-1, 0, -10, 1, 2.6, -8),
     things: [{ kind: 'block', at: [1.6, .31, 1.6] }],
-    say: ['That glass is cracked already', 'It only needs one good knock'],
-    hints: ['Throwing him is not hard enough. How could he get going really fast?', 'One portal on the floor, one on the ceiling straight above it. Drop him in and he falls forever.', 'While he is falling, tap the wall across from the glass. The top portal moves there, and he comes out like a cannonball. Aim a bit higher than the glass.'] },
+    say: ['Thick glass. The lamps show how hard you hit it', 'Light all five and it breaks'],
+    hints: ['A throw lights two lamps. A running throw lights three. Falling from the ceiling would light four. So how do you get him going even faster?', 'One portal on the floor, one on the ceiling straight above it. Drop him in and he falls forever, faster every time around.', 'While he is falling, tap the wall across from the glass. The top portal moves there, and he comes out like a cannonball. Aim a bit higher than the glass.'] },
 
   { name: 'Catapult', who: 'block', teach: 'Seesaw',
     start: [-3.7, 0, 4.7, -.5], look: { wall: 0xf0b79a, floor: 0xbb7a5a, ceiling: 0xfbe0d2 },
@@ -186,28 +191,28 @@ export const LEVELS = [
 
   { name: 'Definitely a Block', who: 'fake', teach: 'Look at his corners',
     start: [-1.4, 0, 5, -.45], look: { wall: 0xf3c56b, floor: 0xb98a3a, ceiling: 0xfdebc4 },
-    air: [box(-5, 0, -5, 5, 7, 6), box(5, 0, -1, 10, 4, 3), box(-1, 0, -9, 1, 2.6, -5)], add: [box(-5, 0, -5, -2.4, 4, -2.2)],
-    pads: [box(7.2, 0, .3, 8.6, .08, 1.7)], door: box(-1, 0, -6.6, 1, 2.6, -6.35), hall: box(-1, 0, -9, 1, 2.6, -5), goal: box(-1, 0, -9, 1, 2.6, -7.6),
+    air: [box(-5, 0, -5, 5, 7, 6), box(5, 0, 1.4, 10, 4, 5.6), box(-1, 0, -15, 1, 2.6, -5)], add: [box(-5, 0, -5, -2.4, 4, -2.2)],
+    pads: [box(7.2, 0, 2.8, 8.6, .08, 4.2)], door: box(-1, 0, -12.6, 1, 2.6, -12.35), hall: box(-1, 0, -15, 1, 2.6, -5), goal: box(-1, 0, -15, 1, 2.6, -13.4),
     things: [{ kind: 'fake', at: [1.5, .31, 2.4] }, { kind: 'block', at: [-3.8, 4.31, -3.6] }],
     say: ['Two blocks. One of them is lying'],
     hints: ['Did you see him move? Of course not. That is the whole point.', 'He only holds still while somebody is watching him. The other one always holds still.', 'The real one is up on the high shelf. Ceiling above it, floor by you, and drop in.'] },
 
   { name: 'Keep an eye on him', who: 'fake', nerve: 1.15, teach: 'Do not blink',
     start: [-1.5, 0, 3.6, -.6], look: { wall: 0x9ccfcf, floor: 0x5f9a9a, ceiling: 0xd6eeee },
-    air: [box(-5, 0, -5, 5, 5, 5), box(5, 0, -1.6, 12, 4, 2.6), box(-1, 0, -9.4, 1, 2.6, -5)],
-    pads: [box(9.1, 0, -.4, 10.5, .08, 1)], door: box(-1, 0, -6.8, 1, 2.6, -6.55), hall: box(-1, 0, -9.4, 1, 2.6, -5), goal: box(-1, 0, -9.4, 1, 2.6, -7.8),
+    air: [box(-5, 0, -5, 5, 5, 5), box(5, 0, .8, 12, 4, 5), box(-1, 0, -17, 1, 2.6, -5)],
+    pads: [box(9.1, 0, 2.2, 10.5, .08, 3.6)], door: box(-1, 0, -14.6, 1, 2.6, -14.35), hall: box(-1, 0, -17, 1, 2.6, -5), goal: box(-1, 0, -17, 1, 2.6, -15.4),
     things: [{ kind: 'fake', at: [1.8, .31, .8] }],
-    say: ['Only one block this time. And it is him'],
+    say: ['Only one block this time. And it is him', 'That is a long hall. He is not that patient'],
     hints: ['He will hold the pad for as long as he can feel you looking.', 'You can look at him from anywhere, if there is a portal in front of him.', 'One portal on the wall straight across from the pad. The other on the wall straight across from the door. Then walk out backwards and never look away.'] },
 
   { name: 'Batter up', who: 'flop', teach: 'Swing',
     start: [-4.4, 0, 4.6, -.5], look: { wall: 0x8fc2dc, floor: 0x5688a5, ceiling: 0xcde6f3 },
-    air: [box(-6, 0, -3, 6, 5, 6), box(-5, 0, -8, -1, 4, -3), box(-4, 0, -12, -2, 2.6, -8)], crack: [box(-5, 0, -3.02, -1, 4, -2.9)], tee: { dir: [1, 0, 0], at: box(3.4, -.1, 1.2, 4.9, 1.2, 2.8) }, rugs: [{ ...box(3.6, 0, 1.45, 4.7, .06, 2.55), soft: true }],
+    air: [box(-6, 0, -3, 6, 5, 6), box(-5, 0, -8, -1, 4, -3), box(-4, 0, -12, -2, 2.6, -8)], crack: [pane(-5, 0, -3.02, -1, 4, -2.9)], tee: { dir: [1, 0, 0], speed: 25, at: box(3.4, -.1, 1.2, 4.9, 1.2, 2.8) }, paint: [box(5.9, 0, .6, 6.1, 3.4, 3.4), box(-5, 0, 5.9, -1, 5, 6.1)], rugs: [{ ...box(3.6, 0, 1.45, 4.7, .06, 2.55), soft: true }],
     add: [...roof(5, -6, 6, -3, 6), ...roof(4, -5, -1, -8, -3)],
     pads: [box(-3.8, 0, -6.6, -2.2, .08, -5)], door: box(-4, 0, -9.4, -2, 2.6, -9.15), hall: box(-4, 0, -12, -2, 2.6, -8), goal: box(-4, 0, -12, -2, 2.6, -10.6),
     things: [{ kind: 'flop', at: [2.6, 0, 2] }, { kind: 'block', at: [-1.6, .31, 3.6] }],
-    say: ['Low ceiling. No falling forever in here', 'Somebody in this room can really hit'],
-    hints: ['Flop hits things as hard as he hits you.', 'The red mat is the tee. A block on it gets swatted straight at the wall behind it.', 'One portal on the wall right behind the red mat. The other high on the wall across from the glass. Then toss the block onto the mat.'] },
+    say: ['Thick glass again, and a low ceiling. No falling forever', 'Somebody in here can really hit, if you give him a tee'],
+    hints: ['Your best throw lights three lamps. Flop can light all five, but only when he swings at something on the red mat.', 'Whatever is on the mat gets swatted straight at the pale wall behind it. What if that wall had a portal on it?', 'One portal on the pale wall behind the red mat. The other high on the pale wall across from the glass. Then toss the block onto the mat.'] },
 
   { name: 'Return to sender', who: 'block', teach: 'Your turn to fall',
     start: [3.7, 0, 5, .5], look: { wall: 0xb7b2e6, floor: 0x7d77b8, ceiling: 0xe3e0f9 },
@@ -219,13 +224,13 @@ export const LEVELS = [
     hints: ['Set the block on the low end of the seesaw.', 'Now something heavy has to land on the high end. Look in the mirror.', 'One portal on the flat spot over the high end, one on the floor beside you. Step in, come down hard, and he goes up.'] },
 
   { name: 'Moving day', who: 'fake', nerve: 1.15, teach: 'Both of them',
-    start: [-4.6, 0, 5, -.6], look: { wall: 0xd9b0a0, floor: 0x9c6f60, ceiling: 0xf4ded6 },
-    air: [box(-6, 0, -5, 6, 10, 6), box(6, 0, -5, 11, 4, -1), box(6, 0, 1, 12, 4, 5), box(-1, 0, -9.4, 1, 2.6, -5)], crack: [box(6, 0, -5, 6.12, 4, -1)],
-    pads: [box(-5.2, 0, -3.8, -3.8, .08, -2.4), box(9.2, 0, 2.3, 10.6, .08, 3.7)], add: [box(-3.2, 0, -5, -2.9, 3.4, -1.6), box(-6, 0, -1.6, -2.9, 3.4, -1.3)],
-    door: box(-1, 0, -6.8, 1, 2.6, -6.55), hall: box(-1, 0, -9.4, 1, 2.6, -5), goal: box(-1, 0, -9.4, 1, 2.6, -7.8),
-    things: [{ kind: 'fake', at: [1.4, .31, 2.6] }, { kind: 'block', at: [8.6, .31, -3] }], back: [{ on: box(-6, 3.3, -5, -2.8, 6, -1.2), after: 4 }],
+    start: [-1.6, 0, 5, -.4], look: { wall: 0xd9b0a0, floor: 0x9c6f60, ceiling: 0xf4ded6 },
+    air: [box(-6, 0, -5, 6, 10, 6), box(6, 0, -5, 11, 4, -1), box(6, 0, 1.8, 12, 4, 6), box(-1, 0, -17, 1, 2.6, -5)], crack: [pane(6, 0, -5, 6.12, 4, -1)],
+    pads: [box(-5.2, 0, 3.5, -3.8, .08, 4.9), box(9.2, 0, 3.2, 10.6, .08, 4.6)], add: [box(-3.2, 0, 2.6, -2.9, 7, 6), box(-6, 0, 2.3, -2.9, 7, 2.6)],
+    door: box(-1, 0, -14.6, 1, 2.6, -14.35), hall: box(-1, 0, -17, 1, 2.6, -5), goal: box(-1, 0, -17, 1, 2.6, -15.4),
+    things: [{ kind: 'fake', at: [1.4, .31, 1.6] }, { kind: 'block', at: [8.6, .31, -3] }], back: [{ on: box(-6, 6.9, 2.2, -2.8, 9.7, 6), after: 4 }],
     say: ['Two pads. A real block behind the glass. And him', 'He is about to have a long day'],
-    hints: ['The glass needs a really fast block. You have a block. Sort of.', 'Loop him from floor to ceiling, then tap the wall across from the glass. The real one is behind it.', 'One pad is walled in: nobody can watch that one, so it gets the real block. The other gets him, with a portal facing him and one across from the door.'] }
+    hints: ['Thick glass, so it needs a really fast block. You have a block. Sort of.', 'Loop him from floor to ceiling, then tap the wall across from the glass. The real one is behind it.', 'One pad has walls around it. Nobody can keep an eye on that one, so it gets the real block: a portal on the ceiling right above it, one on the floor in front of you, and drop him through.', 'The other pad gets the one who walks off. Put a portal on the wall facing him and one on the wall across from the door, and never stop looking.'] }
 ];
 
 // turn a room's open air into the solid boxes around it

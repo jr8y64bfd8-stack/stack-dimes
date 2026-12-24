@@ -32,7 +32,8 @@ function goat(s, a, dt) {
     return;
   }
   if (a.mode === 'idle') {
-    if (a.n-- <= 0) { a.n = 90 + Math.random() * 160; const r = Math.random() * 6.3; a.dir = Math.random() < .55 ? [0, 0, 0] : [Math.sin(r) * 1.1, 0, Math.cos(r) * 1.1]; }
+    if (a.n-- <= 0) { a.n = 90 + Math.random() * 160; const r = Math.random() * 6.3; a.dir = Math.random() < .55 ? [0, 0, 0] : [Math.sin(r) * 1.1, 0, Math.cos(r) * 1.1];
+      if (b.c[1] > a.post[1] + 1.2 && s.p.e[1] < b.c[1] && len(flat(b.c, a.post)) > .5) a.dir = mul(norm(flat(b.c, a.post)), 2.4); } // she followed you up somewhere and you left: hop back down
     b.want = a.dir; if (len(a.dir) > .1) turn(b, a.dir);
     if (sees && a.t <= 0) { a.mode = 'paw'; a.t = .85; say(s, 'goat', 'spot', a.b); s.events.push({ k: 'bleat' }); }
   } else if (a.mode === 'paw') { b.want = [0, 0, 0]; turn(b, to); if (a.t <= 0) { a.mode = 'charge'; a.t = 1.5; a.dir = mul(norm(to), 7.4); a.still = 0; } }
@@ -78,9 +79,10 @@ function flop(s, a, dt) {
   if (a.mode === 'idle' && a.cool <= 0) { const w = near(you, REACH) ? you : (things.find(b => (near(b.c, REACH + .1) || onTee(b)) && (!LV.tee || ((b.touch || b.sleep) && len(b.v) < 2.2))) || {}).c; if (w) { a.mode = 'wind'; a.t = .34; a.dir = norm(flat(a.at, w)); s.events.push({ k: 'windup' }); } }
   else if (a.mode === 'wind' && a.t <= 0) {
     a.mode = 'idle'; a.cool = .75; a.hit = .4; let got = false;
-    if (near(you, REACH + .35)) { let d = norm(flat(a.at, you)); const run = a.run || LV.runway; if (run && dot(d, run) > .5) d = norm(add(mul(d, .2), mul(run, .8))); a.dir = d; s.p.v = [d[0] * 16.5, 2.6, d[2] * 16.5]; s.p.ground = false; s.p.air = 1; tumble(s, .7, [0, 0, dot(d, [Math.cos(s.p.yaw), 0, -Math.sin(s.p.yaw)]) > 0 ? -1 : 1]); s.events.push({ k: 'slapped' }); say(s, 'flop', 'you'); got = true; }
-    // (a swing off the mat always goes straight)
-    for (const b of things) if (near(b.c, REACH + .4) || onTee(b)) { let d = norm(flat(a.at, b.c)); if (LV.tee && inside(b.c, LV.tee.at)) a.dir = d = LV.tee.dir; const k = b.m > 3 ? .5 : 1; wake(b); b.shoved = 1; b.v = [d[0] * 13.5 * k, 3.6 * k, d[2] * 13.5 * k]; if (!b.upright) b.w = [Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6]; s.events.push({ k: 'slapped', who: b.name }); if (!got) say(s, 'flop', 'thing'); got = true; }
+    // (a swing off the mat goes straight and really hard, whether it's a block on it or you)
+    const T = LV.tee, big = T && inside(you, T.at);
+    if (near(you, REACH + .35) || big) { let d = norm(flat(a.at, you)); const run = a.run || LV.runway; if (run && dot(d, run) > .5) d = norm(add(mul(d, .2), mul(run, .8))); if (big) d = T.dir; a.dir = d; const v = big ? T.speed : 16.5; s.p.v = [d[0] * v, 2.6, d[2] * v]; s.p.ground = false; s.p.air = 1; tumble(s, .7, [0, 0, dot(d, [Math.cos(s.p.yaw), 0, -Math.sin(s.p.yaw)]) > 0 ? -1 : 1]); s.events.push({ k: 'slapped' }); say(s, 'flop', 'you'); got = true; }
+    for (const b of things) if (near(b.c, REACH + .4) || onTee(b)) { let d = norm(flat(a.at, b.c)), v = 13.5 * (b.m > 3 ? .5 : 1), up = 3.6 * (b.m > 3 ? .5 : 1); if (onTee(b)) { a.dir = d = T.dir; v = T.speed; up = 2.4; } wake(b); b.shoved = 1; b.v = [d[0] * v, up, d[2] * v]; if (!b.upright) b.w = [Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6]; s.events.push({ k: 'slapped', who: b.name, tee: onTee(b) }); if (!got) say(s, 'flop', onTee(b) ? 'tee' : 'thing'); got = true; }
     if (!got) s.events.push({ k: 'miss' });
   }
 }
