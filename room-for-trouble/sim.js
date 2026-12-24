@@ -321,6 +321,20 @@ export function aim(s, which, o, d) {
   }
   return { hit: h, spot: null };
 }
+// Could a portal cover this spot on this surface? The drawing asks: paper where one fits, wood where none does.
+// Hands back the middle of one that does, so the spot next door can try the same one first
+export function takes(s, p, n, tryFirst = null) {
+  const q = nearby(s, p, n), flat = Math.abs(n[1]) > 0.5;
+  for (const u of flat ? [[0, 0, -1], [1, 0, 0]] : [[0, 1, 0]]) {
+    const r = cross(u, n);
+    if (tryFirst) { const d = sub(p, tryFirst.c); if (Math.abs(dot(d, n)) < 1e-3 && dot(tryFirst.u, u) > 0.9 && dot(tryFirst.n, n) > 0.9 && Math.abs(dot(d, r)) <= T.portalW / 2 && Math.abs(dot(d, u)) <= T.portalH / 2) return tryFirst; }
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 15; j++) { // from the middle outward, both ways
+      const a = (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 0.149, b = (j & 1 ? 1 : -1) * Math.ceil(j / 2) * 0.142, c = [0, 1, 2].map(k => p[k] + r[k] * a + u[k] * b);
+      if (fits(q, c, r, u, n, null) && sameSide(q, p, c)) return { c, u, n: [...n] };
+    }
+  }
+  return null;
+}
 function groundUnder(p, below) {
   let top = -99;
   for (const b of near(p)) if (p[0] > b.min[0] && p[0] < b.max[0] && p[2] > b.min[2] && p[2] < b.max[2] && b.max[1] <= below && b.max[1] > top) top = b.max[1];

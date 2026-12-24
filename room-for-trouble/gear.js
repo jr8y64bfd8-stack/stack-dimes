@@ -1,13 +1,13 @@
-// Room for Trouble: what you hold and what you look like. Five guns, five looks, and the colors to paint them.
+// Room for Trouble: what you hold and what you look like. A master key, five stranger tools, six looks, and the colors to paint them.
 import * as THREE from 'three';
 import { bit, grp, mir, rgb } from './parts.js';
 
-export const SHOT = [0xffd23f, 0xff4d94]; // the two portal colors never change
+export const SHOT = [0xf5bb2f, 0xee4e8c]; // the two door colors never change
 export const PAINT = [['White', 0xe8e7e2], ['Charcoal', 0x3b424d], ['Red', 0xd9412f], ['Orange', 0xf08a2c], ['Yellow', 0xf6c83e], ['Green', 0x57a64e], ['Blue', 0x3a72c8], ['Purple', 0x7d5bc4], ['Brown', 0x8f5e3b]];
 export const SKIN = [0xf7d6ba, 0xe7b48c, 0xc68a5e, 0x94603c, 0x5e3b27];
 // own: the color it comes in. face: you can see skin, so there's a skin tone to pick
-export const GUNS = [{ id: 'halo', name: 'Halo', own: 0 }, { id: 'torch', name: 'Torch', own: 2 }, { id: 'twin', name: 'Twin', own: 6 }, { id: 'zapper', name: 'Ray gun', own: 5 }, { id: 'chicken', name: 'Chicken', own: 4 }];
-export const LOOKS = [{ id: 'astro', name: 'Astronaut', own: 0 }, { id: 'mech', name: 'Mechanic', own: 6, face: true }, { id: 'welder', name: 'Welder', own: 8 }, { id: 'robot', name: 'Robot', own: 0 }, { id: 'dino', name: 'Dino', own: 5, face: true }];
+export const GUNS = [{ id: 'key', name: 'Master key', own: 2, seat: [.03, -.022, .88] }, { id: 'halo', name: 'Halo', own: 0 }, { id: 'torch', name: 'Torch', own: 2 }, { id: 'twin', name: 'Twin', own: 6 }, { id: 'zapper', name: 'Ray gun', own: 5 }, { id: 'chicken', name: 'Chicken', own: 4 }];
+export const LOOKS = [{ id: 'bell', name: 'Bellhop', own: 2, face: true }, { id: 'astro', name: 'Astronaut', own: 0 }, { id: 'mech', name: 'Mechanic', own: 6, face: true }, { id: 'welder', name: 'Welder', own: 8 }, { id: 'robot', name: 'Robot', own: 0 }, { id: 'dino', name: 'Dino', own: 5, face: true }];
 
 // ---------- materials ----------
 export const MAT = {
@@ -28,8 +28,8 @@ export function light(R) {
 }
 
 // ---------- shapes ----------
-const tone = (hex, f) => { const c = new THREE.Color(hex); if (f <= 1) c.multiplyScalar(f); else c.lerp(new THREE.Color(1, 1, 1), f - 1); return c.getHex(); }; // under 1 is darker, over 1 is lighter
-const spot = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1));
+export const tone = (hex, f) => { const c = new THREE.Color(hex); if (f <= 1) c.multiplyScalar(f); else c.lerp(new THREE.Color(1, 1, 1), f - 1); return c.getHex(); }; // under 1 is darker, over 1 is lighter
+export const spot = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1));
 const V = a => new THREE.Vector3(...a);
 // a box with its edges shaved off, so they catch the light. tx, ty: how wide and tall the front end is next to the back
 function shaved(w, h, d, b = Math.min(w, h, d) * .2, tx = 1, ty = 1) {
@@ -43,10 +43,12 @@ function shaved(w, h, d, b = Math.min(w, h, d) * .2, tx = 1, ty = 1) {
   const g = new THREE.BufferGeometry().setFromPoints(out); g.computeVertexNormals(); return g;
 }
 const UP = new THREE.Vector3(0, 1, 0), BACK = new THREE.Vector3(0, 0, 1);
-class Kit { // glue shapes together, one mesh for each material
-  constructor() { this.bins = {}; }
+// how each finish takes the light: metal, rough. Under zero: it glows by itself
+const FINISH = { shell: [.02, .36], metal: [1, .24], dark: [.25, .55], cloth: [0, .95], wood: [0, .46], glow: [-1, 1] };
+export class Kit { // glue shapes together, one mesh for each material
+  constructor() { this.bins = {}; this.pin = null; this.base = null; } // pin: what the next shapes hang on (hotel.js). base: where they get built
   put(geo, color, mat, m, flat) {
-    const g = geo.index ? geo.toNonIndexed() : geo; if (flat) g.computeVertexNormals(); if (m) g.applyMatrix4(m); const b = this.bins[mat] ||= { p: [], n: [], c: [] }, c = rgb(color), n = g.attributes.position.count;
+    const g = geo.index ? geo.toNonIndexed() : geo; if (flat) g.computeVertexNormals(); if (m) g.applyMatrix4(m); if (this.base) g.applyMatrix4(this.base); const b = this.bins[mat] ||= { p: [], n: [], c: [], h: [] }, c = rgb(color), n = g.attributes.position.count; if (this.pin) for (let i = 0; i < n; i++) b.h.push(...this.pin);
     for (const x of g.attributes.position.array) b.p.push(x); for (const x of g.attributes.normal.array) b.n.push(x); for (let i = 0; i < n; i++) b.c.push(...c); g.dispose(); geo.dispose(); return this;
   }
   box(x, y, z, w, h, d, color, mat = 'shell', { b, tx, ty, rx, ry, rz } = {}) { return this.put(shaved(w, h, d, b, tx, ty), color, mat, spot(x, y, z, rx, ry, rz)); }
@@ -59,6 +61,14 @@ class Kit { // glue shapes together, one mesh for each material
   ball(x, y, z, r, color, mat = 'shell', { sx = 1, sy = 1, sz = 1, detail = 2, flat = false, rx, ry, rz } = {}) { return this.put(new THREE.IcosahedronGeometry(r, detail), color, mat, spot(x, y, z, rx, ry, rz).multiply(new THREE.Matrix4().makeScale(sx, sy, sz)), flat); }
   ring(x, y, z, R, r, color, mat = 'metal', { arc = Math.PI * 2, from = 0, rx, ry, rz, seg = 40 } = {}) { return this.put(new THREE.TorusGeometry(R, r, 8, Math.max(6, Math.round(seg * arc / 6.283)), arc).rotateZ(from), color, mat, spot(x, y, z, rx, ry, rz)); }
   pipe(pts, r, color, mat = 'dark', seg = 20) { return this.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V)), seg, r, 9), color, mat); }
+  // a plain box from corner to corner
+  slab(x0, y0, z0, x1, y1, z1, color, mat = 'shell') { return this.put(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), color, mat); }
+  // everything as one shape, whatever it's made of. Every corner knows its own finish (mr) and what it hangs on (pin)
+  one() {
+    const B = Object.entries(this.bins), n = B.reduce((a, [, b]) => a + b.p.length / 3, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), M = new Float32Array(n * 2), H = new Float32Array(n * 4); let i = 0;
+    for (const [k, b] of B) { const l = b.p.length / 3; P.set(b.p, i * 3); N.set(b.n, i * 3); C.set(b.c, i * 3); for (let j = 0; j < l; j++) M.set(FINISH[k], (i + j) * 2); if (b.h.length) H.set(b.h, i * 4); else for (let j = 0; j < l; j++) H[(i + j) * 4 + 3] = -1; i += l; }
+    const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['mr', M, 2], ['pin', H, 4]]) g.setAttribute(k, new THREE.BufferAttribute(a, s)); return g;
+  }
   done() { const g = new THREE.Group(); for (const [k, b] of Object.entries(this.bins)) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.add(new THREE.Mesh(q, MAT[k])); } return g; }
 }
 const kit = (to, f, x = 0, y = 0, z = 0) => { const k = new Kit(); f(k); const g = k.done(); g.position.set(x, y, z); to.add(g); return g; };
@@ -70,6 +80,18 @@ const DARK = 0x272c35, STEEL = 0xc3cad3, sides = f => { f(-1); f(1); };
 // ---------- the guns. Front is -z. hold: where each hand goes. tip: where the shot comes out ----------
 // live(dt, f): f has kick [left, right], spin, next (0 or 1), t (seconds)
 const BUILD = {
+  key(P) { // the master key. It fits every door, because it brings the door along
+    const g = new THREE.Group(), BR = 0xf0c265, GO = 0xdba63f, lo = tone(P, .72), k0 = grp(g, 0, .008, -.03);
+    kit(k0, k => {
+      const loop = (x, y, R, r) => k.put(new THREE.TorusGeometry(R, r, 9, 30), BR, 'metal', new THREE.Matrix4().makeTranslation(x, y, .032)); loop(0, .054, .032, .0088); loop(-.046, .001, .0275, .008); loop(.046, .001, .0275, .008); for (const [x, y] of [[0, .096], [-.082, .001], [.082, .001]]) k.ball(x, y, .032, .0085, GO, 'metal', { detail: 1 }); // three loops, like a clover
+      k.box(0, .008, .032, .042, .042, .026, GO, 'metal', { b: .01 }); k.rod([0, 0, .03], [0, 0, -.05], .0215, .0175, BR); k.ring(0, 0, -.02, .0215, .0058, GO); k.ring(0, 0, -.045, .0195, .0058, GO); k.rod([0, 0, -.05], [0, 0, -.31], .0138, .0126, BR); k.ring(0, 0, -.13, .0146, .0042, GO); k.ring(0, 0, -.2, .0146, .0042, GO); k.ball(0, 0, -.318, .0168, BR, 'metal');
+      k.box(0, .052, -.265, .014, .084, .078, BR, 'metal', { b: .003 }); for (const [z, h] of [[-.234, .032], [-.265, .018], [-.296, .038]]) k.box(0, .094 + h / 2, z, .014, h, .016, BR, 'metal', { b: .002 }); k.box(0, .03, -.265, .0168, .012, .083, GO, 'metal', { b: .002 }); k.box(0, .062, -.265, .0168, .03, .03, P, 'shell', { b: .004 }); // the bit, with a bit of enamel
+    });
+    kit(g, k => { k.box(0, -.066, .03, .037, .1, .051, P, 'shell', { b: .012, rx: -.28 }); for (let i = 0; i < 3; i++) k.box(0, -.045 - i * .021, .0235 + i * .006, .0395, .0055, .054, lo, 'shell', { b: .002, rx: -.28 }); k.box(0, -.02, .012, .045, .025, .078, BR, 'metal', { b: .008 }); k.box(0, -.122, .046, .043, .014, .057, BR, 'metal', { b: .005, rx: -.28 }); k.ring(0, -.043, -.018, .02, .0036, BR, 'metal', { arc: Math.PI, from: Math.PI, ry: Math.PI / 2 }); });
+    const gem = lamp(k0, new THREE.IcosahedronGeometry(.0135, 1), SHOT[0], 0, .008, .044), tip = grp(k0, 0, 0, -.34), tag = grp(g, -.032, -.018, .035); // the enamel tag on its chain shows which color comes next
+    kit(tag, k => { for (let i = 0; i < 4; i++) k.ring(0, -.012 - i * .016, 0, .009, .0026, BR, 'metal', { ry: i & 1 ? Math.PI / 2 : 0, seg: 14 }); k.box(0, -.116, 0, .052, .088, .009, BR, 'metal', { b: .006 }); }); const face = lamp(tag, shaved(.041, .074, .0116, .004), SHOT[0], 0, -.116, 0), sw = { a: 0, v: 0 }; let was = 0;
+    return { g, tip, hold: { R: { at: [0, -.07, .032], rot: [-.28, 0, 0], elbow: [.17, -.27, .3] }, L: null }, live(dt, f) { const k = Math.max(...f.kick), h = Math.min(.03, dt); k0.rotation.z = -.5 + k * 1.75; k0.position.z = -.03 - k * .035; shine(gem, SHOT[f.next], .15 + k * .6); shine(face, SHOT[f.next], .04); sw.v += (-sw.a * 60 - sw.v * 3 + (k - was) * 26) * h; was = k; sw.a = Math.max(-1, Math.min(1, sw.a + sw.v * h)); tag.rotation.set(Math.sin(f.t * 2.1) * .09 + sw.a, 0, -.18); } };
+  },
   halo(P) { // a slim body with two half-rings of light floating around the front
     const g = new THREE.Group(), lo = tone(P, .8);
     kit(g, k => {
@@ -149,6 +171,7 @@ const BUILD = {
 
 // ---------- your hands on it ----------
 const SLEEVE = {
+  bell: c => ({ glove: 0xfaf6ee, tips: 0xe9e2d2, cuff: 0xe2b04a, band: 0xe2b04a, sleeve: tone(c.main, .66), fat: 1.06 }),
   astro: c => ({ glove: 0x8b95a1, tips: 0x565f6b, cuff: STEEL, band: c.trim, sleeve: c.main, fat: 1.18 }),
   mech: c => ({ glove: 0xc58f4f, tips: 0x9a6b38, cuff: 0xe9e2d2, band: tone(c.main, .72), sleeve: c.main, fat: 1.02 }),
   welder: c => ({ glove: 0xd9a25a, tips: 0xc08a44, cuff: 0xd9a25a, band: 0x8a5a2c, sleeve: c.main, fat: 1.16, flare: 1.35 }),
@@ -181,6 +204,13 @@ export const trimFor = main => { const c = new THREE.Color(main), l = .3 * c.r +
 // ---------- you, as seen through a portal. Boxes, like everyone else in here. Feet at 0, facing -z ----------
 const G1 = 0x9aa4af, G2 = 0x565f6b, WT = 0xfffaf0, DK = 0x211d1b, BROWN = 0x6b4a34;
 const DRESS = {
+  bell(b, A, T, SK) { // two rows of buttons and a hat that's too small
+    const J = tone(A, .66), D = tone(A, .46), GO = 0xe2b04a, NV = 0x22304c, SH = tone(SK, .84), HR = 0x4b3324;
+    bit(b.chest, [[0, .3, 0, .46, .52, .27, J], [0, .52, 0, .53, .11, .24, J], [0, .25, -.14, .25, .44, .012, D], ...[0, 1, 2, 3].flatMap(i => mir([[.09 + i * .008, .1 + i * .105, -.15, .036, .036, .016, GO]])), ...[0, 1, 2, 3].map(i => [0, .1 + i * .105, -.147, .14, .012, .006, GO]), ...mir([[.235, .565, 0, .12, .03, .2, GO], [.29, .53, 0, .03, .06, .18, GO]]), [0, .575, -.02, .24, .07, .22, D], [0, .575, -.135, .2, .02, .012, GO], [0, .05, 0, .49, .06, .3, D], [0, .05, -.152, .08, .06, .015, GO]]);
+    bit(b.head, [[0, .17, 0, .31, .32, .3, SK], [0, .22, .06, .33, .2, .21, HR], ...mir([[.16, .16, .0, .03, .08, .07, SK], [.07, .19, -.153, .05, .07, .012, DK], [.07, .25, -.153, .08, .018, .014, HR]]), [0, .14, -.17, .055, .06, .04, SH], [0, .075, -.153, .1, .018, .012, 0x9a4b3b], [0, .405, -.01, .27, .13, .26, J], [0, .355, -.01, .285, .035, .275, GO], [0, .475, -.01, .06, .025, .06, GO], ...mir([[.157, .2, -.02, .008, .3, .02, D]]), [0, .025, -.12, .2, .012, .02, D]]);
+    b.arms.forEach(([a, f]) => { bit(a, [[0, -.12, 0, .145, .28, .165, J]]); bit(f, [[0, -.1, 0, .135, .2, .155, J], [0, -.205, 0, .155, .05, .175, GO], [0, -.29, 0, .125, .12, .14, WT]]); });
+    b.legs.forEach(([a, f], i) => { const s = i ? 1 : -1; bit(a, [[0, -.17, 0, .195, .36, .23, NV], [s * .1, -.17, 0, .008, .36, .04, GO]]); bit(f, [[0, -.13, 0, .185, .28, .22, NV], [s * .095, -.13, 0, .008, .28, .04, GO], [0, -.31, -.03, .19, .12, .31, 0x17181c], [0, -.372, -.03, .2, .03, .33, DK]]); });
+  },
   astro(b, A, T) {
     bit(b.chest, [[0, .3, 0, .5, .5, .3, A], [0, .5, 0, .57, .15, .27, A], [0, .3, 0, .53, .3, .24, A], [0, .055, 0, .47, .1, .29, G2], [0, .055, -.15, .12, .07, .02, STEEL], [0, .3, -.17, .3, .19, .06, 0xd5dae0], [-.085, .335, -.205, .055, .055, .02, SHOT[0]], [0, .335, -.205, .055, .055, .02, SHOT[1]], [.085, .335, -.205, .055, .055, .02, 0x59c7e8], [0, .255, -.205, .2, .03, .012, G2], [0, .31, .24, .43, .54, .2, 0xd5dae0], [0, .31, .345, .3, .4, .02, G1], [0, .57, .24, .3, .05, .16, G1], [-.1, .52, .355, .06, .06, .02, SHOT[0]], [.1, .52, .355, .06, .06, .02, SHOT[1]], ...mir([[.24, .2, .2, .06, .2, .12, G2], [.2, .4, .0, .06, .34, .315, T]]), [0, .585, 0, .31, .06, .29, STEEL]]);
     bit(b.head, [[0, .22, 0, .43, .34, .42, A], [0, .22, 0, .37, .42, .36, A], [0, .22, 0, .48, .25, .33, A], [0, .22, .01, .36, .3, .46, A], [0, .22, -.2, .4, .29, .05, G2], [0, .22, -.215, .35, .24, .05, 0x18233f], [-.09, .275, -.242, .1, .055, .006, 0x9fd4ff], [-.012, .275, -.242, .03, .055, .006, 0x9fd4ff], [.1, .165, -.242, .07, .03, .006, 0x3c5a94], ...mir([[.245, .21, .0, .04, .17, .17, G1], [.27, .21, 0, .02, .1, .1, T]]), [.19, .41, -.06, .08, .07, .13, G1], [.19, .41, -.13, .055, .045, .012, 0xfff3c4], [0, .43, .02, .06, .02, .3, T]]);
@@ -221,6 +251,7 @@ const DRESS = {
 };
 // small box versions of the guns, for when you're seen from across the room
 const MINI = {
+  key: P => [[0, .0, -.12, .032, .032, .34, 0xe2b04a], [0, .06, -.24, .024, .1, .09, 0xf0c265], [0, .12, -.21, .024, .04, .02, 0xf0c265], [0, .12, -.27, .024, .05, .02, 0xf0c265], [0, .0, .06, .05, .05, .06, 0xe2b04a], ...mir([[.075, 0, .06, .05, .06, .025, 0xf0c265]]), [0, .075, .06, .06, .05, .025, 0xf0c265], [0, -.05, .05, .04, .09, .05, P], [-.05, -.07, .05, .04, .07, .012, SHOT[0]]],
   halo: P => [[0, .01, -.06, .07, .06, .24, P], [0, -.02, -.06, .05, .04, .22, DARK], [0, .01, -.2, .03, .03, .07, STEEL], [-.075, .01, -.23, .022, .12, .022, SHOT[0]], [.075, .01, -.23, .022, .12, .022, SHOT[1]], [0, .08, -.23, .13, .022, .022, STEEL], [0, -.06, -.23, .13, .022, .022, STEEL]],
   torch: P => [[0, 0, .0, .05, .05, .2, DARK], [0, 0, -.03, .058, .058, .04, P], [0, .01, -.14, .026, .026, .13, STEEL], [0, -.02, -.22, .045, .05, .06, 0xe39a63], [-.022, .045, .02, .035, .035, .1, SHOT[0]], [.022, .045, .02, .035, .035, .1, SHOT[1]]],
   twin: P => [[0, 0, 0, .12, .08, .17, P], [-.03, .005, -.16, .045, .045, .18, SHOT[0]], [.03, .005, -.16, .045, .045, .18, SHOT[1]], [-.03, .005, -.26, .055, .055, .04, STEEL], [.03, .005, -.26, .055, .055, .04, STEEL], [0, -.03, -.08, .08, .03, .24, DARK]],

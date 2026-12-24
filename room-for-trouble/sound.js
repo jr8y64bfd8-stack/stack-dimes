@@ -42,6 +42,7 @@ export function makeSound(given) {
   // a buzzy throat through two mouth shapes: goats, cats
   const mouth = (f, dur, v, wait, a, b) => { const t = ac.currentTime + wait, o = ac.createOscillator(), e = env(t, .012, dur * 1.5, v, .3); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * .94, t + dur); for (const [hz, q, g0] of [[a, 5, 1], [b, 7, .6]]) { const m = ac.createBiquadFilter(), g = ac.createGain(); m.type = 'bandpass'; m.frequency.value = hz; m.Q.value = q; g.gain.value = g0; o.connect(m); m.connect(g); g.connect(e); } o.start(t); o.stop(t + dur * 2.2); };
   const AFTER = {
+    key: k => { for (const [t, f, v] of [[.11, 620, .3], [.155, 700, .26], [.205, 540, .36]]) knock(f * k, v, { wait: t, room: .4 }); for (const [m, a, d] of [[1, .13, .6], [2.76, .05, .3]]) osc(1040 * k * m, 1036 * k * m, d, a, { type: 'triangle', wait: .21, atk: .002, room: .8 }); }, // the tumblers drop into place, and the brass rings
     twin: k => { for (const [t, f, v] of [[.15, 430, .3], [.21, 480, .26], [.275, 380, .34]]) knock(f * k, v, { wait: t }); }, // the crank ratchets round for the next one
     halo: k => { let t = .1, gap = .052; for (let i = 0; i < 8; i++) { wind(700 * k * (1 - i * .06), 300 * k, gap * 1.5, 1.5 * (1 - i / 9), { type: 'bandpass', q: 1.1, wait: t, atk: gap * .5, room: .3 }); t += gap; gap *= 1.17; } osc(236 * k, 128 * k, .62, .2, { type: 'triangle', wait: .08, atk: .05, room: .5 }); }, // the ring spins down
     torch: k => { for (let i = 0; i < 17; i++) wind(rnd(1300, 2500) * k, 700, .014, rnd(.8, 2.1) * (1 - i / 21), { type: 'bandpass', q: .8, wait: .05 + i * .0167 + rnd(0, .006), atk: .001, room: .12 }); osc(143 * k, 139 * k, .32, .24, { type: 'sawtooth', wait: .04, atk: .01, room: .1 }); }, // bacon frying
@@ -57,6 +58,11 @@ export function makeSound(given) {
       AFTER[gun]?.(k);
     },
     shoot: w => { const f = w ? 82 : 104; osc(f * 6, f, .42, .24, { bend: .15, room: .6, type: 'triangle' }); osc(f, f * .8, .45, .24, { atk: .02 }); wind(1800, 380, .26, .16, { atk: .01, room: .7 }); osc(f * 4, f * 4.04, .5, .07, { atk: .06, type: 'triangle', room: .8 }); },
+    latch: w => { const k = w ? .84 : 1; knock(215 * k, .55, { wait: .02 }); knock(150 * k, .6, { wait: .085 }); wind(1500, 600, .06, .3, { type: 'bandpass', q: 1.4, wait: .03, atk: .01, room: .3 }); }, // a bolt slides back
+    swing: w => { const k = w ? .84 : 1; for (let i = 0; i < 8; i++) osc((rnd(196, 210) + i * 8) * k, (rnd(188, 202) + i * 8) * k, .05, .085, { type: 'sawtooth', wait: .05 + i * .034 + rnd(0, .009), atk: .005, room: .3 }); wind(300, 850, .34, .4, { atk: .12, room: .8 }); thump(70 * k, .24, .2, { wait: .36 }); }, // hinges that could do with some oil
+    ding: () => { for (const [m, a, d] of [[1, .24, 1.7], [2, .06, 1], [2.76, .1, .9], [5.4, .03, .35]]) osc(1240 * m, 1238 * m, d, a, { atk: .002, room: .9 }); knock(420, .16); thump(62, .4, .3); },
+    elevator: () => { for (const [f, t] of [[740, 0], [587, .28]]) for (const [m, a, d] of [[1, .17, 1.4], [2.76, .045, .6]]) osc(f * m, f * m * .999, d, a, { atk: .002, wait: t, room: .9 }); wind(260, 420, .62, .7, { wait: .3, atk: .12, room: .7 }); thump(48, .5, .4, { wait: .92 }); },
+    springs: v => { for (let i = 0; i < 4; i++) osc(rnd(500, 620) * (1 + i * .13), rnd(380, 470) * (1 + i * .13), .07, .06 + v * .1, { type: 'triangle', wait: .03 + i * .075 + rnd(0, .02), atk: .006, room: .3 }); },
     warp: v => { osc(147, 294 + v * 90, .45, .28, { atk: .05, room: .6, type: 'triangle' }); osc(110, 220, .45, .15, { atk: .05, type: 'sawtooth', room: .3 }); wind(380, 1300 + v * 1300, .44 + v * .15, .34 + v * .2, { atk: .09, room: .9 }); },
     land: v => { thump(46, .42 + v * .45, .4); wind(900, 260, .24, .13 + v * .24, { room: .6 }); },
     thud: v => { thump(66 * rnd(), .3 + v * .4, .3); wind(900, 260, .05, .14 + v * .2, { room: .5 }); },

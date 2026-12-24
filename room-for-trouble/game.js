@@ -7,7 +7,7 @@ import { SAY } from './lines.js';
 import { LEVELS } from './levels.js';
 import { cutTiles } from './walls.js';
 import { part, dye, grp, bit, mir, blocks, Pool } from './parts.js';
-import { GUNS, LOOKS, PAINT, SKIN, light, makeGun, makeArms, makeBody } from './gear.js';
+import { GUNS, LOOKS, PAINT, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js';
 import { makeLocker } from './locker.js';
 import { blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
 import { FAINT } from './actors.js';
@@ -16,11 +16,14 @@ import { WORLD, FEATS, begin, keep, call, lostOnes, homeCount } from './world.js
 import { makeLand } from './land.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
+import { stuff, suite } from './hotel.js';
+import { SUITES } from './suites.js';
+import { makeDoors, DOOR } from './doors.js';
 import { openSaves, MOTION } from './saves.js';
 import { Hands } from './hands.js';
 import { Guide, homePortal, COLORS } from './guide.js';
 const OUT = 'out'; // the room number for outside
-const { T } = S, $ = id => document.getElementById(id), COLOR = [0xffd23f, 0xff4d94];
+const { T } = S, $ = id => document.getElementById(id), COLOR = DOOR;
 
 // what the phone remembers (saves.js keeps it safe). Motion switches nobody has touched follow the phone's Reduce Motion setting
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -76,7 +79,7 @@ function aimSun(L) { // fit the shadow picture tightly around the room, turned a
 // outside: islands, sky and everything that moves out there. Built the first time you walk out, then kept
 let isles = null, sky = null, roam = null; const haze = new THREE.Fog(0x2a2f66, 70, 900), SUN_OUT = new THREE.Vector3(.46, .66, .60).normalize(), SX = new THREE.Vector3(0, 1, 0).cross(SUN_OUT).normalize(), SY = SUN_OUT.clone().cross(SX);
 function mood() { // the light, and how far you can see
-  const out = !!S.LV.wide; hemi.color.setHex(out ? 0xd4dcff : 0xffffff); hemi.groundColor.setHex(out ? 0x8a78c8 : 0xcfe0d8); hemi.intensity = out ? 1.75 : 2.35; sun.color.setHex(out ? 0xffecd0 : 0xfff0cf); sun.intensity = out ? 3 : 1.5; scene.fog = out ? haze : null; lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
+  const out = !!S.LV.wide, inn = !out && !!SUITES[S.LV.name]; hemi.color.setHex(out ? 0xd4dcff : inn ? 0xfff1dc : 0xffffff); hemi.groundColor.setHex(out ? 0x8a78c8 : inn ? 0xe8c4ac : 0xcfe0d8); hemi.intensity = out ? 1.75 : inn ? 1.9 : 2.35; sun.color.setHex(out ? 0xffecd0 : inn ? 0xffe3b8 : 0xfff0cf); sun.intensity = out ? 3 : inn ? 1.1 : 1.5; scene.fog = out ? haze : null; lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
   if (out && !isles) { isles = makeLand(R, st, WORLD, SUN_OUT); sky = makeSky(R, st, SUN_OUT); roam = makeOutside(WORLD, st); scene.add(isles.g, sky.g, roam.glow.mesh, roam.beams, roam.home); }
   if (isles) { for (const o of [isles.g, sky.g, roam.glow.mesh, roam.beams]) o.visible = out; roam.home.visible = false; }
 }
@@ -86,9 +89,10 @@ function followSun() {
   sun.target.position.copy(SX).multiplyScalar(x).addScaledVector(SY, y).addScaledVector(SUN_OUT, z); sun.position.copy(sun.target.position).addScaledVector(SUN_OUT, 120); k.up.set(0, 1, 0); k.left = k.bottom = -half; k.right = k.top = half; k.near = 1; k.far = 230; k.updateProjectionMatrix(); sun.shadow.normalBias = .05; sun.shadow.bias = -.0003; sun.shadow.radius = 1.6;
   if (sun.shadow.mapSize.x !== px || sun.shadow.mapSize.y !== px) { sun.shadow.mapSize.set(px, px); sun.shadow.map?.dispose(); sun.shadow.map = null; }
 }
-let world = null; // walls, glass, door and pad of the room you're in
+const fittings = dt => { doors.live(s, dt); dressed?.live(s, time.value, dt); }; // doors, lifts, bells and beds
+let world = null, dressed = null; // walls, glass, door and pad of the room you're in. dressed: it's a hotel room, and hotel.js looks after all of that
 function buildRoom() {
-  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); mood(); if (S.LV.wide) { R.setClearColor(0x0a0e24); furnish(); return; } const L = S.LV, C = L.look, SOL = S.SOLIDS, cell = L.fly ? 1 : .5; R.setClearColor(C.wall); aimSun(L);
+  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x0a0e24); furnish(); return; } const L = S.LV, C = L.look, SOL = S.SOLIDS, cell = L.fly ? 1 : .5, H = SUITES[L.name]; R.setClearColor(H ? 0x2a1614 : C.wall); aimSun(L);
   const parts = { shell: { p: [], n: [], c: [], u: [] }, props: { p: [], n: [], c: [], u: [] } }, col = new THREE.Color(), memo = new Map();
   const open = q => L.air.some(b => S.inside(q, b)) && !S.inSolid(q);
   const shade = (v, n, t1, t2, mid) => {
@@ -97,10 +101,13 @@ function buildRoom() {
     for (const [x, y, z] of RAYS) sum += Math.min(1, hitWithin(o, t1[0] * x + t2[0] * y + n[0] * z, t1[1] * x + t2[1] * y + n[1] * z, t1[2] * x + t2[2] * y + n[2] * z, 2.4, list) / 2.4);
     a = .5 + .5 * Math.pow(sum / RAYS.length, .8); memo.set(key, a); return a;
   };
-  for (const { b, ax, sg, n, i, j, mid, probe, at: q } of cutTiles(SOL, open, cell, [L.hall, ...L.hot, ...(L.paint || [])])) {
-    const part = b.prop ? parts.props : parts.shell, t1 = [0, 0, 0], t2 = [0, 0, 0]; t1[i] = 1; t2[j] = 1;
-    const k = q.map(v => shade(v, n, t1, t2, mid)), order = (k[0] + k[2] > k[1] + k[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0]); if (sg < 0) order.reverse();
-    const lit = S.inside(probe, L.hall, .01), hot = n[1] > .5 && L.hot.some(h => S.inside(probe, h, .02)), pale = !b.prop && L.paint?.some(h => S.inside(probe, h)), tone = lit ? 0xffe9a8 : hot ? (b.prop ? 0xc93a1c : 0xff6a30) : pale ? 0xffffff : L.fly && b.prop && n[1] > .5 && b.max[0] - b.min[0] > 2 && b.max[2] - b.min[2] > 2 ? C.floor : b.prop ? (n[1] > .5 ? 0xfff4dc : 0xf6e3bd) : n[1] > .5 ? C.floor : n[1] < -.5 ? C.ceiling : C.wall;
+  const tiles = cutTiles(SOL, open, cell, [L.hall, ...L.hot, ...(L.paint || []), ...(H?.runner || [])]);
+  for (const t of tiles) { // k: how much light gets to each corner. order: which way to split the square, so the shading runs smooth
+    const { n, i, j, mid, at: q } = t, t1 = [0, 0, 0], t2 = [0, 0, 0]; t1[i] = 1; t2[j] = 1; const k = t.k = q.map(v => shade(v, n, t1, t2, mid)); t.order = (k[0] + k[2] > k[1] + k[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0]); if (t.sg < 0) t.order.reverse(); t.lit = S.inside(t.probe, L.hall, .01);
+  }
+  if (H) { L.no = room + 1; dressed = suite(L, H, tiles, open, { ...stuff(st, R), s, glass: glassMat, glow: ringMat }); world.add(dressed.g); furnish(); return; }
+  for (const { b, ax, n, probe, at: q, k, order, lit } of tiles) {
+    const part = b.prop ? parts.props : parts.shell, hot = n[1] > .5 && L.hot.some(h => S.inside(probe, h, .02)), pale = !b.prop && L.paint?.some(h => S.inside(probe, h)), tone = lit ? 0xffe9a8 : hot ? (b.prop ? 0xc93a1c : 0xff6a30) : pale ? 0xffffff : L.fly && b.prop && n[1] > .5 && b.max[0] - b.min[0] > 2 && b.max[2] - b.min[2] > 2 ? C.floor : b.prop ? (n[1] > .5 ? 0xfff4dc : 0xf6e3bd) : n[1] > .5 ? C.floor : n[1] < -.5 ? C.ceiling : C.wall;
     for (const o of order) {
       const v = q[o]; col.setHex(tone).multiplyScalar(lit ? .75 + .45 * k[o] : hot ? .7 + .45 * k[o] : pale ? .35 + .8 * k[o] : k[o]); if (ax === 0 && !b.prop && !lit) col.multiplyScalar(.93);
       part.p.push(...v); part.n.push(...n); part.c.push(col.r, col.g, col.b);
@@ -181,8 +188,9 @@ let models = [], tubes = []; // one for each loose box, plus a twin for whatever
 function stock() { for (const m of models) scene.remove(m.a.g, m.b.g); models = s.bodies.map(b => { const m = { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
 const talkT = {}; // who is talking, and for how long
 
-// shots in flight: a bright block with a tail of smaller ones
+// shots in flight: a key that flies ahead, with a few sparks behind it
 const shotMat = st(new THREE.MeshBasicMaterial()), shotMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.17, .17, .17), shotMat, 12); shotMesh.frustumCulled = false; shotMesh.count = 0; shotMesh.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(shotMesh);
+const keyMesh = new THREE.InstancedMesh((() => { const k = new Kit(); for (const [x, y] of [[0, .075], [-.062, 0], [.062, 0]]) k.put(new THREE.TorusGeometry(.044, .015, 5, 12).translate(x, y, .13), 0xffffff, 'shell'); k.rod([0, 0, .13], [0, 0, -.2], .02, .018, 0xffffff, 'shell', { sides: 6 }); k.slab(-.012, 0, -.19, .012, .11, -.1, 0xffffff); k.slab(-.012, .1, -.19, .012, .15, -.165, 0xffffff); return k.one(); })(), shotMat, 2); keyMesh.frustumCulled = false; keyMesh.count = 0; keyMesh.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(keyMesh);
 
 // you, as seen through a portal
 const manMat = st(new THREE.MeshLambertMaterial()), manPool = new Pool(manMat, 220), man = new THREE.Group(); let you = null; scene.add(man, manPool.mesh);
@@ -191,7 +199,9 @@ const manMat = st(new THREE.MeshLambertMaterial()), manPool = new Pool(manMat, 2
 const glassMat = st(new THREE.MeshLambertMaterial({ color: 0xdff6ff, transparent: true, opacity: .2, depthWrite: false })), jellyMat = st(new THREE.MeshLambertMaterial({ color: 0x63d98b, transparent: true, opacity: .78 }));
 let door = null, doorB = null, caps = [], lamps = [], tells = [], jellies = [], rides = [], panes = [];
 const FACES = { block: [[0, 0, 0, .74, .74, .04, O], [-.13, .07, .025, .09, .14, .02, DK], [.13, .07, .025, .09, .14, .02, DK], [0, -.1, .025, .13, .045, .02, DK]], heavy: [[0, -.12, 0, .74, .42, .05, DK], [0, .13, 0, .56, .12, .05, DK], ...mir([[.13, .26, 0, .07, .16, .05, DK]]), [0, .33, 0, .33, .07, .05, DK]] };
+const rings = [], ringMat = i => rings[i] ||= st(new THREE.MeshBasicMaterial()); // the light around a desk bell
 function furnish() {
+  if (dressed) { door = doorB = null; caps = []; lamps = []; tells = []; jellies = []; rides = []; panes = []; return; }
   const L = S.LV, put = (m, sh = true) => { m.castShadow = m.receiveShadow = sh; world.add(m); return m; }, P = L.pads; door = doorB = null; caps = []; lamps = []; tells = (L.tell || []).map(q => { const g = put(part([[0, 0, .02, 1, 1, .04, 0x2f3640]])), lamp = part([[0, 0, .04, .9, .9, .03, 0x9a3b2a]]), face = part(FACES.block, 0, 0, .06); g.position.set(...[0, 1, 2].map(i => q.n[i] ? (q.n[i] > 0 ? q.min[i] : q.max[i]) : (q.min[i] + q.max[i]) / 2)); g.quaternion.setFromUnitVectors(V3([0, 0, 1]), V3(q.n)); face.scale.setScalar(.8); g.add(lamp, face); return { lamp, q }; }); jellies = []; rides = L.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = L.wide ? [(() => { const f = paneField(L.crack, L.solid.filter(b => b.m === 'glass'), st, glassMat); world.add(f.g); return f; })()] : L.crack.map(k => { const m = crackModel(k, st, glassMat, Math.sign(L.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); if (L.door2) doorB = put(contraryDoor(L.door2));
   if (L.door) {
     const D = L.door, w = D.max[0] - D.min[0], h = D.max[1] - D.min[1]; door = put(part([[0, h / 2, 0, w, h, .22, 0xe8735a], [0, h / 2, .115, w - .3, h - .3, .03, 0xf28d74]]));
@@ -221,7 +231,7 @@ function poke(e, at) { const j = jellies.find(j => Math.abs(j.box.min[0] - e.box
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V3 = (a) => new THREE.Vector3(...a), ONE = new THREE.Vector3(1, 1, 1);
 
 // ---------- the launcher in your hands ----------
-const handScene = new THREE.Scene(), handCam = new THREE.PerspectiveCamera(50, 1, .02, 5), gun = new THREE.Group(), spinner = grp(gun, 0, -.034, -.012); let held = null, arms = null; // held: the gun you picked. spinner: it can twirl around the trigger
+const handScene = new THREE.Scene(), handCam = new THREE.PerspectiveCamera(50, 1, .02, 5), gun = new THREE.Group(), spinner = grp(gun, 0, -.034, -.012); let held = null, arms = null, seat = [0, 0, 1]; // seat: a long tool sits lower, more to the side and smaller, so it doesn't cover what you aim at. held: the gun you picked. spinner: it can twirl around the trigger
 const handSky = new THREE.HemisphereLight(0xffffff, 0x9aa9a4, .35), handKey = new THREE.DirectionalLight(0xfff0cf, 1.15); handKey.position.set(-1.5, 3, 2); handScene.add(handSky, handKey, gun); gun.scale.setScalar(.8);
 let shine = null; try { shine = light(R); } catch (e) { console.warn('no reflections', e); }
 const junk = o => o && o.traverse(q => { q.geometry?.dispose(); });
@@ -231,7 +241,7 @@ const outfit = () => ({ gun: set.gear.gun, look: set.gear.look, paint: PAINT[gun
 // put it on
 function wear() {
   const G = set.gear, { paint, suit, skin } = outfit();
-  junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms);
+  junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms); seat = GUNS.find(g => g.id === G.gun).seat || [0, 0, 1]; gun.scale.setScalar(seat[2]);
   you?.g.removeFromParent(); you = makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g);
 }
 const feel = { kick: [0, 0], back: 0, up: 0, down: 0, tx: 0, ty: 0, aim: 0, sx: 0, sy: 0, spin: 0, spinV: 0, idle: 0, twirl: 0, jam: 0, dip: 0 };
@@ -241,7 +251,7 @@ function moveGun(dt) {
   if (!f.aim) { f.tx *= Math.exp(-6 * dt); f.ty *= Math.exp(-6 * dt); } f.spinV *= Math.exp(-2.6 * dt); f.spin += f.spinV * dt;
   const busy = s.held || Math.hypot(s.p.v[0], s.p.v[2]) > .5 || !s.p.ground || inp.dyaw || inp.dpitch || f.aim; f.idle = busy ? 0 : f.idle + dt; if (f.idle > 11) { f.idle = -6; f.twirl = 1.1; snd.play('throw'); } if (f.twirl > 0 && (f.twirl -= dt) <= 0) { f.twirl = 0; snd.play('grab'); }
   const wide = Math.max(0, Math.min(1, (vw / vh - .6) / 1.2)), sp = hands.calm ? 0 : Math.min(1, Math.hypot(s.p.v[0], s.p.v[2]) / T.walk) * (s.p.ground ? 1 : 0), b = s.p.walk * 3.2, air = s.p.ground ? 0 : Math.max(-.05, Math.min(.05, -s.p.v[1] * .005)), tw = f.twirl ? 1 - f.twirl / 1.1 : 0, shake = f.jam ? Math.sin(f.jam * 60) * .06 : 0, look = Math.sin(Math.PI * tw), both = held.hold.L;
-  gun.position.set(.02 + wide * .2 + Math.sin(b) * .008 * sp + f.sx * .25, -.2 - wide * .015 - f.down * .3 - f.dip * .08 + Math.abs(Math.cos(b)) * .008 * sp + air + look * (both ? .05 : .03) + Math.sin(time.value * 1.6) * .002, -.62 + f.back * .07);
+  gun.position.set(.02 + seat[0] + wide * .2 + Math.sin(b) * .008 * sp + f.sx * .25, -.2 + seat[1] - wide * .015 - f.down * .3 - f.dip * .08 + Math.abs(Math.cos(b)) * .008 * sp + air + look * (both ? .05 : .03) + Math.sin(time.value * 1.6) * .002, -.62 + f.back * .07);
   gun.rotation.set(.13 + f.ty + f.up * .3 - f.down * .7 + f.sy + (both ? look * .2 : 0), .1 + wide * .16 + f.tx + f.sx + shake + (both ? look * .5 : 0), f.sx * .8 + shake * .5 - (both ? look * .75 : 0), 'YXZ'); spinner.rotation.x = both ? 0 : -tw * Math.PI * 4; // bored: turn it over to look at it, or twirl it if one hand is enough
   held.live(dt, { kick: f.kick, spin: f.spin, spinV: f.spinV, next: hands.next, t: time.value });
 }
@@ -254,18 +264,9 @@ function muzzle() {
 // ---------- portals ----------
 const W = T.portalW, H = T.portalH, F = .075;
 const bars = (d, o = 0, studs = []) => { const g = blocks([...studs.map(x => [x, (H + F) / 2 + F * 1.6, d / 2, .13, .13, d * 1.4, 0xffffff]), [-(W + F) / 2 - o, 0, d / 2, F, H + F * 2 + o * 2, d, 0xffffff], [(W + F) / 2 + o, 0, d / 2, F, H + F * 2 + o * 2, d, 0xffffff], [0, (H + F) / 2 + o, d / 2, W + o * 2, F, d, 0xffffff], [0, -(H + F) / 2 - o, d / 2, W + o * 2, F, d, 0xffffff]]); return g; };
-const glowTex = (() => {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 192; const g = c.getContext('2d'), im = g.createImageData(128, 192);
-  for (let y = 0; y < 192; y++) for (let x = 0; x < 128; x++) {
-    const X = Math.abs((x + .5) / 128 - .5) * (W + 1.4), Y = Math.abs((y + .5) / 192 - .5) * (H + 1.4), d = Math.hypot(Math.max(0, X - W / 2), Math.max(0, Y - H / 2)), i = (y * 128 + x) * 4;
-    im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = d > 0 ? 150 * Math.pow(Math.max(0, 1 - d / .7), 2) : 0;
-  } g.putImageData(im, 0, 0); return new THREE.CanvasTexture(c);
-})();
 const time = { value: 0 };
-const gates = COLOR.map((hex, i) => {
-  const g = new THREE.Group(); g.matrixAutoUpdate = false; g.visible = false; scene.add(g);
-  const frame = new THREE.Mesh(bars(.05, 0, i ? [-.13, .13] : [0]), st(new THREE.MeshBasicMaterial({ color: hex })));
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.4, H + 1.4).translate(0, 0, .002), st(new THREE.MeshBasicMaterial({ color: hex, map: glowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })));
+const doors = makeDoors(stuff(st, R).lux), gates = COLOR.map((hex, i) => {
+  const g = doors.doors[i].g; g.matrixAutoUpdate = false; g.visible = false; scene.add(g);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, 0, .005), st(new THREE.ShaderMaterial({
     uniforms: { t: time, c: { value: new THREE.Color(hex) } },
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -273,7 +274,7 @@ const gates = COLOR.map((hex, i) => {
       void main(){vec2 k=floor(v*vec2(6.,10.));float r=h(k),w=.5+.5*sin(t*(1.+r*2.)+r*6.28);vec2 e=abs(v-.5)*2.;float edge=max(e.x,e.y);
       gl_FragColor=vec4(c*mix(.28,.62,w*.6+edge*.4),1.);\n#include <colorspace_fragment>\n}`
   })));
-  g.add(frame, glow, face); return { g, face, mat: new THREE.Matrix4() };
+  g.add(face); return { g, face, mat: new THREE.Matrix4() };
 });
 // invisible shapes that cut each portal's opening into the picture
 const cutScene = COLOR.map(() => { const sc = new THREE.Scene(); sc.matrixWorldAutoUpdate = false; return sc; });
@@ -282,7 +283,8 @@ const depMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.Doub
 const flatGeo = new THREE.PlaneGeometry(W, H).translate(0, 0, .004), deepGeo = new THREE.BoxGeometry(W, H, .5).translate(0, 0, -.246);
 const cuts = cutScene.map(sc => { const m = new THREE.Mesh(flatGeo, cutMat); m.matrixAutoUpdate = false; m.frustumCulled = false; sc.add(m); return m; });
 // outline showing where the next portal would land
-const ghost = new THREE.Mesh(bars(.02), st(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false }))); ghost.matrixAutoUpdate = false; ghost.visible = false; scene.add(ghost);
+const ghost = new THREE.Mesh(bars(.02), st(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false }))); ghost.matrixAutoUpdate = false; // drawn as if it stood 15 cm closer to you, so a picture on the wall doesn't hide it
+ghost.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 nearer=projectionMatrix*vec4(mvPosition.xyz*(1.-.15/max(.5,length(mvPosition.xyz))),1.);gl_Position.z=nearer.z/nearer.w*gl_Position.w;'); }; ghost.visible = false; scene.add(ghost);
 
 // in the flying rooms: a dotted line to where you'll come down, and a frame waiting for a portal
 const spot = new THREE.Mesh(bars(.05, .1), st(new THREE.MeshBasicMaterial({ color: 0xffffff }))); spot.matrixAutoUpdate = false; spot.visible = false; scene.add(spot);
@@ -301,7 +303,7 @@ function burst(c, n, r, u, hex, count = 20) {
   }
 }
 function puff(p, d, hex) { const k = new THREE.Color(hex); for (let i = 0; i < 7 && live.length < 48; i++) live.push({ p, v: S.add(S.mul(d, 2 + Math.random() * 3), [Math.random() * 2 - 1, Math.random() * 2, Math.random() * 2 - 1]), t: 0, d: .16 + Math.random() * .16, k }); }
-const PIV = new THREE.Vector3(), EU = new THREE.Euler(), SC = new THREE.Vector3();
+const PIV = new THREE.Vector3(), EU = new THREE.Euler(), SC = new THREE.Vector3(), QT = new THREE.Quaternion(), AXIS = new THREE.Vector3(0, 0, 1);
 // a pane goes to pieces: flat shards, thrown the way it was hit
 function shatter(k, at, dir, v) {
   const w = [0, 1, 2].map(i => k.max[i] - k.min[i]), cols = [0xf2fbff, 0xcdeffd, 0xa9dcf0].map(h => new THREE.Color(h));
@@ -309,9 +311,9 @@ function shatter(k, at, dir, v) {
 }
 const poof = (at, hex = 0xfff3dc, n = 16) => { const k = new THREE.Color(hex); for (let i = 0; i < n && live.length < 200; i++) { const a = Math.random() * 6.28; live.push({ p: S.add(at, [Math.cos(a) * .2, Math.random() * .4 - .2, Math.sin(a) * .2]), v: [Math.cos(a) * (1 + Math.random() * 2), 1 + Math.random() * 2, Math.sin(a) * (1 + Math.random() * 2)], t: 0, d: .35 + Math.random() * .3, k }); } };
 function drawFlying() {
-  let n = 0; const k = new THREE.Color();
-  for (const f of s.fly) { f.from ??= muzzle(f.which); const a = f.t / f.T; k.setHex(COLOR[f.which]); for (let i = 0; i < 5 && n < 12; i++) { const u = Math.max(0, a - i * .07), z = 1 - i * .18; M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - u), S.mul(f.to, u))), Q.setFromEuler(EU.set(f.t * 22 + i, f.t * 15, i)), new THREE.Vector3(z, z, z)); shotMesh.setMatrixAt(n, M4); shotMesh.setColorAt(n++, k); } }
-  shotMesh.count = n; if (n) { shotMesh.instanceMatrix.needsUpdate = true; shotMesh.instanceColor.needsUpdate = true; }
+  let n = 0, m = 0; const k = new THREE.Color();
+  for (const f of s.fly) { f.from ??= muzzle(f.which); const a = f.t / f.T; k.setHex(COLOR[f.which]); if (m < 2) { const d = S.norm(S.sub(f.to, f.from)); M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - a), S.mul(f.to, a))), Q.setFromUnitVectors(SC.set(0, 0, -1), new THREE.Vector3(...d)).multiply(QT.setFromAxisAngle(AXIS, f.t * 26)), new THREE.Vector3(1, 1, 1)); keyMesh.setMatrixAt(m, M4); keyMesh.setColorAt(m++, k); } for (let i = 1; i < 5 && n < 12; i++) { const u = Math.max(0, a - i * .07), z = .55 - i * .1; M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - u), S.mul(f.to, u))), Q.setFromEuler(EU.set(f.t * 22 + i, f.t * 15, i)), new THREE.Vector3(z, z, z)); shotMesh.setMatrixAt(n, M4); shotMesh.setColorAt(n++, k); } }
+  shotMesh.count = n; keyMesh.count = m; for (const q of [shotMesh, keyMesh]) if (q.count) { q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; }
 }
 function moveBits(dt) {
   live = live.filter(b => (b.t += dt) < b.d);
@@ -404,13 +406,13 @@ function pose() {
   for (const t of tells) dye(t.lamp, s.pads[t.q.pad].on ? 0xa6f56a : 0x8a3324);
   for (const m of rides) m.live(.016); for (const m of panes) m.live();
   for (const c of caps) { const q = s.pads[c.userData.i]; c.position.y = c.userData.y + .11 - Math.max(q.t, q.short ? .3 + Math.sin(time.value * 30) * .04 : 0) * .075; } // not heavy enough: it strains
-  s.pads.forEach((q, i) => { dye(caps[i], q.on ? 0x9be36a : S.LV.pads[i].need > 1 ? 0xe0a13c : 0xf28d74); if (lamps[i]) dye(lamps[i], q.on ? 0xa6f56a : 0x8a3324); });
+  s.pads.forEach((q, i) => { if (caps[i]) dye(caps[i], q.on ? 0x9be36a : S.LV.pads[i].need > 1 ? 0xe0a13c : 0xf28d74); if (lamps[i]) dye(lamps[i], q.on ? 0xa6f56a : 0x8a3324); });
   const now = time.value; for (const f of tubes) f.m.live(f.a, Math.min(.05, Math.max(0, now - (f.was ?? now)))), f.was = now;
 }
 const away = new THREE.PerspectiveCamera(1, 1, .1, .2); away.position.set(0, 9000, 0); away.rotation.x = Math.PI / 2; away.updateMatrixWorld(); let frames = 0; // looks at nothing
 function draw() {
   const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); if (out) { followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
-  fillBoxes(); manPool.fill(man); if (!prI || !(frames++ & 1)) { R.shadowMap.needsUpdate = true; for (const m of mats) m.stencilRef = 0; if (out) { isles.showAll(); sky.g.visible = false; } R.render(scene, away); if (out) sky.g.visible = true; }
+  fillBoxes(); manPool.fill(man); if (!prI || !(frames++ & 1)) { R.shadowMap.needsUpdate = true; for (const m of mats) m.stencilRef = 0; if (out) { isles.showAll(); sky.g.visible = false; } dressed?.cast(true); R.render(scene, away); dressed?.cast(false); if (out) sky.g.visible = true; }
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
   R.setScissor(0, 0, vw, vh); R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
@@ -425,9 +427,9 @@ let shout = '', shoutT = 0, stepped = 0, wide = false; // wide: the door is open
 const pick = a => a[Math.random() * a.length | 0], quiet = {};
 // a speech bubble that follows whoever is talking
 function say(who, mood, force, body) {
-  const now = s.time, box = SAY[who], found = mood === 'grab' && body?.it?.lost && !body.met; if (!box || !box[mood] || (!force && !found && now < (quiet[who] || 0))) return;
+  const now = s.time, box = who === 'block' && dressed ? { ...SAY.block, ...SAY.trunk } : SAY[who], found = mood === 'grab' && body?.it?.lost && !body.met; if (!box || !box[mood] || (!force && !found && now < (quiet[who] || 0))) return;
   quiet[who] = now + 2.4; if (found) body.met = true; const text = found ? body.it.lost.found : pick(box[mood]), old = bubbles.find(b => b.who === who && (!body || !b.body || b.body === body)); if (old) { old.el.remove(); bubbles.splice(bubbles.indexOf(old), 1); }
-  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny' }[who]; el.lastChild.textContent = text; $('talk').append(el);
+  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: dressed ? 'Trunk' : 'Block', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny' }[who]; el.lastChild.textContent = text; $('talk').append(el);
   bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46 }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
 }
 const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there are more goats outside
@@ -452,19 +454,19 @@ function reactOut(e) {
   if (e.k === 'confetti') { poof(e.at, [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff][Math.random() * 5 | 0], 14); if (Math.random() < .3) snd.play('pop', 1 + Math.random() * 10 | 0); }
   if (e.k === 'feat') { toasts.push([e.name, e.what, e.id === 'all' ? 'course' : 'feat']); bank(); save(); }
 }
-const WHY = { flat: 'No flat spot big enough for a portal there', glass: 'Shots stop at glass', jelly: 'Not on jelly', door: 'Not on a door', soft: 'Portals only stick to bare walls and floors', hall: 'Not in the way out' }; let whys = {};
+const WHY = { flat: 'No room for a door there', glass: 'Keys bounce off glass', jelly: 'Too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
 function react() {
   for (const e of s.events) {
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
     if (e.k === 'launch') { snd.play('launch', e.which, set.gear.gun); feel.kick[e.which] = 1; feel.back = 1.5; feel.up = 1.5; feel.spinV = 26; kick = Math.max(kick, 3.5); const f = s.fly.find(f => f.which === e.which); if (f) { f.from = muzzle(e.which); puff(f.from, f.d, COLOR[e.which]); } }
-    if (e.k === 'shoot') { const p = s.portals[e.which]; snd.play('shoot', e.which); burst(p.c, p.n, p.r, p.u, COLOR[e.which]); }
-    if (e.k === 'fizzle') { const why = WHY[e.why]; if (why && (whys[e.why] = (whys[e.why] || 0) + 1) < 3) { shout = why; shoutT = 2.2; } snd.play('fizzle'); feel.jam = .3; if (e.at) puff(e.at, [0, 1, 0], 0x9aa3a0); $('cross').classList.add('no'); setTimeout(() => $('cross').classList.remove('no'), 180); }
+    if (e.k === 'shoot') { const p = s.portals[e.which]; snd.play('shoot', e.which); snd.play('latch', e.which); if (S.openPair(s)) snd.play('swing', e.which); burst(p.c, p.n, p.r, p.u, COLOR[e.which]); }
+    if (e.k === 'fizzle') { const why = dressed && e.why === 'flat' ? 'No door goes on wood' : WHY[e.why]; if (why && (whys[e.why] = (whys[e.why] || 0) + 1) < 3) { shout = why; shoutT = 2.2; } snd.play('fizzle'); feel.jam = .3; if (e.at) puff(e.at, [0, 1, 0], 0x9aa3a0); $('cross').classList.add('no'); setTimeout(() => $('cross').classList.remove('no'), 180); }
     if (e.k === 'warp') snd.play('warp', v);
     if (e.k === 'bodywarp') { const wild = box && e.v > 15; if (!wild || (e.b.trips & 1)) snd.play('warp', wild ? .4 : 0); say(e.who, wild ? 'loop' : 'warp', false, e.b); }
     if (e.k === 'land') { snd.play('land', v); feel.dip = Math.min(1, v * 1.6); }
     if (e.k === 'thud') snd.play(e.who === 'cat' || e.who === 'carton' ? 'pat' : e.who === 'tiny' ? 'land' : 'thud', v);
-    if (e.k === 'boing') { snd.play('boing', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
+    if (e.k === 'boing') { snd.play('boing', v); if (dressed) snd.play('springs', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); dressed?.poke({ ...e, at: b ? b.c : s.p.e }); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
     if (e.k === 'windup' || e.k === 'miss') snd.play(e.k); if (e.k === 'miss') say('flop', 'miss');
     if (e.k === 'slapped') { snd.play('slapped'); if (!e.who) { feel.dip = 1; kick += 15; } }
     if (e.k === 'tink') { snd.play('tink', Math.min(1, e.v / 12)); if (box) say(e.who, 'tink', false, e.b); if (e.box.need) { panes.forEach(m => m.k === e.box && m.hit(e.lamps)); for (let i = 0; i < e.lamps; i++) snd.play('lamp', i); shout = `${['No lamps', 'One lamp', 'Two lamps', 'Three lamps', 'Four lamps'][e.lamps]}. It takes five`; shoutT = 2.4; } }
@@ -488,7 +490,7 @@ function react() {
     if (['bleat', 'meow', 'purr', 'hop', 'nudge', 'twitch'].includes(e.k)) snd.play(e.k, e.n || 0);
     if (e.k === 'jump') snd.play('jump');
     if (e.k === 'say') say(e.who, e.mood, true, e.b);
-    if (e.k === 'padon') { snd.play('on'); if (e.all) { snd.play('door'); wide = true; } if (e.load === 'block' || e.load === 'fake') say(e.load, 'pad', false, e.b); }
+    if (e.k === 'padon') { snd.play(dressed ? 'ding' : 'on'); if (e.all) { snd.play(dressed ? 'elevator' : 'door'); wide = true; } if (e.load === 'block' || e.load === 'fake') say(e.load, 'pad', false, e.b); }
     if (e.k === 'padoff') { snd.play('off'); if (wide) snd.play('door'); wide = false; }
     if (e.k === 'win') { snd.play('win'); bankWin(); setTimeout(showWin, 500); }
     if (s.out) reactOut(e);
@@ -603,7 +605,7 @@ const bank = () => { if (room === OUT && s.out) saved.world = keep(s); }; // put
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
-  bank(); pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); hands.start(s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); dj(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; $('rName').textContent = L.wide ? 'Free roam' : `Room ${n + 1}`; $('rWhat').textContent = L.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go');
+  bank(); pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); hands.start(s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); dj(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; $('rName').textContent = L.wide ? 'Free roam' : `Room ${n + 1}`; $('rWhat').textContent = L.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go');
 }
 const restart = () => { if (room === OUT) { bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
 // the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
@@ -629,7 +631,7 @@ function racks(which) {
   rack = which; locker.show(which); const G = set.gear, isGun = which === 'gun', list = isGun ? GUNS : LOOKS, at = isGun ? G.gun : G.look; for (const [id, on] of [['tabGun', isGun], ['tabYou', !isGun]]) $(id).ariaSelected = on;
   const pick = f => { f(); locker.wear(outfit()); save(); racks(which); }, own = (box, items, now, paint, put) => { box.textContent = ''; items.forEach((it, i) => { const b = document.createElement('button'); b.className = 'dot'; b.role = 'radio'; b.ariaChecked = i === now; b.ariaLabel = it[0]; b.style.setProperty('--c', '#' + it[1].toString(16).padStart(6, '0')); b.onclick = () => pick(() => put(i)); box.append(b); }); };
   $('styles').textContent = ''; for (const it of list) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = it.name; b.ariaPressed = it.id === at; b.onclick = () => pick(() => { if (isGun) G.gun = it.id; else G.look = it.id; }); $('styles').append(b); }
-  const any = document.createElement('button'), roll = n => Math.random() * n | 0; any.className = 'chip any'; any.textContent = 'Surprise me'; any.onclick = () => pick(() => { if (isGun) { G.gun = GUNS[roll(GUNS.length)].id; G.paint[G.gun] = roll(PAINT.length); } else { G.look = LOOKS[roll(LOOKS.length)].id; G.suit[G.look] = roll(PAINT.length); } }); $('styles').append(any);
+  const roll = n => Math.random() * n | 0; $('any').onclick = () => pick(() => { if (isGun) { G.gun = GUNS[roll(GUNS.length)].id; G.paint[G.gun] = roll(PAINT.length); } else { G.look = LOOKS[roll(LOOKS.length)].id; G.suit[G.look] = roll(PAINT.length); } });
   own($('colors'), PAINT, isGun ? gunInk() : suitInk(), 0, i => { if (isGun) G.paint[G.gun] = i; else G.suit[G.look] = i; }); own($('skins'), SKIN.map((c, i) => ['Skin tone ' + (i + 1), c]), G.skin, 0, i => { G.skin = i; }); $('skins').hidden = isGun || !LOOKS.find(l => l.id === G.look).face;
 }
 $('tabGun').onclick = () => racks('gun'); $('tabYou').onclick = () => racks('you'); $('gearDone').onclick = () => dress(false); $('gearBtn').onclick = () => dress(true, 'menu'); $('gearBtn2').onclick = () => dress(true, 'start');
@@ -698,7 +700,7 @@ function tick(dt) {
   turnHead(dt);
   if (tuning) { s.p.yaw += inp.dyaw; s.p.pitch = Math.max(-1.5, Math.min(1.5, s.p.pitch + inp.dpitch)); moveGun(dt); inp.dyaw = inp.dpitch = 0; return; } // setting the look speed: the room holds still, only your head moves
   hands.frame(dt, { x: stick ? inp.x : kx, y: stick ? inp.y : ky, dyaw: inp.dyaw, dpitch: inp.dpitch, jump: inp.jump }, !!eyeP); snd.time(hands.speed); if ((songT += dt) > 380) dj();
-  showLanding(); embers(dt); react(); moveGun(dt); hud(dt); moveBubbles(dt); inp.dyaw = inp.dpitch = 0; inp.jump = false;
+  showLanding(); embers(dt); react(); moveGun(dt); fittings(dt); hud(dt); moveBubbles(dt); inp.dyaw = inp.dpitch = 0; inp.jump = false;
   const sp = S.len(s.p.v), want = hands.speed < .8 ? -5 : Math.max(0, Math.min(12, (sp - 6) * .8)); kick = hands.calm ? 0 : kick + (want - kick) * Math.min(1, dt * 7);
 }
 let was = 0, useless = 0, pinned = 0, worst = 0;

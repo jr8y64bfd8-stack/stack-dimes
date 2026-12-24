@@ -22,13 +22,13 @@ export function makeLocker(R, env) {
   const key = new THREE.DirectionalLight(0xfff1dc, 2.3), rim = new THREE.DirectionalLight(0x8fb2ff, 2.1); key.position.set(2.4, 3.4, 4); rim.position.set(-3.2, 2.2, -3); sc.add(key, rim, new THREE.HemisphereLight(0xcdd8ff, 0x3a3350, .75));
   const pool = new Pool(new THREE.MeshStandardMaterial({ roughness: .72, metalness: 0, envMap: env, envMapIntensity: .55 }), 240); sc.add(pool.mesh);
 
-  const turn = { gun: { y: .7, x: .22, v: 0 }, you: { y: Math.PI - .5, x: 0, v: 0 } }, shelf = grp(sc, 0, 1.18, 0), spin = grp(shelf), stage = grp(sc); let tab = 'gun', piece = null, toy = null, body = null, t = 0, idle = 9, mix = 0, hop = 0, next = 0; const f = { kick: [0, 0], spin: 0, spinV: 0 };
+  const turn = { gun: { y: .7, x: .22, v: 0 }, you: { y: Math.PI - .5, x: 0, v: 0 } }, shelf = grp(sc, 0, 1.18, 0), spin = grp(shelf), stage = grp(sc); let tab = 'gun', piece = null, toy = null, body = null, t = 0, idle = 9, mix = 0, hop = 0, next = 0; const f = { kick: [0, 0], spin: 0, spinV: 0 }, home = new THREE.Vector3(), room = [.36, .33]; // home: puts the middle of the tool in the middle of the picture. room: how much of the picture it needs
   const junk = o => o && o.traverse(q => q.geometry?.dispose());
   return {
     // put on what's picked: { gun, look, paint, suit, skin } with the colors already looked up
     wear(g) {
       junk(piece?.g); junk(toy?.g); piece?.g.removeFromParent(); body?.g.removeFromParent();
-      piece = makeGun(g.gun, g.paint); piece.g.position.set(0, .015, .06); spin.add(piece.g); body = makeBody(g.look, g.suit, g.skin, g.gun, g.paint); body.mini.visible = false; stage.add(body.g); toy = makeGun(g.gun, g.paint); toy.g.scale.setScalar(1.28); toy.g.position.set(...toy.hold.R.at.map(v => -v * 1.28)); toy.g.position.y += .02; body.hand.add(toy.g);
+      piece = makeGun(g.gun, g.paint); piece.g.position.set(0, 0, 0); piece.g.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(piece.g), size = box.getSize(new THREE.Vector3()); box.getCenter(home).negate(); room[0] = Math.max(.36, size.z * 1.25); room[1] = Math.max(.33, size.y * 1.5); piece.g.position.copy(home); spin.add(piece.g); body = makeBody(g.look, g.suit, g.skin, g.gun, g.paint); body.mini.visible = false; stage.add(body.g); toy = makeGun(g.gun, g.paint); toy.g.scale.setScalar(1.28); toy.g.position.set(...toy.hold.R.at.map(v => -v * 1.28)); toy.g.position.y += .02; body.hand.add(toy.g);
     },
     show(which) { if (which !== tab) idle = 9; tab = which; },
     drag(dx, dy) { const q = turn[tab]; q.y += dx * .011; q.v = dx * .011 * 60; q.x = Math.max(-.5, Math.min(1, q.x + dy * .006)); idle = 0; },
@@ -38,14 +38,14 @@ export function makeLocker(R, env) {
     tick(dt) {
       t += dt; idle += dt; for (const q of Object.values(turn)) { if (idle > .02) { q.y += q.v * dt; q.v *= Math.exp(-3.2 * dt); } } if (idle > 2.6) turn[tab].y += dt * .32 * Math.min(1, idle - 2.6); mix += ((tab === 'you' ? 1 : 0) - mix) * (1 - Math.exp(-9 * dt));
       f.kick = f.kick.map(k => k * Math.exp(-9 * dt)); f.spinV *= Math.exp(-2.6 * dt); f.spin += f.spinV * dt; const st = { ...f, next, t }; piece.live(dt, st); toy.live(dt, { ...st, kick: [0, 0] });
-      const k = Math.max(...f.kick); shelf.visible = mix < .6; spin.rotation.set(turn.gun.x, turn.gun.y, 0, 'XYZ'); spin.position.set(0, Math.sin(t * 1.3) * .004, 0); piece.g.position.z = .06 + k * .02; stand.visible = stage.visible = mix > .02;
+      const k = Math.max(...f.kick); shelf.visible = mix < .6; spin.rotation.set(turn.gun.x, turn.gun.y, 0, 'XYZ'); spin.position.set(0, Math.sin(t * 1.3) * .004, 0); piece.g.position.z = home.z + k * .02; stand.visible = stage.visible = mix > .02;
       let up = 0, roll = 0; if (hop) { hop += dt; const q = hop / .85; if (q >= 1) hop = 0; else { up = Math.sin(Math.PI * q) * .3; roll = (q * q * (3 - 2 * q)) * Math.PI * 2; } }
       const deep = body.live({ walk: 0, go: 0, air: up ? Math.min(1, up * 4) : 0, pitch: -.05 + Math.sin(t * .8) * .03, t, h: up ? 1.6 - Math.min(.5, up) : 1.6 }); body.g.rotation.set(0, 0, 0); stage.position.set(0, up + .9 * (1 - Math.cos(roll)) , 0); stage.rotation.set(0, turn.you.y, 0); body.g.position.set(0, .9 * (Math.cos(roll) - 1) * 0, 0); if (roll) { body.g.position.y = 0; body.g.rotation.x = roll; stage.position.y = up + .9 - .9 * Math.cos(roll); body.g.position.z = -.9 * Math.sin(roll); } shade.material.opacity = 1 - Math.min(.7, up * 1.2);
       stand.rotation.y = t * .12; world.rotation.y = Math.sin(t * .02) * .06;
     },
     // pad: how much of the screen the controls cover
     draw(vw, vh, pad) {
-      const top = 30, W = vw - pad.right, H = vh - pad.bottom - top, tan = Math.tan(cam.fov * Math.PI / 360), fit = (w, h) => Math.max(h * vh / H, w * vh / W) / (2 * tan), far = fit(.36, .33) * (1 - mix) + fit(1.5, 2.3) * mix; // far enough back to fit
+      const top = 30, W = vw - pad.right, H = vh - pad.bottom - top, tan = Math.tan(cam.fov * Math.PI / 360), fit = (w, h) => Math.max(h * vh / H, w * vh / W) / (2 * tan), far = fit(...room) * (1 - mix) + fit(1.5, 2.3) * mix; // far enough back to fit
       cam.aspect = vw / vh; cam.setViewOffset(vw, vh, pad.right / 2, (pad.bottom - top) / 2, vw, vh); cam.position.set(0, 1.2 + (1.02 - 1.2) * mix + far * .05, far); cam.lookAt(0, 1.2 + (.94 - 1.2) * mix, 0); cam.updateProjectionMatrix();
       sc.updateMatrixWorld(); pool.fill(stage.visible ? body.g : null); R.setScissorTest(false); R.setViewport(0, 0, vw, vh); R.clear(true, true, true); R.render(sc, cam);
     }
