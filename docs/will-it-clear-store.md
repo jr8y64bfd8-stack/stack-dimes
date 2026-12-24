@@ -24,6 +24,7 @@ The app package is `will-it-clear-app/` (read its README). GitHub's Macs build i
 - **Privacy Policy URL:** https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/privacy.html
 - **Marketing URL:** leave blank
 - **Made for Kids:** No
+- **Mac and Apple Vision Pro:** under Pricing and Availability, untick making the iPhone/iPad app available on them for 1.0. It hasn't been tried there
 
 ## Price (owner's call)
 - **Free.** No money from it yet, the most downloads. Matches the web version, which is free.
