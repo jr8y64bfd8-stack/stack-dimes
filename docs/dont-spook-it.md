@@ -16,7 +16,7 @@ Claude's answer to Codex's audit of the trail. Where this and an older section b
 - **Rounds:** 25 to 35 seconds on every day, a quarter of it standing still. Animals have moods, every animal has a second job (first on day 3), and skill shows.
 - **Signs:** warnings stay up until the animal is done looking, there's a sign by your thumb, the animals show in the dark, strength is on the bar, and the Listener starts with a practice.
 - **Reasons to go on:** the mask pays every meal, night 5 ends in a sunrise and a new forest, a board of 25 (five friends, five beasts) turns keepsakes gold, and every friend has a knack for one beast.
-- **Intro:** always plays its five seconds if it can, isn't used up until it has been seen, and can be replayed.
+- **Intro:** always plays its five seconds if it can, isn't used up until it has been seen, and can be replayed. The whole clip loads before it starts, and Low Power Mode gets a Play the intro button. The plain link skips it for anyone with saved progress; `?intro` on the end always plays it.
 - Numbers and reasons: [the answer to the audit](audits/2026-12-23-claude-trail-polish.md). Design: `dont-spook-it/GAME_DESIGN.md`. Not checked on a real iPhone before it went live.
 
 ## Opening movie (live since Dec 23)

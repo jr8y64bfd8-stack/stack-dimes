@@ -1,9 +1,9 @@
 // The front of the machine: pulse, torch, steering, sound. Nothing here has to be touched to weld.
-import { $, G, mc, save, path } from './state.js?v=3';
-import { CUPS, CAPS } from './cups.js?v=3';
-import { ORDERS, tools, opener, cups } from './path.js?v=3';
-import { canTilt, tilt } from './hands.js?v=3';
-import { snd } from './sound.js?v=3';
+import { $, G, mc, save, path } from './state.js?v=4';
+import { CUPS, CAPS } from './cups.js?v=4';
+import { ORDERS, tools, opener, cups } from './path.js?v=4';
+import { canTilt, tilt } from './hands.js?v=4';
+import { snd } from './sound.js?v=4';
 
 const HZ = [.5, .6, .8, 1, 1.2, 1.5, 1.8, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 18, 20, 25, 33, 50, 75, 100, 125, 150, 200, 300, 500], LIM = { weld: [15, 250, 5], pon: [10, 90, 5], pamp: [5, 95, 5] };
 export const hzT = v => v % 1 ? v.toFixed(1) : String(v);

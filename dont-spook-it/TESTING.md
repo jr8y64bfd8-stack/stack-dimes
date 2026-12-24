@@ -18,10 +18,10 @@ Small and large phone if you have both.
 - Mute, both sliders, the vibration switch, and every world's own track.
 - Ten minutes in Snow and ten at night: heat, battery and smoothness.
 
-## 2026-12-23 intro-fix, a branch that isn't live
+## 2026-12-23 the intro, live
 
 - The owner opened the live link and got no intro. That link skips it on purpose for anyone with saved progress. `?intro` on the end always plays it.
-- First run in Safari's own engine (WebKitGTK 2.52.6 on Linux, software 3D). The live version froze on the first picture in 2 of 3 starts and then counted as seen. Without the game around it the same clip froze about half the time, so it's the engine. Fetching the whole file first: 7 of 7 starts, 1 replay, and 2 with the file 3 seconds late, all played to the end.
+- First run in Safari's own engine (WebKitGTK 2.52.6 on Linux, software 3D). The version before this froze on the first picture in 2 of 3 starts and then counted as seen. Without the game around it the same clip froze about half the time, so it's the engine. Fetching the whole file first: 7 of 7 starts, 1 replay, and 2 with the file 3 seconds late, all played to the end.
 - Low Power Mode was simulated by refusing to play without a tap, in both engines. The button shows, the tap plays all of it.
 - loading-test.py now covers a freeze halfway, a freeze on the first picture, the tap button at 320 and 390, and no tap at all.
 - The rest of the game in the same engine: a new player through day 1 and night 1, days 3, 4 and 6, the ending, the start screen and the map. No errors, and everything drew right.

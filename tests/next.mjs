@@ -10,6 +10,8 @@ const at = f => new URL(DIR + f, import.meta.url), text = f => readFileSync(at(f
 globalThis.window = globalThis;
 for (const file of ['sim', 'fast', 'bead', 'fastb']) await import(DIR + file + '.js');
 const { Weld, Bot } = window.TIG;
+// the live game's own model, to compare with
+const LIVE = DIR === '../' ? null : await (async () => { const mine = window.TIG; for (const f of ['sim', 'fast']) await import(`../${f}.js?live`); const t = window.TIG.Weld; window.TIG = mine; return t; })();
 const P = await import(DIR + 'path.js'), { fault, liveWeave } = await import(DIR + 'coach.js'), { Deposits } = await import(DIR + 'deposits.js'), { CUPS } = await import(DIR + 'cups.js'), { Rock } = await import(DIR + 'rock.js');
 
 /* ---------- progression ---------- */
@@ -123,10 +125,10 @@ test('it only suggests a bigger cup if you own one', () => {
 
 /* ---------- weaving and walking with one thumb ---------- */
 // A real thumb: up and down in a bit of an arc, starts off center and creeps. push = pixels to the left on purpose. Returns the average speed in in/min, or the grade of a whole weld
-function rocked(joint, way, { hz = 1.3, px = 32, push = 0, sec = 14, still = false, lift = 1e9, whole = false, plain = false, done = null }) {
-  const m = new Weld('weave', joint), d = new Deposits(m), rock = new Rock(), dt = 1 / 60; m.gasR = .56; m.walk = way === 'walk' ? { step: .07, swing: m.J.swing } : null; if (plain) d.braid = { step() { }, next() { } }; let t = 0, off = 0, x0 = 0, t0 = 0;
+function rocked(joint, way, { hz = 1.3, px = 32, push = 0, sec = 14, still = false, lift = 1e9, whole = false, plain = false, done = null, model = Weld, amps = 0 }) {
+  const m = new model('weave', joint), d = new Deposits(m), rock = new Rock(), dt = 1 / 60; m.gasR = .56; m.walk = way === 'walk' ? { step: .07, swing: m.J.swing } : null; if (plain) d.braid = { step() { }, next() { } }; let t = 0, off = 0, x0 = 0, t0 = 0;
   for (let i = 0; i < 60 * (whole ? 110 : 40); i++) {
-    const go = t > 0 || m.on && m.pw > .17, end = whole && m.x >= 2.98; if (go) t += dt; if (end) off += dt; m.at = m.J.amps * Math.max(0, 1 - off / 1.6); m.zt = .102; m.dab = go && !end;
+    const go = t > 0 || m.on && m.pw > .17, end = whole && m.x >= 2.98; if (go) t += dt; if (end) off += dt; m.at = (amps || m.J.amps) * Math.max(0, 1 - off / 1.6); m.zt = .102; m.dab = go && !end;
     const y = still ? 0 : Math.sin(t * hz * 6.2832) * px + 11 + Math.sin(t * .7) * 9, x = still ? 0 : (y - 11) * .35 - push; rock.drive(m, dt, go && !end && t < lift ? x : null, y);
     m.step(); m.step(); m.surface(dt); d.step(dt); m.events.length = 0;
     if (!whole && t > 3 && !t0) { t0 = t; x0 = m.x; } if (!whole && t > sec) return (m.x - x0) / (t - t0) * 60; if (whole && m.everOn && !m.on && m.offT > 2.4) { d.finish(); done?.(d); return d.grade(); }
@@ -146,6 +148,23 @@ test('a whole weave and a whole walk pass with nothing but rocking and Filler he
   for (const [j, way] of [['vee', 'weave'], ['tee', 'walk']]) { const r = rocked(j, way, { whole: true }); assert.equal(r.part, 1); assert.ok(r.total >= 90, `${way} scored ${r.total}`); }
 });
 
+/* ---------- parking the torch ---------- */
+// strike, wait for the puddle, never move. rod: is Filler held. Returns [seconds to a hole or null, seconds of warning before it, what's left]
+function parked(joint, way, amps, rod, sec = 40) {
+  const line = way === 'line', m = new Weld(line ? 'line' : 'weave', joint), d = new Deposits(m), dt = 1 / 60; m.gasR = .56; m.walk = way === 'walk' ? { step: .07, swing: m.J.swing } : null; m.vt = m.yt = 0; let warn = null, go = false;
+  for (let t = 0; t < sec; t += dt) { go ||= m.pw > .15; m.at = amps; m.zt = .102; m.dab = rod && go; m.step(); m.step(); m.surface(dt); d.step(dt); m.events.length = 0; if (warn === null && m.risk > .9) warn = t; if (m.hole) return [t, t - warn, d]; } return [null, 0, d];
+}
+test('park a weave and it falls through: as fast as a stringer when it’s hot, and sooner or later at any heat', () => {
+  const [a] = parked('tee', 'line', 200, false), [b] = parked('tee', 'weave', 200, false); assert.ok(Math.abs(a - b) < .3, `stringer ${a.toFixed(1)} s, weave ${b.toFixed(1)} s`);
+  for (const [j, way, amps, lo, hi] of [['vee', 'weave', 200, 10, 20], ['tee', 'walk', 150, 15, 30], ['vee', 'weave', 150, 20, 35]]) { const [t, warn] = parked(j, way, amps, true), n = `${j} at ${amps} A with Filler held`; assert.ok(t > lo && t < hi, `${n}: ${t}`); assert.ok(warn > 3, `${n}: only ${warn.toFixed(1)} s of warning`); }
+});
+test('a weave that blows through still gets drawn, graded and scrapped', () => {
+  const [t, , d] = parked('butt', 'weave', 150, true); assert.ok(t < 10); d.finish(); d.all(); d.pack(); const r = d.grade(); assert.equal(r.hole, true); assert.ok(r.total <= 35); assert.match(says({ hole: true }, { way: 'weave', slow: 0 }), /sat still too long/);
+});
+test('a weave that keeps moving comes out exactly like it does in the live game, even way too hot', { skip: !LIVE }, () => {
+  for (const [j, way, amps] of [['vee', 'weave', 200], ['tee', 'walk', 173]]) { const run = model => { let m; const r = rocked(j, way, { whole: true, hz: .7, amps, model, done: d => { m = d.m; } }); return [r, m]; }, [a, x] = run(Weld), [b, y] = run(LIVE); assert.notEqual(x.constructor, y.constructor); assert.deepEqual(a, b); for (const k of ['h', 'H', 'F', 'ox', 'pk']) assert.ok(Buffer.from(x[k].buffer).equals(Buffer.from(y[k].buffer)), `${j} ${k}`); }
+});
+
 /* ---------- what a finished weave looks like ---------- */
 const lobes = (joint, way, o) => { let b; rocked(joint, way, { whole: true, ...o, done: d => { d.braid.pack(); b = d.braid; } }); const p = b.p, g = p.slice(1).map((q, i) => q.x - p[i].x).slice(4, -3), a = g.reduce((x, y) => x + y, 0) / g.length; return { p, wide: b.wide, gap: a, rough: Math.sqrt(g.reduce((x, y) => x + (y - a) ** 2, 0) / g.length) / a }; };
 test('a weave or a walk sets in two rows of lapped lobes, one toe and then the other', () => {
@@ -160,13 +179,15 @@ test('the lobes are only in the drawing. The weld and the score don’t know abo
 });
 test('a weave tells you to hold Filler, and tells you again if you let go', () => {
   const m = { everOn: true, on: true, area: 0, noRod: false, dabs: [], path: 0, t: 5, bead: { rv: [] } }, c = { PW: .2, near: 2, blow: .4, swung: 5, fed: 5, pace: 3 }, wv = { way: 'weave', joint: 'vee' };
-  assert.match(liveWeave(m, c)[0], /Hold Filler down/); m.dabs = [.5]; assert.match(liveWeave(m, c)[0], /Keep holding/); m.bead.rv = [1, 2, 3]; m.path = 1; assert.equal(liveWeave(m, c)[0], ''); assert.match(liveWeave(m, { ...c, fed: 3 })[0], /Don’t let go of Filler/);
+  assert.match(liveWeave(m, { ...c, close: true })[0], /blow through/); assert.match(liveWeave(m, c)[0], /Hold Filler down/); m.dabs = [.5]; assert.match(liveWeave(m, c)[0], /Keep holding/); m.bead.rv = [1, 2, 3]; m.path = 1; assert.equal(liveWeave(m, c)[0], ''); assert.match(liveWeave(m, { ...c, fed: 3 })[0], /Don’t let go of Filler/);
   assert.match(says({ starved: true }, wv), /Hold Filler down/); assert.match(says({ sProf: .4 }, { ...wv, fed: .4 }), /let up on Filler/); assert.doesNotMatch(says({ sProf: .4 }, { ...wv, fed: .98 }), /let up/);
 });
 
 /* ---------- files ---------- */
-test('the weld math is the same file the live game uses', { skip: DIR === '../' }, () => {
-  for (const f of ['sim', 'bead', 'fast', 'fastb', 'holes', 'tube', 'motion', 'trials', 'cups', 'look']) assert.ok(readFileSync(at(f + '.js')).equals(readFileSync(new URL(`../${f}.js`, import.meta.url))), f + '.js was changed');
+test('the weld math is the live game’s, plus the one change the owner asked for: a parked weave lets go', { skip: DIR === '../' }, () => {
+  const undo = s => s.replace(/ {6}\/\/ Weaves and walks\. The puddle[^]*?\n {6}\}\n/, '').replace('this.risk > 1)', 'this.area > this.J.blow * .40)').replace(' xs: X0, fwd: 0, sit: 0, risk: 0,', '').replace(/ {4}park: 10, sag: \.015,[^\n]*\n/, '');
+  for (const f of ['sim', 'fast']) assert.equal(undo(text(f + '.js')), readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), f + '.js has some other change in it');
+  for (const f of ['bead', 'fastb', 'holes', 'tube', 'motion', 'trials', 'cups', 'look']) assert.ok(readFileSync(at(f + '.js')).equals(readFileSync(new URL(`../${f}.js`, import.meta.url))), f + '.js was changed');
 });
 test('the offline copy has every file, all on the same version, and nothing comes off the internet', () => {
   const sw = text('sw.js'), v = sw.match(/const V = (\d+)/)[1], list = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(q => q[1]), has = f => assert.ok(list.includes(f), f + ' is missing from sw.js');

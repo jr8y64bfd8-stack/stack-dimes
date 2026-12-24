@@ -30,7 +30,7 @@ export function live(m, c) {
 export function liveWeave(m, c) {
   const { PW, near, blow } = c, going = m.dabs.length || m.noRod && m.path > .2;
   if (!m.everOn) return ['Tap Strike']; if (!m.on) return ['Hold still. Gas is covering the crater'];
-  if (m.area > blow * .36) return ['About to blow through. Move!', 1]; if (near < .03) return ['At the line. Tap Stop and hold still'];
+  if (c.close) return ['About to blow through. Move!', 1]; if (near < .03) return ['At the line. Tap Stop and hold still'];
   if (PW < .12) return going ? ['Puddle’s dying. Slow down or more heat', 1] : ['Hold still. Let the puddle form'];
   if (!m.dabs.length && !m.noRod) return ['Puddle’s ready. Hold Filler down']; if (m.noRod && m.path < .05) return ['Puddle’s ready. Start rocking'];
   if (!m.noRod && m.t - c.fed > 1.2) return ['Don’t let go of Filler. Hold it the whole way', 1]; if (!m.noRod && m.bead.rv.length < 3) return ['Keep holding. Rock the stick up and down'];

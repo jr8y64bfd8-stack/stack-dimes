@@ -1,4 +1,4 @@
-import { RAD, WALL } from './tube.js?v=3';
+import { RAD, WALL } from './tube.js?v=4';
 // What each joint looks like in 3D. The weld model works in (u, z): u across the weld, z out of it toward the torch.
 // Plates are drawn in world inches, y up and z toward you. T and lap sit with one plate flat on the bench, so they're turned 45 degrees.
 const S2 = Math.SQRT1_2, T = .12, NT = T * S2, E = .0012, GV = .155 / 1.303, bv = Math.hypot(1, 1.303), FAR = 9;
