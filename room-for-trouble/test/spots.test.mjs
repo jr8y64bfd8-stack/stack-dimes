@@ -1,0 +1,49 @@
+// Where portals are allowed to open. They slide to the nearest spot that fits, but never through a wall, a pane or a door, and never out of the room
+import { strict as assert } from 'node:assert';
+import * as S from '../sim.js'; import { LEVELS } from '../levels.js'; import * as W from '../world.js'; import { dice, suite, SEED, QUICK } from './kit.mjs';
+const { test, end } = suite(), f1 = v => v.map(x => x.toFixed(2)).join(', '), rnd = (a, b) => a + Math.random() * (b - a), dir = () => S.norm([rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)]);
+const stand = (s, eye) => { s.p.e = eye; s.p.v = [0, 0, 0]; s.p.ground = true; };
+// what stands between where the shot landed and where the portal opened? Walk from one to the other and feel around at three heights off the surface. A rail only gets in the way of the lowest one
+const IN = (p, b) => p[0] > b.min[0] && p[0] < b.max[0] && p[1] > b.min[1] && p[1] < b.max[1] && p[2] > b.min[2] && p[2] < b.max[2];
+function between(things, hit, { c, n }) {
+  const l = S.len(S.sub(c, hit)); if (l < .02) return null; const lo = [0, 1, 2].map(k => Math.min(hit[k], c[k]) - .7), hi = [0, 1, 2].map(k => Math.max(hit[k], c[k]) + .7);
+  for (const b of things) { if (lo.some((v, k) => v > b.max[k] || hi[k] < b.min[k])) continue; for (let t = 0; t <= 1; t += .01 / l) if ([.03, .3, S.T.fence].every(up => IN([0, 1, 2].map(k => hit[k] + (c[k] - hit[k]) * t + n[k] * up), b))) return b; } return null;
+}
+
+test('both colors at the foot of a pane: the second one stays on your side', () => {
+  let tries = 0; for (let n = 0; n < LEVELS.length; n++) {
+    const s = S.newState(n), air = LEVELS[n].air; dice(SEED * 91 + n);
+    for (const b of S.extras(s, .95, [...s.p.e])) { if (b.max[1] - b.min[1] < 1.2) continue; const t = b.max[0] - b.min[0] < b.max[2] - b.min[2] ? 0 : 2, o = 2 - t; if (b.max[t] - b.min[t] > .4) continue; // t: through the pane, o: along it
+      for (let i = 0; i < (QUICK ? 300 : 1500); i++) {
+        const side = Math.random() < .5 ? -1 : 1, p = [0, b.min[1], 0]; p[t] = (side < 0 ? b.min[t] : b.max[t]) + side * rnd(0, .9); p[o] = rnd(b.min[o] + 1.6, b.max[o] - 1.6); if (b.max[o] - b.min[o] < 3.3) p[o] = (b.min[o] + b.max[o]) / 2; const eye = [p[0], p[1] + S.T.eye, p[2]]; eye[t] += side * rnd(1, 4); eye[o] += rnd(-1.5, 1.5);
+        if (!air.some(q => eye.every((v, k) => v > q.min[k] + .3 && v < q.max[k] - .1)) || S.inSolid(eye)) continue; stand(s, eye); s.portals = [null, null]; const d = S.norm(S.sub(p, eye)), a = S.aim(s, 0, eye, d); if (!a.spot || a.spot.n[1] < .9 || S.len(S.sub(a.hit.p, p)) > .4) continue;
+        s.portals[0] = { ...a.spot, k: 0 }; const c = S.aim(s, 1, eye, d); tries++; if (!c.spot) continue; const at = (c.spot.c[t] - (b.min[t] + b.max[t]) / 2) * side; assert(at > 0 || Math.abs(c.spot.c[o] - (b.min[o] + b.max[o]) / 2) > (b.max[o] - b.min[o]) / 2, `room ${n + 1}, ${LEVELS[n].name}: standing at ${f1(eye)}, both shots at ${f1(a.hit.p)}. The second one opened at ${f1(c.spot.c)}, behind the pane`);
+      } } }
+  assert(tries > (QUICK ? 800 : 5000), 'only ' + tries + ' tries'); return tries + ' tries';
+});
+
+test('a portal never slides through anything, and never opens outside the room', () => {
+  let shots = 0; for (let n = 0; n < LEVELS.length; n++) {
+    const A = LEVELS[n].air, s = S.newState(n), vol = A.map(b => (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) * (b.max[2] - b.min[2])), all = vol.reduce((a, b) => a + b), things = [...S.SOLIDS, ...S.extras(s, .95)]; dice(SEED * 77 + n);
+    const place = () => { for (;;) { let r = Math.random() * all, i = 0; while (r > vol[i] && i < A.length - 1) r -= vol[i++]; const p = [0, 1, 2].map(k => rnd(A[i].min[k] + .3, A[i].max[k] - .3)); if (!S.inSolid(p)) return p; } };
+    for (let i = 0; i < (QUICK ? 1500 : 12000); i++) {
+      const o = place(), d = dir(); stand(s, o); s.portals = [null, null]; const a = S.aim(s, 0, o, d); if (a.spot && i % 2) s.portals[0] = { ...a.spot, k: 0 };
+      const near = a.hit && i % 5 ? S.norm(S.sub(S.add(a.hit.p, [rnd(-.7, .7), rnd(-.7, .7), rnd(-.7, .7)]), o)) : d, b = S.aim(s, 1, o, near); if (!b.spot) continue; shots++; const say = `room ${n + 1}, ${LEVELS[n].name}: a shot from ${f1(o)} landed at ${f1(b.hit.p)} and opened at ${f1(b.spot.c)}`;
+      const front = S.add(b.spot.c, S.mul(b.spot.n, .02)); assert(A.some(q => front.every((v, k) => v > q.min[k] - .01 && v < q.max[k] + .01)), say + ', which is not in the room');
+      const w = between(things, b.hit.p, b.spot); assert(!w, say + (w ? `, through ${f1(w.min)} .. ${f1(w.max)}` : ''));
+    } } return shots + ' portals';
+});
+
+test('16 the strip under the second ledge does not open a hole in the wall', () => { const s = S.newState(15), o = [8.7, 3.86, -2.3]; stand(s, o); const a = S.aim(s, 0, o, S.norm([.39, .899, .198])); assert(a.hit && a.hit.n[1] < -.9, 'this shot should land on the underside of the strip'); assert(!a.spot, a.spot && 'it opened at ' + f1(a.spot.c)); });
+
+test('it still slides past a rail', () => { const s = S.newState(2), o = [.4, 8.5, .05]; stand(s, o); const a = S.aim(s, 0, o, S.norm([0, 1, -.05])); assert(a.spot, 'nothing opened'); assert(S.len(S.sub(a.spot.c, a.hit.p)) > .6, 'it did not have to slide'); return `${f1(a.hit.p)} to ${f1(a.spot.c)}`; });
+
+test('outside it never slides through a wall either', () => {
+  const s = S.newState(W.WORLD); W.begin(s); dice(SEED * 53); let shots = 0, moved = 0; const all = [...S.SOLIDS, ...S.extras(s, .95)], big = S.SOLIDS.filter(b => [0, 1, 2].filter(k => b.max[k] - b.min[k] > 1).length > 1);
+  for (let i = 0; i < (QUICK ? 3000 : 40000); i++) { // stand a few steps from something, and shoot both colors at it
+    const b = big[Math.floor(Math.random() * big.length)], p = [0, 1, 2].map(k => rnd(b.min[k], b.max[k])), k = Math.floor(Math.random() * 3), up = Math.random() < .5; p[k] = up ? b.max[k] : b.min[k]; const o = S.add(p, S.mul(dir(), rnd(2, 7))); if (S.inSolid(o)) continue;
+    stand(s, o); s.portals = [null, null]; const a = S.aim(s, 0, o, S.norm(S.sub(p, o))); if (a.spot) s.portals[0] = { ...a.spot, k: 0 }; const c = S.aim(s, 1, o, S.norm(S.sub(S.add(p, [rnd(-.7, .7), rnd(-.7, .7), rnd(-.7, .7)]), o))); if (!c.spot) continue;
+    shots++; if (S.len(S.sub(c.hit.p, c.spot.c)) > .3) moved++; const w = between(all, c.hit.p, c.spot); assert(!w, `a shot from ${f1(o)} landed at ${f1(c.hit.p)} and opened at ${f1(c.spot.c)}` + (w ? `, through ${f1(w.min)} .. ${f1(w.max)}` : ''));
+  } assert(shots > (QUICK ? 500 : 5000), 'only ' + shots); return shots + ' portals, ' + moved + ' of them had to slide';
+});
+end();

@@ -29,6 +29,7 @@ function goat(s, a, dt) {
   const b = a.b, to = flat(b.c, s.p.e), far = len(to), sees = far < 11 && Math.abs(s.p.e[1] - 1 - b.c[1]) < 2.2 && clear(s, add(b.c, [0, .35, 0]), add(s.p.e, [0, -.5, 0]));
   if (a.mode === 'out') {
     if (a.t < 1.4 && !a.warned) { a.warned = true; s.events.push({ k: 'twitch' }); }
+    if (!b.held && b.touch && a.t > (LV.faint || FAINT) - 2.6 && upness(b) > .9 && len(b.v) < .5 && len(b.w) < .8) { wake(b); b.v[1] = 2.2; b.w = mul(qRot(b.q, [0, 0, 1]), Math.random() < .5 ? 4 : -4); } // came down on all four feet: over she goes anyway
     if (a.t <= 0) { a.warned = false; a.mode = 'idle'; a.t = 1.3; b.upright = true; b.nograb = true; b.face = Math.atan2(-to[0], -to[2]); wake(b); b.v[1] = Math.max(b.v[1], 2.4); say(s, 'goat', 'wake', a.b); s.events.push({ k: 'bleat' }); if (s.held === b) { b.held = false; s.held = null; butt(s, a, norm(to), .6); } }
     return;
   }

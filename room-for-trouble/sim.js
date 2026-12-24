@@ -54,7 +54,8 @@ export const T = {
   walk: 4.6, gravity: 16, jump: 5.8, step: 0.36,
   airAccel: 16, maxSpeed: 26, floorPop: 6.2,
   reach: 2.9, hold: 1.55, throwSpeed: 9.5,
-  snapToFloor: 0.75
+  snapToFloor: 0.75,
+  fence: 0.6 // a portal slides past anything that sticks out less than this
 };
 
 // ---------- the room you are in ----------
@@ -234,9 +235,21 @@ export function extras(s, open = 0.98, p = s.p.e) {
 const extent = (r, u, e) => [0, 1, 2].map(i => Math.abs(r[i]) * (T.portalW / 2 + e) + Math.abs(u[i]) * (T.portalH / 2 + e));
 // everything that matters around one spot on a flat surface: what sticks out of it, and what it's made of
 function nearby(s, p, n) {
-  const ax = Math.abs(n[0]) > 0.5 ? 0 : Math.abs(n[1]) > 0.5 ? 1 : 2, i = (ax + 1) % 3, j = (ax + 2) % 3, R = 3, f = p[ax] + n[ax] * 0.05, k = p[ax] - n[ax] * 0.03;
+  const ax = Math.abs(n[0]) > 0.5 ? 0 : Math.abs(n[1]) > 0.5 ? 1 : 2, i = (ax + 1) % 3, j = (ax + 2) % 3, R = 3, up = n[ax] > 0, a = up ? p[ax] + 1e-4 : p[ax] - 0.05, z = up ? p[ax] + 0.05 : p[ax] - 1e-4, k = p[ax] - n[ax] * 0.03;
   const close = b => b.min[i] < p[i] + R && b.max[i] > p[i] - R && b.min[j] < p[j] + R && b.max[j] > p[j] - R;
-  const walls = near(p); return { ax, i, j, front: [...walls, ...extras(s, 0.95, p), LV.hall].filter(b => b && b.min[ax] < f && b.max[ax] > f && close(b)), back: walls.filter(b => b.min[ax] < k && b.max[ax] > k && close(b)) };
+  const walls = near(p), front = [...walls, ...extras(s, 0.95, p), LV.hall].filter(b => b && b.min[ax] < z && b.max[ax] > a && close(b)); // anything in the first 5 cm off the surface
+  return { ax, i, j, front, tall: front.filter(b => (up ? b.max[ax] - p[ax] : p[ax] - b.min[ax]) > T.fence), back: walls.filter(b => b.min[ax] < k && b.max[ax] > k && close(b)) };
+}
+// can it slide from p to c without going through something? Past a rail is fine. Through a wall, a pane or a door is not
+function sameSide(q, p, c) {
+  const { i, j } = q, di = c[i] - p[i], dj = c[j] - p[j];
+  for (const b of q.tall) {
+    let t0 = 0, t1 = 1;
+    if (Math.abs(di) < 1e-9) { if (p[i] <= b.min[i] || p[i] >= b.max[i]) continue; } else { const u = (b.min[i] - p[i]) / di, v = (b.max[i] - p[i]) / di; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+    if (Math.abs(dj) < 1e-9) { if (p[j] <= b.min[j] || p[j] >= b.max[j]) continue; } else { const u = (b.min[j] - p[j]) / dj, v = (b.max[j] - p[j]) / dj; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+    if (t0 < t1) return false;
+  }
+  return true;
 }
 const backed = (q, a0, a1, b0, b1) => { const { i, j } = q; for (const b of q.back) if (b.min[i] < a0 && b.max[i] > a1 && b.min[j] < b0 && b.max[j] > b1) return true; return false; }; // is there one box behind all of this?
 function fits(q, c, r, u, n, other) {
@@ -267,7 +280,7 @@ export function look(s, o, d, max = LV.range || 60, maxHops = 0) {
   }
 }
 
-// Where would a portal land if you aimed here? Slides to the nearest spot that fits.
+// Where would a portal land if you aimed here? Slides to the nearest spot that fits, on your side of whatever stands there.
 const TRY = [0.5, 0.5, 0.5];
 export function aim(s, which, o, d) {
   const h = look(s, o, d);
@@ -291,18 +304,18 @@ export function aim(s, which, o, d) {
       if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue;
       const e = flatLen(i, j) * st; if (e >= bd || e > 1.5) continue;
       const a = i * st, b = j * st; for (let k = 0; k < 3; k++) TRY[k] = h.p[k] + (r[k] * a + up[k] * b);
-      if (fits(q, TRY, r, up, n, other)) { best = [TRY[0], TRY[1], TRY[2]]; bd = e; }
+      if (fits(q, TRY, r, up, n, other) && sameSide(q, h.p, TRY)) { best = [TRY[0], TRY[1], TRY[2]]; bd = e; }
     }
     if (!best) continue;
     // tighten up against the edge it slid away from
     if (bd > 0) for (const step of [0.05, 0.025, 0.0125]) for (const ax of [r, up]) {
       const k = dot(sub(h.p, best), ax); if (Math.abs(k) < step) continue;
-      const c = add(best, mul(ax, Math.sign(k) * step)); if (fits(q, c, r, up, n, other)) best = c;
+      const c = add(best, mul(ax, Math.sign(k) * step)); if (fits(q, c, r, up, n, other) && sameSide(q, h.p, c)) best = c;
     }
     // a low one on a wall drops to the floor, so you can walk in
     if (Math.abs(n[1]) < 0.5) {
       const foot = best[1] - T.portalH / 2, g = groundUnder(add(best, mul(n, 0.3)), foot + 0.02), dy = foot - g;
-      if (dy > 0.001 && dy <= T.snapToFloor) { const c = [best[0], best[1] - dy, best[2]]; if (fits(q, c, r, up, n, other)) best = c; }
+      if (dy > 0.001 && dy <= T.snapToFloor) { const c = [best[0], best[1] - dy, best[2]]; if (fits(q, c, r, up, n, other) && sameSide(q, h.p, c)) best = c; }
     }
     return { hit: h, spot: { c: best, n, u: up, r } };
   }

@@ -10,3 +10,7 @@ for (let n = 0; n < LEVELS.length; n++) {
   const [oh, oa] = count(old); was += oh > 0; bad += hits; console.log(String(n + 1).padStart(2), L.name.padEnd(18), 'before:', String(oh).padStart(3), 'overlaps', oa.toFixed(2).padStart(6), 'm2   now:', hits, '  tiles', old.length, '->', tiles.length, '  ' + ms.toFixed(0) + ' ms');
 }
 console.log(bad ? 'FAIL' : 'ok', 'rooms that had flicker before:', was, 'now:', bad ? 'some' : 0); process.exitCode = bad ? 1 : 0;
+// the far shadows outside (land.js) are swapped into three.js's own shader text. If a new three.js words it differently, say so here
+const { ShaderChunk, ShaderLib } = await import('../vendor/three.module.min.js'), found = [...ShaderChunk.lights_fragment_begin.matchAll(/getShadow\(\s*directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \]\s*\)/g)].length;
+const gone = [['vertexShader', ['color_vertex', 'common', 'shadowmap_vertex']], ['fragmentShader', ['common', 'shadowmap_pars_fragment', 'lights_fragment_begin']]].flatMap(([k, l]) => l.filter(n => !ShaderLib.lambert[k].includes(`#include <${n}>`)));
+console.log(found === 1 && !gone.length ? 'ok' : 'FAIL', `the far shadows still fit into this three.js (${found} match${gone.length ? ', missing ' + gone : ''})`); if (found !== 1 || gone.length) process.exitCode = 1;

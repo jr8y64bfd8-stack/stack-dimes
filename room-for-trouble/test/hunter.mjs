@@ -50,6 +50,11 @@ const MOVES = {
   shot(g, L, k = one([0, 1])) {
     if (g.s.held) return; const t = one(targets(L)), across = [t[0], R(.8, 4), one(L.air).max[2]], over = [t[0], t[1] + 20, t[2]], near = S.add(g.at, [R(-2, 2), -1.6, R(-2, 2)]), any = S.add(g.at, S.mul(dir(), 6)); g.look(one([t, across, over, near, any, any]), .1, 1.2); g.press(k); g.until(() => !g.s.fly.length, .4);
   },
+  // both colors at the same spot, at the foot of a pane, a door or a post. If the second one opens behind it, take somebody along and go through
+  sneak(g, L) {
+    if (g.s.held) g.grabButton(); const b = one(S.extras(g.s, .95).filter(b => b.max[1] - b.min[1] > 1.2)); if (!b) return; const p = [R(b.min[0] - .9, b.max[0] + .9), b.min[1], R(b.min[2] - .9, b.max[2] + .9)]; g.walk(p[0], p[2], { near: R(1.2, 3), max: 4 });
+    for (const k of [0, 1]) { g.look(p, .03, 1.2); g.press(k); g.until(() => !g.s.fly.length, .4); } if (Math.random() < .8) MOVES.take(g); MOVES.into(g); if (g.s.held) MOVES.set(g, L);
+  },
   into(g) { const k = one([0, 1]); if (!S.openPair(g.s)) return; const c = g.s.portals[k].c, n = g.s.trips; g.walk(c[0] - g.s.portals[k].n[0] * .5, c[2] - g.s.portals[k].n[2] * .5, { near: .08, max: 4, stop: () => g.s.trips > n }); g.wait(R(0, 1)); },
   feed(g) { const k = one([0, 1]), p = g.s.portals[k]; if (!g.s.held || !S.openPair(g.s)) return MOVES.take(g); if (p.n[1] > .5) { try { g.dropIn(k, one([[0, 1], [1, 0], [0, -1], [-1, 0]])); } catch { return; } if (Math.random() < .7) { g.wait(R(0, 3)); MOVES.shot(g, S.LV, 1 - k); } } else { g.walk(p.c[0] + p.n[0] * 3, p.c[2] + p.n[2] * 3, { near: .5, max: 3 }); g.look(p.c, .05, 1); g.until(() => false, R(0, .5), { y: 1 }); if (g.s.held) g.press(0); g.wait(1); } },
   out(g, L) { const G = mid(L.goal); g.walk(G[0], G[2], { near: .1, max: R(1.5, 5) }); },
@@ -64,17 +69,18 @@ const STUBBORN = {
   throwing(g, L) { const at = one(targets(L)); for (let i = 0; i < 5 && !news(g); i++) { MOVES.take(g); MOVES.hurl(g, L, at); } },
   lobbing(g, L) { const at = one(targets(L)); for (let i = 0; i < 5 && !news(g); i++) MOVES.lob(g, L, at); },
   stacking(g, L) { for (let i = 0; i < 3 && !news(g); i++) { MOVES.take(g); MOVES.set(g, L); } },
+  sneaking(g, L) { for (let i = 0; i < 6 && !g.won; i++) { try { MOVES.sneak(g, L); } catch (e) { if (/CHEAT/.test(e.message)) throw e; } MOVES.out(g, L); } },
   looping(g, L) { if (g.s.held) g.grabButton(); g.look(S.add(g.at, [R(-1, 1), -2, R(-1, 1)]), .1, 1); g.press(0); g.look(S.add(g.at, [.01, 4, 0]), .1, 1); g.press(1); g.wait(.4); for (let i = 0; i < 3 && !news(g); i++) { MOVES.take(g); MOVES.feed(g, L); } }
 };
 // something just opened or broke: go and see
 const news = g => { const n = (g.seen.smash || 0) + (g.seen.padon || 0) + (g.seen.door2 || 0); if (n === g.old) return false; g.old = n; return true; };
-const BAG = ['take', 'take', 'hurl', 'hurl', 'lob', 'lob', 'set', 'set', 'pair', 'pair', 'shot', 'into', 'into', 'feed', 'feed', 'out', 'out', 'out', 'door', 'onto', 'roam', 'stay', 'leap'];
+const BAG = ['take', 'take', 'hurl', 'hurl', 'lob', 'lob', 'set', 'set', 'pair', 'pair', 'sneak', 'shot', 'into', 'into', 'feed', 'feed', 'out', 'out', 'out', 'door', 'onto', 'roam', 'stay', 'leap'];
 
 // one run. Hands back the player: g.won, and g.told is the story
 export function hunt(room, seed, seconds = 50) {
   dice(seed); const g = new Player(room, { wobble: 8 }); g.air = 0; g.swung = false; g.old = 0;
   g.watch = () => { const n = g.seen.launch || 0; if (!g.p.ground) g.air += n - (g.shotsWas || 0); g.shotsWas = n; if (S.LV.tee && g.seen.slapped && !g.swung) g.swung = true; };
-  while (g.s.time < seconds && !g.won) { const t0 = g.s.time; try { const k = Math.random(); if (k < .45) STUBBORN[one(['throwing', 'throwing', 'lobbing', 'lobbing', 'stacking', 'looping'])](g, S.LV); else MOVES[one(BAG)](g, S.LV); if (Math.random() < .5) MOVES.out(g, S.LV); } catch (e) { if (/CHEAT/.test(e.message)) throw e; } if (g.s.time === t0) g.wait(.1); }
+  while (g.s.time < seconds && !g.won) { const t0 = g.s.time; try { const k = Math.random(); if (k < .45) STUBBORN[one(['throwing', 'throwing', 'lobbing', 'lobbing', 'stacking', 'looping', 'sneaking', 'sneaking'])](g, S.LV); else MOVES[one(BAG)](g, S.LV); if (Math.random() < .5) MOVES.out(g, S.LV); } catch (e) { if (/CHEAT/.test(e.message)) throw e; } if (g.s.time === t0) g.wait(.1); }
   g.wise = g.won && !!IDEA[S.LV.name](g); g.early = !!STEP[S.LV.name]?.(g); return g;
 }
 if (import.meta.url === 'file://' + process.argv[1]) {

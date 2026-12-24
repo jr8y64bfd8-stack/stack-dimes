@@ -18,6 +18,8 @@ const BREAKS = [
   ['you come out of a portal with a tenth of your speed', 'sim.js', 'p.v = mapDir(a, b, p.v); teleportView', 'p.v = mul(mapDir(a, b, p.v), .1); teleportView', 'fly rooms'],
   ['blocks come out with half their speed', 'sim.js', 'b.v = mapDir(a, k, b.v);', 'b.v = mul(mapDir(a, k, b.v), .5);', 'blocks'],
   ['portals fit anywhere, strips and rails or not', 'sim.js', 'b.min[j] < b1 && b.max[j] > b0) return false; // something is in the way', 'b.min[j] < b1 && b.max[j] > b0) continue;', 'rooms fly'],
+  ['a portal slides through glass and walls', 'sim.js', '&& sameSide(q, h.p, TRY)', '', 'spots'],
+  ['a portal can open inside a wall', 'sim.js', 'b.min[ax] < z && b.max[ax] > a && close(b)', 'b.min[ax] < (up ? z : a) - 1e-9 && b.max[ax] > (up ? z : a) + 1e-9 && close(b)', 'spots'],
   ['a block falls out of a loop', 'sim.js', 'if (b.v[1] < -5) for (const p of s.portals)', 'if (false) for (const p of s.portals)', 'blocks'],
   ['the marker is two meters off', 'sim.js', "return { p, n: best.n, t: t + q * best.t / l, path,", "return { p: add(p, [0, 0, -2]), n: best.n, t: t + q * best.t / l, path,", 'fly hands'],
   // throwing and holding

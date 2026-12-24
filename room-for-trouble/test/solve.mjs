@@ -130,7 +130,9 @@ export const SOLVE = {
   'Batter up'(g) {
     const b = g.body('block'); g.wait(.3); g.go(-1, -.2, { near: .3 }); g.portal(0, [6, 1, 1.9]); g.go(-3, .6, { near: .3 }); g.portal(1, [-3, 3.4, 6]);
     for (let i = 0; i < 6 && !glassGone(); i++) { g.take(b); g.go(1.3, -.9, { near: .15, slow: true }); g.throwAt([4.1, .9, 2]); g.until(glassGone, 3.4); } g.need(glassGone(), 'the glass held. Best was ' + (g.best || 0).toFixed(1)); g.need(g.seen.slapped, 'Flop never swung'); g.wait(1.2);
-    g.go(-3, -1.5, { near: .3 }); if (!pad(g)) { g.take(b); g.go(-3, -3.8, { near: .3 }); g.put(-3, -5.8, [0, 1.6]); } g.need(pad(g), 'block missed the pad, it is at ' + f1(b.c)); g.go(-4.5, -6, { near: .3 }); g.go(-3.4, -7.5, { near: .3 }); g.exit();
+    g.go(-3, -1.5, { near: .3 }); for (let i = 0; i < 4 && !g.won; i++) { // (he can land on the pad by himself, in a spot where you bump him off again on your way past)
+      if (!pad(g)) { g.take(b); g.go(-3, -3.8, { near: .3 }); g.put(-3, -5.8, [0, 1.6]); } if (!pad(g)) continue; const side = b.c[0] > -3 ? -4.6 : -1.4; g.walk(side, -4, { near: .3 }); g.walk(side, -7, { near: .3 }); g.walk(-3, -7.6, { near: .3 }); g.walk(-3, -11.4, { near: .1, max: 5 }); if (!g.won) g.walk(-3, -7.4, { near: .4 });
+    } g.need(g.won, 'did not get out, pad ' + pad(g) + ', block at ' + f1(b.c));
   },
   'Return to sender'(g) {
     const b = g.body('block'); g.wait(.3); g.take(b); g.go(1.5, -1.1, { near: .1, slow: true }); g.look([0, .4, -1.1], .03); g.wait(.4); g.grabButton(); g.still(b, 3); g.need(Math.abs(b.c[0]) < .85 && b.c[2] < 0, 'block is not on the low end, it is at ' + f1(b.c));
