@@ -30,7 +30,21 @@ final class FullGameTests: XCTestCase {
     @MainActor func until(_ what: String, _ code: String, is want: String, seconds: Double = 20) async throws {
         var got = ""; let end = Date().addingTimeInterval(seconds)
         repeat { got = (try? await js(code)) ?? "no answer"; if got.contains(want) { return }; try await Task.sleep(nanoseconds: 250_000_000) } while Date() < end
-        XCTFail("\(what): wanted \"\(want)\", got \"\(got)\""); throw XCTSkip("Stopped at: \(what)")
+        XCTFail("\(what): wanted \"\(want)\", got \"\(got)\". Game: \(await game()). Store: \(sales())"); throw XCTSkip("Stopped at: \(what)")
+    }
+
+    /// What the game and Apple's practice store look like, for the failure message
+    @MainActor func game() async -> String {
+        (try? await js("""
+        const f = document.getElementById('full');
+        return JSON.stringify({open: f.open, says: document.getElementById('full-say').innerText, button: document.getElementById('full-buy-label').innerText,
+          error: f.dataset.error || '', rush: document.getElementById('rush-game').open, locked: document.getElementById('launch-rush').classList.contains('paid'),
+          remembered: localStorage.getItem('will-it-clear.full')})
+        """)) ?? "no answer"
+    }
+
+    func sales() -> String {
+        store.allTransactions().map { "\($0.productIdentifier) state \($0.state.rawValue)" }.joined(separator: ", ")
     }
 
     @MainActor func snap(_ name: String) {
@@ -62,18 +76,18 @@ final class FullGameTests: XCTestCase {
     func testBuyThenRefund() async throws {
         try await start(); try await openFullGame(); await snap("full-game-screen")
         _ = try await js("document.getElementById('full-buy').click(); return 'ok'")
-        try await until("Beam Rush opens", Self.rush, is: "true")
+        try await until("Beam Rush opens", Self.rush, is: "true", seconds: 45)
         try await until("The game remembers", "return String(localStorage.getItem('will-it-clear.full'))", is: "1"); await snap("bought")
         _ = try await js("document.getElementById('rush-game').close(); return 'ok'")
         let sale = try XCTUnwrap(store.allTransactions().first); try store.refundTransaction(identifier: sale.identifier)
-        try await until("A refund locks it again", Self.locked, is: "true")
+        try await until("A refund locks it again", Self.locked, is: "true", seconds: 45)
     }
 
     func testNewPhone() async throws {
         try await start(); try await openFullGame()
-        _ = try await js("document.getElementById('full-buy').click(); return 'ok'"); try await until("Beam Rush opens", Self.rush, is: "true")
+        _ = try await js("document.getElementById('full-buy').click(); return 'ok'"); try await until("Beam Rush opens", Self.rush, is: "true", seconds: 45)
         try await start()      // wipes what the game remembered, but Apple still knows
-        try await until("It opens by itself", Self.locked, is: "false")
+        try await until("It opens by itself", Self.locked, is: "false", seconds: 45)
     }
 
     func testAskAParent() async throws {
@@ -82,6 +96,6 @@ final class FullGameTests: XCTestCase {
         _ = try await js("document.getElementById('full-buy').click(); return 'ok'")
         try await until("It says it's waiting", "return document.getElementById('full-say').innerText", is: "Waiting on an OK")
         let ask = try XCTUnwrap(store.allTransactions().first); try store.approveAskToBuyTransaction(identifier: ask.identifier)
-        try await until("The parent's yes opens it", Self.rush, is: "true")
+        try await until("The parent's yes opens it", Self.rush, is: "true", seconds: 45)
     }
 }

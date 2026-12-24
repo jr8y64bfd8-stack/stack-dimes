@@ -11,6 +11,20 @@
 - Endless pixel-art guess-the-clearance arcade game
 - **Baseline, December 22, 2026**. The connected GitHub account listed only stack-dimes. Standalone willitclear was unavailable. Arcade on Sites was dated December 1 and the original Site November 30. The December 1 copy imported in 13dfd4d was the latest accessible source at main e74a4cf. Source parity remains unverified. Keep the Site separate until its files can be compared.
 
+### Arcade v24: the Full Game (app only)
+
+On branch `will-it-clear-app` until the owner OKs the merge. Rules, scoring, saves and seeds are unchanged, and the web version plays exactly as before.
+
+**What's free**: Arcade and Daily Run. **The Full Game** (one non-consumable purchase, $0.99, product ID `com.willitclear.app.fullgame`) opens Road Trip, Beam Rush, Quick Call and Bridge Duel. Crash Reel and the Garage stay free; bolts are earned, never sold.
+
+**How it works**: `fullgame.js` holds the list of paid modes (`PAID`), the Full Game screen (`#full` in index.html) and the purchase state. `app.js` checks `full.locked(mode)` where each paid mode starts (`startTrip`, `startQuick`, `launchRush`, `launchSide('duel')`) and opens the screen instead, then starts the mode once it's bought. Locked modes get a small lock on the front-screen buttons (`.paid`) and a Full Game button in the menu, with one FULL GAME card at the top of Menu > Play. The purchase state is remembered in `will-it-clear.full` and checked with Apple at every launch: only a refund takes it away, never a bad signal.
+
+**The app side**: `will-it-clear-app/ios/App/App/FullGamePlugin.swift` (StoreKit 2: `status` answers at once from the device, `price` asks the App Store, `buy`, `restore`, and a `change` event for refunds and a parent's late OK). `native.js` passes it to the game as `window.ClearNative.store`.
+
+**The web after launch**: set `STORE_URL` in `fullgame.js` to the App Store link. The web version then shows the same locks with a "Get it on the App Store" link instead of a Buy button. Until then everything stays open on the web.
+
+**Tests**: `python tests/clear-fullgame.py` (a pretend store: locks, price, cancel, no signal, waiting on a parent, unlock, restart, refund, menu, Restore, and the web before and after launch). On GitHub's Mac, `will-it-clear-app/ios-tests/FullGameTests.swift` buys, refunds and waits on a parent's OK against Apple's practice store, pressing the game's own buttons.
+
 ### Arcade v23 and the iPhone/iPad app
 
 Live on `main` since 2026-12-23, when the owner said "Put it live". Rules, scoring, saves and seeds are unchanged.
@@ -73,7 +87,7 @@ Arcade keeps its three hearts, limited peeks and streak multipliers. Results sho
 
 ### Release checks
 
-- Run `node tests/clear-engine.mjs` and `python tests/clear-browser.py` from the repo root with Python Playwright and Chromium installed. The browser test serves its own loopback site. It presses START on the title screen first; any new browser test should do the same, or load `?play`.
+- Run `node tests/clear-engine.mjs`, `python tests/clear-browser.py` and `python tests/clear-fullgame.py` from the repo root with Python Playwright and Chromium installed. The browser test serves its own loopback site. It presses START on the title screen first; any new browser test should do the same, or load `?play`.
 - Serve this folder with `python -m http.server 3000`. Use `/?sw` locally to test offline caching. Update the shell list and cache version in `sw.js` and the HTML version queries on release. An older installation may need a second launch for the new worker to serve its shell.
 - On iPhone Safari and Home Screen, test the smallest display and a notched device, rotation, thumb drags, ½″ reads, audio after calls and lock, saved runs, and offline relaunch. Measure frame pacing against 16.7 ms during effects, memory and heat over a long run. Verify Watch taps and text on the intended wrist browser. Chromium emulation cannot establish hardware performance.
 - The iPhone and iPad app (`will-it-clear-app/`) copies this folder in using the `sw.js` file list, so a new file must go in that list or the app won't have it. Its GitHub Mac build plays the opening on a simulated iPhone and iPad after every push that touches this folder. `window.ClearNative.haptic(kind)` is wired to real iPhone vibration there.

@@ -58,7 +58,10 @@ export function createFullGame({onChange=()=>{},onPrice=()=>{},onUnlock=()=>{}}=
       const r=await ask();
       if(settle(r))return paid();
       text=r?.state==='pending'?SAY.pending:r?.state==='cancelled'?'':nothing?SAY[nothing]:'';
-    }catch(e){text=SAY[e?.code]||(/offline|network|internet/i.test(String(e?.message))?SAY.offline:SAY.failed);}
+    }catch(e){
+      dlg.dataset.error=String(e?.code||'')+' '+String(e?.message||e);
+      text=SAY[e?.code]||(/offline|network|internet/i.test(String(e?.message))?SAY.offline:SAY.failed);
+    }
     busy=false;label();say(text);
   }
   function open(mode,then){

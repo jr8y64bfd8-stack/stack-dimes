@@ -64,7 +64,7 @@ public class FullGamePlugin: CAPPlugin, CAPBridgedPlugin {
                 case .success(.verified(let sale)):
                     await sale.finish()
                     call.resolve(["owned": true])
-                case .success(.unverified): call.reject("Apple couldn't verify it", "failed")
+                case .success(.unverified(_, let why)): call.reject("Apple couldn't verify it: \(why.localizedDescription)", "failed")
                 case .pending: call.resolve(["owned": false, "state": "pending"])
                 case .userCancelled: call.resolve(["owned": false, "state": "cancelled"])
                 @unknown default: call.reject("Didn't understand the App Store", "failed")
