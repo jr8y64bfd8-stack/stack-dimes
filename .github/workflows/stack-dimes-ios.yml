@@ -14,7 +14,8 @@ on:
         default: macos-latest
   push:
     branches: [main, stack-dimes-app]
-    paths: ['next/**', 'stack-dimes-app/**', '.github/workflows/stack-dimes-ios.yml']
+    # The game in next/ now, and at the repo root once it's live
+    paths: ['next/**', '*.js', '*.html', '*.css', 'parts/**', 'fonts/**', 'stack-dimes-app/**', '.github/workflows/stack-dimes-ios.yml']
 permissions:
   contents: read
 concurrency:
@@ -22,8 +23,18 @@ concurrency:
   group: stack-dimes-ios-${{ github.ref }}-${{ inputs.testflight && 'upload' || 'test' }}
   cancel-in-progress: ${{ !inputs.testflight }}
 jobs:
-  test:
-    name: Build it, buy from it, and play it on a simulated iPhone and iPad
+  math:
+    name: Weld math, scoring and saves
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node --test tests/weld.mjs tests/motion.mjs tests/trials.mjs tests/next.mjs
+
+  play:
+    name: Build it, then play it on a simulated iPhone and iPad
     # The Intel Macs, because the usual ones (macos-latest) were all busy on Dec 24. After 15 minutes in line GitHub gives up on a build
     runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     timeout-minutes: 90
@@ -35,9 +46,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Weld math, scoring and saves
-        working-directory: .
-        run: node --test tests/weld.mjs tests/motion.mjs tests/trials.mjs tests/next.mjs
       - name: The real app, built the way it goes to Apple (not signed)
         run: |
           npm ci && npm run sync
@@ -50,17 +58,6 @@ jobs:
           for k in CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString DTSDKName MinimumOSVersion UIDeviceFamily UISupportedInterfaceOrientations; do echo "::notice title=App::$k $(plutil -extract $k json -o - "$APP/Info.plist" 2>/dev/null || plutil -extract $k raw -o - "$APP/Info.plist")"; done
           echo "::notice title=App::size $(du -sh "$APP" | cut -f1)"
           if grep -rl "DEMO" "$APP/public"; then echo "::error::The test driver got into the real app"; exit 1; fi
-      - name: Buy, restore and refund against Apple's practice store
-        run: |
-          ruby ios-tests/add-tests.rb
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];p=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];print(p[-1]['udid'])")
-          set -o pipefail; ok=0
-          xcodebuild test -project ios/App/App.xcodeproj -scheme TillTests -destination "id=$ID" -derivedDataPath build-tests -resultBundlePath till.xcresult CODE_SIGNING_ALLOWED=NO \
-            | grep --line-buffered -E "Test Case|error:|XCTAssert|wanted|skipped|Executed|BUILD|TEST" | tee till.txt || ok=1
-          grep -E "Test Case .* (passed|failed|skipped)" till.txt | sed -E "s/.*TillTests ([A-Za-z]+)\]' ([a-z]+).*/::notice title=Purchase::\1 \2/" || true
-          grep -E "wanted" till.txt | sed -E 's/.*error: (.*)/::warning title=Purchase::\1/' | sort -u || true
-          mkdir -p shots && xcrun xcresulttool export attachments --path till.xcresult --output-path shots/purchase || true
-          git checkout -q ios/App/App.xcodeproj && git clean -fdq ios/App/App.xcodeproj; exit $ok
       - name: A copy that plays itself, for the simulator
         run: |
           DEMO=1 npm run sync
@@ -109,10 +106,41 @@ jobs:
           path: stack-dimes-app/shots
           retention-days: 14
 
+  buy:
+    name: Buy the full shop, restore it and refund it
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: stack-dimes-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci && npm run sync
+      - name: Buy, restore and refund against Apple's practice store
+        run: |
+          ruby ios-tests/add-tests.rb
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];p=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];print(p[-1]['udid'])")
+          set -o pipefail; ok=0
+          xcodebuild test -project ios/App/App.xcodeproj -scheme TillTests -destination "id=$ID" -derivedDataPath build-tests -resultBundlePath till.xcresult CODE_SIGNING_ALLOWED=NO \
+            | grep --line-buffered -E "Test Case|error:|XCTAssert|wanted|skipped|Executed|BUILD|TEST" | tee till.txt || ok=1
+          grep -E "Test Case .* (passed|failed|skipped)" till.txt | sed -E "s/.*TillTests ([A-Za-z]+)\]' ([a-z]+).*/::notice title=Purchase::\1 \2/" || true
+          grep -E "wanted" till.txt | sed -E 's/.*error: (.*)/::warning title=Purchase::\1/' | sort -u || true
+          mkdir -p shots && xcrun xcresulttool export attachments --path till.xcresult --output-path shots/purchase || true
+          exit $ok
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: purchase-screens
+          path: stack-dimes-app/shots
+          retention-days: 14
+
   testflight:
     name: Send to TestFlight
     if: inputs.testflight
-    needs: test
+    needs: [math, play, buy]
     runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 45
     defaults:
