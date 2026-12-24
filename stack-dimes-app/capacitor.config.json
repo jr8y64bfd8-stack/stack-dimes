@@ -1,0 +1,7 @@
+{
+  "appId": "com.stackdimes.app",
+  "appName": "Stack Dimes",
+  "webDir": "www",
+  "backgroundColor": "#121313",
+  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false }
+}

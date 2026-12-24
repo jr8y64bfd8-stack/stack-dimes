@@ -1,0 +1,12 @@
+No account, no internet and no purchases needed. Everything is on the phone.
+
+Quick look: tap Weld it. The first order runs the torch by itself. Tap Filler each time a red mark reaches the puddle. It takes about 40 seconds and ends on a graded slip.
+
+To see the later orders without playing through: tap a number from 2 to 10 on the clipboard, then tap the photo. The game welds that one for you.
+
+Settings are behind the sliders button, top right. Help, privacy and licenses are at the bottom of that screen.
+
+Vibration: a light tap for each dab of filler, stronger for the strike, a dipped tungsten and a blow-through.
+Motion: only used if Tilt is picked under "Steer with". Leaning the phone moves the torch. Nothing is saved or sent.
+Pulse can blink. The game warns first and starts on the soft setting.
+Three quick taps on the green readout show a frame counter. It's there for testing.
