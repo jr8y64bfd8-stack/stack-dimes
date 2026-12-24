@@ -1,36 +1,45 @@
 // Do the tests notice when a rule breaks? This breaks them on purpose, one at a time, in a copy, and runs the tests on it.
 // A break that nobody notices is a FAIL: it means that rule isn't really tested.
-//   node test/breaks.mjs              all of them (about 6 minutes)
+//   node test/breaks.mjs              all of them (about 7 minutes)
 //   node test/breaks.mjs glass        only the ones with that word in them
+//   COVER=1 node test/breaks.mjs      also lists every test that none of these ever trips. Such a test might not be able to fail at all
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want = (process.argv[2] || '').toLowerCase();
 
-// what breaks, the file, the text that gets swapped, and which suites should notice
+// what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
   // moving
   ['gravity is half as strong', 'sim.js', 'gravity: 16,', 'gravity: 8,', 'fly rooms'],
   ['you walk twice as fast', 'sim.js', 'walk: 4.6,', 'walk: 9.2,', 'blocks'],
   ['you jump twice as high', 'sim.js', 'jump: 5.8,', 'jump: 8.6,', 'blocks'],
   ['jelly does not bounce', 'sim.js', 'p.v[1] = clamp(v * 0.91, 5.2, 24)', 'p.v[1] = 2', 'rooms'],
+  ['jelly gives back more than it gets', 'sim.js', 'p.v[1] = clamp(v * 0.91, 5.2, 24)', 'p.v[1] = clamp(v * 1.1, 5.2, 24)', 'rooms', '5 plain'],
   ['the hot floor is just a floor', 'sim.js', 'LV.hot.length && LV.hot.some(', 'false && LV.hot.some(', 'fly'],
   ['you can walk along the rails', 'sim.js', 'p.v[1] < 0 && r.box.slip', 'false && r.box.slip', 'fly'],
   // portals
+  ['you can not go through portals', 'sim.js', 'const i = s.burn > 0 ? -1 : crossing(s, start, p.e);', 'const i = -1;', 'rooms'],
+  ['blocks can not go through portals', 'sim.js', 'const i = crossing(s, was, b.c); if (i < 0) return;', 'const i = -1; if (i < 0) return;', 'rooms'],
   ['you come out of a portal with a tenth of your speed', 'sim.js', 'p.v = mapDir(a, b, p.v); teleportView', 'p.v = mul(mapDir(a, b, p.v), .1); teleportView', 'fly rooms'],
   ['blocks come out with half their speed', 'sim.js', 'b.v = mapDir(a, k, b.v);', 'b.v = mul(mapDir(a, k, b.v), .5);', 'blocks'],
   ['portals fit anywhere, strips and rails or not', 'sim.js', 'b.min[j] < b1 && b.max[j] > b0) return false; // something is in the way', 'b.min[j] < b1 && b.max[j] > b0) continue;', 'rooms fly'],
   ['a portal slides through glass and walls', 'sim.js', '&& sameSide(q, h.p, TRY)', '', 'spots'],
   ['a portal can open inside a wall', 'sim.js', 'b.min[ax] < z && b.max[ax] > a && close(b)', 'b.min[ax] < (up ? z : a) - 1e-9 && b.max[ax] > (up ? z : a) + 1e-9 && close(b)', 'spots'],
+  ['outside, a portal slides through walls', 'sim.js', [['&& sameSide(q, h.p, TRY)', ''], ['fits(q, c, r, up, n, other) && sameSide(q, h.p, c)) best = c;\n', 'fits(q, c, r, up, n, other)) best = c;\n'], ['fits(q, c, r, up, n, other) && sameSide(q, h.p, c)) best = c; }', 'fits(q, c, r, up, n, other)) best = c; }']], '', 'spots', 'outside it never'],
+  ['a portal does not even slide past a rail', 'sim.js', 'fence: 0.6', 'fence: 0', 'spots', 'past a rail'],
   ['a block falls out of a loop', 'sim.js', 'if (b.v[1] < -5) for (const p of s.portals)', 'if (false) for (const p of s.portals)', 'blocks'],
+  ['a tap on a wall leaves a loop alone', 'hands.js', 'const i = this.looping(d);', 'const i = -1;', 'hands'],
   ['the marker is two meters off', 'sim.js', "return { p, n: best.n, t: t + q * best.t / l, path,", "return { p: add(p, [0, 0, -2]), n: best.n, t: t + q * best.t / l, path,", 'fly hands'],
   // throwing and holding
   ['you throw harder', 'sim.js', 'throwSpeed: 9.5,', 'throwSpeed: 14,', 'blocks'],
   ['a throw forgets how fast you were running', 'sim.js', 'b.v = add(s.p.v, [dir[0] * power,', 'b.v = add([0, 0, 0], [dir[0] * power,', 'blocks'],
   ['you can shoot with your hands full', 'hands.js', "if (s.held) { this.toss(d); return 'throw'; }", '', 'hands blocks'],
   ['you can pick things up from across the room', 'sim.js', 'reach: 2.9,', 'reach: 7,', 'hands'],
+  ['you can grab through glass', 'sim.js', 'if (i ? crossing(s, e, q, 0) !== i - 1 : h) return;', '', 'hands', 'through glass'],
   // glass
   ['thick glass is thin', 'levels.js', 'export const THICK = 21;', 'export const THICK = 13;', 'blocks'],
   ['glass counts sideways speed too', 'sim.js', 'const hard = Math.abs(v[k.ax]);', 'const hard = sp;', 'blocks'],
   ['glass never breaks', 'sim.js', 'if (hard < (k.need || SMASH)) {', 'if (true) {', 'rooms'],
+  ['you bounce off glass, however fast you are', 'sim.js', "p.v, dt, 'you')) p.v", "[0, 0, 0], dt, 'you')) p.v", 'blocks', '23 stand on the mat'],
   ['the cage in 25 has no bars', 'levels.js', 'bars: [box(-3.11', 'gone: [box(-3.11', 'blocks'],
   ['shots stop at bars', 'sim.js', 'if (!b.thin) meet(o, d, b, max)', 'meet(o, d, b, max)', 'blocks'],
   ['the impostor walks into holes in the floor', 'actors.js', 'skirt(s, b, goal)', 'goal', 'blocks'],
@@ -48,6 +57,7 @@ const BREAKS = [
   ['Flop barely touches you', 'actors.js', 'T.speed : 16.5;', 'T.speed : 7;', 'rooms fly'],
   ['the red mat does nothing', 'actors.js', 'onTee = b => !!LV.tee && inside(b.c, LV.tee.at);', 'onTee = b => false;', 'rooms blocks'],
   ['Tiny gets out of your way', 'actors.js', "s.p.v = [d[0] * 11.5, 5, d[2] * 11.5];", '', 'rooms'],
+  ['Tiny never falls over', 'actors.js', "if (knocked) { a.mode = 'down';", "if (false) { a.mode = 'down';", 'world rooms', 'Tiny'],
   ['the impostor never walks off', 'actors.js', 'NERVE = .55;', 'NERVE = 999;', 'blocks'],
   ['the impostor walks off while you watch', 'actors.js', 'a.seen = b.held || watched(s, b.c);', 'a.seen = b.held;', 'rooms'],
   // flying and thumbs
@@ -56,6 +66,9 @@ const BREAKS = [
   ['calm mode still rolls the view', 'hands.js', 'hurry: this.calm ? 99 : 1 / this.rate', 'hurry: 1 / this.rate', 'hands'],
   ['taps move the portal you left at home', 'hands.js', 'return i < 0 ? which : 1 - i;', 'return which;', 'guide hands'],
   ['time does not ease back in after a menu', 'hands.js', 'if (!this.s.p.ground) this.ease = 1;', '', 'hands'],
+  ['every tap is the same color', 'hands.js', 'after(which) { return this.free(1 - which); }', 'after(which) { return this.free(which); }', 'hands', 'taps take turns'],
+  ['a tap lands where you look when you let go', 'hands.js', 'if (S.len(q) > .3) d = S.norm(q);', '', 'hands', 'finger came down'],
+  ['the marker only counts if you hit it dead on', 'hands.js', [['if (miss < 1.5 || miss < far * .08) return true;', 'if (miss < .05) return true;'], ['h.p[2] - land.p[2]) < 2.6;', 'h.p[2] - land.p[2]) < .05;']], '', 'hands', 'on or near the marker'],
   // outside
   ['fall off the world and keep falling', 'sim.js', 'if (p.e[1] < LV.void) {', 'if (false) {', 'world'],
   ['nobody ever hops to a seat', 'world.js', "b.stay > 1.2)) {", 'b.stay > 1.2) && false) {', 'world guide'],
@@ -63,26 +76,59 @@ const BREAKS = [
   ['shots go right through balloons', 'world.js', 'miss < .85 + t * .012', 'miss < 0', 'world'],
   ['the tip about a portal at home never comes', 'guide.js', 'if (n === 0 && at < 0 && this.fired', 'if (false && this.fired', 'guide'],
   ['tips are timed by pictures, not seconds', 'guide.js', 'this.shown[key] = t + dt; return text;', 'this.shown[key] = t + 1 / 60; return text;', 'guide'],
+  ['the sign about the portal at home is somewhere else', 'world.js', "sign(-4, .14, 9.4, .1, 'LEAVE A PORTAL", "sign(-20, 0, 22, .1, 'LEAVE A PORTAL", 'guide', 'the signs'],
+  ['nothing at home takes a portal', 'world.js', "box(-9, 0, -4, 9, .14, 14, 'sand')", "no(-9, 0, -4, 9, .14, 14, 'sand')", 'roam'],
+  ['the stairs up from home are gone', 'world.js', "stairs(0, 0, -13.2, 'n', 18, 5, 1 / 3, .49);", '', 'roam', 'up the stairs'],
+  ['the plaza is out of reach', 'world.js', "box(-9, 0, -4, 9, .14, 14, 'sand');", "box(-9, 0, -4, 9, 1.4, 14, 'sand');", 'roam', 'the map'],
+  ['a lost block starts inside the ground', 'world.js', "lost('Mutton', [36, 0, -7]", "lost('Mutton', [36, -.8, -7]", 'world', 'every lost block'],
+  ['the Lower Deck is too far for Flop', 'world.js', "isle('The Lower Deck', [[-20, 56, 4, 76]", "isle('The Lower Deck', [[-20, 68, 4, 76]", 'world', 'gate 1'],
+  ['the tower on the Needle takes no portals', 'world.js', "box(-20.3, 46, -37.6, -17.7, 62, -35, 'teal')", "no(-20.3, 46, -37.6, -17.7, 62, -35, 'teal')", 'world', 'Needles, up'],
+  ['nothing to fall from over the jelly', 'world.js', "box(-42, 15, 4, -36, 16, 10, 'coral');", '', 'world', 'Wobble: bounce'],
+  ['the hole to the cave is closed', 'world.js', '{ min: [18, -10, 8.5], max: [22, 1, 12.5] }, ', '', 'world', 'Murk: in'],
+  ['nothing to loop a block with next to Chip', 'world.js', "box(82, 29, -31, 88, 30, -25, 'coral');", '', 'world', 'Chip: smash'],
+  ['glass out there never breaks', 'sim.js', "hard < (k.need || SMASH)) {", "hard < (LV.wide ? 99 : k.need || SMASH)) {", 'world', 'Shard: fly'],
+  ["Tiny's walls take portals", 'world.js', 'const lin = (a, b, c, d) => no(a, y + .06,', 'const lin = (a, b, c, d) => box(a, y + .06,', 'world', 'the walls inside'],
+  ['the balcony between the Twins is gone', 'world.js', "box(114.4, 19.5, 47, 118, 20, 57, 'coral');", '', 'world', 'Copy: across'],
+  ['nothing over the Big Block to fall from', 'world.js', "box(-9, 95, -224, 9, 98, -206, 'turf'); box(-7, 92, -222, 7, 95, -208, 'rock');", '', 'world', 'Little Big: hat'],
+  ['the bell does not ring', 'world.js', "s.events.push({ k: 'bell', b });", '', 'world', 'ring the bell'],
   // saves
   ['broken settings take progress down with them', 'saves.js', [['const a = progress(KEYS.save), b = progress(KEYS.twin);', 'const hurt = read(get(KEYS.set)) === undefined, a = hurt ? null : progress(KEYS.save), b = hurt ? null : progress(KEYS.twin);'], ['if (now) Object.assign(api.saved, merge(api.saved, now));', 'if (now && !hurt) Object.assign(api.saved, merge(api.saved, now));']], '', 'saves'], // (it's guarded twice, so it takes two)
   ['a save from an old tab wins', 'saves.js', 'if (now) Object.assign(api.saved, merge(api.saved, now));', '', 'saves'],
   ['nothing gets checked when a save is read', 'saves.js', 'if (isName(k) && inside(t, .01, 1e6)) out[k] = t; else bad();', 'out[k] = t;', 'saves'],
   ['the second copy is never written', 'saves.js', 'put(KEYS.twin, text);', '', 'saves'],
   ['where you left a block is forgotten', 'world.js', 'export const keep = s => ({ moved: spots(s),', 'export const keep = s => ({', 'saves'],
+  ['a block stays wherever an odd save puts him', 'world.js', 'if (at && !inSolid(at) && castWalls(at, [0, -1, 0], 3)) {', 'if (at) {', 'saves', 'middle of nowhere'],
+  ['a block on his way to a seat is forgotten', 'world.js', 'filter(b => b.homed || b.ride).sort(', 'filter(b => b.homed).sort(', 'saves', 'already hopping'],
+  ['broken progress takes the settings down with it', 'saves.js', 'set: take(KEYS.set, (d, bad) => mendSet(d, fresh, look, bad)) ||', 'set: (read(get(KEYS.save)) === undefined ? null : take(KEYS.set, (d, bad) => mendSet(d, fresh, look, bad))) ||', 'saves'],
+  ["text it can't read is thrown away", 'saves.js', 'if (hurt) aside(k, text);', '', 'saves'],
+  ['a phone that stores nothing stops the game', 'saves.js', 'const get = k => { try { return store().getItem(k); } catch { return null; } };', 'const get = k => store().getItem(k);', 'saves'],
+  ['a full phone says it saved', 'saves.js', 'store().setItem(k, v); return true; } catch { return false; }', 'store().setItem(k, v); return true; } catch { return true; }', 'saves'],
+  ['times from the first version are lost', 'saves.js', 'if (/^\\d+$/.test(k)) {', 'if (/^\\d+$/.test(k)) delete best[k]; if (false) {', 'saves'],
+  ['what a newer version stored is dropped', 'saves.js', 'const out = { ...d, v: Math.max', 'const out = { v: Math.max', 'saves'],
+  ['every save counts your falls again', 'saves.js', 'falls: Math.max(a.falls, b.falls)', 'falls: a.falls + b.falls', 'saves'],
+  ['motion switches decide for themselves', 'saves.js', 'bad(); out[k] = null; }', 'bad(); out[k] = false; }', 'saves'],
   // memory
-  ['the block physics makes garbage again', 'bodies.js', 'function push(c, n, j) {', 'globalThis.trash = []; function push(c, n, j) { trash = [[n[0], n[1], n[2]], [j, j + .5, j + .1], [c.d, c.d + .5, .1]];', 'perf']
+  ['the last game leaks into the next one', 'world.js', '  s.out = { feats: new Set(', '  globalThis.games = (globalThis.games || 0) + 1; if (globalThis.games % 2) Math.random(); s.out = { feats: new Set(', 'perf', 'same luck'],
+  ['every step makes copies of all the walls', 'sim.js', 'function stepRoom(s, dt) {', 'function stepRoom(s, dt) { globalThis.trash = Array.from({ length: 90 }, () => SOLIDS.map(b => ({ ...b, min: [...b.min], max: [...b.max] })));', 'perf'],
+  ['the block physics makes garbage again', 'bodies.js', 'function push(c, n, j) {', 'globalThis.trash = []; function push(c, n, j) { trash = [[n[0], n[1], n[2]], [j, j + .5, j + .1], [c.d, c.d + .5, .1]];', 'perf'],
+  // drawing
+  ['two walls get drawn in the same place', 'walls.js', 'if (!open(probe) || twins.some(', 'if (!open(probe) || false && twins.some(', 'walls'],
+  ['a new three.js words its shadows differently', 'vendor/three.module.min.js', 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize', 'getSoftShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize', 'walls'],
+  // the tests
+  ['a room that no test player knows', 'levels.js', "name: 'Moving day'", "name: 'Moving night'", 'rooms', 'all 25 have']
 ];
 
-const run = (dir, suite) => new Promise(done => { const p = spawn(process.execPath, [path.join('test', suite + '.test.mjs')], { cwd: dir, env: { ...process.env, QUICK: '1', ONLY: '' } }); let out = ''; const t = setTimeout(() => { out += '\nFAIL it never finished'; p.kill('SIGKILL'); }, 240000); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => { clearTimeout(t); done({ code, out }); }); });
-const copy = dir => fs.cpSync(home, dir, { recursive: true, filter: f => !/\/(shots|node_modules|vendor)(\/|$)/.test(f) || f === home });
-const todo = BREAKS.filter(b => b[0].toLowerCase().includes(want)), box = fs.mkdtempSync(path.join(os.tmpdir(), 'rft-breaks-')); let missed = 0, n = 0;
+const run = (dir, suite, only) => new Promise(done => { const p = spawn(process.execPath, [path.join('test', suite + '.test.mjs')], { cwd: dir, env: { ...process.env, QUICK: '1', ONLY: only || '' } }); let out = ''; const t = setTimeout(() => { out += '\nFAIL it never finished'; p.kill('SIGKILL'); }, 240000); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => { clearTimeout(t); done({ code, out }); }); });
+const copy = dir => fs.cpSync(home, dir, { recursive: true, filter: f => !/\/(shots|node_modules)(\/|$)/.test(f) || f === home });
+const todo = BREAKS.filter(b => b[0].toLowerCase().includes(want)), box = fs.mkdtempSync(path.join(os.tmpdir(), 'rft-breaks-')); let missed = 0, n = 0; const COVER = !!process.env.COVER, all = new Set(), tripped = new Set();
 async function worker(id) {
   while (n < todo.length) {
-    const [what, file, a, b, suites] = todo[n++], dir = path.join(box, 'w' + id); fs.rmSync(dir, { recursive: true, force: true }); copy(dir); const f = path.join(dir, file); let text = fs.readFileSync(f, 'utf8'), by = '', lost = 0;
+    const [what, file, a, b, suites, only] = todo[n++], dir = path.join(box, 'w' + id); fs.rmSync(dir, { recursive: true, force: true }); copy(dir); const f = path.join(dir, file); let text = fs.readFileSync(f, 'utf8'), by = '', lost = 0;
     for (const [from, to] of Array.isArray(a) ? a : [[a, b]]) { if (text.split(from).length !== 2) lost++; text = text.replace(from, () => to); } if (lost) { missed++; console.log('FAIL', what + `: can't find what to break in ${file}, fix this list`); continue; } fs.writeFileSync(f, text);
-    for (const s of suites.split(' ')) { const r = await run(dir, s); if (r.code !== 0) { by = s + ': ' + (r.out.split('\n').find(l => l.startsWith('FAIL')) || r.out.trim().split('\n')[0] || 'crashed').slice(0, 90); break; } }
+    for (const s of suites.split(' ')) { const r = await run(dir, s, only); if (/nothing ran/.test(r.out)) continue; if (r.code !== 0) { by = s + ': ' + (r.out.split('\n').find(l => l.startsWith('FAIL')) || r.out.trim().split('\n')[0] || 'crashed').slice(0, 90); if (!COVER) break; } for (const l of COVER ? r.out.split('\n') : []) if (/^(ok {3}|FAIL )/.test(l)) { const t = s + ': ' + l.slice(5).split('  (')[0].replace(/ \d+ s$/, '').trim(); all.add(t); if (l[0] === 'F') tripped.add(t); } }
     if (!by) missed++; console.log(by ? 'ok  ' : 'FAIL', what + (by ? `  (caught by ${by})` : `: nobody noticed (${suites})`));
   }
 }
 await Promise.all([...Array(Math.max(1, Math.min(4, os.cpus().length))).keys()].map(worker)); fs.rmSync(box, { recursive: true, force: true });
 console.log(missed ? `${missed} of ${todo.length} broken rules went unnoticed` : `all ${todo.length} broken rules got caught`); process.exitCode = missed || !todo.length ? 1 : 0;
+if (COVER) { const never = [...all].filter(t => !tripped.has(t)).sort(); console.log(never.length ? `${never.length} of ${all.size} tests were never tripped:\n  ` + never.join('\n  ') : `every one of the ${all.size} tests got tripped at least once`); }

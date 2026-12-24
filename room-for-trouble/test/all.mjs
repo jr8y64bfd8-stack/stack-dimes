@@ -1,5 +1,5 @@
 // Runs the tests one after another and says how each one went.
-//   node test/all.mjs           the rules, no browser needed (about 12 minutes. QUICK=1 for about 2)
+//   node test/all.mjs           the rules, no browser needed (about 4 minutes. QUICK=1 for about 1)
 //   node test/all.mjs page      the game in a browser: buttons, thumbs, menus, pictures, sound
 //   node test/all.mjs breaks    does anything notice when a rule breaks?
 //   node test/all.mjs everything
