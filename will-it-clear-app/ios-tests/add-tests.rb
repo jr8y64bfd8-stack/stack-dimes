@@ -8,7 +8,8 @@ tests.add_file_references([group.new_file('FullGameTests.swift')])
 tests.add_resources([group.new_file('FullGame.storekit')])
 tests.add_dependency(app)
 tests.build_configurations.each do |c|
-  c.build_settings.merge!('TEST_HOST' => '$(BUILT_PRODUCTS_DIR)/App.app/App', 'BUNDLE_LOADER' => '$(TEST_HOST)', 'SWIFT_VERSION' => '5.0',
+  # PRODUCT_NAME has to be spelled out: the gem leaves it empty, and Xcode then names the bundle ".xctest".
+  c.build_settings.merge!('PRODUCT_NAME' => 'FullGameTests', 'TEST_HOST' => '$(BUILT_PRODUCTS_DIR)/App.app/App', 'BUNDLE_LOADER' => '$(TEST_HOST)', 'SWIFT_VERSION' => '5.0',
                           'GENERATE_INFOPLIST_FILE' => 'YES', 'PRODUCT_BUNDLE_IDENTIFIER' => 'com.willitclear.app.tests', 'IPHONEOS_DEPLOYMENT_TARGET' => '17.0')
 end
 project.save
