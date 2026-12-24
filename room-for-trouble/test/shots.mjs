@@ -21,7 +21,7 @@ export async function open(w, h, { dpr = 1, live = false, seed = 0, reduce = fal
   if (!live) await p.addInitScript(() => { window.__roomTest = {}; }); // hands the clock to the test
   if (seed) await p.addInitScript(q => { Math.random = () => { q = (q + 0x6D2B79F5) | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, seed); // same luck every time
   if (store) await p.addInitScript(o => { if (!sessionStorage.stocked) { sessionStorage.stocked = 1; for (const k in o) localStorage.setItem(k, o[k]); } }, store);
-  await p.goto(`http://localhost:${port}/`); try { await p.waitForFunction(() => !document.getElementById('play').disabled, null, { timeout: 90000 }); } catch (e) { console.log('PAGE DID NOT START', errs.slice(0, 5)); await b.close(); srv.close(); process.exit(1); }
+  await p.goto(`http://localhost:${port}/`); try { await p.waitForFunction(() => !document.getElementById('play').disabled, null, { timeout: +(process.env.WAIT || 90000) }); } catch (e) { console.log('PAGE DID NOT START', errs.slice(0, 5)); await b.close(); srv.close(); process.exit(1); }
   return { b, p, errs };
 }
 export const done = () => srv.close();

@@ -114,6 +114,22 @@ const BREAKS = [
   // drawing
   ['two walls get drawn in the same place', 'walls.js', 'if (!open(probe) || twins.some(', 'if (!open(probe) || false && twins.some(', 'walls'],
   ['a new three.js words its shadows differently', 'vendor/three.module.min.js', 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize', 'getSoftShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize', 'walls'],
+  // the hotel look
+  ['a suite for a room that does not exist', 'suites.js', "'Mind the gap': {", "'Mind the gab': {", 'hotel', 'a real room'],
+  ['wallpaper everywhere, whether a door fits or not', 'hotel.js', "if (!fit) return up > .5 ? 'parquet' : 'wood';", '', 'hotel', 'a door fits wherever'],
+  ['wood where a door would fit', 'hotel.js', "t.fits = !!fit; if (!fit) return", "t.fits = !!fit; if (!fit || t.mid[0] > 2) return", 'hotel', 'a door fits wherever'],
+  ['the wood is decided from a search with a blind corner', 'sim.js', 'for (let j = 0; j < 15; j++) {', 'for (let j = 0; j < 14; j++) {', 'hotel', 'a door fits wherever'],
+  ['a door only looks for things halfway up', 'hinge.js', 'const UP = [-.97, -.73, -.49, -.24, 0, .24, .49, .73, .97];', 'const UP = [0];', 'hotel', 'through a wall'],
+  ['a door always opens as wide as it can', 'hinge.js', 'if (l > wide + .01) { open = a * DEG; wide = l; } if (l >= LEAF - .001) break; }', 'open = a * DEG; wide = LEAF; break; }', 'hotel', 'through a wall'],
+  ['a hatch lies down without looking at the floor', 'hinge.js', 'if (d > .4 || d < .27) flat = false; }', '}', 'hotel', 'on real floor'],
+  ['a hatch lies down over the other one', 'hinge.js', 'if (flat && other && S.dot(', 'if (false && other && S.dot(', 'hotel', 'on real floor'],
+  ['a single door stands open', 'doors.js', 'd.t = pair ? Math.min(', 'd.t = true ? Math.min(', 'hotel', 'stays shut'],
+  ['a picture floats next to its wall', 'suites.js', "r.picture('view', [-4, 2.35, -3], E, 2);", "r.picture('view', [-3.6, 2.35, -3], E, 2);", 'hotel', 'hang on something'],
+  ['a lamp hangs in the middle of a picture', 'suites.js', 'for (const x of [-1.85, 1.85]) r.sconce([x, 2.05, -11], N);', 'for (const x of [-2.9, 1.85]) r.sconce([x, 2.05, -11], N);', 'hotel', 'hang on something'],
+  ['a window where a door would go', 'suites.js', "mid(p, 6.35), p.sg > 0 ? E : W, .58)", "mid(p, 2), p.sg > 0 ? E : W, .58)", 'hotel', 'windows are only'],
+  ['the elevator never opens', 'hotel.js', 'st.door * (m.w / 2 - .02)', '0 * (m.w / 2 - .02)', 'hotel', 'the elevator opens'],
+  ['the bell does not go down', 'hotel.js', '- dip * .19;', '- dip * .0;', 'hotel', 'the elevator opens'],
+  ['a hotel room uses the old words', 'levels.js', "'Doors fit on floors and ceilings too'", "'Portals fit on floors and ceilings too'", 'hotel', 'hotel rooms talk'],
   // the tests
   ['a room that no test player knows', 'levels.js', "name: 'Moving day'", "name: 'Moving night'", 'rooms', 'all 25 have']
 ];
