@@ -38,15 +38,14 @@ final class TillTests: XCTestCase {
     }
 
     static let button = "return document.getElementById('go').innerText"
-    static let ready = "return String(!!(window.__sd && __sd.V && __sd.V.ready))"
 
-    /// Somebody who's passed the four free orders, freshly opened
+    /// Somebody who's passed the four free orders, freshly opened. Not paid is written down as false, not wiped, because the app puts wiped saves back.
+    /// #manual keeps the 3D still. It's slow on the build Macs, and it isn't what's being checked here
     @MainActor func start() async throws {
-        try await until("The game opens", Self.ready, is: "true", seconds: 180)
-        _ = try await js("localStorage.removeItem('dimes.full'); localStorage.setItem('dimes.path', JSON.stringify({ v: 1, open: false, best: { first: 95, travel: 90, tee: 88, lap: 84 }, test: {} })); return 'ok'")
+        try await until("The page loads", "return document.readyState", is: "complete", seconds: 180)
+        _ = try await js("localStorage.setItem('dimes.full', 'false'); localStorage.setItem('dimes.path', JSON.stringify({ v: 1, open: false, best: { first: 95, travel: 90, tee: 88, lap: 84 }, test: {} })); location.hash = 'manual'; window.beforeReload = true; return 'ok'")
         _ = try? await js("setTimeout(() => location.reload(), 50); return 'ok'")
-        try await Task.sleep(nanoseconds: 1_500_000_000)
-        try await until("The game opens again", Self.ready, is: "true", seconds: 180)
+        try await until("The game opens", "return String(!window.beforeReload && !!(window.__sd && __sd.V && __sd.V.ready))", is: "true", seconds: 300)
     }
 
     @MainActor func openTill() async throws {
@@ -85,6 +84,6 @@ final class TillTests: XCTestCase {
         try await start(); try await openTill()
         _ = try await js("document.getElementById('tillBuy').click(); return 'ok'")
         try await until("It says so", "return document.getElementById('tillSay').innerText", is: "charged")
-        try await until("Still closed", "return String(localStorage.getItem('dimes.full'))", is: "null")
+        try await until("Still closed", "return String(localStorage.getItem('dimes.full'))", is: "false")
     }
 }
