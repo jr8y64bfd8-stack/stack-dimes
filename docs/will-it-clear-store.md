@@ -113,4 +113,4 @@ No ads, no analytics, no in-app purchases, no data collected.
 ## Not checked yet (needs the account or a real device)
 - The signed TestFlight upload has never run. The release archive is built and checked on every push, so what's left to prove is Apple's signing and the upload itself. If the first run fails, the log's last lines say why.
 - Sound, vibration, the share sheet, saves after a restart and heat, on a real iPhone and iPad.
-- The age range prompt itself can only show for an Apple Account in a state that requires it.
+- The age range prompt itself can only show for an Apple Account in a state that requires it. On the simulated iPhone and iPad (no Apple Account, unsigned) Apple's age check never answered, even 40 seconds in. The game doesn't wait for it, so play is unaffected, and a late answer still locks cartoon blood off. Whether it answers on a real device can't be seen from Indiana, where the answer should be "not required". Worth asking the lawyer along with the rest of the age-law question.
