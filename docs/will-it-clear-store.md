@@ -9,7 +9,7 @@ The app package is `will-it-clear-app/` (read its README). GitHub's Macs build i
 2. **API key and GitHub secrets.** Steps 2 and 4 in `docs/app-store-setup.md`. The key needs Admin access. The four secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`.
 3. **Register the App ID.** developer.apple.com > Certificates, IDs & Profiles > Identifiers > + > App IDs > App. Description: Will It Clear. Explicit bundle ID: `com.willitclear.app`. In the Capabilities list, tick **Declared Age Range**. The bundle ID can't change after this.
 4. **Make the app.** App Store Connect > Apps > + > New App: iOS, name "Will It Clear?", English (U.S.), bundle ID `com.willitclear.app`, SKU `willitclear1`. If the name is taken, Apple says so here (verify; none found in a search on 2026-12-23).
-5. **Put the pages live.** Say OK to merging branch `will-it-clear-app` into `main`. Apple checks the support and privacy links below, and they only exist after the merge.
+5. **Put the pages live.** Done 2026-12-23: the owner said "Put it live" and the branch is merged into `main`, so the support and privacy links below work.
 6. **TestFlight.** GitHub > Actions > "Will It Clear? app" > Run workflow > tick "Send to TestFlight" > Run. About 25 minutes, then Apple takes 5 to 30 minutes to process it. App Store Connect > the app > TestFlight > add yourself as an internal tester, then open it in the TestFlight app on the iPhone and iPad. No review needed for this.
 7. **Store page.** Paste in the sections below, upload the screenshots, answer age rating and privacy, set the price.
 8. **Submit.** App Store tab > version 1.0.0 > pick the build > Add for Review > Submit. Usually a day or two (verify). If it comes back rejected, paste the message to the AI.
@@ -26,12 +26,11 @@ The app package is `will-it-clear-app/` (read its README). GitHub's Macs build i
 - **Made for Kids:** No
 - **Mac and Apple Vision Pro:** under Pricing and Availability, untick making the iPhone/iPad app available on them for 1.0. It hasn't been tried there
 
-## Price (owner's call)
-- **Free.** No money from it yet, the most downloads. Matches the web version, which is free.
-- **Paid up front, $0.99 or $1.99.** No code changes. Apple keeps 15% if you join the Small Business Program, 30% if not (verify). The web version stays free at the address above, and shared score links open it.
-- **Ads with a paid Remove Ads.** Not in this build. Needs an ad SDK, Apple's tracking prompt and new privacy answers, so it's a later update.
-- To charge anything: App Store Connect > Business > Paid Apps agreement, tax form (W-9) and bank account.
-- **Europe:** charging makes you a "trader" there, and Apple shows an address, phone and email on the EU page. Use a P.O. box and a business number, or leave the EU countries off.
+## Price: Free
+The owner picked Free on 2026-12-23. In App Store Connect: Pricing and Availability > Price > Free ($0.00). No Paid Apps agreement, tax form or bank account needed for a free app.
+- Changing to paid later needs no code change. Apple keeps 15% in the Small Business Program, 30% if not (verify). To charge: Business > Paid Apps agreement, tax form (W-9) and bank account.
+- Ads with a paid Remove Ads aren't in this build. They need an ad SDK, Apple's tracking prompt and new privacy answers, so that's a later update.
+- **Europe:** Apple asks every developer selling in the EU whether they're a "trader", free apps included. A trader's address, phone and email show on the EU page, so use a P.O. box and a business number, or leave the EU countries off. Whether a free game from a business counts as a trader is a question for the lawyer.
 
 ## Store text
 In the owner's voice. Fine to edit.
@@ -64,7 +63,7 @@ Crashes come with cartoon blood. You can turn it off in the menu.
 
 **Keywords** (100 max): `truck,bridge,clearance,guess,gap,estimate,inch,low,synthwave,retro,pixel,arcade,daily,crash,height`
 
-If the price ends up paid, cut "Nothing in the game costs real money" only if that stops being true. If ads go in later, cut "No ads" and redo the privacy answers first.
+If ads or purchases go in later, cut "No ads" and "Nothing in the game costs real money", and redo the privacy answers first.
 
 ## Screenshots
 - iPhone 6.9" (1320 x 2868): `will-it-clear-app/store/iphone/1-title.jpg` to `6-modes.jpg`
@@ -85,7 +84,7 @@ Sexuality or nudity: **None** for both.
 Violence: Cartoon or Fantasy Violence **Frequent**, see below. Realistic Violence **None**. Graphic or sadistic violence **None**. Guns or Other Weapons **Infrequent** (the cartoon missile surprise).
 Chance: Gambling **No**. Simulated Gambling **None**. Contests **None**. Loot Boxes **No** (bolts buy exact items, nothing random).
 
-**The one judgment call is cartoon violence.** A crash happens on a lot of rounds and cartoon blood is on by default. Answering Frequent makes the game **13+**. That's the safe answer: Apple can't reject it as rated too low. Answering Infrequent makes it **9+**, which more kids can download, but a reviewer who sees crashes and blood every other round could send it back. If 9+ matters, the cleaner way is to start cartoon blood off for everyone (a small game change) and then answer Infrequent.
+**Cartoon violence is Frequent, so the game is 13+.** The owner picked this on 2026-12-23. Crashes happen on a lot of rounds and cartoon blood starts on, so it's the honest answer, and Apple can't reject it as rated too low. If 9+ ever matters: make cartoon blood start off for everyone (a small game change), then answer Infrequent.
 
 ## App Privacy
 **Data Not Collected.** No analytics, ads, accounts or servers. Saves and settings stay on the device, with a second copy in the app's own storage. The age range answer stays in memory and is never saved or sent. `PrivacyInfo.xcprivacy` in the app says the same: no tracking, no collected data, and UserDefaults used only by the app itself (reason CA92.1).

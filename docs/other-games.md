@@ -13,7 +13,7 @@
 
 ### Arcade v23 and the iPhone/iPad app
 
-On branch `will-it-clear-app` until the owner OKs the merge. Rules, scoring, saves and seeds are unchanged.
+Live on `main` since 2026-12-23, when the owner said "Put it live". Rules, scoring, saves and seeds are unchanged.
 
 **Pages**: Help, Privacy, Terms and Licenses (`help.html`, `privacy.html`, `terms.html`, `licenses.html`, styled by `pages.css`), linked under the menu's hub links. Maker FW Creates, email fwcreates@icloud.com. Privacy has an Erase button that clears every `will-it-clear.` key, in the app's own storage too. All five are in the offline list (`sw.js`, cache `v23`).
 
