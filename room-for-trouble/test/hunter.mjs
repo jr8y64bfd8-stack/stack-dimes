@@ -10,7 +10,7 @@ export const IDEA = {
   'Mind the gap': g => g.s.trips > 0, 'Look up': g => g.s.trips > 0, 'Fall fast': g => g.s.trips > 0, 'Heavy lifting': g => g.s.trips > 0 && g.seen.padon, 'Boing': did('boing', 'warp'),
   'Gertie': did('faint', 'padon', 'warp'), 'Duchess': did('purr', 'padon'), 'Flop': did('slapped', 'warp'), 'Tiny': g => g.seen.padon && g.seen.bodywarp, 'Everyone at once': did('purr', 'faint', 'warp'),
   'Hot floor': g => g.air >= 1, 'Fall forever': g => g.s.top > 18, 'Keep going': g => g.air >= 2, 'Flop Airlines': g => g.seen.slapped && g.air >= 1, 'Frequent flyer': g => g.air >= 2,
-  'Step stool': did('stand'), 'Special delivery': did('padon'), 'Knock knock': g => g.broke?.hard >= THICK, 'Catapult': g => g.seen.launched, 'Good kitty': did('nudge', 'padon', 'door2'),
+  'Step stool': did('stand'), 'Special delivery': did('padon'), 'Knock knock': g => g.broke?.hard >= THICK, 'Catapult': g => g.seen.launched, 'Good kitty': g => g.seen.padon && g.seen.door2 && (g.seen.nudge || g.cat),
   'Definitely a Block': g => g.seen.padon, 'Keep an eye on him': g => g.seen.padon && g.s.trips + g.s.shots > 0, 'Batter up': g => g.swung, 'Return to sender': did('launched', 'padon'), 'Moving day': g => g.broke?.hard >= THICK && g.seen.padon > 1
 };
 
@@ -79,7 +79,7 @@ const BAG = ['take', 'take', 'hurl', 'hurl', 'lob', 'lob', 'set', 'set', 'pair',
 // one run. Hands back the player: g.won, and g.told is the story
 export function hunt(room, seed, seconds = 50) {
   dice(seed); const g = new Player(room, { wobble: 8 }); g.air = 0; g.swung = false; g.old = 0;
-  g.watch = () => { const n = g.seen.launch || 0; if (!g.p.ground) g.air += n - (g.shotsWas || 0); g.shotsWas = n; if (S.LV.tee && g.seen.slapped && !g.swung) g.swung = true; };
+  g.watch = () => { const n = g.seen.launch || 0; if (!g.p.ground) g.air += n - (g.shotsWas || 0); g.shotsWas = n; if (S.LV.tee && g.seen.slapped && !g.swung) g.swung = true; if (g.who('cat')?.mode === 'stalk') g.cat = true; };
   while (g.s.time < seconds && !g.won) { const t0 = g.s.time; try { const k = Math.random(); if (k < .45) STUBBORN[one(['throwing', 'throwing', 'lobbing', 'lobbing', 'stacking', 'looping', 'sneaking', 'sneaking'])](g, S.LV); else MOVES[one(BAG)](g, S.LV); if (Math.random() < .5) MOVES.out(g, S.LV); } catch (e) { if (/CHEAT/.test(e.message)) throw e; } if (g.s.time === t0) g.wait(.1); }
   g.wise = g.won && !!IDEA[S.LV.name](g); g.early = !!STEP[S.LV.name]?.(g); return g;
 }

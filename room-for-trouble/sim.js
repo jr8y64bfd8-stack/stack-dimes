@@ -689,7 +689,7 @@ function stepBodies(s, dt) {
   for (let i = 0; i < m; i++) if (MINE[i].shoved > 0) MINE[i].shoved -= dt;
   const stiff = 1 - Math.exp(-9 * dt);
   for (let i = 0; i < m; i++) { // on their feet, and going where they want to go
-    const b = MINE[i]; if (!b.upright || b.off) continue; upright(b); b.sleep = false;
+    const b = MINE[i]; if (!b.upright || b.off) continue; upright(b); b.sleep = false; if (b.want[0] || b.want[2]) b.still = 0; // (without that, one who had nodded off never got up enough speed to walk again)
     if (b.touch) { b.v[0] += (b.want[0] - b.v[0]) * stiff; b.v[2] += (b.want[2] - b.v[2]) * stiff; }
   }
   for (let i = 0; i < m; i++) {

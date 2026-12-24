@@ -23,17 +23,22 @@ const home = (() => { const a = near([0, 0, 30]), seen = new Set([a]), q = [a]; 
 
 // the hole with the sign next to it has a rail around most of it
 const IN = { Murk: g => { trek(g, [16.6, 0, 10.6]); g.walk(20, 10.5, { near: .2, max: 4, stop: () => g.feet < -2 }); g.until(() => g.p.ground, 6); g.settle(); g.need(g.feet < -10, 'did not fall into the hole'); } };
+// down a hole, or on some rock you can't walk off: a portal on the floor next to you, and you're home
+const lift = g => { const c = near(feet(g)), next = c ? [...c.to, ...c.to.flatMap(o => o.to)].filter(o => flat(o.p, g.at) > 1.2 && Math.abs(o.p[1] - g.feet) < .2) : []; for (const o of next) try { g.portal(1, o.p, .8); g.into(1); g.until(() => g.p.ground, 6); g.settle(); return; } catch (e) { if (!(e instanceof Stuck)) throw e; } };
 function fetch(g, name) {
   const b = g.body(name), s = g.s, spot = [-4, .14, 11.4]; if (!s.portals[0]) { trek(g, [0, 0, 16]); g.portal(0, spot, 1.6); }
   let there = !!IN[name]; if (there) IN[name](g); const list = there ? [] : ways(s, b.c, home); g.need(there || list.length, 'no shot from home gets close to ' + name);
-  for (const w of list) { try { trek(g, w.from, .4); g.portal(1, w.c, 2.6); trek(g, [spot[0] + 2.4, 0, spot[2]]); g.into(0); const under = land({ c: s.portals[1].c, n: s.portals[1].n }); const to = s.portals[1].n[1] > .5 ? b.c : under; g.until(() => g.p.ground, 12, () => (flat(g.at, to) > .3 ? g.toward(to[0], to[2], .8) : {})); g.settle(); if (!route(feet(g), b.c)) throw new Stuck('landed somewhere else'); there = true; break; } catch (e) { if (!(e instanceof Stuck)) throw e; g.note('again: ' + e.message.split('|')[0]); if (process.env.V) console.log(name, f1(w.from), f1(w.c), 'ended at', f1(g.at), e.message.split('|')[0]); if (S.len(S.sub(g.at, [0, 1, 10])) > 60) throw e; } }
-  g.need(there, 'never got to ' + name); trek(g, b.c, 1.6); g.take(b);
-  // set him down, put Pink next to you, pick him up, walk in
-  g.grabButton(); g.still(b); const c = near(feet(g)), next = [...c.to, ...c.to.flatMap(o => o.to)].filter(o => flat(o.p, b.c) > 1.4 && Math.abs(o.p[1] - g.feet) < .2); let ok = false; for (const o of next) { try { g.portal(1, o.p, .8); ok = s.portals[1].n[1] > .5; if (ok) break; } catch (e) { if (!(e instanceof Stuck)) throw e; } } g.need(ok, 'nowhere to put Pink next to ' + name);
-  // (a goat can knock him out of your hands on the way. Then you go back for him)
-  for (let n = 0; n < 9 && !b.homed; n++) {
-    if (n) { g.go(spot[0] + 2.4, spot[2], { near: .6 }); g.into(0); g.until(() => g.p.ground, 3, () => g.toward(b.c[0], b.c[2])); g.settle(); } try { trek(g, b.c, 1.6); g.take(b); g.into(1); } catch (e) { if (!(e instanceof Stuck)) throw e; g.note('again: ' + e.message.split('|')[0]); if (flat(g.at, [0, 0, 8]) > 13) { if (!g.walk(s.portals[1].c[0], s.portals[1].c[2], { near: .1, max: 6 }) && flat(g.at, [0, 0, 8]) > 13) continue; } }
-    g.until(() => g.p.ground, 3, () => g.toward(0, 6)); g.settle(); if (flat(g.at, [0, 0, 8]) > 13) continue; if (s.held) { g.walk(0, 8, { near: 3, max: 3 }); if (s.held) g.grabButton(); g.until(() => b.homed, 9); }
+  for (const w of list) { try { if (!route(feet(g), w.from)) lift(g); trek(g, w.from, .4); g.portal(1, w.c, 2.6); trek(g, [spot[0] + 2.4, 0, spot[2]]); g.into(0); const under = land({ c: s.portals[1].c, n: s.portals[1].n }); const to = s.portals[1].n[1] > .5 ? b.c : under; g.until(() => g.p.ground, 12, () => (flat(g.at, to) > .3 ? g.toward(to[0], to[2], .8) : {})); g.settle(); if (!route(feet(g), b.c)) throw new Stuck('landed somewhere else'); there = true; break; } catch (e) { if (!(e instanceof Stuck)) throw e; g.note('again: ' + e.message.split('|')[0]); if (process.env.V) console.log(name, f1(w.from), f1(w.c), 'ended at', f1(g.at), e.message.split('|')[0]); if (S.len(S.sub(g.at, [0, 1, 10])) > 60) throw e; } }
+  g.need(there, 'never got to ' + name);
+  // pick him up, set him down, put Pink next to you, pick him up again, walk in. A goat can knock him out of your hands on the way, or butt you all the way back through Pink. Then you go back for him
+  const atHome = () => flat(g.at, [0, 0, 8]) < 24, back = () => { trek(g, [spot[0] + 2.4, 0, spot[2]]); g.into(0); g.until(() => g.p.ground, 12); g.settle(); }, close = () => s.portals[1]?.n[1] > .5 && flat(s.portals[1].c, b.c) < 7 && Math.abs(s.portals[1].c[1] - b.c[1]) < 2;
+  for (let n = 0; n < 12 && !b.homed; n++) {
+    try {
+      g.until(() => b.sleep || (b.touch && S.len(b.v) < .2), 14); /* (he may have been butted off the edge. Then he comes back out of the sky) */ if (atHome() && flat(b.c, [0, 0, 8]) > 24) back(); trek(g, b.c, 1.6); g.take(b);
+      if (!close()) { g.grabButton(); g.still(b); const c = near(feet(g)), next = c ? [...c.to, ...c.to.flatMap(o => o.to)].filter(o => flat(o.p, b.c) > 1.4 && Math.abs(o.p[1] - g.feet) < .2) : []; for (const o of next) { try { g.portal(1, o.p, .8); if (close()) break; } catch (e) { if (!(e instanceof Stuck)) throw e; } } g.need(close(), 'nowhere to put Pink next to ' + name); trek(g, b.c, 1.6); g.take(b); }
+      g.into(1);
+    } catch (e) { if (!(e instanceof Stuck)) throw e; g.note('again: ' + e.message.split('|')[0]); }
+    g.until(() => g.p.ground, 3, () => g.toward(0, 6)); g.settle(); if (!atHome() || !s.held) continue; g.walk(0, 8, { near: 3, max: 3 }); if (s.held) g.grabButton(); g.until(() => b.homed, 9);
   } g.need(b.homed, `${name} never took a seat, he is at ${f1(b.c)}`);
 }
 test('the map: nearly everywhere is joined up', () => { assert(cells.length > 5000 && home.length > 900, `${cells.length} places, ${home.length} at home`); return `${cells.length} places to stand, ${home.length} of them on the home island`; });

@@ -35,7 +35,7 @@ const lure = (g, goat, P, shot, max = 70) => {
   const [px, pz] = mid(P), L = S.LV.air[0], on = () => { const k = around(goat.b, .9); return k.min[0] < P.max[0] - .15 && k.max[0] > P.min[0] + .15 && k.min[2] < P.max[2] - .15 && k.max[2] > P.min[2] + .15; };
   for (let i = 0; i < max * 60; i++) {
     if (on() && goat.mode !== 'out' && g.p.ground) { shot(); g.until(() => !g.s.fly.length, .5); g.wait(.1); if (goat.mode === 'out') { g.wait(.7); if (on()) return true; } }
-    const c = goat.b.c, d = S.norm([px - c[0], 0, pz - c[2]]), tx = Math.max(L.min[0] + .6, Math.min(L.max[0] - .6, px + d[0] * 2.3)), tz = Math.max(L.min[2] + .6, Math.min(L.max[2] - .6, pz + d[2] * 2.3)), far = Math.hypot(tx - g.at[0], tz - g.at[2]);
+    const c = goat.b.c, d = S.norm([px - c[0], 0, pz - c[2]]), wx = Math.max(L.min[0] + .6, Math.min(L.max[0] - .6, px + d[0] * 2.3)), wz = Math.max(L.min[2] + .6, Math.min(L.max[2] - .6, pz + d[2] * 2.3)), k = Math.min(1, 9.5 / Math.hypot(wx - c[0], wz - c[2])), tx = c[0] + (wx - c[0]) * k, tz = c[2] + (wz - c[2]) * k, far = Math.hypot(tx - g.at[0], tz - g.at[2]); // (she doesn't see you from more than 11 m away)
     g.frame({ ...(far > .3 && goat.mode !== 'charge' ? g.toward(tx, tz) : {}), ...g.swipe([c[0], .6, c[2]]) });
   }
   return false;
