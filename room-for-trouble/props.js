@@ -1,0 +1,61 @@
+// Room for Trouble: things in the block rooms. The impostor, the seesaw, the cracked glass and the contrary door.
+import * as THREE from 'three';
+import { part, grp, bit, mir } from './parts.js';
+
+const O = 0xf58a35, OL = 0xffb566, OD = 0xc9651c, DK = 0x2b2320, WT = 0xfffaf0;
+const edges = (k, z = .14) => { const l = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const w of [-1, 1]) l.push([x * .235, y * .235, w * .235, z, z, z, k]); return l; };
+export const cubeList = [[0, 0, 0, .57, .57, .57, O], ...edges(OL), [-.1, .05, -.288, .07, .11, .02, DK], [.1, .05, -.288, .07, .11, .02, DK], [0, -.07, -.288, .1, .035, .02, DK], [0, 0, .288, .22, .22, .015, OD], [0, .288, 0, .22, .015, .22, OL]];
+export const blockModel = () => { const g = new THREE.Group(), m = part(cubeList); m.scale.setScalar(.985); g.add(m); return { g }; };
+
+// Definitely a Block. Nearly the right color, nearly the right face, and legs when he thinks nobody is looking
+export function fakeModel(time, talking) {
+  const g = new THREE.Group(), b = grp(g), K = 0xe87a4c, KL = 0xffa98a;
+  bit(b, [[0, 0, 0, .56, .56, .56, K], ...edges(KL), [0, 0, .286, .2, .2, .015, 0xc05a34], [0, .286, 0, .2, .015, .2, KL], ...mir([[.11, .06, -.284, .14, .13, .02, WT]]), [0, .165, -.29, .38, .035, .03, DK]]);
+  const eyes = bit(b, mir([[.11, .055, -.3, .055, .075, .01, DK]])), lids = bit(b, mir([[.11, .1, -.299, .15, .06, .02, K]])), mouth = bit(b, [[0, 0, 0, .26, .045, .02, DK], ...mir([[.13, .022, 0, .045, .045, .02, DK]])], 0, -.1, -.288);
+  const sweat = bit(b, [[0, 0, 0, .04, .07, .02, 0xaee6ff]], .24, .16, -.29), legs = [-1, 1].map(s => bit(g, [[0, -.1, 0, .07, .22, .07, K], [0, -.22, -.05, .13, .06, .21, DK]], s * .13, -.18, 0)), arms = [-1, 1].map(s => bit(b, [[s * .1, 0, -.06, .2, .06, .06, K], [s * .2, .05, -.06, .08, .12, .08, WT]], s * .28, -.04, -.1)); let out = 0, f = 0;
+  return { g, live(a, bd) {
+    const t = time.value, sp = Math.hypot(bd.v[0], bd.v[2]), go = a.mode === 'sneak'; out += ((go ? 1 : 0) - out) * (go ? .3 : .16); f += sp * .016 * 5.5; const mv = Math.min(1, sp);
+    b.position.y = out * (.2 + Math.abs(Math.sin(f)) * .05 * mv); b.rotation.z = Math.sin(f) * .1 * out * mv; legs.forEach((l, i) => { l.visible = out > .08; l.scale.y = Math.max(.1, out); l.rotation.x = Math.sin(f + i * Math.PI) * .9 * mv; }); arms.forEach((m, i) => { m.visible = out > .08; m.rotation.x = Math.sin(f + i * Math.PI) * .5; });
+    const q = (t * .37) % 1; eyes.position.x = go ? Math.sin(t * 6) * .03 : q < .3 ? 0 : q < .55 ? -.035 : q < .8 ? .035 : 0; eyes.position.y = 0; lids.visible = (t * .8) % 3 < .12; mouth.scale.y = talking() ? 1 + Math.abs(Math.sin(t * 21)) * 2.4 : 1; sweat.visible = !go && (t * .5) % 2 > 1.2; sweat.position.y = .16 - ((t * .5) % 1) * .3; // he's fine
+  } };
+}
+
+// the seesaw. It tilts with q.k and shivers after a hard landing
+export function sawModel(q) {
+  const g = new THREE.Group(), h = q.H, y = .14 + h / 2 - .06, L = q.L, w = q.W * 2, TL = 0x3f9c93, TD = 0x2e7a73, CR = 0xf6e3bd, on = q.ax === 2; g.position.set(...q.at); if (on) g.rotation.y = -Math.PI / 2; // built along x
+  bit(g, [[0, y * .2, 0, .9, y * .4, w * .7, 0x59626b], [0, y * .55, 0, .6, y * .4, w * .64, 0x6d7780], [0, y * .86, 0, .3, y * .3, w * .58, 0x87929b]]);
+  const p = bit(g, [[0, 0, 0, L * 2, .11, w, CR], ...mir([[L * .5, .058, 0, .12, .01, w - .1, 0xe3cd9f], [L * .98, 0, 0, .1, .15, w + .02, TD]]), ...mir([[L * .8, .06, 0, 1, .012, w * .62, TL], [L * .8, .067, 0, .5, .012, w * .3, WT]]), [0, .07, 0, .24, .05, w, TD]], 0, y, 0), th = Math.atan(h / (1.6 * L)); let shake = 0;
+  return { g, q, hit() { shake = 1; }, live(dt) { shake *= Math.exp(-7 * dt); p.rotation.z = -q.k * th + Math.sin(shake * 30) * .03 * shake; } };
+}
+
+// cracked glass: a pane with a web of cracks on it. One picture is drawn once and shared
+let web = null;
+function cracks() {
+  if (web) return web; const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); let q = 11; const r = () => (q = (q * 48271) % 2147483647) / 2147483647; g.lineCap = 'round';
+  for (const [cx, cy, n, R] of [[250, 230, 13, 330], [120, 400, 7, 130], [420, 110, 7, 120]]) {
+    const arms = Array.from({ length: n }, (_, i) => { const a = (i + r() * .6) / n * 6.283, p = [[cx, cy]]; let x = cx, y = cy, b = a; for (let k = 0; k < 7; k++) { b = a + (r() - .5) * .7; x += Math.cos(b) * R / 7 * (.7 + r() * .6); y += Math.sin(b) * R / 7 * (.7 + r() * .6); p.push([x, y]); } return p; });
+    const line = (p, w, o) => { g.strokeStyle = `rgba(255,255,255,${o})`; g.lineWidth = w; g.beginPath(); p.forEach((v, i) => i ? g.lineTo(...v) : g.moveTo(...v)); g.stroke(); };
+    arms.forEach(p => { line(p, 3.4, .95); line(p.map(([x, y]) => [x + 2, y + 2]), 1.5, .5); }); for (const k of [1, 2, 4]) arms.forEach((p, i) => { if (r() < .82) line([p[k], arms[(i + 1) % n][k]], 2, .75); }); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); arms.forEach((p, i) => i ? g.lineTo(...p[1]) : g.moveTo(...p[1])); g.fill();
+  }
+  web = new THREE.CanvasTexture(c); web.colorSpace = THREE.SRGBColorSpace; web.wrapS = web.wrapT = THREE.RepeatWrapping; return web;
+}
+// st: tags a material so it only draws inside the portal being filled. glass: the plain glass material
+export function crackModel(k, st, glass) {
+  const v = [0, 1, 2].map(i => k.max[i] - k.min[i]), c = [0, 1, 2].map(i => (k.max[i] + k.min[i]) / 2), ax = v[0] < v[2] ? 0 : 2, w = v[2 - ax], g = new THREE.Group(); g.position.set(...c);
+  const pane = new THREE.Mesh(new THREE.BoxGeometry(...v), glass); pane.renderOrder = 3; g.add(pane); crackModel.mat ??= st(new THREE.MeshBasicMaterial({ map: cracks(), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .9 }));
+  const geo = new THREE.PlaneGeometry(w, v[1]), uv = geo.attributes.uv, n = Math.max(1, Math.round(w / 3)), m = Math.max(1, Math.round(v[1] / 3)); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * n, uv.getY(i) * m); const lines = new THREE.Mesh(geo, crackModel.mat); if (!ax) lines.rotation.y = Math.PI / 2; lines.renderOrder = 4; g.add(lines);
+  const e = .08, s = (x, y, a, b) => { const q = [0, 0, 0, 0, 0, 0]; q[2 - ax] = x; q[1] = y; q[3 + 2 - ax] = a; q[4] = b; q[3 + ax] = v[ax] + .03; return [...q, 0xf2fbff]; }; bit(g, [s(0, v[1] / 2 - e / 2, w, e), s(0, -v[1] / 2 + e / 2, w, e), s(-w / 2 + e / 2, 0, e, v[1]), s(w / 2 - e / 2, 0, e, v[1])]);
+  return { g, k, live() { g.visible = !k.gone; } };
+}
+
+// lots of panes at once, for outside. Two draws for the whole lot. clear: plain glass that never breaks
+export function paneField(list, clear, st, glass) {
+  crackModel.mat ??= st(new THREE.MeshBasicMaterial({ map: cracks(), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .9 })); const g = new THREE.Group(), all = [...list, ...clear], box = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glass, all.length), web = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), crackModel.mat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), w = new THREE.Vector3(); let gone = -1;
+  box.renderOrder = 3; web.renderOrder = 4; g.add(box, web);
+  return { g, live() { const n = list.filter(k => k.gone).length; if (n === gone) return; gone = n; all.forEach((k, i) => { const s = k.gone ? 0 : 1, d = [0, 1, 2].map(a => (k.max[a] - k.min[a]) * s), ax = d[0] < d[2] ? 0 : 2; v.set(...[0, 1, 2].map(a => (k.max[a] + k.min[a]) / 2)); box.setMatrixAt(i, M.compose(v, q.identity(), w.set(...d))); if (i < list.length) web.setMatrixAt(i, M.compose(v, q.setFromAxisAngle(up, ax ? 0 : Math.PI / 2), w.set(d[2 - ax], d[1], 1))); }); box.instanceMatrix.needsUpdate = web.instanceMatrix.needsUpdate = true; box.computeBoundingSphere(); web.computeBoundingSphere(); } };
+}
+
+// the contrary door: shut while there's a block on the pad
+export function contraryDoor(D) {
+  const w = D.max[0] - D.min[0], h = D.max[1] - D.min[1], d = part([[0, h / 2, 0, w, h, .22, 0x2f8f86], [0, h / 2, .115, w - .3, h - .3, .03, 0x43aba1], [0, 1.45, .14, 1.05, 1.05, .03, 0x1f625c]]), lamp = part([[0, 0, 0, .7, .7, .03, O], [-.12, .07, .025, .085, .13, .02, DK], [.12, .07, .025, .085, .13, .02, DK], [0, -.1, .025, .12, .04, .02, DK]], 0, 1.45, .165), bar = part([[0, 0, 0, 1.08, .11, .03, 0xf4efe2]], 0, 1.45, .2); bar.rotation.z = .785; d.add(lamp, bar); return d;
+}

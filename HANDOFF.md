@@ -1,6 +1,6 @@
 # Handoff: read this first
 
-This repo holds four small web games, all plain HTML and JavaScript with no build step. Edit a file, push to `main`, and GitHub Pages updates the play links in about a minute. Test on a real iPhone in Safari: that's where they get played.
+This repo holds four small web games (and a fifth on its own branch), all plain HTML and JavaScript with no build step. Edit a file, push to `main`, and GitHub Pages updates the play links in about a minute. Test on a real iPhone in Safari: that's where they get played.
 
 Written 2026-12-20 when the work moved over from Claude. Each game's full status is in `docs/`.
 
@@ -12,6 +12,7 @@ Written 2026-12-20 when the work moved over from Claude. Each game's full status
 | Don't Spook It (hold-still) | `dont-spook-it/` | https://jr8y64bfd8-stack.github.io/stack-dimes/dont-spook-it/ | Playable: five rounds a day, then a night, on one trail with five beasts. iPhone package builds in `dont-spook-it-app/`. Audit brief: `dont-spook-it/AUDIT.md` |
 | Stackday (daily stacking) | `stackday/` | https://jr8y64bfd8-stack.github.io/stack-dimes/stackday/ | Early web game, one file. Parked |
 | Will It Clear? (arcade) | `will-it-clear-arcade/` | https://jr8y64bfd8-stack.github.io/stack-dimes/will-it-clear-arcade/ | Arcade v23 on Pages: Help, Privacy and Terms pages, new truck icon. iPhone/iPad app in `will-it-clear-app/`, ready for the App Store once the owner has the Apple account. Store page: docs/will-it-clear-store.md. See docs/other-games.md |
+| Room for Trouble (working title, portal puzzles) | `room-for-trouble/`, only on the branch `room-for-trouble` | None. The owner plays a private copy | New on 2026-12-24, five builds in two days: 25 rooms and the first piece of a free roam world. Here to be audited: `room-for-trouble/AUDIT.md` |
 
 `archive/stack-dimes-flat/` is the older flat (2D) Stack Dimes. The 3D build at the root replaces it. Kept for reference only.
 
@@ -61,6 +62,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-24 Claude put Room for Trouble on the branch `room-for-trouble`, with the owner's OK, so Codex can audit it. New folder `room-for-trouble/`: the game exactly as he plays it, its tests, and a way to play it by script (`test/drive.mjs`). It isn't on `main`, it has no public link, and nothing else in the repo changed. Next: Codex follows `room-for-trouble/AUDIT.md`, review only. Owner to test on his iPhone: fps outside, standing at the start and looking down from the top of the Needle, and which music tracks to keep.
 - 2026-12-24 Claude: Stack Dimes test 10, version 10 in `next/`. The owner picked the app icon: a torch laying dimes with a shop behind it. It's in the iPhone app and on the web version. Going live is one command now, `docs/stack-dimes-live.py`, and it still waits on his OK.
 - 2026-12-23 Claude: Stack Dimes test 10, version 9 in `next/`. Only the iPhone app changes: on a weave or a walk you now feel a tick each time the puddle sets on a toe. Before, holding Filler the whole way meant one buzz and then nothing. Nothing for the owner to test until it's on TestFlight.
 - 2026-12-23 Claude put Will It Clear? v23 and its iPhone and iPad app live on `main` after the owner said "Put it live". `main` and `will-it-clear-app` are now the same, so start the next change from the latest `main` on a new side branch. New `will-it-clear-app/` (Capacitor 9, bundle ID com.willitclear.app, iPhone portrait, iPad any way up): vibration, the share sheet, a second copy of saves, and Apple's Declared Age Range where the law requires it (under 13 locks cartoon blood off). The app icon is AI art (Higgsfield) the owner picked, and the web icons now match it. Web game v23 (cache `v23`): Help, Privacy (with Erase), Terms and Licenses pages from the menu, and the game knows when it's inside the app. Workflow `will-it-clear-ios.yml` plays the opening on a simulated iPhone 17 Pro Max and iPad Air 13-inch, builds the unsigned release archive (both passed, Xcode 26.6), and signs and sends it to TestFlight when run by hand with the four Apple secrets (not run yet). Owner's picks: free, 13+. Store text, screenshots (`will-it-clear-app/store/`), age rating and privacy answers: docs/will-it-clear-store.md. Owner to test on his iPhone: the web game's menu, Help/Privacy/Terms links and the new icon. After TestFlight: sound, vibration, sharing a score, saves after closing the app, on iPhone and iPad.

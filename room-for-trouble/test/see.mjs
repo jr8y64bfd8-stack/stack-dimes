@@ -1,0 +1,5 @@
+// pictures from anywhere: node test/see.mjs out room[:x,y,z,yaw,pitch] ...   env F: code to run first (t = hook, s = state)
+import { open, done } from './shots.mjs';
+const [out, ...list] = process.argv.slice(2), { b, p, errs } = await open(+(process.env.W || 396), +(process.env.H || 755), { dpr: +(process.env.DPR || 1) }); await p.addStyleTag({ content: '*{transition:none!important}#title{display:none!important}' });
+let i = 0; for (const q of list) { const [n, at] = q.split(':'), v = at ? at.split(',').map(Number) : null; const r = await p.evaluate(({ n, v, f }) => { const t = __roomTest; t.load(n - 1); t.go(); const s = t.s, S = t.S; for (let i = 0; i < 30; i++) t.tick(1 / 60); if (f) eval(f); if (v) { s.p.e = v.slice(0, 3); s.p.yaw = v[3]; s.p.pitch = v[4] || 0; s.p.v = [0, 0, 0]; s.p.flip = null; s.p.tilt = [0, 0, 0, 1]; } t.draw(); return JSON.stringify(t.info()); }, { n: +n, v, f: process.env.F || '' }); await p.screenshot({ path: `shots/${out}${++i}.png` }); console.log(q, r); }
+console.log('errors', errs.slice(0, 4)); await b.close(); done();
