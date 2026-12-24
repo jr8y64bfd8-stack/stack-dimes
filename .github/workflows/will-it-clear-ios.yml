@@ -68,18 +68,19 @@ jobs:
             # Waits for a line from the game instead of a fixed time, because some of these Macs are slow
             until_says(){ for _ in $(seq 1 "$2"); do grep -q "$1" "$log" && return 0; sleep 1; done; echo "::warning::$who never said: $1"; }
             snap(){ xcrun simctl io "$ID" screenshot "shots/$who-$1.png" >/dev/null; }
-            step="picking a simulated $who"; IFS='|' read -r ID NAME < <(pick "$who" "$2"); echo "::notice title=$who::$NAME"
+            step="picking a simulated $who"; IFS='|' read -r ID NAME < <(pick "$who" "$2")
             step="starting the simulated $who"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
             step="installing the app on the $who"; xcrun simctl install "$ID" "$APP"
             step="opening the app on the $who"; : > "$log"
             (xcrun simctl launch --console-pty "$ID" com.willitclear.app > "$log" 2>&1 &)
             sleep 3; snap 0-loading
-            until_says "DEMO ready" 240; step="taking pictures on the $who"; snap 1-title
+            until_says "DEMO ready" 420; step="taking pictures on the $who"; snap 1-title
             until_says "DEMO started" 40; sleep 1; snap 2-drive
             until_says "DEMO result" 40; snap 3-result
             until_says "DEMO menu" 40; snap 4-menu
+            until_says "DEMO age later" 30
             step="checking the $who"
-            grep "DEMO" "$log" | while read -r line; do echo "::notice title=On the simulated $who::$line"; done
+            echo "::notice title=$NAME::$(grep -o 'DEMO .*' "$log" | tr -d '\r' | paste -sd '|' - | sed 's/|/ · /g')"
             check(){ grep -qE "$1" "$log" || { tail -80 "$log"; echo "::error::$who: $2"; exit 1; }; }
             check "DEMO ready true native true haptics true" "the game or its plugins didn't load"
             check "DEMO ready .* kid false install false" "the age check or the install button is wrong"
@@ -90,10 +91,11 @@ jobs:
             python3 - "$who" <<'PY'
           import sys
           from PIL import Image
-          who=sys.argv[1]
+          who=sys.argv[1];seen=[]
           for n in ('1-title','2-drive','3-result','4-menu'):
               i=Image.open(f'shots/{who}-{n}.png').convert('RGB');c=len(set(i.resize((60,130)).getdata()))
-              print(f'::notice title={who} {n}::{i.size[0]}x{i.size[1]}, {c} colors');assert c>300,f'blank screen: {who} {n}'
+              seen.append(f'{n} {c} colors');assert c>300,f'blank screen: {who} {n}'
+          print(f'::notice title={who} screens::{i.size[0]}x{i.size[1]}, '+', '.join(seen))
           PY
             xcrun simctl shutdown "$ID" || true
           }

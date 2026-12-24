@@ -41,6 +41,7 @@ await wait(4000);$('title-start').click();await wait(2600);say('started '+!$('ti
 await wait(2500);const g=$('guess');g.value='1.5';g.dispatchEvent(new Event('input',{bubbles:true}));await wait(400);$('action').click();
 await wait(5200);say('result '+($('prompt')?.textContent||'').trim().slice(0,40));
 await wait(3500);$('menu').click();await wait(1500);say('menu '+!!$('hub')?.open+' links '+document.querySelectorAll('.legal-links a').length+' watch '+getComputedStyle(document.querySelector('.watch-link')).display);
+const late=await Promise.race([window.ClearNative?.ageGate,wait(15000).then(()=>({status:'no answer yet'}))]);say('age later '+JSON.stringify(late));
 })().catch(e=>console.log('TypeError? demo '+(e?.stack||e)));
 </script></body>`);
 
