@@ -1,16 +1,16 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=4';
-import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=4';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=4';
-import * as hands from './hands.js?v=4';
-import * as paper from './paper.js?v=4';
-import * as machine from './machine.js?v=4';
-import { Rhythm, medals, record } from './trials.js?v=4';
-import { Scene3D } from './scene3d.js?v=4';
-import { SHAPE, toYZ } from './joints.js?v=4';
-import { CUPS, walks } from './cups.js?v=4';
-import { Tube, AROUND } from './tube.js?v=4';
-import { snd } from './sound.js?v=4';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=5';
+import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=5';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=5';
+import * as hands from './hands.js?v=5';
+import * as paper from './paper.js?v=5';
+import * as machine from './machine.js?v=5';
+import { Rhythm, medals, record } from './trials.js?v=5';
+import { Scene3D } from './scene3d.js?v=5';
+import { SHAPE, toYZ } from './joints.js?v=5';
+import { CUPS, walks } from './cups.js?v=5';
+import { Tube, AROUND } from './tube.js?v=5';
+import { snd } from './sound.js?v=5';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;
@@ -97,6 +97,7 @@ function drivers(way) {                                         // the demo
 }
 // First bead: somebody who knows how runs the torch. He waits for the puddle, waits for your first dab, then walks along and slows up if you fall behind
 function foreman(dt) {
+  m.sit = 0;                                                    // he can hold a puddle all day, so take as long as you want
   if (!m.everOn) { G.lit -= dt; if (G.lit <= 0 && !arc.on) arc.strike(); m.vt = 0; m.zt = NEUTRAL; return; }
   const last = m.dabs[m.dabs.length - 1], behind = last == null ? 0 : m.front - last, go = m.on && m.dabs.length && arc.on && m.x < X1 - .01 ? behind > PITCH * 3.4 ? 0 : behind > PITCH * 2.2 ? 2 : 4.8 : 0;
   G.go = (G.go || 0) + (go - (G.go || 0)) * (1 - Math.exp(-dt * 7)); m.vt = G.go / 60; m.zt = NEUTRAL; G.wait = m.on && m.dabs.length > 0 && go === 0 && m.x < X1 - .02;

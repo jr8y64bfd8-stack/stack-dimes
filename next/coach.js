@@ -12,7 +12,8 @@ export function live(m, c) {
   const { PW, blow, near } = c, J = m.joint, going = m.dabs.length > 0 || m.noRod && m.path > .2, mph = m.vt * 60;
   if (!m.everOn) return [c.lesson.torch ? 'Watch the puddle form' : c.cold ? `Slide the heat up to ${m.ask}, then tap Strike` : 'Tap Strike'];
   if (!m.on) return ['Hold still. Gas is covering the crater'];
-  if (PW > blow * .88) return ['About to blow through. Move!', 1];
+  if (c.lesson.torch && !m.dabs.length && PW >= .15) return ['Puddle’s ready. Tap Filler'];      // he has the torch, so it isn't on you to move
+  if (PW > blow * .88 * m.soft) return ['About to blow through. Move!', 1];
   if (m.gap < .032) return ['Too tight. You’re about to dip it', 1];
   if (near < .03) return [c.lesson.stop ? 'That’s the line. Hold still' : 'At the line. Tap Stop and hold still'];
   if (m.gap > .175) return ['Long arc. Pull the stick down', 1];
