@@ -227,11 +227,11 @@ export const LEVELS = [
   { name: 'Moving day', who: 'fake', nerve: 1.15, teach: 'Both of them',
     start: [-1.6, 0, 5, -.4], look: { wall: 0xd9b0a0, floor: 0x9c6f60, ceiling: 0xf4ded6 },
     air: [box(-6, 0, -5, 6, 10, 6), box(6, 0, -5, 11, 4, -1), box(6, 0, 1.8, 12, 4, 6), box(-1, 0, -17, 1, 2.6, -5)], crack: [pane(6, 0, -5, 6.12, 4, -1)],
-    pads: [box(-5.2, 0, 3.5, -3.8, .08, 4.9), box(9.2, 0, 3.2, 10.6, .08, 4.6)], add: [box(-3.2, 0, 2.6, -2.9, 7, 6), box(-6, 0, 2.3, -2.9, 7, 2.6)],
+    pads: [box(-5.2, 0, 3.5, -3.8, .08, 4.9), box(9.2, 0, 3.2, 10.6, .08, 4.6)], add: [box(-3.2, 0, 2.6, -2.9, 7, 6), box(-6, 0, 2.3, -2.9, 7, 2.6)], bars: [box(-3.11, 7, 2.39, -2.99, 10, 6), box(-6, 7, 2.39, -3.11, 10, 2.51)], tell: [{ pad: 0, ...box(-4.95, 1.2, 2.24, -3.95, 2.2, 2.3), n: [0, 0, -1] }, { pad: 0, ...box(-2.9, 1.2, 3.7, -2.84, 2.2, 4.7), n: [1, 0, 0] }], // tell: a sign for a pad you can't see, with a lamp for when somebody's on it
     door: box(-1, 0, -14.6, 1, 2.6, -14.35), hall: box(-1, 0, -17, 1, 2.6, -5), goal: box(-1, 0, -17, 1, 2.6, -15.4),
     things: [{ kind: 'fake', at: [1.4, .31, 1.6] }, { kind: 'block', at: [8.6, .31, -3] }], back: [{ on: box(-6, 6.9, 2.2, -2.8, 9.7, 6), after: 4 }],
     say: ['Two pads. A real block behind the glass. And him', 'He is about to have a long day'],
-    hints: ['Thick glass, so it needs a really fast block. You have a block. Sort of.', 'Loop him from floor to ceiling, then tap the wall across from the glass. The real one is behind it.', 'One pad has walls around it. Nobody can keep an eye on that one, so it gets the real block: a portal on the ceiling right above it, one on the floor in front of you, and drop him through.', 'The other pad gets the one who walks off. Put a portal on the wall facing him and one on the wall across from the door, and never stop looking.'] }
+    hints: ['Thick glass, so it needs a really fast block. You have a block. Sort of.', 'Loop him from floor to ceiling, then tap the wall across from the glass. The real one is behind it.', 'One pad is in a cage. Nobody can keep an eye on that one, so it gets the real block. Shots fit between the bars: one portal on the ceiling in there, one on the floor in front of you, and drop him through.', 'The other pad gets the one who walks off. Put a portal on the wall facing him and one on the wall across from the door, and never stop looking.'] }
 ];
 
 // turn a room's open air into the solid boxes around it

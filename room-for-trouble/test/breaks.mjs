@@ -31,6 +31,9 @@ const BREAKS = [
   ['thick glass is thin', 'levels.js', 'export const THICK = 21;', 'export const THICK = 13;', 'blocks'],
   ['glass counts sideways speed too', 'sim.js', 'const hard = Math.abs(v[k.ax]);', 'const hard = sp;', 'blocks'],
   ['glass never breaks', 'sim.js', 'if (hard < (k.need || SMASH)) {', 'if (true) {', 'rooms'],
+  ['the cage in 25 has no bars', 'levels.js', 'bars: [box(-3.11', 'gone: [box(-3.11', 'blocks'],
+  ['shots stop at bars', 'sim.js', 'if (!b.thin) meet(o, d, b, max)', 'meet(o, d, b, max)', 'blocks'],
+  ['the impostor walks into holes in the floor', 'actors.js', 'skirt(s, b, goal)', 'goal', 'blocks'],
   // pads and doors
   ['every pad is always down', 'sim.js', 'down = w >= (P.need || NEED);', 'down = true;', 'blocks'],
   ['one pad is enough for a door that wants two', 'sim.js', 's.padOn = s.pads.every(o => o.on)', 's.padOn = s.pads.some(o => o.on)', 'blocks'],

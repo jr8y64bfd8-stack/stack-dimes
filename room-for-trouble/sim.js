@@ -63,11 +63,11 @@ export let LV = null, SOLIDS = [];
 let FIXED = []; // glass, jelly, pads, seesaws and Flop: you bump into them, and a portal can't go on them
 let WIDE = null; // the big world outside: everything sorted into squares, so each question only looks at what's close by
 export function enter(n) {
-  LV = typeof n === 'number' ? LEVELS[n] : n; SOLIDS = solidsOf(LV); LV.pads ||= []; LV.hot ||= []; LV.rugs ||= []; LV.crack ||= []; for (const j of LV.jelly || []) j.jelly = true; for (const c of LV.crack) { c.crack = true; c.gone = false; c.tink = 0; c.ax = c.max[0] - c.min[0] < c.max[2] - c.min[2] ? 0 : 2; } for (const g of LV.glass || []) g.pane = true;
+  LV = typeof n === 'number' ? LEVELS[n] : n; SOLIDS = solidsOf(LV); LV.pads ||= []; LV.hot ||= []; LV.rugs ||= []; LV.crack ||= []; for (const j of LV.jelly || []) j.jelly = true; for (const c of LV.crack) { c.crack = true; c.gone = false; c.tink = 0; c.ax = c.max[0] - c.min[0] < c.max[2] - c.min[2] ? 0 : 2; } for (const g of LV.glass || []) g.pane = true; for (const b of LV.bars || []) b.thin = true; // (bars stop you and the blocks. A shot fits between them)
   for (const P of LV.pads) P.zone = { min: P.min, max: [P.max[0], P.max[1] + 0.32, P.max[2]] }; // what counts as on it
   for (const P of LV.pads) P.deep = { soft: true, min: [P.min[0], P.min[1] - 0.6, P.min[2]], max: P.max }; // (a pad reaches down into the floor for loose boxes, so nothing can sink between the two)
   LV.rides = (LV.saws || []).map(makeSaw);
-  FIXED = [...(LV.glass || []), ...LV.crack, ...(LV.jelly || []), ...LV.pads, ...LV.rugs, ...(LV.solid || []), ...LV.rides.flatMap(q => q.segs), ...(LV.things || []).filter(t => t.kind === 'flop').map(({ at: [x, y, z] }) => ({ min: [x - .42, y, z - .42], max: [x + .42, y + 2.3, z + .42] }))];
+  FIXED = [...(LV.glass || []), ...(LV.bars || []), ...LV.crack, ...(LV.jelly || []), ...LV.pads, ...LV.rugs, ...(LV.solid || []), ...(LV.tell || []), ...LV.rides.flatMap(q => q.segs), ...(LV.things || []).filter(t => t.kind === 'flop').map(({ at: [x, y, z] }) => ({ min: [x - .42, y, z - .42], max: [x + .42, y + 2.3, z + .42] }))];
   WIDE = LV.wide ? { walls: sort(SOLIDS), fixed: sort(FIXED) } : null; WITH.from = null;
 }
 const drop = k => { FIXED = FIXED.filter(b => b !== k); if (WIDE) WIDE.fixed.drop(k); WITH.from = null; }; // a broken pane
@@ -97,7 +97,7 @@ export const near = p => WIDE ? WIDE.walls.at(p) : SOLIDS;
 const HIT = { t: 0.5, box: null, ax: 0, sg: 0 }, miss = () => { HIT.box = null; HIT.t = Infinity; };
 function meet(o, d, b, max) { if (b.gone) return; const t = cut(o, d, b); if (t >= 0 && t <= max && t < HIT.t) { HIT.t = t; HIT.box = b; HIT.ax = AX; HIT.sg = SG; } }
 const found = () => { if (!HIT.box) return null; const n = [0, 0, 0]; n[HIT.ax] = HIT.sg; return { t: HIT.t, n, box: HIT.box }; };
-const first = (list, o, d, max) => { miss(); for (const b of list) meet(o, d, b, max); return found(); };
+const first = (list, o, d, max) => { miss(); for (const b of list) if (!b.thin) meet(o, d, b, max); return found(); };
 export const castWalls = (o, d, max) => WIDE ? WIDE.walls.ray(o, d, max) : first(SOLIDS, o, d, max);
 const castExtras = (s, o, d, max) => WIDE ? WIDE.fixed.ray(o, d, max) : first(extras(s, 1), o, d, max);
 
@@ -694,7 +694,7 @@ function stepBodies(s, dt) {
   }
   for (let i = 0; i < m; i++) {
     const b = MINE[i]; if (b.off) continue; if (b.held) { fast = Math.max(fast, len(b.v)); continue; } if (b.sleep) continue;
-    b.v[1] -= T.gravity * dt; const sp = len(b.v); if (sp > T.maxSpeed) b.v = mul(b.v, T.maxSpeed / sp); fast = Math.max(fast, sp); if (sp > 2.5) funnel(s, b, dt);
+    b.v[1] -= T.gravity * dt; const sp = len(b.v); if (sp > T.maxSpeed) b.v = mul(b.v, T.maxSpeed / sp); fast = Math.max(fast, sp); if (sp > 2.5 && !b.upright) funnel(s, b, dt); // (somebody hopping past on their own feet isn't a throw)
     if (sp > 4 && LV.crack.length && crash(s, b.c, [reach(b, [1, 0, 0]), reach(b, [0, 1, 0]), reach(b, [0, 0, 1])], b.v, dt, b.name, b)) b.v = mul(b.v, 0.85); b.drop = Math.min(b.drop || 0, b.v[1]);
   }
   const n = Math.min(4, Math.max(1, Math.ceil(fast * dt / 0.1))), h = dt / n;

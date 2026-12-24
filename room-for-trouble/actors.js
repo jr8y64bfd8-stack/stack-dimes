@@ -105,6 +105,14 @@ function tiny(s, a, dt) {
 
 // ---------- Definitely a Block: holds still for as long as you're looking ----------
 export const NERVE = .55; // how long you have to look away before he goes
+// he can see a hole in the floor, and walks around it. (Falling in put him somewhere you'd never look for him)
+function skirt(s, b, to) {
+  const [p0, p1] = s.portals; if (!p0 || !p1) return to; const x = to[0] - b.c[0], z = to[2] - b.c[2], l = flatLen(x, z) || 1, ux = x / l, uz = z / l;
+  for (const p of s.portals) { // off: how far to the side of his path the middle of it is
+    if (p.n[1] < .5 || Math.abs(p.c[1] - b.c[1]) > 1.2) continue; const px = p.c[0] - b.c[0], pz = p.c[2] - b.c[2], ahead = px * ux + pz * uz, off = px * uz - pz * ux; if (ahead < -.4 || ahead > 2.6 || ahead > l + 1 || Math.abs(off) > 1.5) continue;
+    const k = off >= 0 ? -2.1 : 2.1; return [p.c[0] + uz * k, to[1], p.c[2] - ux * k];
+  } return to;
+}
 function fake(s, a, dt) {
   if (a.mode === 'home') return; const b = a.b; a.cool -= dt; if ((a.look -= dt) <= 0) { a.look = .05; a.seen = b.held || watched(s, b.c); } a.unseen = a.seen ? 0 : a.unseen + dt;
   if (a.mode === 'still') {
@@ -116,6 +124,6 @@ function fake(s, a, dt) {
     a.mode = 'sneak'; a.t = 9; a.slow = 0; a.dir = P ? norm(flat([(P.min[0] + P.max[0]) / 2, 0, (P.min[2] + P.max[2]) / 2], a.post)) : [0, 0, 0]; b.upright = true; b.face = Math.atan2(-a.dir[0], -a.dir[2]); b.grip = .12; b.nograb = false; b.v[1] = 1.6; b.c = add(b.c, [0, .12, 0]); s.events.push({ k: 'sprout', at: [...b.c] });
   } else {
     if (a.seen && (b.touch || b.held)) { a.mode = 'still'; b.upright = false; b.want = [0, 0, 0]; b.v = [0, Math.min(0, b.v[1]), 0]; b.w = [0, 0, 0]; b.grip = undefined; wake(b); s.events.push({ k: 'freeze' }); if (a.cool <= 0) { a.cool = 4; say(s, 'fake', 'caught', b); } return; }
-    if (go(b, LV.wide ? s.p.e : a.post, LV.wide ? 3.7 : 3, LV.wide ? 1.9 : .5, a, dt) || a.t <= 0) { a.mode = 'still'; b.upright = false; b.want = [0, 0, 0]; b.grip = undefined; wake(b); }
+    const goal = LV.wide ? s.p.e : a.post, to = LV.wide ? goal : skirt(s, b, goal), there = go(b, to, LV.wide ? 3.7 : 3, to !== goal ? .15 : LV.wide ? 1.9 : .5, a, dt); if ((there && to === goal) || a.t <= 0) { a.mode = 'still'; b.upright = false; b.want = [0, 0, 0]; b.grip = undefined; wake(b); }
   }
 }
