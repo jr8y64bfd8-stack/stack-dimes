@@ -37,7 +37,7 @@ const began=Date.now();while(!$('title')?.open&&Date.now()-began<60000)await wai
 const age=await Promise.race([window.ClearNative?.ageGate,wait(3000).then(()=>({status:'slow'}))]);
 const png=new File([new Uint8Array([137,80,78,71])],'t.png',{type:'image/png'});
 say('ready '+!!$('title')?.open+' native '+!!window.Capacitor?.isNativePlatform?.()+' haptics '+!!window.Capacitor?.Plugins?.Haptics+' share '+typeof navigator.share+' files '+!!navigator.canShare?.({files:[png]})+' age '+(age?.status||'none')+' kid '+!!age?.kid+' install '+!$('hub-install')?.hidden);
-await wait(4000);$('title-start').click();await wait(2600);say('started '+!$('title').open);
+await wait(4000);$('title-start').click();await wait(2600);for(let n=0;n<30&&$('title').open;n++)await wait(250);say('started '+!$('title').open);
 await wait(2500);const g=$('guess');g.value='1.5';g.dispatchEvent(new Event('input',{bubbles:true}));await wait(400);$('action').click();
 await wait(5200);say('result '+($('prompt')?.textContent||'').trim().slice(0,40));
 await wait(3500);$('menu').click();await wait(1500);say('menu '+!!$('hub')?.open+' links '+document.querySelectorAll('.legal-links a').length+' watch '+getComputedStyle(document.querySelector('.watch-link')).display);

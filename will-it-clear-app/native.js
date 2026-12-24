@@ -48,6 +48,12 @@
       write.call(this,key,value);
       if(this===localStorage&&ours(key)){dirty.add(key);if(!timer)timer=setTimeout(flush,1500);}
     };
+    /* A removed save goes from the copy too, or the next launch would bring it back (a refunded Full Game, say). */
+    const drop=Storage.prototype.removeItem;
+    Storage.prototype.removeItem=function(key){
+      drop.call(this,key);
+      if(this===localStorage&&ours(key)){dirty.delete(key);Prefs.remove({key}).catch(()=>{});}
+    };
     addEventListener('pagehide',flush);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
     flush();
