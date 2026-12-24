@@ -1,17 +1,17 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=9';
-import { ORDERS, FREE, PASS, TEST, isFull, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=9';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=9';
-import * as hands from './hands.js?v=9';
-import * as paper from './paper.js?v=9';
-import * as machine from './machine.js?v=9';
-import { sell, openTill } from './buy.js?v=9';
-import { Rhythm, medals, record } from './trials.js?v=9';
-import { Scene3D } from './scene3d.js?v=9';
-import { SHAPE, toYZ } from './joints.js?v=9';
-import { CUPS, walks } from './cups.js?v=9';
-import { Tube, AROUND } from './tube.js?v=9';
-import { snd } from './sound.js?v=9';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=10';
+import { ORDERS, FREE, PASS, TEST, isFull, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=10';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=10';
+import * as hands from './hands.js?v=10';
+import * as paper from './paper.js?v=10';
+import * as machine from './machine.js?v=10';
+import { sell, openTill } from './buy.js?v=10';
+import { Rhythm, medals, record } from './trials.js?v=10';
+import { Scene3D } from './scene3d.js?v=10';
+import { SHAPE, toYZ } from './joints.js?v=10';
+import { CUPS, walks } from './cups.js?v=10';
+import { Tube, AROUND } from './tube.js?v=10';
+import { snd } from './sound.js?v=10';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;

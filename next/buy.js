@@ -1,10 +1,10 @@
 // The one thing to buy, and only in the iPhone app: the full shop. Paid once, no subscription, no ads. Apple takes the money, so the game never sees a card or a name.
 // till is the app's own bit of Swift (stack-dimes-app). It isn't there on the web, so this whole file sits still and everything's open.
-import { $, store, till } from './state.js?v=9';
-import { FREE, ORDERS, isFull, setFull } from './path.js?v=9';
-import { openBook } from './paper.js?v=9';
-import { snd } from './sound.js?v=9';
-import { buzz } from './hands.js?v=9';
+import { $, store, till } from './state.js?v=10';
+import { FREE, ORDERS, isFull, setFull } from './path.js?v=10';
+import { openBook } from './paper.js?v=10';
+import { snd } from './sound.js?v=10';
+import { buzz } from './hands.js?v=10';
 
 let price = '', busy = false, redraw = () => { };
 const GETS = [`${['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'][ORDERS.length - FREE]} more orders: outside corner, edge, V-groove, a weave, walking the cup and the exhaust tube`, 'Medal runs on every joint', 'Pulse, and the #12, #16 and #20 cups', 'Scrap plate for shapes and words'];

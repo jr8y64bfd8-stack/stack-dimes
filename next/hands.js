@@ -1,8 +1,8 @@
 // Your two hands: filler, heat, strike and stop, the torch stick, and tilt.
-import { $, G, store } from './state.js?v=9';
-import { SteadyHand } from './motion.js?v=9';
-import { Rock, ready } from './rock.js?v=9';
-import { snd } from './sound.js?v=9';
+import { $, G, store } from './state.js?v=10';
+import { SteadyHand } from './motion.js?v=10';
+import { Rock, ready } from './rock.js?v=10';
+import { snd } from './sound.js?v=10';
 
 const NEUTRAL = .102, deck = $('deck'), pad = $('pad'), nub = $('nub'), heat = $('heat'), cap = $('cap'), dabB = $('dab'), arcB = $('arc');
 export const hand = new SteadyHand(); const rock = new Rock();

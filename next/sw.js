@@ -1,13 +1,13 @@
 // Keeps a copy of the game on the phone so it opens with no signal.
 // Change a file? Bump V here and every ?v= to the same number, or phones keep the old one. tests/next.mjs checks that they match and that nothing is missing.
-const V = 9, KIND = 'stack-dimes-next-', NAME = KIND + V;
+const V = 10, KIND = 'stack-dimes-next-', NAME = KIND + V;
 const FILES = [
-  './', 'about.html?v=9', 'style.css?v=9', 'bead.js?v=9', 'braid.js?v=9', 'buy.js?v=9', 'coach.js?v=9', 'cups.js?v=9', 'deposits.js?v=9',
-  'droplets.js?v=9', 'fast.js?v=9', 'fastb.js?v=9', 'hands.js?v=9', 'holes.js?v=9', 'joints.js?v=9', 'look.js?v=9', 'machine.js?v=9', 'motion.js?v=9',
-  'paper.js?v=9', 'path.js?v=9', 'play.js?v=9', 'posit.js?v=9', 'rock.js?v=9', 'scene3d.js?v=9', 'shop.js?v=9', 'sim.js?v=9', 'sound.js?v=9',
-  'state.js?v=9', 'three.js?v=9', 'trials.js?v=9', 'tube.js?v=9', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2',
-  'fonts/hand.woff2', 'fonts/led.woff2', 'bench.jpg', 'crew.jpg', 'hall.jpg', 'icon.png', 'shop.jpg', 'walk.webp', 'parts/butt.jpg',
-  'parts/corner.jpg', 'parts/edge.jpg', 'parts/lap.jpg', 'parts/tee.jpg', 'parts/tube.jpg', 'parts/vee.jpg'
+  './', 'about.html?v=10', 'style.css?v=10', 'bead.js?v=10', 'braid.js?v=10', 'buy.js?v=10', 'coach.js?v=10', 'cups.js?v=10', 'deposits.js?v=10',
+  'droplets.js?v=10', 'fast.js?v=10', 'fastb.js?v=10', 'hands.js?v=10', 'holes.js?v=10', 'joints.js?v=10', 'look.js?v=10', 'machine.js?v=10',
+  'motion.js?v=10', 'paper.js?v=10', 'path.js?v=10', 'play.js?v=10', 'posit.js?v=10', 'rock.js?v=10', 'scene3d.js?v=10', 'shop.js?v=10', 'sim.js?v=10',
+  'sound.js?v=10', 'state.js?v=10', 'three.js?v=10', 'trials.js?v=10', 'tube.js?v=10', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2',
+  'fonts/barlow-700.woff2', 'fonts/hand.woff2', 'fonts/led.woff2', 'bench.jpg', 'crew.jpg', 'hall.jpg', 'icon.png', 'shop.jpg', 'walk.webp',
+  'parts/butt.jpg', 'parts/corner.jpg', 'parts/edge.jpg', 'parts/lap.jpg', 'parts/tee.jpg', 'parts/tube.jpg', 'parts/vee.jpg'
 ];
 const MINE = new Set(FILES.map(f => new URL(f, self.registration.scope).href)), HOME = new URL('./', self.registration.scope);
 
