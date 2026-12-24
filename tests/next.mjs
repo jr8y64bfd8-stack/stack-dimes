@@ -11,7 +11,8 @@ globalThis.window = globalThis;
 for (const file of ['sim', 'fast', 'bead', 'fastb']) await import(DIR + file + '.js');
 const { Weld, Bot } = window.TIG;
 // the live game's own model, to compare with
-const LIVE = DIR === '../' ? null : await (async () => { const mine = window.TIG; for (const f of ['sim', 'fast']) await import(`../${f}.js?live`); const t = window.TIG.Weld; window.TIG = mine; return t; })();
+const LIVE = DIR === '../' ? null : await (async () => { const mine = window.TIG; for (const f of ['sim', 'fast']) await import(`../${f}.js?live`); const l = window.TIG, { Tube } = await import('../tube.js?live'); window.TIG = mine; return { Weld: l.Weld, Bot: l.Bot, Tube }; })();
+const { Tube } = await import(DIR + 'tube.js');
 const P = await import(DIR + 'path.js'), { fault, liveWeave } = await import(DIR + 'coach.js'), { Deposits } = await import(DIR + 'deposits.js'), { CUPS } = await import(DIR + 'cups.js'), { Rock } = await import(DIR + 'rock.js');
 
 /* ---------- progression ---------- */
@@ -161,8 +162,18 @@ test('park a weave and it falls through: as fast as a stringer when it’s hot, 
 test('a weave that blows through still gets drawn, graded and scrapped', () => {
   const [t, , d] = parked('butt', 'weave', 150, true); assert.ok(t < 10); d.finish(); d.all(); d.pack(); const r = d.grade(); assert.equal(r.hole, true); assert.ok(r.total <= 35); assert.match(says({ hole: true }, { way: 'weave', slow: 0 }), /sat still too long/);
 });
+test('park a stringer and it falls through on every joint, the butt no sooner than it used to', () => {
+  for (const [j, amps, lo, hi] of [['tee', 150, 15, 25], ['lap', 150, 12, 22], ['edge', 150, 18, 30], ['butt', 100, 16, 18]]) { const [t] = parked(j, 'line', amps, false); assert.ok(t > lo && t < hi, `${j} at ${amps} A: ${t}`); }
+});
+const alike = (x, y, n) => { assert.notEqual(x.constructor, y.constructor); assert.equal(!!x.hole, !!y.hole, n); for (const k of ['h', 'H', 'F', 'ox', 'pk']) assert.ok(Buffer.from(x[k].buffer).equals(Buffer.from(y[k].buffer)), `${n} ${k}`); };
+test('stringers that keep moving, the exhaust tube and free weld come out exactly like the live game', { skip: !LIVE }, () => {
+  const line = (T, j, amps) => { const m = new T.Weld('line', j), b = new T.Bot({ joint: j, amps, jitter: .12 }); m.gasR = .56; for (let i = 0; i < 60 * 45 && !m.hole; i++) { b.drive(m, 1 / 60); m.step(); m.step(); m.surface(1 / 60); m.events.length = 0; } return m; };
+  for (const [j, amps] of [['tee', 150], ['lap', 150], ['vee', 200], ['butt', 100]]) alike(line({ Weld, Bot }, j, amps), line(LIVE, j, amps), j);
+  const sit = (T, k, amps) => { const m = k === 'tube' ? new T.Tube() : new T.Weld('free'); m.gasR = .56; for (let i = 0; i < 60 * 16 && !m.hole; i++) { m.at = amps; m.zt = .102; m.vt = i > 60 * 12 ? .08 : 0; m.dab = i % 60 < 10; m.step(); m.step(); m.surface(1 / 60); m.events.length = 0; } return m; };
+  for (const [k, amps] of [['tube', 60], ['tube', 90], ['free', 110]]) alike(sit({ Weld, Tube }, k, amps), sit(LIVE, k, amps), `${k} at ${amps} A`);
+});
 test('a weave that keeps moving comes out exactly like it does in the live game, even way too hot', { skip: !LIVE }, () => {
-  for (const [j, way, amps] of [['vee', 'weave', 200], ['tee', 'walk', 173]]) { const run = model => { let m; const r = rocked(j, way, { whole: true, hz: .7, amps, model, done: d => { m = d.m; } }); return [r, m]; }, [a, x] = run(Weld), [b, y] = run(LIVE); assert.notEqual(x.constructor, y.constructor); assert.deepEqual(a, b); for (const k of ['h', 'H', 'F', 'ox', 'pk']) assert.ok(Buffer.from(x[k].buffer).equals(Buffer.from(y[k].buffer)), `${j} ${k}`); }
+  for (const [j, way, amps] of [['vee', 'weave', 200], ['tee', 'walk', 173]]) { const run = model => { let m; const r = rocked(j, way, { whole: true, hz: .7, amps, model, done: d => { m = d.m; } }); return [r, m]; }, [a, x] = run(Weld), [b, y] = run(LIVE.Weld); assert.deepEqual(a, b); alike(x, y, j); }
 });
 
 /* ---------- what a finished weave looks like ---------- */
@@ -184,10 +195,18 @@ test('a weave tells you to hold Filler, and tells you again if you let go', () =
 });
 
 /* ---------- files ---------- */
-test('the weld math is the live game’s, plus the one change the owner asked for: a parked weave lets go', { skip: DIR === '../' }, () => {
-  const undo = s => s.replace(/ {6}\/\/ Weaves and walks\. The puddle[^]*?\n {6}\}\n/, '').replace('this.risk > 1)', 'this.area > this.J.blow * .40)').replace(' xs: X0, fwd: 0, sit: 0, risk: 0,', '').replace(/ {4}park: 10, sag: \.015,[^\n]*\n/, '');
+test('the weld math is the live game’s, plus the one change the owner asked for: park the torch and it lets go', { skip: DIR === '../' }, () => {
+  const undo = s => s.replace(/ {6}\/\/ The six joints\. A puddle holds up[^]*?\n {6}\}\n/, '').replace('this.pw > this.J.blow * this.soft : this.kind === \'weave\' ? this.risk > 1 : ', 'this.pw > this.J.blow : ').replace(' xs: X0, fwd: 0, sit: 0, soft: 1, risk: 0,', '').replace(/ {4}park: 10, parkLine: 14, sag: \.015,[^\n]*\n/, '');
   for (const f of ['sim', 'fast']) assert.equal(undo(text(f + '.js')), readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), f + '.js has some other change in it');
   for (const f of ['bead', 'fastb', 'holes', 'tube', 'motion', 'trials', 'cups', 'look']) assert.ok(readFileSync(at(f + '.js')).equals(readFileSync(new URL(`../${f}.js`, import.meta.url))), f + '.js was changed');
+});
+// Apple asks for a privacy page and a way to reach us, and it has to be true. Save something new? Say so in about.html, then add it here
+const SAVED = { records: 'your scores', trials: 'medals, daily streak', path: 'which orders you’ve passed', set: 'your settings', hand: 'which hand you use', mc3: 'your settings', 'pic.': 'pictures the game draws of your best welds' };
+test('the privacy page covers everything the game saves, and the help page is where the game looks for it', () => {
+  const page = text('about.html'), files = readdirSync(at('./')).filter(f => f.endsWith('.js') && f !== 'three.js');
+  for (const f of files) { for (const [, k] of text(f).matchAll(/store\.(?:get|set)\('([^']+)'/g)) assert.ok(SAVED[k], `${f} saves "${k}" and the privacy page doesn’t say so`); if (!['state.js', 'sw.js'].includes(f)) assert.doesNotMatch(text(f), /localStorage|sessionStorage|indexedDB|document\.cookie/, f + ' saves something on its own'); assert.doesNotMatch(text(f), /sendBeacon|XMLHttpRequest|WebSocket|getUserMedia/, f); }
+  for (const t of Object.values(SAVED)) assert.ok(page.includes(t), t); assert.match(text('paper.js'), /fetch\('about\.html\?v=\d+'\)/); assert.match(page, /<main>[\s\S]*id="help"[\s\S]*id="privacy"[\s\S]*id="licenses"[\s\S]*<\/main>/);
+  assert.match(page, /mailto:fwcreates@icloud\.com/); assert.doesNotMatch(page, /CAPACITOR_COPYRIGHT|\{\{|TODO/);
 });
 test('the offline copy has every file, all on the same version, and nothing comes off the internet', () => {
   const sw = text('sw.js'), v = sw.match(/const V = (\d+)/)[1], list = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(q => q[1]), has = f => assert.ok(list.includes(f), f + ' is missing from sw.js');

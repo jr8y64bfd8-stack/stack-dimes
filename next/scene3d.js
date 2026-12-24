@@ -1,16 +1,16 @@
 // The 3D drawing: the joint, torch, rod, arc, bench and camera. Units are real inches. Joint shapes are in joints.js.
-import * as THREE from './three.js?v=4';
-import { Droplets } from './droplets.js?v=4';
-import { OrbitControls } from './three.js?v=4';
-import { mergeGeometries } from './three.js?v=4';
-import { Deposits } from './deposits.js?v=4';
-import { SHAPE, toYZ, inside } from './joints.js?v=4';
-import { Shop } from './shop.js?v=4';
-import { AROUND } from './tube.js?v=4';
-import { positioner } from './posit.js?v=4';
-import { GLSL as HOLE, MAXH } from './holes.js?v=4';
-import { CUPS, stick } from './cups.js?v=4';
-import { GLSL as BRAID, N as LOBES } from './braid.js?v=4';
+import * as THREE from './three.js?v=7';
+import { Droplets } from './droplets.js?v=7';
+import { OrbitControls } from './three.js?v=7';
+import { mergeGeometries } from './three.js?v=7';
+import { Deposits } from './deposits.js?v=7';
+import { SHAPE, toYZ, inside } from './joints.js?v=7';
+import { Shop } from './shop.js?v=7';
+import { AROUND } from './tube.js?v=7';
+import { positioner } from './posit.js?v=7';
+import { GLSL as HOLE, MAXH } from './holes.js?v=7';
+import { CUPS, stick } from './cups.js?v=7';
+import { GLSL as BRAID, N as LOBES } from './braid.js?v=7';
 
 let XM = 1.75;                                                    // middle of the part, along the weld
 const S2 = Math.SQRT1_2, lin = (r, g, b) => new THREE.Color(r, g, b);

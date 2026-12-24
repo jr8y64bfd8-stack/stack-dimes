@@ -1,16 +1,16 @@
 // Stack Dimes: picks up a work order, runs the weld, grades it. The metal is sim.js and bead.js, the same math the game has always used.
-import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=4';
-import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=4';
-import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=4';
-import * as hands from './hands.js?v=4';
-import * as paper from './paper.js?v=4';
-import * as machine from './machine.js?v=4';
-import { Rhythm, medals, record } from './trials.js?v=4';
-import { Scene3D } from './scene3d.js?v=4';
-import { SHAPE, toYZ } from './joints.js?v=4';
-import { CUPS, walks } from './cups.js?v=4';
-import { Tube, AROUND } from './tube.js?v=4';
-import { snd } from './sound.js?v=4';
+import { $, G, store, mc, save, path, keepPath, records, book, pics, PLAN, X0, X1, fr, cupNow } from './state.js?v=7';
+import { ORDERS, PASS, TEST, finish as score, test as testScore, help, passed, count, cups, tools } from './path.js?v=7';
+import { live, liveWeave, liveTube, liveFree, fault, faultTube, noteFree, praise, FAST } from './coach.js?v=7';
+import * as hands from './hands.js?v=7';
+import * as paper from './paper.js?v=7';
+import * as machine from './machine.js?v=7';
+import { Rhythm, medals, record } from './trials.js?v=7';
+import { Scene3D } from './scene3d.js?v=7';
+import { SHAPE, toYZ } from './joints.js?v=7';
+import { CUPS, walks } from './cups.js?v=7';
+import { Tube, AROUND } from './tube.js?v=7';
+import { snd } from './sound.js?v=7';
 
 const { Weld, Bot, JOINTS, PLATES } = window.TIG, { arc, hand, tilt, setAmps, letGo, playing } = hands, NEUTRAL = .102, PITCH = .085, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let V, m, bot;
@@ -97,6 +97,7 @@ function drivers(way) {                                         // the demo
 }
 // First bead: somebody who knows how runs the torch. He waits for the puddle, waits for your first dab, then walks along and slows up if you fall behind
 function foreman(dt) {
+  m.sit = 0;                                                    // he can hold a puddle all day, so take as long as you want
   if (!m.everOn) { G.lit -= dt; if (G.lit <= 0 && !arc.on) arc.strike(); m.vt = 0; m.zt = NEUTRAL; return; }
   const last = m.dabs[m.dabs.length - 1], behind = last == null ? 0 : m.front - last, go = m.on && m.dabs.length && arc.on && m.x < X1 - .01 ? behind > PITCH * 3.4 ? 0 : behind > PITCH * 2.2 ? 2 : 4.8 : 0;
   G.go = (G.go || 0) + (go - (G.go || 0)) * (1 - Math.exp(-dt * 7)); m.vt = G.go / 60; m.zt = NEUTRAL; G.wait = m.on && m.dabs.length > 0 && go === 0 && m.x < X1 - .02;
@@ -126,13 +127,13 @@ function event(e) {
   let n = e.n; const b = G.beat, play = G.mode === 'play';
   if (n === 'dab') {
     const x = m.dabs[m.dabs.length - 1]; if (m.kind === 'line') { const was = b.chain; b.mark(x); if (play && !m.noRod && G.spec.kind !== 'test') { const c = $('count'); if (b.chain >= 3) { c.firstChild.textContent = b.chain; c.hidden = false; if (!calm.matches) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } else if (was >= 3) c.hidden = true; } }
-    if (G.marks) V.hit(x); if (play) hands.buzz(); snd.drop(m, m.kind === 'line' ? b.chain : 0); if (G.gaps.length && G.free) G.gaps[G.gaps.length - 1].push(G.run); return;
+    if (G.marks) V.hit(x); if (play) hands.buzz('dab'); snd.drop(m, m.kind === 'line' ? b.chain : 0); if (G.gaps.length && G.free) G.gaps[G.gaps.length - 1].push(G.run); return;
   }
   if (['restart', 'dip', 'stuck'].includes(n)) b.breakRun();
   if (n === 'strike' || n === 'restart') { $('arc').classList.remove('call'); if (G.free) G.gaps.push([]); }
   if (n === 'blow') { G.st.slow = G.st.last.slice(-55).reduce((p, c) => p + c, 0) / Math.max(1, Math.min(55, G.st.last.length)) * 60; V.spill(); arc.kill(); if (G.free) tell('Blew through. Move over and keep going'); else { tell('Blew through'); m.done = true; } }
   if (n === 'dip') { if (G.cup.glass && m.gasR > .34) { m.gasR = .34; V.crack(); n = 'glass'; tell('Dipped it and cracked the glass'); } else tell('Dipped the tungsten'); }
-  snd.ev(n, m);
+  snd.ev(n, m); if (play) hands.buzz(n);
 }
 
 /* ---------- finished: grade it, take its picture, stamp the order ---------- */
@@ -144,7 +145,7 @@ function done() {
   const c = m.J ? { ask: m.ask, amps: st.t ? st.a / st.t : m.ask, ipm: st.t > .5 ? st.d / st.t * 60 : 0, fed: st.t > .5 ? st.f / st.t : 1, gas: G.cup.gas, bigger: cups(path.p).some(k => CUPS[k].gas > G.cup.gas + .02), joint: m.joint, way: G.way, dabs: m.dabs, len: X1 - X0, held: G.help.arc || tilt.on, slow: st.slow, size: m.J.spec.size, prof: m.J.spec.prof, fillet: m.J.kind === 'fillet', around: m.tube ? (m.weldFar - m.X0) / AROUND : 0 } : {};
   const f = G.free ? null : m.tube ? faultTube(r, c) : fault(r, c); let note = f ? f.text : praise(r.total), good = !f, stamp, best = '', open = '', next = 'Weld it again', again = 'Clipboard', key = null; primary = () => begin(spec); second = home;
   const whole = !r.hole && r.part >= .94, line = m.kind === 'line' && !m.tube && !m.noRod;
-  if (watch) { stamp = ['Demo', 'blue']; note = 'That’s how it’s done. Your turn.'; good = true; next = 'Weld it'; }
+  if (watch) { stamp = ['Demo', 'blue']; note = spec.locked ? 'That’s what you’re working toward.' : 'That’s how it’s done. Your turn.'; good = true; next = 'Weld it'; if (spec.locked) { next = 'Back to the clipboard'; again = ''; primary = () => home(); } }
   else if (pass) { stamp = [r.hole ? 'Scrap' : r.total >= PASS ? 'Good' : 'Rework', r.total >= PASS && !r.hole ? '' : 'no']; best = `Pass ${n}. Practice`; next = 'Back to the clipboard'; primary = home; again = ''; }
   else if (spec.kind === 'order') {
     const ok = m.tube ? r.pass : whole && !r.starved && !r.bare, s = ok ? r.total : Math.min(r.total, PASS - 1), t = score(path.p, o.id, s), all = path.p.open; keepPath(t.p);
@@ -170,7 +171,7 @@ function done() {
   }
   G.report = () => paper.report(r, spec.plan ? PLAN[spec.plan] : o ? o.name : paper.nameOf(m.joint), G.trial ? beat : null);
   V.inspect(true); $('stage').classList.add('looking', 'seen'); slipNow = { score: r.total, name: o ? o.name : spec.plan ? PLAN[spec.plan] : paper.nameOf(m.joint), best, stamp, note, good, open, next, again, dabs: line && !pass && m.dabs.length > 1 ? m.dabs : null }; only('slip'); fit();
-  V.view(nice()); V.glide(5.5); paper.slip(slipNow); if (!watch) snd.stamp(calm.matches ? 0 : .68);
+  V.view(nice()); V.glide(5.5); paper.slip(slipNow); if (!watch) { const t = calm.matches ? 0 : .68; snd.stamp(t); setTimeout(() => hands.buzz('stamp'), t * 1000); }
   if (key) { const u = V.photo(480, 320, true); if (u.length > 2000) pics.set(key, u); }
 }
 $('dNext').onclick = () => primary(); $('dAgain').onclick = () => second();
@@ -260,7 +261,7 @@ let queued = null; const start = (spec, watch) => {
   if (!V || !V.ready) { queued = [spec, watch]; $('go').textContent = 'One second'; return; }
   hands.wakeSound(); if (!watch && mc.steer === 'Tilt' && !(spec.order && help(path.p, spec.order).torch) && performance.now() - tilt.at > 400) tilt.start().then(ok => { if (ok) return; mc.steer = 'Stick'; save(); tilt.wire(false); hands.stickLabels(G.way); tell('No motion from the phone. Use the stick'); }); begin(spec, watch);
 };
-$('go').onclick = () => { const { spec, other } = paper.pressed(); spec ? start(spec) : other && other(); }; paper.onWatch(() => { const { spec } = paper.pressed(); if (spec) start(spec, true); });
+$('go').onclick = () => { const { spec, other } = paper.pressed(); spec ? start(spec) : other && other(); }; paper.onWatch(() => { const { see } = paper.pressed(); if (see) start(see, true); });
 $('bLog').onclick = paper.wall; $('bSet').onclick = () => { const { spec } = paper.pressed(); machine.open(spec?.joint === 'free' || !spec ? 110 : paper.told(spec.joint, spec.way || 'line'), () => { paper.draw(); $('bSet').focus({ preventScroll: true }); }); };
 export const P = window.__sd = { G, begin, home, tick, read, sharp, frame, fit, hands, paper, machine, path, mc, records, book, get V() { return V; }, get m() { return m; }, get mode() { return G.mode; } };
 

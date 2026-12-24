@@ -1,3 +1,8 @@
+# 2026-12-23, live: the intro
+- The intro loads all the way before it starts. Safari's engine could freeze on the first picture of one that was still arriving, and count it as watched.
+- iPhones in Low Power Mode won't start a movie by themselves. There's a Play the intro button for that now.
+- On a slow connection it can pause and carry on. Nothing gets cut off at five seconds anymore.
+
 # 2026-12-23, live: trail polish
 ## Intro
 - A movie that arrives late still plays, in full. Before, anything over a second meant never seeing it.

@@ -10,13 +10,13 @@
 <!-- Both 3D files at once. The import map has to come first -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
-<link rel="preload" as="script" href="journey-model.js?v=polish1">
-<link rel="preload" as="script" href="trail-ui.js?v=polish1">
-<link rel="preload" as="script" href="night-model.js?v=polish1">
-<link rel="preload" as="script" href="look.js?v=polish1">
-<link rel="preload" as="script" href="night-ui.js?v=polish1">
-<link rel="preload" as="script" href="hunt-model.js?v=polish1">
-<link rel="preload" as="script" href="hunt.js?v=polish1">
+<link rel="preload" as="script" href="journey-model.js?v=intro1">
+<link rel="preload" as="script" href="trail-ui.js?v=intro1">
+<link rel="preload" as="script" href="night-model.js?v=intro1">
+<link rel="preload" as="script" href="look.js?v=intro1">
+<link rel="preload" as="script" href="night-ui.js?v=intro1">
+<link rel="preload" as="script" href="hunt-model.js?v=intro1">
+<link rel="preload" as="script" href="hunt.js?v=intro1">
 <link rel="preload" as="image" href="art/dawn.webp" fetchpriority="high">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -43,7 +43,7 @@
 #bootSun,#bootNight{transition:transform .5s cubic-bezier(.77,0,.175,1),opacity .5s cubic-bezier(.77,0,.175,1)}
 .bootEye{position:absolute;top:67.2%;width:2.1%;height:2.3%;border-radius:12%;background:#fffaf0;opacity:0;transform:scale(.4);transition:transform .2s cubic-bezier(.23,1,.32,1),opacity .12s}#boot.see .bootEye{opacity:1;transform:none}
 #bootFoot{position:absolute;inset:auto 0 0;padding:70px 24px calc(env(safe-area-inset-bottom,0px) + 9vh);display:grid;justify-items:center;gap:14px;text-align:center;background:linear-gradient(#0d102800,#0d1028d9 62px)}#bootBar{display:flex;gap:4px}#bootBar i{width:15px;height:11px;background:#fff1d633;transition:background-color .2s}#bootBar i.on{background:#ffd37a}
-#bootSay{margin:0;font:600 17px/1.35 var(--txt);color:#fff1d6;max-width:300px}#bootRetry{padding-inline:28px}
+#bootSay{margin:0;font:600 17px/1.35 var(--txt);color:#fff1d6;max-width:300px}#bootRetry,#bootPlay{padding-inline:28px}#bootPlay{position:relative;z-index:2}
 @media (orientation:landscape){#bootFoot{padding:34px 24px calc(env(safe-area-inset-bottom,0px) + 3vh);gap:8px;background:linear-gradient(#0d102800,#0d1028d9 30px)}}
 @media (prefers-reduced-motion:reduce){#bootSun{transform:none;transition:none}.bootEye{transform:none}}
 /* The pixel font ships with the game, so it works offline (SIL Open Font License, vendor/fonts/OFL.txt) */
@@ -69,8 +69,8 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="night.css?v=polish1">
-<link rel="stylesheet" href="trail.css?v=polish1">
+<link rel="stylesheet" href="night.css?v=intro1">
+<link rel="stylesheet" href="trail.css?v=intro1">
 </head>
 <body>
 <div id="boot" role="region" aria-label="Loading">
@@ -119,8 +119,8 @@ const boot=(()=>{
   /* ---------- The five-second opening ----------
      It's for people who haven't won a round yet. It counts as seen once it has really been running on screen, or when somebody skips it.
      A slow connection, a blocked video or a hidden tab leaves it for the next visit, three times at most */
-  const FILM={lead:6000 /* how long it may take to start */,grace:2500 /* how long a finished game waits for it */,tries:3};
-  let cancelFilm=null,playing=false,onMovie=null,waitFilm=null;
+  const FILM={lead:6000 /* how long it may take to start */,grace:2500 /* how long a finished game waits for it */,ask:8000 /* or for a tap, when the phone wants one */,tries:3};
+  let cancelFilm=null,playing=false,onMovie=null,waitFilm=null,asking=false;
   function due(){
     if(asked)return true;
     if(back||calm||document.hidden)return false;
@@ -129,40 +129,61 @@ const boot=(()=>{
       return !localStorage.getItem('spook-intro-seen')&&!n('spook-won')&&!n('spook-level')&&n('spook-intro-tries')<FILM.tries;
     }catch{return false} // Don't repeat the clip when storage is blocked.
   }
-  /* Runs the movie over `host`. `shown` fires on the first picture. `over(seen,clear)` fires once, and `clear` takes it off the screen */
-  function film(host,{shown,over,early=false}){
+  /* Runs the movie over `host`. `shown` fires on the first picture. `over(seen,clear)` fires once, and `clear` takes it off the screen.
+     `blocked` fires if the phone won't start a movie without a tap, as in Low Power Mode. By then there's a button for it */
+  function film(host,{shown,over,blocked,early=false}){
     const v=document.createElement('video'),skip=document.createElement('button'),hint=document.createElement('span');
-    v.id='bootFilm';v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;v.setAttribute('aria-hidden','true');
+    v.id='bootFilm';v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('aria-hidden','true');
     skip.id='bootSkip';skip.setAttribute('aria-label','Skip intro');hint.textContent='Tap to skip';hint.hidden=true;skip.append(hint);
     host.append(v);if(early)host.append(skip); // Nothing to skip until it's on, unless you asked for it.
-    let on=false,ended=false,seen=false,hintTimer,endTimer;
+    let on=false,ended=false,seen=false,ask=null,url='',hintTimer,watch,lead;
     const stop=()=>{
       if(ended)return;
-      ended=true;clearTimeout(lead);clearTimeout(hintTimer);clearTimeout(endTimer);
-      skip.remove();v.pause();
-      over(seen,()=>{host.classList.remove('playing');v.removeAttribute('src');v.load();v.remove()});
+      ended=true;clearTimeout(lead);clearTimeout(hintTimer);clearInterval(watch);
+      skip.remove();ask?.remove();v.pause();
+      over(seen,()=>{host.classList.remove('playing');v.onerror=null;v.removeAttribute('src');v.load();v.remove();if(url)URL.revokeObjectURL(url)});
     };
     const show=()=>{
       if(ended||on)return;
-      on=true;clearTimeout(lead);
+      on=true;clearTimeout(lead);ask?.remove();
       // Building the woods can keep this from being noticed while the picture is already moving. Nobody should miss the start.
       if(v.currentTime>.35)try{v.currentTime=0}catch{}
       host.classList.add('playing');host.append(skip);
       hintTimer=setTimeout(()=>hint.hidden=false,1000);
-      // It always gets its full five seconds. The extra covers a decoder that never says it's done.
-      endTimer=setTimeout(()=>{seen=true;stop()},5600);
+      /* It gets its full five seconds even if it has to stop and wait for the rest of the file. If the picture stands still for
+         2.5 seconds it isn't coming, and a movie that froze near the start doesn't count as seen */
+      let at=v.currentTime,still=0,total=0;
+      watch=setInterval(()=>{
+        if(document.hidden)return;
+        if(v.paused&&!v.ended)v.play()?.catch?.(()=>{});
+        if(v.currentTime!==at){at=v.currentTime;still=0}else still+=.25;
+        if((total+=.25)>25||still>=(at>4.8?.75:2.5)){seen=at>=3;stop()}
+      },250);
       shown?.();
     };
     /* Moving, whether or not the event has come through yet */
     const moving=()=>!v.paused&&v.currentTime>0&&v.readyState>=2;
     const giveUp=()=>{if(!on&&moving())show();else if(!on)stop()};
-    const lead=setTimeout(giveUp,FILM.lead);
+    lead=setTimeout(giveUp,asked?FILM.lead*2:FILM.lead);
+    const refused=()=>{
+      clearTimeout(lead);
+      ask=document.createElement('button');ask.id='bootPlay';ask.className='go';ask.textContent='Play the intro';
+      ask.onclick=()=>{ask.disabled=true;lead=setTimeout(giveUp,FILM.lead);v.play().catch(()=>{if(!on)stop()})};
+      host.querySelector('#bootSay').before(ask);blocked?.();
+    };
     v.onplaying=show;
     v.ontimeupdate=()=>{if(on&&v.currentTime>.5)seen=true};
-    v.onended=()=>{seen=on;stop()};v.onerror=stop;skip.onclick=()=>{seen=on;stop()};
+    v.onended=()=>{seen=on;stop()};skip.onclick=()=>{seen=on;stop()};
+    const begin=(src,again)=>{
+      if(ended)return;
+      v.onerror=()=>{if(again&&!on)begin(file);else stop()};
+      v.src=src;
+      try{v.play().catch(e=>{if(on||ended||v.error)return;if(e?.name==='NotAllowedError')refused();else if(!again)stop()})}catch{stop()}
+    };
     // The engine modules are already preloading. Only request a movie for people who will see it.
-    v.src='art/intro.mp4?v=polish1';
-    try{v.play().catch(e=>{if(!on)stop()})}catch{stop()}
+    // The whole file first: Safari can freeze on the first picture of one that's still arriving. If that isn't allowed, straight from the address.
+    const file='art/intro.mp4?v=intro1';
+    fetch(file).then(r=>r.ok?r.blob():Promise.reject(r.status)).then(b=>begin(url=URL.createObjectURL(b),true),()=>begin(file));
     return{stop,giveUp};
   }
   function startFilm(){
@@ -170,8 +191,9 @@ const boot=(()=>{
     try{localStorage.setItem('spook-intro-tries',(Number(localStorage.getItem('spook-intro-tries'))||0)+1)}catch{}
     const f=film(el,{
       shown(){playing=true;clearTimeout(waitFilm);onMovie?.()},
+      blocked(){asking=true;if(over)holdOn()},
       over(seen,clear){
-        playing=false;cancelFilm=null;clearTimeout(waitFilm);$('bootMusic')?.remove();
+        playing=asking=false;cancelFilm=null;clearTimeout(waitFilm);$('bootMusic')?.remove();
         if(seen)try{localStorage.setItem('spook-intro-seen','1');localStorage.removeItem('spook-intro-tries')}catch{}
         if(over){leave();setTimeout(clear,260)} // Keep the final frame during the title fade.
         else clear();
@@ -179,6 +201,8 @@ const boot=(()=>{
     cancelFilm=f.stop;giveUpFilm=f.giveUp;
   }
   let giveUpFilm=null;
+  /* The game is ready and the movie isn't on yet. It waits a moment, longer for a tap, and longest for somebody who asked for the movie */
+  function holdOn(){clearTimeout(waitFilm);if(asking)say.textContent='Or tap anywhere to start.';waitFilm=setTimeout(()=>giveUpFilm?.(),asked?3e4:asking?FILM.ask:FILM.grace)}
   startFilm();
   return{to,fail,retry,get failed(){return broke},
     onMovie(fn){onMovie=fn;if(playing)fn?.()},
@@ -193,8 +217,8 @@ const boot=(()=>{
       if(playing)return; // Only the movie or a skip can reveal this ready game.
       if(now||fromPage&&!asked)return leave();
       /* A game that loads fast doesn't get to cancel a movie that's on its way. The sun is up, so it waits a moment. A tap goes straight in */
-      el.onclick=()=>{if(!playing)cancelFilm?.();leave()};
-      if(cancelFilm){waitFilm=setTimeout(()=>giveUpFilm(),FILM.grace);return}
+      el.onclick=e=>{if(e.target.id==='bootPlay')return;if(!playing)cancelFilm?.();leave()};
+      if(cancelFilm){holdOn();return}
       document.querySelector('main').inert=false;
       setTimeout(leave,back?60:calm?250:560);
     },
@@ -205,7 +229,7 @@ const boot=(()=>{
       host.id='boot';host.setAttribute('role','region');host.setAttribute('aria-label','Intro');
       host.innerHTML='<div id="bootFoot"><p id="bootSay" role="status">One moment.</p></div>';
       document.body.append(host);main.inert=true;
-      film(host,{early:true,over(seen,clear){
+      film(host,{early:true,blocked(){host.querySelector('#bootSay').textContent=''},over(seen,clear){
         main.inert=false;host.classList.add('gone');setTimeout(()=>{clear();host.remove()},260);after?.(seen||host.classList.contains('playing'));
       }});
       host.querySelector('#bootSkip')?.focus({preventScroll:true});
@@ -427,13 +451,13 @@ a:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:3px
 </section>
 
 </main>
-<script src="journey-model.js?v=polish1"></script>
-<script src="trail-ui.js?v=polish1"></script>
-<script src="night-model.js?v=polish1"></script>
-<script src="look.js?v=polish1"></script>
-<script src="night-ui.js?v=polish1"></script>
-<script src="hunt-model.js?v=polish1"></script>
-<script src="hunt.js?v=polish1"></script>
+<script src="journey-model.js?v=intro1"></script>
+<script src="trail-ui.js?v=intro1"></script>
+<script src="night-model.js?v=intro1"></script>
+<script src="look.js?v=intro1"></script>
+<script src="night-ui.js?v=intro1"></script>
+<script src="hunt-model.js?v=intro1"></script>
+<script src="hunt.js?v=intro1"></script>
 <script>
 /* ---------- The rules. No drawing in here, so it can be tested on its own. ----------
    `move` is how much you're moving: 1 = your own normal steady hand, 3+ = a twitch. */

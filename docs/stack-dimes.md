@@ -24,17 +24,31 @@ The owner picked a clipboard for the jobs and results, and a real machine face f
 - **No filler can't pass.** A dry pass used to score 100. Now it tops out at 35. Free weld with no rod on purpose is still graded on tracing.
 - **Pause** holds the arc until a control is touched, so a phone call doesn't burn a hole.
 - **Works with no signal.** three.js and the fonts are in the folder and `sw.js` keeps a copy on the phone.
+- **Tap the photo** on any order to watch it get welded, even one that's still locked.
+- **Help, privacy and licenses** are one page, `about.html`. The link is at the bottom of the machine, and the game reads the page in without closing. The App Store's privacy and support links go to the same page. If the game ever saves something new, a test fails until the page says so.
+- **Vibration** goes through `buzz` in `hands.js`. In the iPhone app every dab, strike, dip, blow-through and stamp has its own weight. In a browser it's still the little click when you tap Filler.
 - **Hidden frame counter:** tap the green readout three times.
 
 Cut: the Coming tiles, the settings panel start screen, the puddle readout, the always-on Reset view (it shows up only after you move the view), the Watch it run button (tap the photo instead).
 
-The weld math is the live game's plus one rule in `sim.js` and `fast.js` that the owner asked for: **a parked weave falls through.** While a weave or a walk moves ahead, nothing changed, to the last digit. Once it stops getting ahead, the puddle only holds what a parked stringer's holds, and after 10 s it holds 1.5% less every second (`park` and `sag` in `K`). With Filler held, counted from when you quit rocking: V weave 28 s at the printed 150 A and 15 s at 200, T walk 32 s at the printed 130 A and 25 s at 150, which is as high as that slider goes. The screen says "About to blow through. Move!" about 6 to 12 s ahead. `bead, fastb, holes, tube, motion, trials, cups, look` are byte for byte the same as the root. Tests check all of it, including that no other line in `sim.js` or `fast.js` changed.
+The weld math is the live game's plus one rule in `sim.js` and `fast.js` that the owner asked for: **park the torch and it falls through.** While a stringer, a weave or a walk moves ahead, nothing changed, to the last digit. Sit still and the puddle only holds what a parked stringer holds. After 10 s on a weave or 14 s on a stringer, it holds 1.5% less every second (`park`, `parkLine` and `sag` in `K`). It only applies to the six joints. The exhaust tube and free weld keep their old rule, and lesson one never falls through while the torch waits on the player. `bead, fastb, holes, tube, motion, trials, cups, look` are byte for byte the same as the root. Tests check all of it against the live game's own model.
+
+Seconds to a hole, parked from the strike with no filler. Feeding rod adds a few:
+
+| Joint | Printed heat | Top of the slider |
+|---|---|---|
+| Butt | 17 at 100 A | 4.5 at 150 A |
+| T | 27 at 130 | 20 at 150 |
+| Lap | 29 at 112 | 16 at 150 |
+| Outside corner | 22 at 110 | 10 at 150 |
+| Edge | 30 at 95 | 24 at 150 |
+| V-groove | 25 at 150 | 15 at 200 |
 
 Steel that sat hot long enough to go gray now fades out through blue, purple and straw (`fade` in `deposits.js`). It used to have a hard outline. That's drawing only.
 
 ### Files that are new
 
-`path.js` orders, unlocks, old saves. `rock.js` weave and walk control. `braid.js` how a weave or a walk looks. `coach.js` every word on the weld screen and slip. `state.js` saves and settings. `hands.js` filler, heat, strike, stick, tilt, keyboard. `paper.js` clipboard, slip, My welds. `machine.js` machine face. `play.js` runs the weld and grades it. `style.css`. `sw.js` offline copy. `three.js` the bundle.
+`path.js` orders, unlocks, old saves. `rock.js` weave and walk control. `braid.js` how a weave or a walk looks. `coach.js` every word on the weld screen and slip. `state.js` saves and settings. `hands.js` filler, heat, strike, stick, tilt, keyboard. `paper.js` clipboard, slip, My welds. `machine.js` machine face. `play.js` runs the weld and grades it. `style.css`. `about.html` help, privacy, licenses. `sw.js` offline copy. `three.js` the bundle.
 
 Saves: `dimes.path` and `dimes.set` are new. `dimes.records`, `dimes.trials` and `dimes.hand` are shared with the live game. `dimes.mc3` is read once and never written.
 
@@ -48,13 +62,11 @@ three.js is 0.186.0, trimmed to what the game uses. To rebuild it, make `entry.j
 
 ### Checked
 
-`node --test tests/*.mjs`: 46 pass, 27 of them new (rocking, lobes, Hold Filler, parking the torch, unlocks, weld test, old and damaged saves, no-filler score, advice points the right way, offline list). Played start to finish with simulated touches at 390, 402 and 320 wide and sideways: strike to results, pause, app switch, tilt allowed and refused, reduced motion, server shut off, 3D memory lost. Same look in WebKit. Math and drawing prep time match the live game, and a frame costs about 5 to 10% more to draw because the picture is bigger. The lobes add 1 to 4% of that. Stringers, letters and the exhaust draw the same as before the lobes, pixel for pixel to within 0.03%.
+`node --test tests/*.mjs`: 48 pass, 29 of them new (rocking, lobes, Hold Filler, parking the torch, unlocks, weld test, old and damaged saves, no-filler score, advice points the right way, offline list). Played start to finish with simulated touches at 390, 402 and 320 wide and sideways: strike to results, pause, app switch, tilt allowed and refused, reduced motion, server shut off, 3D memory lost. Same look in WebKit. Math and drawing prep time match the live game, and a frame costs about 5 to 10% more to draw because the picture is bigger. The lobes add 1 to 4% of that. Stringers, letters and the exhaust draw the same as before the lobes, pixel for pixel to within 0.03%.
 
 Simulated first-timers, median of nine: butt 78, T 74, lap 63, corner 72, edge 75, V 68. The old version had them at 36 to 49. These are made-up hands, not people.
 
 Not checked: anything on a real iPhone.
-
-Question for the owner, about the weld physics: a parked **stringer** never falls through on the T, the lap or the edge at the most heat the slider allows (150 A). The butt goes in about 4.5 s at 150, the corner in about 10 s, the V in about 18 s at 200 with no filler. Same fix for stringers? Left alone until he says.
 
 ### Putting it live, after the owner's OK
 

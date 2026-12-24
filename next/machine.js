@@ -1,9 +1,10 @@
 // The front of the machine: pulse, torch, steering, sound. Nothing here has to be touched to weld.
-import { $, G, mc, save, path } from './state.js?v=4';
-import { CUPS, CAPS } from './cups.js?v=4';
-import { ORDERS, tools, opener, cups } from './path.js?v=4';
-import { canTilt, tilt } from './hands.js?v=4';
-import { snd } from './sound.js?v=4';
+import { $, G, mc, save, path } from './state.js?v=7';
+import { CUPS, CAPS } from './cups.js?v=7';
+import { ORDERS, tools, opener, cups } from './path.js?v=7';
+import { canTilt, tilt } from './hands.js?v=7';
+import { snd } from './sound.js?v=7';
+import { about } from './paper.js?v=7';
 
 const HZ = [.5, .6, .8, 1, 1.2, 1.5, 1.8, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 18, 20, 25, 33, 50, 75, 100, 125, 150, 200, 300, 500], LIM = { weld: [15, 250, 5], pon: [10, 90, 5], pamp: [5, 95, 5] };
 export const hzT = v => v % 1 ? v.toFixed(1) : String(v);
@@ -32,7 +33,7 @@ function draw() {
     <h3>Torch</h3><img id="kP" alt="Your torch with a ${CUPS[cup].name} cup"><p id="kN">${kitT || CUPS[cup].note}</p>
     <div class="kc">${Object.keys(CUPS).map(k => `<button class="key${mine.includes(k) ? '' : ' shut'}" type="button" data-c="${k}" aria-pressed="${k === cup}"><img alt="" src="${pics[k] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}">${CUPS[k].name}</button>`).join('')}</div>
     <h3>Back cap</h3><div class="kc">${Object.keys(CAPS).map(k => `<button class="key" type="button" data-b="${k}" aria-pressed="${k === mc.cap}">${CAPS[k].name}</button>`).join('')}</div>
-    <button class="go" type="button" id="mX">Done</button>`;
+    <button class="go" type="button" id="mX">Done</button><button type="button" id="mH">Help, privacy and licenses</button>`;
   wire(cup); box.scrollTop = y; shots(cup);
 }
 function wire(cup) {
@@ -42,7 +43,7 @@ function wire(cup) {
   box.querySelectorAll('.sw').forEach(s => s.querySelectorAll('button').forEach(b => { b.onclick = () => { set[s.dataset.s](b.dataset.v); save(); draw(); box.querySelector(`[data-s=${s.dataset.s}] [aria-pressed=true]`)?.focus({ preventScroll: true }); }; }));
   box.querySelectorAll('.st').forEach(s => s.querySelectorAll('button').forEach((b, n) => { b.onclick = () => { const k = s.dataset.k, up = n ? 1 : -1; if (k === 'hz') { let q = HZ.findIndex(v => v >= mc.hz); if (q < 0) q = HZ.length - 1; mc.hz = HZ[Math.max(0, Math.min(HZ.length - 1, q + up))]; } else { const [lo, hi, st] = LIM[k]; mc[k] = Math.max(lo, Math.min(hi, mc[k] + up * st)); } save(); draw(); }; }));
   box.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { const k = b.dataset.c; if (!cups(path.p).includes(k)) kitT = `${CUPS[k].name}: ${after(k).replace('Opens', 'opens')}.`; else { mc.cup = k; mc.picked = true; kitT = ''; } save(); draw(); }; });
-  box.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => { mc.cap = b.dataset.b; save(); draw(); }; }); $('mX').onclick = close;
+  box.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => { mc.cap = b.dataset.b; save(); draw(); }; }); $('mX').onclick = close; $('mH').onclick = about;
 }
 // pictures of the torch, taken with the same 3D view as the weld
 function shots(cup) {

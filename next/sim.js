@@ -17,7 +17,7 @@
     gas: 0.40,          // gas coverage radius, in
     dabMin: 3.4e-4, dabRate: 2.0e-3,   // filler volume, in^3 and in^3/s
     lay: 5.2e-4,        // held down, the rod feeds at a lay-wire pace, in^3/s
-    park: 10, sag: .015,               // a parked weave holds like a stringer for this many seconds, then this much less every second after
+    park: 10, parkLine: 14, sag: .015, // sit still this many seconds, weave or stringer, and the puddle holds this much less every second after
     maxAmps: 250
   };
   // Joints. u = distance across the weld, z = height, both seen with the torch pointing straight down the middle.
@@ -62,7 +62,7 @@
         vt: 0, vyt: 0, yt: 0, zt: 0.115, at: 0, dab: false,                 // controls: travel in/s, torch height, amps, filler
         Vl: 0, lam: 0, lamV: 0, nl: 0, pw: 0, sinceRim: 0, tight: 1, front: X0, frontY: this.YC, back: X0, mx: X0, my: this.YC, rims: [], rimX: -9, rimY: -9, revs: [], ext: 0, extS: 0, path: 0, holes: 0, lq: null,
         rod: 0, rodHold: 0, stuck: 0, lastDab: -9, lastVol: 0, inPud: false, curVol: 0,
-        dabs: [], vols: [], dips: 0, sticks: 0, dipCool: 0, lift: 0, burn: 0, xs: X0, fwd: 0, sit: 0, risk: 0, hole: null,
+        dabs: [], vols: [], dips: 0, sticks: 0, dipCool: 0, lift: 0, burn: 0, xs: X0, fwd: 0, sit: 0, soft: 1, risk: 0, hole: null,
         work: 0, taper: 0, cracked: false, cracks: 0, endX: X0, endY: this.YC, offAmps: 0, longT: 0, arcT: 0, events: [], box: [0, 0, this.FX, this.FY], seed: 1
       });
     }
@@ -259,11 +259,11 @@
       this.nl = n; this.lq = n ? [l0, l1, m0, m1] : null; this.front = n ? f : this.x + 0.03; this.frontY = n ? fy / fn : this.y; this.back = n ? b : this.x;
       if (n) { this.mx = sx / n; this.my = sy / n; }
       this.area = n * DF * DF; this.pw = line ? wmax * DF : Math.sqrt(this.area * 4 / Math.PI) * 0.92;
-      // Weaves and walks. The puddle can run wider than a stringer's because it keeps moving on. Park it and it only holds what a parked stringer holds, and less the longer it sits. risk = 1 is where it lets go
-      if (!line && this.J) {
+      // The six joints. A puddle holds up as long as it keeps moving on. Park it and the steel around it goes soft, so it lets go sooner or later at any heat. A weave can run wider than a stringer while it moves, but parked it only holds what a stringer holds. risk = 1 is where a weave lets go
+      if (this.J && this.kind !== 'free') {
         this.fwd += (Math.abs(this.x - this.xs) / dt - this.fwd) * dt / 1.2; this.xs = this.x; const parked = this.on && n > 60 && this.fwd < .010;
-        this.sit = parked ? this.sit + dt : Math.max(0, this.sit - dt * 4);
-        this.risk = Math.max(this.area / (this.J.blow * .40), parked ? Math.min(wmax * DF, this.front - this.back + DF) / (this.J.blow * (1 - Math.min(.35, Math.max(0, this.sit - K.park) * K.sag))) : 0);
+        this.sit = parked ? this.sit + dt : Math.max(0, this.sit - dt * 4); this.soft = parked ? 1 - Math.min(.35, Math.max(0, this.sit - (line ? K.parkLine : K.park)) * K.sag) : 1;
+        if (!line) this.risk = Math.max(this.area / (this.J.blow * .40), parked ? Math.min(wmax * DF, this.front - this.back + DF) / (this.J.blow * this.soft) : 0);
       }
       if (n > 4) {
         const w = 1.72;
@@ -288,7 +288,7 @@
       }
       if (n && !this.on) { this.endX = this.mx; this.endY = this.my; }
       // blow-through
-      if (this.on && (this.J ? (line ? this.pw > this.J.blow : this.risk > 1) : line ? this.pw > 0.345 : this.area > (this.kind === 'weave' ? 0.155 : 0.12))) { this.burn += dt; if (this.burn > 0.6) this.blow(); } else this.burn = Math.max(0, this.burn - dt);
+      if (this.on && (this.J ? (line ? this.pw > this.J.blow * this.soft : this.kind === 'weave' ? this.risk > 1 : this.area > this.J.blow * .40) : line ? this.pw > 0.345 : this.area > (this.kind === 'weave' ? 0.155 : 0.12))) { this.burn += dt; if (this.burn > 0.6) this.blow(); } else this.burn = Math.max(0, this.burn - dt);
       const B = this.box; this.box = B ? [Math.min(B[0], i0 - 1), Math.min(B[1], j0 - 1), Math.max(B[2], i1 + 2), Math.max(B[3], j1 + 2)] : [i0 - 1, j0 - 1, i1 + 2, j1 + 2];   // changed area since it was last drawn
     }
     crack(x, y) {
