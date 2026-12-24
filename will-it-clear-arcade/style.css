@@ -849,3 +849,21 @@ canvas.g-preview.g-locked{filter:grayscale(.55) brightness(.6)}
 .legal-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--dim);font:600 13px var(--mono);text-underline-offset:3px}
 .setting-note{margin-left:auto;font:600 11px/1.2 var(--mono);color:var(--dim);text-align:right}
 #blood:disabled{opacity:.45}
+/* Full Game: the one purchase in the app (fullgame.js) */
+.full-dlg{text-align:center}
+.full-dlg .modal-icon i{width:38px;height:38px}
+.full-dlg h2{color:var(--gold);text-shadow:0 0 14px rgba(255,210,103,.5)}
+.full-list{list-style:none;margin:14px 0 6px;padding:0;text-align:left;display:grid;gap:8px}
+.full-list li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--edge-soft);border-radius:8px;background:rgba(0,0,0,.2);font-size:14px;line-height:1.3;color:var(--dim)}
+.full-list li i{width:24px;height:24px}
+.full-list b{display:block;font-family:var(--pixel);font-size:14px;letter-spacing:.5px;color:var(--ink)}
+.full-note{font-size:13px;color:var(--dim);margin:10px 0 14px}
+#full-store{text-decoration:none;display:flex;justify-content:center;align-items:center;gap:8px}
+#full-buy[disabled]{opacity:.7}
+.full-say{min-height:1.3em;font-size:14px;color:#ffb3a0;margin:10px 0 0}
+.full-dlg .confirm-row{justify-content:center;gap:28px}
+.lock-badge{display:none}
+.paid{position:relative}
+.paid .lock-badge{display:block;position:absolute;top:3px;right:3px;width:10px;height:10px;opacity:.85}
+.mode-card.paid em{background:#4a3f6b;color:#e8e2f6;box-shadow:none}
+.mode-card.full{border-color:var(--accent);background:linear-gradient(90deg,#3a2614,#241a3f);box-shadow:0 3px 0 #0b0618,0 0 16px rgba(255,210,103,.22)}

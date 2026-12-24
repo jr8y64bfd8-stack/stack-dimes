@@ -1,10 +1,11 @@
 import SwiftUI
 import Capacitor
 
-// The game's own native code (AgeSignal.swift) is registered here, next to the plugins from npm.
+// The game's own native code (AgeSignal.swift, FullGamePlugin.swift) is registered here, next to the plugins from npm.
 class GameViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AgeSignalPlugin())
+        bridge?.registerPluginInstance(FullGamePlugin())
     }
 }
 

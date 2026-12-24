@@ -16,7 +16,7 @@ function ic(name,cls){const i=el('i',cls);icon(i,name);return i;}
 function boltTag(n,plus=true){const s=el('span','bolt-tag');s.append(ic('bolt'),el('b',null,(plus?'+':'')+fmt(n)));return s;}
 const SECTIONS=[['theme','NEON THEMES','recolor the whole cabinet'],['ride','RIDES','join your next Arcade run'],['paint','PAINT JOBS','for every vehicle'],['horn','HORNS','honk when you clear'],['trail','TRAILS','on a 5-call streak'],['scene','SCENES','join your next Arcade run']];
 
-export function createHub({profile,runs,actions,sound,canInstall}){
+export function createHub({profile,runs,actions,sound,canInstall,full}){
   const dlg=$('hub'),tabs={play:$('tab-play'),missions:$('tab-missions'),awards:$('tab-awards'),garage:$('tab-garage')};
 
   function card(o){
@@ -25,6 +25,7 @@ export function createHub({profile,runs,actions,sound,canInstall}){
     if(o.extra)copy.append(el('small','mode-extra',o.extra));
     b.append(ic(o.icon),copy,el('em',null,o.cta));
     if(o.locked)b.disabled=true;else b.addEventListener('click',o.onClick);
+    if(o.paid){b.classList.add('paid');b.setAttribute('aria-label',o.title+', part of the Full Game');}
     return b;
   }
   function renderRank(){
@@ -34,6 +35,8 @@ export function createHub({profile,runs,actions,sound,canInstall}){
     $('hub-rank-bar').style.width=(r.next?(profile.xp-r.floor)/(r.next-r.floor)*100:100).toFixed(1)+'%';
   }
   let showHelp=false;
+  // A mode that needs the Full Game keeps its card, and the card opens the Full Game screen.
+  const paid=(mode,open)=>full?.locked(mode)?{cta:'Full Game',paid:true,onClick:()=>actions.unlock(mode)}:open;
   function renderPlay(){
     const {arcade,daily,trip,quick}=runs(),n=dailyNumber(),done=dailyDone(profile),streak=dayStreak(profile);
     const aBusy=!arcade.over&&(arcade.round>1||arcade.total>0||arcade.phase==='result');
@@ -49,13 +52,16 @@ export function createHub({profile,runs,actions,sound,canInstall}){
         sub:arcade.over?'Run over · '+fmt(arcade.total)+' pts':aBusy?'Round '+arcade.round+' · '+fmt(arcade.total)+' pts':'Endless bridges · 3 hearts',
         extra:'Best '+fmt(arcade.best),cta:arcade.over?'Results':aBusy?'Resume':'Play',onClick:actions.arcade}),
       card({icon:'target',cls:'rush',title:'BEAM RUSH',sub:'Stop a moving beam just above the roof',
-        extra:'8 bridges · Best '+fmt(profile.rushBest),cta:'Play',onClick:actions.rush}),
+        extra:'8 bridges · Best '+fmt(profile.rushBest),...paid('rush',{cta:'Play',onClick:actions.rush})}),
       card({icon:'pin',cls:'trip',title:'ROAD TRIP',sub:'8 routes · up to 3 stars a bridge',
-        extra:'★ '+tripTotal(profile)+' of '+TRIP_ROUTES*TRIP_BRIDGES*3+(trip&&!trip.over?' · route '+trip.route+' in progress':''),cta:'Routes',onClick:openTrips}),
+        extra:'★ '+tripTotal(profile)+' of '+TRIP_ROUTES*TRIP_BRIDGES*3+(trip&&!trip.over?' · route '+trip.route+' in progress':''),...paid('trip',{cta:'Routes',onClick:openTrips})}),
       card({icon:'flame',cls:'quick',title:'QUICK CALL',sub:'Just HIT or CLEAR, against the clock',
-        extra:'Best '+fmt(profile.quick.best)+' in a row',cta:qBusy?'Resume':'Play',onClick:actions.quick})
+        extra:'Best '+fmt(profile.quick.best)+' in a row',...paid('quick',{cta:qBusy?'Resume':'Play',onClick:actions.quick})})
     ];
     if(profile.challenge)list.splice(1,0,card({icon:'trophy',cls:'challenge',title:'CHALLENGE',sub:'Beat '+fmt(profile.challenge.target)+' on the same bridges',cta:'Accept',onClick:actions.challenge}));
+    // In the app, before the Full Game is bought: one card that says what it opens, at the top.
+    if(full?.offer())list.unshift(card({icon:'lock',cls:'full',title:'FULL GAME',sub:'Road Trip, Beam Rush, Quick Call and Bridge Duel',
+      extra:'Pay once · no ads, no subscription',cta:full.price()||'Unlock',onClick:()=>actions.unlock()}));
     $('hub-modes').replaceChildren(...list);
     const s=profile.daily;
     $('hub-daily-stats').textContent=s.last?'Day streak '+streak+' · longest '+s.bestStreak+' · best daily '+fmt(s.best):'Finish a Daily Run to start a day streak.';

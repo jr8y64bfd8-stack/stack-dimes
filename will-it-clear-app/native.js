@@ -62,7 +62,12 @@
     .then(r=>({...r,kid:r?.status==='declined'||(r?.status==='sharing'&&r.upper!=null&&r.upper<13)}))
     .catch(e=>({status:'error',message:String(e?.message||e),kid:false}));
 
-  window.ClearNative={haptic,ageGate,restored};
+  /* The Full Game purchase (FullGamePlugin.swift). fullgame.js in the game shows the screen and the locks. */
+  const FullGame=plugins.FullGame||cap?.registerPlugin?.('FullGame');
+  const store=FullGame?{status:()=>FullGame.status(),price:()=>FullGame.price(),buy:()=>FullGame.buy(),restore:()=>FullGame.restore(),
+    onChange:cb=>FullGame.addListener('change',cb)}:null;
+
+  window.ClearNative={haptic,ageGate,restored,store};
 
   const domReady=new Promise(done=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',done,{once:true}):done());
   Promise.all([restored,domReady]).then(()=>import('./app.js')).catch(e=>{

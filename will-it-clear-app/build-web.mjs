@@ -41,6 +41,10 @@ await wait(4000);$('title-start').click();await wait(2600);say('started '+!$('ti
 await wait(2500);const g=$('guess');g.value='1.5';g.dispatchEvent(new Event('input',{bubbles:true}));await wait(400);$('action').click();
 await wait(5200);say('result '+($('prompt')?.textContent||'').trim().slice(0,40));
 await wait(3500);$('menu').click();await wait(1500);say('menu '+!!$('hub')?.open+' links '+document.querySelectorAll('.legal-links a').length+' watch '+getComputedStyle(document.querySelector('.watch-link')).display);
+$('hub').close();await wait(800);
+const shop=await Promise.race([window.ClearNative?.store?.status?.().catch(e=>({error:e?.code||String(e)})),wait(8000).then(()=>({status:'no answer'}))]);say('store '+JSON.stringify(shop||null));
+$('launch-rush').click();await wait(1500);say('locked '+!!$('full')?.open+' rush '+!!$('rush-game')?.open+' button '+($('full-buy-label')?.textContent||'').trim()+' badge '+$('launch-rush').classList.contains('paid'));
+$('full-later')?.click();await wait(500);
 const late=await Promise.race([window.ClearNative?.ageGate,wait(15000).then(()=>({status:'no answer yet'}))]);say('age later '+JSON.stringify(late));
 })().catch(e=>console.log('TypeError? demo '+(e?.stack||e)));
 </script></body>`);

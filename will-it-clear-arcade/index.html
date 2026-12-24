@@ -9,8 +9,8 @@
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Will It Clear">
 <link rel="preload" href="arcade.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="mrdafoe.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=23">
-<script type="module" src="app.js?v=23"></script>
+<link rel="stylesheet" href="style.css?v=24">
+<script type="module" src="app.js?v=24"></script>
 </head>
 <body>
 <dialog id="title" class="title-screen" aria-labelledby="title-logo">
@@ -21,7 +21,7 @@
 <button id="title-start" class="title-start" autofocus><span id="title-start-label">PRESS START</span></button>
 <div class="title-row"><button id="title-sound" class="title-chip" aria-pressed="true"><i data-icon="note"></i><span id="title-sound-label">Sound on</span></button><button id="title-daily" class="title-chip"><i data-icon="calendar"></i><span id="title-daily-label">Daily Run</span></button></div>
 <p class="title-track" id="title-track" aria-hidden="true">▶ NEON HORIZON</p>
-<p class="title-foot">© 2026 FW CREATES · V23</p>
+<p class="title-foot">© 2026 FW CREATES · V24</p>
 </div>
 </dialog>
 <div class="neon-floor" aria-hidden="true"><i></i></div>
@@ -51,8 +51,8 @@
 </section>
 <nav class="arcade-links" aria-label="More ways to play">
 <button id="launch-daily"><i data-icon="calendar"></i><span>Daily Run</span></button>
-<button id="launch-duel"><i data-icon="flag"></i><span>Bridge Duel</span></button>
-<button id="launch-rush"><i data-icon="flame"></i><span>Beam Rush</span></button>
+<button id="launch-duel"><i data-icon="flag"></i><span>Bridge Duel</span><i class="lock-badge" data-icon="lock" aria-hidden="true"></i></button>
+<button id="launch-rush"><i data-icon="flame"></i><span>Beam Rush</span><i class="lock-badge" data-icon="lock" aria-hidden="true"></i></button>
 <button id="launch-reel"><i data-icon="film"></i><span>Crash Reel</span></button>
 </nav>
 <footer><div class="mode"><i data-icon="heart"></i> <span id="mode-text">Arcade mode · 3 hearts</span></div><div class="key-guide"><kbd>←</kbd><kbd>→</kbd> Adjust <b></b><kbd>Space</kbd> Confirm</div></footer>
@@ -81,6 +81,7 @@
 <section class="hub-pane" id="pane-awards" role="tabpanel" aria-labelledby="tab-awards" hidden><section class="records" id="hub-records" aria-label="Your records"></section><p class="hub-note" id="hub-awards-count"></p><ul class="awards" id="hub-awards"></ul></section>
 <section class="hub-pane" id="pane-garage" role="tabpanel" aria-labelledby="tab-garage" hidden><p class="hub-note">Bolts come from every run, missions, achievements and rank-ups. Tap an item to try it, tap again to buy.</p><div id="garage"></div></section></dialog>
 <dialog id="trips" class="hub trips" aria-labelledby="trips-title"><div class="hub-top"><h2 id="trips-title">ROAD TRIP</h2><span class="hub-bolts" title="Stars"><i data-icon="star"></i><b id="trips-stars">0</b></span><form method="dialog"><button class="close tool" aria-label="Close road trip">×</button></form></div><p class="hub-note trips-note">10 bridges a route, no surprises and no peeks. Exact earns 3 stars. Within 1″ earns 2. Within 2½″ earns 1 if you call the right side. Stars open new routes.</p><div class="hub-pane"><div class="hub-modes" id="trip-list"></div></div></dialog>
+<dialog id="full" class="full-dlg" aria-labelledby="full-title"><div class="modal-icon"><i data-icon="lock"></i></div><h2 id="full-title">FULL GAME</h2><p id="full-lead">Arcade and Daily Run are free. One purchase opens the rest for good.</p><ul class="full-list"><li><i data-icon="pin"></i><span><b>Road Trip</b> 8 routes, up to 3 stars a bridge</span></li><li><i data-icon="target"></i><span><b>Beam Rush</b> stop a moving beam just above the roof</span></li><li><i data-icon="flame"></i><span><b>Quick Call</b> just HIT or CLEAR, against the clock</span></li><li><i data-icon="flag"></i><span><b>Bridge Duel</b> two players taking turns on one device</span></li></ul><p class="full-note">Pay once. No ads, no subscription.</p><button id="full-buy" class="action"><i data-icon="check"></i><span id="full-buy-label">Unlock the Full Game</span></button><a id="full-store" class="action" target="_blank" rel="noopener" hidden><i data-icon="play"></i><span>Get it on the App Store</span></a><p id="full-say" class="full-say" role="status"></p><div class="confirm-row"><button id="full-restore" class="text-btn">Restore purchase</button><button id="full-later" class="text-btn">Not now</button></div></dialog>
 <dialog id="challenge" class="challenge-dlg" aria-labelledby="ch-title"><div class="modal-icon"><i data-icon="trophy"></i></div><h2 id="ch-title">CHALLENGE!</h2><p>A friend scored <b id="ch-target">0</b> on these exact bridges. Can you beat it?</p><p class="ch-note" id="ch-note" hidden></p><button id="ch-accept" class="action"><i data-icon="play"></i><span>Accept challenge</span></button><div class="confirm-row"><button id="ch-later" class="text-btn">Not now</button><button id="ch-drop" class="text-btn">Delete it</button></div></dialog>
 <dialog id="rush-game" aria-labelledby="rush-title">
 <header class="side-head"><div><p>8 BRIDGES · TIMING CHALLENGE</p><h2 id="rush-title">BEAM RUSH</h2></div>

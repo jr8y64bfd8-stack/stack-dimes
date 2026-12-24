@@ -39,10 +39,21 @@ jobs:
       - name: Game rules
         working-directory: .
         run: node tests/clear-engine.mjs
-      - name: Put the game in the app
+      - name: Buy, refund and wait on a parent's OK against Apple's practice store
+        # The real app with the Full Game purchase, tested by ios-tests/FullGameTests.swift. No Apple account, no money.
         run: |
-          npm ci
-          DEMO=1 npm run sync
+          npm ci && npm run sync
+          ruby ios-tests/add-tests.rb
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];p=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];print(p[-1]['udid'])")
+          set -o pipefail
+          xcodebuild test -project ios/App/App.xcodeproj -scheme FullGameTests -destination "id=$ID" -derivedDataPath build-tests -resultBundlePath fullgame.xcresult CODE_SIGNING_ALLOWED=NO \
+            | grep -iE "Test Case|error:|XCTAssert|wanted|skipped|Executed|BUILD|TEST" | tee fullgame.txt | tail -60
+          echo "::notice title=Purchase tests::$(grep -oiE "FullGameTests[ .]test[A-Za-z]+(\(\))?\]?' (passed|failed|skipped)" fullgame.txt | sed -E "s/FullGameTests[ .](test[A-Za-z]+)(\(\))?\]?' /\1 /" | paste -sd ',' - | sed 's/,/, /g')"
+          mkdir -p shots && xcrun xcresulttool export attachments --path fullgame.xcresult --output-path shots/purchase || true
+          xcrun simctl shutdown "$ID" || true
+          git checkout -q ios/App/App.xcodeproj && git clean -fdq ios/App/App.xcodeproj
+      - name: Put the game in the app, with the demo that plays itself
+        run: DEMO=1 npm run sync
       - name: Build for the simulator
         run: |
           xcodebuild -version
@@ -69,7 +80,7 @@ jobs:
             until_says(){ for _ in $(seq 1 "$2"); do grep -q "$1" "$log" && return 0; sleep 1; done; echo "::warning::$who never said: $1"; }
             snap(){ xcrun simctl io "$ID" screenshot "shots/$who-$1.png" >/dev/null; }
             step="picking a simulated $who"; IFS='|' read -r ID NAME < <(pick "$who" "$2")
-            step="starting the simulated $who"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
+            step="starting the simulated $who"; xcrun simctl boot "$ID" 2>/dev/null || true; xcrun simctl bootstatus "$ID" -b >/dev/null
             step="installing the app on the $who"; xcrun simctl install "$ID" "$APP"
             step="opening the app on the $who"; : > "$log"
             (xcrun simctl launch --console-pty "$ID" com.willitclear.app > "$log" 2>&1 &)
@@ -87,6 +98,8 @@ jobs:
             check "DEMO started true" "the first round didn't start"
             check "DEMO result [A-Za-z]" "the first guess got no result"
             check "DEMO menu true links 3 watch none" "the menu, its Help/Privacy/Terms links or the hidden watch link are wrong"
+            check 'DEMO store .*"owned":false' "the Full Game purchase code didn't answer"
+            check "DEMO locked true rush false" "Beam Rush didn't ask for the Full Game"
             if grep -iE "JS Eval error|SyntaxError|ReferenceError|TypeError" "$log"; then echo "::error::$who: the game logged an error"; exit 1; fi
             python3 - "$who" <<'PY'
           import sys

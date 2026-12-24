@@ -13,6 +13,7 @@ import {createGoo} from './goo.js';
 import {TAPE,hearSong,shiftStatus,dailyTarget,DAILY_BONUS,loadProfile,saveProfile,onRush,onSettled,onRunEnd,onBonk,onQuick,dayStreak,dailyDone,extrasFor,equipped,routeStars,routeOpen,receiptKey,PROFILE_KEY} from './meta.js';
 import {createHub,countdown} from './hub.js';
 import {createSideGames} from './sidegames.js';
+import {createFullGame,PAID} from './fullgame.js';
 
 // Presentation tuning. None of these touch scoring, timing or difficulty.
 const POLISH={stampDelay:0,popDelay:160,bubbleDelay:1100,medalDelay:1050,overStagger:70,gridStagger:35,zoomOut:420,
@@ -72,13 +73,19 @@ const keyFor=mode=>KEYS[mode]||SAVE_KEY;
 function readMode(mode){const s=readKey(KEYS[mode]);return s&&s.mode===mode?s:null;}
 function readDaily(){return readMode('daily');}
 const profile=loadProfile();
+// Arcade and Daily Run are free; the app sells the rest once (fullgame.js). On the web it's all open.
+const full=createFullGame({
+  onChange:owned=>{markLocks();hub?.refresh?.();if(!owned&&PAID[modeOf(state)])switchTo(arcade);},
+  onPrice:()=>hub?.refresh?.(),
+  onUnlock:()=>{haptic('perfect');cue('perfect');hub?.toast?.({kind:'info',icon:'check',label:'FULL GAME',title:'Unlocked. Thanks for supporting the game!'});}
+});
 // New Arcade runs include the rides and scenes you own from the Garage.
 function withExtras(s){const x=extrasFor(profile);return x?{...s,extras:x}:s;}
 let arcade=read()||withExtras(fresh(newSeed()));
 function startState(){
   const m=profile.active;
   if(m==='daily'){const d=readDaily();if(d&&d.daily===dailyNumber()&&!d.over)return d;}
-  if(m==='trip'||m==='quick'){const t=readMode(m);if(t&&!t.over)return t;}
+  if((m==='trip'||m==='quick')&&!full.locked(m)){const t=readMode(m);if(t&&!t.over)return t;}
   profile.active='arcade';return arcade;
 }
 const modeOf=s=>s.mode||'arcade';
@@ -848,11 +855,13 @@ function showDailyResults(){
   if(r)openOver({...freshDaily(n),total:r.score,best:r.score,startBest:r.score,history:r.grid,round:DAILY_ROUNDS,bestStreak:r.streak,over:true,phase:'result'});
 }
 function startTrip(r){
+  if(full.locked('trip')){full.open('trip',()=>startTrip(r));return;}
   if(!routeOpen(profile,r))return;
   const t=state.mode==='trip'?state:readMode('trip');
   switchTo(t&&t.route===r&&!t.over?t:freshTrip(r,state.sound,state.music!==false));
 }
 function startQuick(){
+  if(full.locked('quick')){full.open('quick',startQuick);return;}
   const q=state.mode==='quick'?state:readMode('quick');
   switchTo(q&&!q.over?q:freshQuick(newSeed(),profile.quick.best,state.sound,state.music!==false));
 }
@@ -887,9 +896,10 @@ const hub=createHub({profile,
     install:async()=>{if(!installPrompt)return;installPrompt.prompt();try{await installPrompt.userChoice;}catch{}installPrompt=null;hub.refresh();},
     daily:()=>{hub.close();startDaily();},
     challenge:()=>{hub.close();offerChallenge(true);},
-    guide:()=>{hub.close();openGuide();}
+    guide:()=>{hub.close();openGuide();},
+    unlock:mode=>{hub.close();full.open(mode);}
   },
-  sound:kind=>cue('chime',kind==='ach'?12:kind==='bonus'||kind==='rank'?14:9),canInstall});
+  sound:kind=>cue('chime',kind==='ach'?12:kind==='bonus'||kind==='rank'?14:9),canInstall,full});
 const sideGames=createSideGames({
   pace:()=>PACES[profile.pace],
   playAudio:(data)=>{if(state.sound&&!document.hidden){const start=performance.now();audio.round(data,()=>(performance.now()-start)/1000,reducedMotion(),look().horn);}},
@@ -912,11 +922,15 @@ const openRush=createRush({
 function launchRush(){
   idle(()=>{
     if(dialogOpen())return;
+    if(full.locked('rush')){full.open('rush',launchRush);return;}
     attempt=null;audio.stop();setContext('rush');openRush();
   });
 }
 $('launch-rush').addEventListener('click',launchRush);
-function launchSide(mode){idle(()=>{if(dialogOpen())return;attempt=null;audio.stop();sideGames.open(mode);});}
+function launchSide(mode){idle(()=>{if(dialogOpen())return;if(full.locked(mode)){full.open(mode,()=>launchSide(mode));return;}attempt=null;audio.stop();sideGames.open(mode);});}
+// A small lock on the front-screen buttons for modes that need the Full Game.
+function markLocks(){for(const [id,mode] of [['launch-duel','duel'],['launch-rush','rush']]){const b=$(id),on=full.locked(mode);b.classList.toggle('paid',on);if(on)b.setAttribute('aria-label',PAID[mode]+', part of the Full Game');else b.removeAttribute('aria-label');}}
+markLocks();
 $('launch-duel').addEventListener('click',()=>launchSide('duel'));
 $('launch-reel').addEventListener('click',()=>launchSide('reel'));
 $('launch-daily').addEventListener('click',()=>idle(()=>{if(!dialogOpen())startDaily();}));
