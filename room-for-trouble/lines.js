@@ -30,7 +30,9 @@ export const SAY = {
     mid: ['It had a beginning.', 'Your knees applauded. We did not.', 'I blinked. I regret nothing.', 'Points for coming down.', 'Better. Than my cousin. He is bread.'],
     high: ['Hm. I nearly felt something.', 'The gelatin is still thinking about it.', 'Do that again, but from space.', 'Fine. That one had height.'],
     shot: ['Points deducted.', 'That is not how you get tens.', 'We are rubber. We remember.', 'My phone book felt that.'],
-    ten: ['QUACK.', 'I need a moment. Nobody look at me.', 'That. THAT. Is gelatin.']
+    ten: ['QUACK.', 'I need a moment. Nobody look at me.', 'That. THAT. Is gelatin.'],
+    floatie: ['FLAWLESS.', 'Look at that duck on him. All tens.', 'He had us at the goggles.'],
+    cousin: ['Cousin! You look... toasted.', 'It is him. He is bread. He is family.', 'Nobody eat him. I mean it, Gerald.']
   },
   // Kevin from Escalators. He is five minutes away
   kevin: {
@@ -86,6 +88,66 @@ export const SAY = {
     thing: ['Get that outta here!', 'Swatted!', 'Nope! NOPE!', 'WoooOOOO!'],
     tee: ['OUTTA THE PARK!', 'GOING, GOING, GONE!', 'I SAW IT THE WHOLE WAY!', 'That one had a FAMILY!'],
     miss: ['Come back here!', 'So close!', 'I had you!']
+  },
+  // ---------- the locals ----------
+  // hi: when you walk up, and now and then while you stay. twin: you look just like him. fell: he fell off the world and came back
+  nub: {
+    hi: ['Dance with me.', 'I only know one move. Watch.', 'I am sixty percent sugar and forty percent rhythm.', 'Spin. It is all in the bottom.', 'Hey. Nice feet.'], twin: ['Nice underbite.', 'One of us is the good looking one. It is me.'],
+    spin: ['Yes. SPIN.', 'That is it. Again.', 'Do not stop. Do not throw up.'], spun: ['WE ARE DANCING!', 'I am going to be sick. I love it.'],
+    shot: ['I squish. It is fine.', 'That tickled three places.'], grab: ['Are you leading?', 'Lift from the bottom. It is all bottom.'], thrown: ['MY BIG MOOOOVE!'], warp: ['Do I still have the teeth?'], fell: ['I danced too close to the edge.'], stand: ['I am not a footstool. I am a bit of a footstool.']
+  },
+  lefty: {
+    hi: ['Have you seen Righty?', 'We got separated in the wash.', 'He is right. I am left.', 'I look behind every dryer.', 'Last time I saw him, he was on the line. Up high.'], twin: ['RIGHTY? Oh. No. Another left.'], found: ['RIGHTY!'],
+    pair: ['We are never getting washed again.', 'He smells like lemon now.', 'Same drawer. Forever.', 'He shrank. I did not say anything.'],
+    shot: ['Hand wash only!', 'I have enough holes.'], grab: ['Are you going to wear me?', 'Mind the toe.'], thrown: ['I AM NOT A BASEBAAAALL!'], warp: ['So THIS is where socks go.'], fell: ['I went under the bed. It is big under there.'], stand: ['At last. A foot.']
+  },
+  righty: { hi: ['LEFTY? IS THAT YOU?', 'Up here! On the line!', 'I am dry. I have been dry for years.', 'Can somebody take this pin off me?'], grab: ['Did he ask about me?', 'Careful. I shrank.', 'Take me to Lefty.'], shot: ['And now I am wet again.'], thrown: ['WRONG WAAAAY!'], warp: ['So THIS is where the others went.'], fell: ['I nearly found the other drawer.'], stand: ['Wrong foot.'] },
+  detour: {
+    caught: ['I am a cone.', 'Road work.', 'Nothing to see. Just cone.', 'I was always this close.', 'Cones do not breathe. Look. I am not.', 'You saw nothing. Merge left.'], twin: ['Two cones. Now it is a construction site.'],
+    shot: ['Ow. I mean. Cone noises.', 'That is a fine. Fifteen dollars.'], grab: ['You can not lift a detour.', 'Put the cone down, sir.'], thrown: ['DETOOOOUR!'], warp: ['Shortcut.'], fell: ['The road ends down there. I put up a sign.'], stand: ['That is not what the point is for.']
+  },
+  crumbs: {
+    hi: ['Coo.', 'Do not look at the bread.', 'I went in for a snack. That was Tuesday.', 'My cousin is a judge. Down at the pool.', 'I wrote to my cousin. He ate the letter.', 'Coo. (Help.)'], twin: ['Do not let them put us together. That is a sandwich.'],
+    flutter: ['COO!', 'Too close! Too close!', 'I AM NOT LUNCH!'], shot: ['I am bird AND bread! Pick one!', 'You are getting crumbs everywhere!'], grab: ['Are you going to eat me? Be honest.', 'Whole wheat. Thanks for asking.'], thrown: ['I CAN FLYYYY! OH NO!'], warp: ['Did the crust make it?'], fell: ['I have wings. They are in the bread.'], stand: ['Now I am a sandwich.']
+  },
+  plunk: {
+    hi: ['Do not touch me. I stick.', 'I came to fix a sink.', 'This is a very kissable floor.', 'The other Plunk lives down a well. It is awkward.', 'You go south, I send you north. It is a plumbing thing.'], twin: ['If we touch, call somebody.'],
+    stick: ['Told you.', 'Now we are close.', 'Do NOT walk away.'], pull: ['I would not.', 'That is far enough.', 'It is going to-'], twang: ['BYE!', 'Every time.', 'And flush.'],
+    shot: ['Aim for the clog.', 'I have had worse on me.'], grab: ['Finally. Somebody unstuck me.'], thrown: ['LOOK OUT BELOOOOW!'], warp: ['Wrong pipe.'], fell: ['Now THAT is a drain.'], stand: ['Careful. I am a professional.']
+  },
+  moe: {
+    hi: ['I am a tooth. This is a gum garden. You see the problem.', 'Do you know what that stuff DOES to people like me?', 'Floss. That is all I ask.', 'I am a wisdom tooth. Listen to me.'], twin: ['We look like a mouth. Say something.'],
+    b1: ['Stop that.', 'That is SUGAR.'], b2: ['TWICE?', 'I can feel it in my roots.'], b3: ['THREE? Think of the other thirty-one!'], b4: ['FOUR! I have a family! They are my teeth!'], b5: ['*falls out*'],
+    shot: ['Not the enamel!', 'I just had that polished!'], grab: ['Put me under a pillow. You get a dollar.'], thrown: ['LOOSE TOOOOTH!'], warp: ['Open wide.'], fell: ['I fell out. It happens.'], stand: ['You are a cavity.']
+  },
+  hugs: {
+    hi: ['Free hugs.', 'Come here, you.', 'Bring it in.', 'People leave my hugs speechless.', 'Nobody ever comes back for a second one. Odd.'], twin: ['Do not hug me. I know what we do.'],
+    hug: ['Aww.', 'There we go.', 'Let it out.'], after: ['Everybody leaves.', 'Was it something I said?', 'You are leaking.', 'Same time tomorrow?', 'That one went really well.'],
+    shot: ['I have thicker skin than that.', 'Is that a yes?'], grab: ['SOMEBODY ELSE started it. Finally.', 'You are hugging me. This counts.'], thrown: ['LONG DISTANCE HUUUUG!'], warp: ['Hello? Does anybody need one over here?'], fell: ['Nobody to hug down there. I checked.'], stand: ['That is not where hugs go.']
+  },
+  gil: {
+    hi: ['Why is the road so DRY?', 'I have a license. It got wet.', 'Left is a suggestion.', 'I have been driving for three seconds. Or years.', 'Who are you? Where am I? Nice car.'], twin: ['Pull over. Let me see YOUR license.'],
+    honk: ['MOVE IT!', 'I AM SWIMMING HERE!', 'LOOK OUT! I am a FISH!', 'HONK! I said HONK!'], bump: ['That was your fault.', 'I braked. There are no brakes.', 'Did I hit something? Who are you?'],
+    shot: ['My windshield!', 'That is coming out of your deposit.'], grab: ['Am I being towed?', 'Do not tilt. DO NOT TILT.'], thrown: ['I AM A FLYING FIIIISH!'], warp: ['Was that my exit?', 'Recalculating.'], fell: ['Bottomless parking.'], stand: ['No standing zone.']
+  },
+  spooks: {
+    hi: ['Is somebody there? ... I hope not.', 'It is very dark in here. Who DOES that?', 'These are not my feet. Ghosts do not have feet.'], twin: ['Are you... a REAL one?'],
+    boo: ['Boo.', 'BOO! ... Please?', 'Ooooh. This usually works.', 'Fear me. Or do not. It is up to you.'], scared: ['AAAH! A PERSON!', 'NOT FUNNY! I have a CONDITION!', 'WHO DOES THAT TO A GHOST?'],
+    shot: ['I JUST washed this.', 'There goes the good sheet.'], grab: ['Is this a kidnapping or laundry?', 'I have seen things. Through two holes.'], thrown: ['BOOOOOOOOO!'], warp: ['I went THROUGH something! Finally!'], fell: ['I saw the other side. It was this side.'], stand: ['You are wrinkling me.']
+  },
+  pete: {
+    hi: ['Hi.\nHi.', 'He started it.\nHe started it.', 'Do not copy me.\nDo not copy me.', 'You lead. We follow.\nWe follow.', 'I had an idea.\nI had it first.'], twin: ['Four is a crowd.\nIs a crowd.'],
+    led: ['WHY DID YOU WALK OFF?\nWHY DID YOU?', 'YOUR IDEAAAA!\nYOUR IDEAAAA!'], shot: ['Ow!\nOw!'], grab: ['Which one of us did you want?\nPick me.'], thrown: ['I BLAME HIIIIM!\nHIIIIM!'], warp: ['Deja vu.\nDeja vu.'], fell: ['We agreed not to do that.\nWe agreed.'], stand: ['He can carry you.\nHe can carry you.']
+  },
+  pail: {
+    hi: ['Hello? Who turned off the day?', 'I am SO good at hide and seek.', 'Is it still night?', 'Somebody said bucket list. I misheard.', 'It smells like a mop in here.'], twin: ['Hello? Are you also in a bucket?'],
+    bonk: ['Sorry, sir.', 'Excuse me, ma\'am.', 'Oh good. A wall.', 'Was that you?'], gong: ['MY EARS.', 'IS IT LUNCH?', 'Come in!'],
+    shot: ['Who is it?', 'I am not home!', 'Just a minute!'], grab: ['Are we there yet?', 'Is this an elevator?'], thrown: ['I CAN FEEL THE OUTSIIIDE!'], warp: ['Did the echo change?'], fell: ['Long stairs.'], stand: ['Is it raining shoes?']
+  },
+  floatie: {
+    hi: ['I am just looking.', 'I am going in. Any minute.', 'This IS the pool, right?', 'I got off at the wrong stop. I had goggles on.', 'You first.'], twin: ['Buddy system!'], edge: ['Nope.', 'Not today.', 'I ate twenty minutes ago.', 'It looks chewy.'],
+    in: ['IT IS NOT WATER!', 'WHY IS IT LIME?', 'I AM SWIMMING! I AM STUCK! SAME THING!'], back: ['Never again. ... Again!', 'I was very brave. Who saw that?'],
+    shot: ['No running! No shooting!', 'You will POP it!'], grab: ['Not the deep end. NOT THE DEEP-', 'I can go in by myself. Eventually.'], thrown: ['CANNONBAAAALL!'], warp: ['Is this the shallow end?'], fell: ['That pool has no bottom. Or pool.'], stand: ['Get your own duck.']
   },
   tiny: {
     no: ["You're not on the list.", 'Not tonight, pal.', 'Name? ... No.', 'Private party.', 'Those shoes? No.'],

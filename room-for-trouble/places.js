@@ -13,16 +13,16 @@ export function settle(s) { const b = kevinOf(s); if (b && s.out.feats.has('kevi
 export const kevinOf = s => s.bodies.find(b => b.name === 'kevin'), park = b => { b.off = b.nograb = true; b.c = [...HALT]; b.v = [0, 0, 0]; b.w = [0, 0, 0]; b.q = [0, Math.sin(-.9), 0, Math.cos(-.9)]; };
 
 const MOUTH = { get c() { const [x, y, z, h] = DUCKS[2]; return [x, y + h, z]; } }; // only the small one ever says anything
-// ---------- three ducks. v: how hard you hit. The little one has never been happy, except once ----------
+// ---------- three ducks. v: how hard you hit. The little one has never been happy, except once. (Floatie wears a duck, so he could fall in asleep) ----------
 export function judge(v, dice = Math.random) {
   if (v >= 34) return [10, 10, 10]; const a = Math.min(9, 1 + Math.floor(clamp((v - 5) / 29, 0, 1) * 9)), b = clamp(a + (dice() < .5 ? 1 : 0) - (dice() < .3 ? 1 : 0), 1, 9);
   return [a, b, Math.max(0, a - 2 - (dice() < .4 ? 1 : 0))];
 }
 export const CARD = .55, NEXT = .36, HOLD = 6; // when the first card goes up, how long until the next one, and when they come down again
 function pool(s, dt) {
-  const o = s.out, d = o.dive; for (const e of s.events) if (e.k === 'boing' && e.box === POOL && !e.seen) { e.seen = true; if (e.v < SPLASH || (o.dive && o.dive.t < 3.4)) continue; o.dive = { t: 0, v: e.v, who: e.who, marks: judge(e.v), up: 0 }; s.events.push({ k: 'splash', v: e.v, who: e.who, at: e.who === 'you' ? [s.p.e[0], POOL.max[1], s.p.e[2]] : [e.b.c[0], POOL.max[1], e.b.c[2]] }); }
+  const o = s.out, d = o.dive; for (const e of s.events) if (e.k === 'boing' && e.box === POOL && !e.seen) { e.seen = true; if (e.v < SPLASH || (o.dive && o.dive.t < 3.4)) continue; o.dive = { t: 0, v: e.v, who: e.who, marks: e.who === 'floatie' ? [10, 10, 10] : judge(e.v), up: 0 }; s.events.push({ k: 'splash', v: e.v, who: e.who, at: e.who === 'you' ? [s.p.e[0], POOL.max[1], s.p.e[2]] : [e.b.c[0], POOL.max[1], e.b.c[2]] }); }
   if (!d || d !== o.dive) return; d.t += dt; while (d.up < 3 && d.t > CARD + d.up * NEXT) { s.events.push({ k: 'mark', i: d.up, n: d.marks[d.up] }); d.up++; }
-  if (d.up === 3 && !d.said && d.t > CARD + NEXT * 3) { d.said = true; const sum = d.marks.reduce((a, b) => a + b, 0); say(s, 'duck', sum === 30 ? 'ten' : sum > 19 ? 'high' : sum > 10 ? 'mid' : 'low', MOUTH); if (sum === 30 && d.who === 'you') feat(s, 'tens'); } if (d.t > HOLD) o.dive = null;
+  if (d.up === 3 && !d.said && d.t > CARD + NEXT * 3) { d.said = true; const sum = d.marks.reduce((a, b) => a + b, 0); say(s, 'duck', d.who === 'floatie' ? 'floatie' : sum === 30 ? 'ten' : sum > 19 ? 'high' : sum > 10 ? 'mid' : 'low', MOUTH); if (sum === 30 && d.who === 'you') feat(s, 'tens'); } if (d.t > HOLD) o.dive = null;
 }
 
 // shoot a duck and it squeaks. They don't like it

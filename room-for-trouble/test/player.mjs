@@ -85,7 +85,7 @@ export class Player {
   }
   // put one certain portal on a spot: look at it and press its button. near: how far off it's allowed to land
   portal(which, at, near = 1.3) {
-    if (this.s.held) this.fail('can not shoot while holding something'); this.look(at); this.press(which);
+    if (this.s.held) this.fail('can not shoot while holding something'); this.look(at, Math.min(.012, 1.3 / S.len(S.sub(at, this.at)))); this.press(which); // (a wall on another island is small, so you take your time)
     this.need(this.until(() => !this.s.fly.length, 1), 'the shot never landed'); const k = this.s.portals[which];
     if (!k || S.len(S.sub(k.c, at)) > near) this.fail(`${which ? 'pink' : 'yellow'} landed at ${k ? f1(k.c) : 'nowhere'} instead of ${f1(at)}`); return this;
   }

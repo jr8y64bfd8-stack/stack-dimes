@@ -10,15 +10,17 @@ import { grp } from './parts.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), INK = 0x1d1b20, CREAM = 0xfffaf0, STEEL = 0xc3cad3, sin = Math.sin, cos = Math.cos, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = v => { v = clamp(v); return v * v * (3 - 2 * v); };
 // fine: how smooth he gets. 1 up close in the gear screen, about half of that out in the world
-let fine = 1; const cut = (n, least = 6) => Math.max(least, Math.round(n * fine));
+// rough: how he looks from across the street. A third of the corners, and nothing on him that's smaller than a thumb
+let fine = 1, rough = false, twice = false; const cut = (n, least = 6) => Math.max(rough ? Math.ceil(least * .6) : least, Math.round(n * fine)), THUMB = .045;
 class Soft extends Kit { // the same shapes, with as many corners as he needs
-  ball(x, y, z, r, c, mat, o = {}) { return super.ball(x, y, z, r, c, mat, { ...o, detail: Math.max(1, (o.detail ?? 2) - (fine < .8 ? 1 : 0)) }); }
-  ring(x, y, z, R, r, c, mat, o = {}) { return super.ring(x, y, z, R, r, c, mat, { ...o, seg: cut(o.seg || 40, 12) }); }
-  pipe(pts, r, c, mat, seg = 20, sides = 9) { return super.pipe(pts, r, c, mat, cut(seg, 5), cut(sides, 5)); }
+  put(geo, c, mat, m, flat) { if (rough) { geo.computeBoundingSphere(); if (geo.boundingSphere.radius * (m ? m.getMaxScaleOnAxis() : 1) < THUMB) { geo.dispose(); return this; } } return super.put(geo, c, mat, m, flat); }
+  ball(x, y, z, r, c, mat, o = {}) { return super.ball(x, y, z, r, c, mat, { ...o, detail: rough ? +(r > .1) : Math.max(1, (o.detail ?? 2) - (fine < .8 ? 1 : 0)) }); }
+  ring(x, y, z, R, r, c, mat, o = {}) { return rough && r < .018 ? this : super.ring(x, y, z, R, r, c, mat, { ...o, seg: cut(o.seg || 40, 12) }); }
+  pipe(pts, r, c, mat, seg = 20, sides = 9) { return rough && r < .018 ? this : super.pipe(pts, r, c, mat, cut(seg, 5), cut(sides, 5)); }
   rod(a, b, r0, r1, c, mat, o = {}) { return super.rod(a, b, r0, r1, c, mat, { ...o, sides: cut(o.sides || 16, 5) }); }
 }
 // see: how much of it you can't see through. Those get drawn last
-const kit = (to, f, x = 0, y = 0, z = 0, see = 1) => { const k = new Soft(), g = grp(to, x, y, z); f(k); g.userData = { k, see }; return g; };
+const kit = (to, f, x = 0, y = 0, z = 0, see = 1) => { const k = new Soft(), g = grp(to, x, y, z); f(k); g.userData = { k, see }; if (twice) { const was = fine; fine = .15; rough = true; f(g.userData.far = new Soft()); rough = false; fine = was; } return g; };
 const two = f => { f(-1); f(1); };
 const orb = (k, x, y, z, r, c, mat = 'shell', sx = 1, sy = 1, sz = 1) => k.put(new THREE.SphereGeometry(r, cut(52), cut(38)), c, mat, spot(x, y, z).multiply(new THREE.Matrix4().makeScale(sx, sy, sz))); // a smoother ball, for where one color meets another
 
@@ -165,7 +167,7 @@ const MAKE = {
     });
     const brow = [-1, 1].map(s => kit(r.body, k => k.limb([-.05, 0, 0], [.05, 0, 0], .026, .024, 1, 0x263d2a, 'cloth'), s * .12, .82, -.27));
     r.eyes.push(eye(r.body, -.115, .675, -.235, .108, { lid: D, open: .98, pupil: .78 }), eye(r.body, .115, .675, -.235, .108, { lid: D, open: .98, pupil: .78 }));
-    r.extra = s => { const q = s.t % 5; r.hug = (q < .5 ? ease(q * 2) : q < 2.7 ? 1 : 1 - ease((q - 2.7) * 2)) * (1 - Math.max(s.go, s.air)); brow.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * (.32 + s.air * .2); b.position.y = .83 + r.hug * .02; }); }; return r;
+    r.extra = s => { const q = s.t % 5; r.hug = s.hug ?? (q < .5 ? ease(q * 2) : q < 2.7 ? 1 : 1 - ease((q - 2.7) * 2)) * (1 - Math.max(s.go, s.air)); brow.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * (.32 + s.air * .2); b.position.y = .83 + r.hug * .02; }); }; return r;
   },
 
   gil(C) {
@@ -235,7 +237,7 @@ const swap = (sh, kind, list) => { for (const [a, b] of list) { if (!sh[kind].in
 // kind, for every corner: [which part, rough, metal (all the way up: it glows), how much of it you can't see through]
 export function makeCoat(st = m => m, env = null) {
   const part = { value: Array.from({ length: PARTS }, () => new THREE.Matrix4()) }, HEAD = `#include <common>\nattribute vec4 kind;uniform mat4 uPart[${PARTS}];`;
-  const paint = clear => { const m = st(new THREE.MeshStandardMaterial({ vertexColors: true, envMap: env, envMapIntensity: .8, transparent: clear, depthWrite: !clear })); m.customProgramCacheKey = () => 'goof' + (clear ? ' clear' : ''); m.onBeforeCompile = sh => { sh.uniforms.uPart = part;
+  const paint = clear => { const m = st(new THREE.MeshStandardMaterial({ color: 0xdcdcdc, vertexColors: true, envMap: env, envMapIntensity: .8, transparent: clear, depthWrite: !clear })); m.customProgramCacheKey = () => 'goof' + (clear ? ' clear' : ''); m.onBeforeCompile = sh => { sh.uniforms.uPart = part;
     swap(sh, 'vertexShader', [['#include <common>', HEAD + 'varying vec3 vKind;'], ['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nmat4 mine=uPart[int(kind.x+.5)];objectNormal=normalize(mat3(mine)*objectNormal);'], ['#include <begin_vertex>', '#include <begin_vertex>\ntransformed=(mine*vec4(transformed,1.)).xyz;vKind=vec3(kind.y/250.,kind.z>254.?-1.:kind.z/250.,kind.w/255.);']]);
     swap(sh, 'fragmentShader', [['#include <common>', '#include <common>\nvarying vec3 vKind;'], ['#include <roughnessmap_fragment>', 'float roughnessFactor=vKind.x;'], ['#include <metalnessmap_fragment>', 'float metalnessFactor=max(0.,vKind.y);'], ['#include <emissivemap_fragment>', 'if(vKind.y<0.){totalEmissiveRadiance=diffuseColor.rgb;diffuseColor.rgb=vec3(0.);}'], ...(clear ? [['#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a=vKind.z;']] : [])]); }; return m; };
   const dark = new THREE.MeshDepthMaterial(); dark.customProgramCacheKey = () => 'goof shadow'; dark.onBeforeCompile = sh => { sh.uniforms.uPart = part; swap(sh, 'vertexShader', [['#include <common>', HEAD], ['#include <begin_vertex>', '#include <begin_vertex>\ntransformed=(uPart[int(kind.x+.5)]*vec4(transformed,1.)).xyz;']]); };
@@ -248,7 +250,7 @@ const pose = i => ({ t: i * .07, walk: i * .11, go: i % 16 < 8 ? .9 : 0, air: i 
 function fuse(root, key, live) {
   const all = []; root.traverse(o => all.push(o)); const rest = all.map(o => { o.updateMatrix(); return o.matrix.clone(); });
   const moves = known[key] ||= (() => { const m = all.map((o, i) => !i); for (let k = 0; k < 90; k++) { live(pose(k)); all.forEach((o, i) => { if (m[i]) return; o.updateMatrix(); if (o.matrix.elements.some((v, j) => Math.abs(v - rest[i].elements[j]) > 1e-5)) m[i] = true; }); } return m; })();
-  const bones = [], piles = [[], []]; all.forEach((o, i) => { const { k, see } = o.userData; if (!k) return; const M = new THREE.Matrix4(); let at = i; while (!moves[at]) { M.premultiply(rest[at]); at = all.indexOf(all[at].parent); } let n = bones.indexOf(all[at]); if (n < 0) n = bones.push(all[at]) - 1; const g = k.one(); g.applyMatrix4(M); piles[+(see < 1)].push({ g, n, see }); });
+  const bones = [], piles = [[], [], [], []]; all.forEach((o, i) => { const { k, see, far } = o.userData; if (!k) return; const M = new THREE.Matrix4(); let at = i; while (!moves[at]) { M.premultiply(rest[at]); at = all.indexOf(all[at].parent); } let n = bones.indexOf(all[at]); if (n < 0) n = bones.push(all[at]) - 1; for (const [q, e] of [[k, 0], [far, 2]]) if (q && Object.keys(q.bins).length) { const g = q.one(); g.applyMatrix4(M); piles[e + (see < 1)].push({ g, n, see }); } });
   const shapes = piles.map(list => { if (!list.length) return null; const N = list.reduce((a, q) => a + q.g.attributes.position.count, 0), A = { position: new Float32Array(N * 3), normal: new Float32Array(N * 3), color: new Float32Array(N * 3) }, K = new Uint8Array(N * 4); let i = 0; for (const { g, n, see } of list) { const c = g.attributes.position.count, mr = g.attributes.mr.array; for (const k in A) A[k].set(g.attributes[k].array, i * 3); for (let j = 0; j < c; j++) K.set([n, mr[j * 2 + 1] * 250, mr[j * 2] < 0 ? 255 : mr[j * 2] * 250, see * 255], (i + j) * 4); i += c; g.dispose(); }
     const all = new THREE.BufferGeometry(); for (const k in A) all.setAttribute(k, new THREE.BufferAttribute(A[k], 3)); all.setAttribute('kind', new THREE.BufferAttribute(K, 4)); const one = inPieces(all, 1e9)[0]; one.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .62, 0), 1.15); return one; }); // (his parts move, so the ball around him has to be big enough for all of it)
   return { bones, shapes };
@@ -256,12 +258,12 @@ function fuse(root, key, live) {
 
 // ---------- putting one together ----------
 export const isGoof = id => GOOFS.some(o => o.id === id);
-// gun: which tool he's holding, or null for empty hands. mini: false if somebody hangs up the real one. paint: its color. fine: how smooth. coat: what he's painted with (makeCoat). seed: so two of them don't blink together
-export function makeGoof(id, color, { gun = null, mini = true, paint = 0xf08a2c, smooth = .55, coat = makeCoat(), seed = 0 } = {}) {
-  fine = smooth; const r = MAKE[id](color), { g: root, body, L, A, palm, eyes, hip } = r, big = GOOFS.find(o => o.id === id).tall, tool = !!gun; let pt = 0, lookA = 0, lookB = 0, aimA = 0, aimB = 0, nextLook = 0, nextBlink = 1 + seed % 3, blink = 0, which = 0;
+// gun: which tool he's holding, or null for empty hands. mini: false if somebody hangs up the real one. paint: its color. fine: how smooth. far: also make the rough one for far away. coat: what he's painted with (makeCoat). seed: so two of them don't blink together
+export function makeGoof(id, color, { gun = null, mini = true, paint = 0xf08a2c, smooth = .55, far = false, coat = makeCoat(), seed = 0 } = {}) {
+  fine = smooth; twice = far; const r = MAKE[id](color), { g: root, body, L, A, palm, eyes, hip } = r, big = GOOFS.find(o => o.id === id).tall, tool = !!gun; let pt = 0, lookA = 0, lookB = 0, aimA = 0, aimB = 0, nextLook = 0, nextBlink = 1 + seed % 3, blink = 0, which = 0;
   if (gun && mini) kit(palm, k => { for (const [x, y, z, w, h, d, c] of MINI[gun](paint)) k.box(x * 1.35, y * 1.35, z * 1.35, w * 1.35, h * 1.35, d * 1.35, c, 'shell', { b: 0 }); });
-  // st: walk (meters gone), go (0 to 1), air (0 to 1), pitch, t (seconds), wave (0 to 1), land (0 to 1: just hit the floor), kick (0 to 1: just fired), look: [side, up] if there's something to look at
-  const act = ({ walk = 0, go = 0, air = 0, pitch = 0, t = 0, wave = 0, land = 0, kick = 0, look = null }, late = 0) => {
+  // st: walk (meters gone), go (0 to 1), air (0 to 1), pitch, t (seconds), wave (0 to 1), land (0 to 1: just hit the floor), kick (0 to 1: just fired), look: [side, up] if there's something to look at. hug: how far his arms are out (only Hugs, and he does it by himself, too)
+  const act = ({ walk = 0, go = 0, air = 0, pitch = 0, t = 0, wave = 0, land = 0, kick = 0, look = null, hug }, late = 0) => {
     t += late; const dt = clamp(t - pt, 0, .04); pt = t; const T = t + seed, f = walk * 5.2, down = 1 - air, step = go * down, soft = r.soft || 1;
     let sy = 1 + sin(T * 2.3) * .012 + cos(f * 2) * .045 * step * soft + air * .05 - land * .24 * soft; sy = clamp(sy, .55, 1.3); const sx = 1 / Math.sqrt(sy);
     body.scale.set(sx, sy, sx); body.position.set(0, hip + Math.abs(cos(f)) * .055 * step - land * .03, 0); body.rotation.set(-.12 * go - .1 * air + pitch * .25, sin(f) * .13 * step + sin(T * .5) * .05 * (1 - go), sin(f) * .15 * step + sin(T * 1.1) * .018, 'YXZ');
@@ -269,14 +271,14 @@ export function makeGoof(id, color, { gun = null, mini = true, paint = 0xf08a2c,
     const flail = i => 2.35 + sin(T * 15 + i * 2) * .4;
     A[0].rotation.set((-sin(f) * .95 * step) * (1 - air), 0, -(.34 + .14 * go + sin(T * 2.3) * .03) * down - flail(0) * air); if (r.hug) { const w = r.hug, a = 1.42 + sin(T * 7) * .06; A[0].rotation.set(.5 * w, 0, -(.34 + (a - .34) * w)); if (!tool) A[1].rotation.set(.5 * w, 0, .34 + (a - .34) * w); } if (r.reach) A[0].rotation.set(0, 0, -.34 - 2.35 * r.reach);
     if (tool) { A[1].rotation.set(1.3 + pitch + kick * .5, 0, .1 + .14 * air); } else A[1].rotation.set(sin(f) * .95 * step * down, 0, ((.34 + .14 * go) * down + flail(1) * air) * (1 - wave) + (2.45 + sin(T * 9) * .38) * wave);
-    if (r.hug && !tool && !wave) { const w = r.hug; A[1].rotation.set(.5 * w, 0, .34 + (1.08 + sin(T * 7) * .06) * w); } r.extra?.({ t: T, dt, go, air, walk, land }); if (tool) { palm.quaternion.copy(A[1].quaternion).invert(); palm.rotateX(pitch + kick * .35); }
+    if (r.hug && !tool && !wave) { const w = r.hug; A[1].rotation.set(.5 * w, 0, .34 + (1.08 + sin(T * 7) * .06) * w); } r.extra?.({ t: T, dt, go, air, walk, land, hug }); if (tool) { palm.quaternion.copy(A[1].quaternion).invert(); palm.rotateX(pitch + kick * .35); }
     // looking around, and blinking
     if ((nextLook -= dt) < 0) { nextLook = .7 + (sin(T * 91) * .5 + .5) * 2; aimA = sin(T * 57) * .5; aimB = sin(T * 33) * .28; } const q = 1 - Math.exp(-16 * dt), [wa, wb] = look || [aimA, aimB]; lookA += (wa * (1 - go * .7) - lookA) * q; lookB += (wb - lookB) * q;
     if ((nextBlink -= dt) < 0) { nextBlink = 1.6 + (sin(T * 71) * .5 + .5) * 3; blink = 1; which = 1 - which; } blink = Math.max(0, blink - dt * 6);
     eyes.forEach((e, i) => { const jig = go * sin(f * 2 + i) * .22 + air * sin(T * 12 + i * 2) * .35, side = r.wild ? (i ? .6 : -.6) * sin(T * .8 + i * 2) : 0; e.look(lookA * (r.wild && i ? -1 : 1) + jig + side, lookB + jig * .6 + (r.wild ? sin(T * .6 + i * 3) * .3 : 0), (!r.apart || i === which) ? sin(blink * Math.PI) : 0); });
   };
-  act({ t: 0 }); const { bones, shapes } = fuse(root, id + (gun && mini ? ' tool' : ''), act), g = new THREE.Group(), all = grp(g), hand = grp(all), skin = shapes.map((q, i) => { if (!q) return null; const m = new THREE.Mesh(q, i ? coat.clear : coat.solid); m.castShadow = !i; m.receiveShadow = !i; m.customDepthMaterial = coat.dark; m.renderOrder = i ? 5 : 0; all.add(m); return m; }).filter(Boolean);
+  act({ t: 0 }); const { bones, shapes } = fuse(root, id + (gun && mini ? ' tool' : ''), act), g = new THREE.Group(), all = grp(g), hand = grp(all), [skin, plain] = [shapes.slice(0, 2), shapes.slice(2)].map((l, k) => l.map((q, i) => { if (!q) return null; const m = new THREE.Mesh(q, i ? coat.clear : coat.solid); m.castShadow = !i; m.receiveShadow = !i; m.customDepthMaterial = coat.dark; m.renderOrder = i ? 5 : 0; m.visible = !k; all.add(m); return m; }).filter(Boolean)); twice = false;
   all.scale.setScalar(big); hand.matrixAutoUpdate = false; if (bones.length > PARTS) throw Error(`${id} has ${bones.length} parts`);
-  // h: how far the eyes are above the feet. Lands hard: squished. Gives back how far the feet are below the eyes
-  return { g, hand, big: 1.45, skin, bones, root, id, live(st) { const H = Math.max(1.02, Math.min(1.6, st.h ?? 1.6)); act({ ...st, walk: (st.walk || 0) / big, land: Math.max(st.land || 0, (1.6 - H) / .58) }, 20); root.updateMatrixWorld(true); bones.forEach((b, i) => coat.part.value[i].copy(b.matrixWorld)); hand.matrix.copy(palm.matrixWorld); hand.matrixWorldNeedsUpdate = true; return H; }, show(on) { for (const m of skin) m.visible = on; }, junk() { for (const m of skin) m.geometry.dispose(); } };
+  // show: 0 nothing, 1 him, 2 the rough one. h: how far the eyes are above the feet. Lands hard: squished. Gives back how far the feet are below the eyes
+  return { g, hand, big: 1.45, skin, plain, bones, root, id, live(st) { const H = Math.max(1.02, Math.min(1.6, st.h ?? 1.6)); act({ ...st, walk: (st.walk || 0) / big, land: Math.max(st.land || 0, (1.6 - H) / .58) }, 20); root.updateMatrixWorld(true); bones.forEach((b, i) => coat.part.value[i].copy(b.matrixWorld)); hand.matrix.copy(palm.matrixWorld); hand.matrixWorldNeedsUpdate = true; return H; }, show(on) { for (const m of skin) m.visible = on === 1 || !plain.length && !!on; for (const m of plain) m.visible = on === 2; }, junk() { for (const m of [...skin, ...plain]) m.geometry.dispose(); } };
 }

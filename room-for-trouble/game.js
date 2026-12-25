@@ -7,12 +7,12 @@ import { SAY } from './lines.js';
 import { LEVELS, airOf } from './levels.js';
 import { cutTiles } from './walls.js';
 import { part, dye, grp, bit, mir, blocks, Pool } from './parts.js';
-import { GUNS, LOOKS, PAINT, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js';
+import { GUNS, LOOKS, GOOFS, PAINT, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js'; import { makeCrowd } from './crowd.js';
 import { makeLocker } from './locker.js';
 import { blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
-import { WORLD, FEATS, LIFT, begin, keep, call, lostOnes, homeCount } from './world.js';
+import { WORLD, CHORES, FEATS, GAGS, LIFT, begin, keep, call, lostOnes, homeCount } from './world.js';
 import { makeLand } from './land.js'; import { drawPacks, quickShadows } from './cull.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
@@ -145,7 +145,7 @@ const paint = () => st(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const O = 0xf58a35, DK = 0x2b2320;
 // every loose box in the room goes into one pool and is drawn in one go
 const pool = new Pool(st(new THREE.MeshLambertMaterial()), 2600); scene.add(pool.mesh);
-const fillBoxes = () => pool.fill(world, S.LV.wide && roam.g, ...models.flatMap(m => [m.a.g, m.b.g]), ...tubes.map(f => f.m.g));
+const fillBoxes = () => pool.fill(world, S.LV.wide && roam.g, S.LV.wide && crowd?.g, ...models.flatMap(m => [m.a.g, m.b.g]), ...tubes.map(f => f.m.g));
 // models are drawn facing +z, but everything in the physics faces -z
 function goatModel() {
   const g = new THREE.Group(), b = grp(g, 0, -.5, 0), BR = 0xb9774a, FW = 0xfbf4e6; b.rotation.y = Math.PI; b.scale.set(1, .97, 1);
@@ -199,7 +199,8 @@ function flopModel() { // the tube man
 }
 const makeModel = b => ({ block: blockModel, carton: cartonModel, goat: goatModel, cat: catModel, tiny: tinyModel, fake: () => fakeModel(time, () => (talkT.fake || 0) > 0), kevin: () => kevinModel(time, () => talkT.kevin || 0) })[b.name]();
 let models = [], tubes = []; // one for each loose box, plus a twin for whatever is half way through a portal
-function stock() { for (const m of models) scene.remove(m.a.g, m.b.g); models = s.bodies.map(b => { const m = { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
+let crowd = null; const folks = () => { crowd = makeCrowd(st, shine, time); scene.add(crowd.g); return crowd; }; // the goofs who live outside
+function stock() { for (const m of models) scene.remove(m.a.g, m.b.g); models = s.bodies.map(b => { const m = b.it?.who ? (crowd || folks()).model() : { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
 const talkT = {}; // who is talking, and for how long
 
 // shots in flight: a fat blob of paint, with drops trailing behind it
@@ -258,7 +259,7 @@ let myCoat = null;
 function wear() {
   const G = set.gear, { paint, suit, skin } = outfit();
   junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms); seat = GUNS.find(g => g.id === G.gun).seat || [0, 0, 1]; gun.scale.setScalar(seat[2]);
-  you?.g.removeFromParent(); you?.junk?.(); you = isGoof(G.look) ? makeGoof(G.look, suit, { gun: G.gun, paint, coat: myCoat ||= makeCoat(st, shine) }) : makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.ray = G.gun === 'zapper';
+  you?.g.removeFromParent(); you?.junk?.(); you = isGoof(G.look) ? makeGoof(G.look, suit, { gun: G.gun, paint, far: true, coat: myCoat ||= makeCoat(st, shine) }) : makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.ray = G.gun === 'zapper'; s.look = G.look;
 }
 const feel = { kick: [0, 0], back: 0, up: 0, down: 0, tx: 0, ty: 0, aim: 0, sx: 0, sy: 0, spin: 0, spinV: 0, idle: 0, twirl: 0, jam: 0, dip: 0 };
 function moveGun(dt) {
@@ -407,7 +408,7 @@ function drawView(level, sc, from) {
   for (let i = 0; i < 2; i++) if (done[i]) { hole(i, off[i]); cuts[i].material = off[i] < FRONT + lens.near * 1.9 ? noseMat : depMat; R.render(cutScene[i], cam); }
   gates.forEach((g, i) => { g.face.visible = !done[i] && S.openPair(s); }); // (a door that isn't open yet is only paint)
   for (const m of mats) m.stencilRef = level;
-  manMat.colorWrite = manMat.depthWrite = level > 0; you.show?.(level > 0); // you don't see your own body, only its shadow
+  manMat.colorWrite = manMat.depthWrite = level > 0; you.show?.(level > 1 ? 2 : level); crowd?.pick(eye); // you don't see your own body, only its shadow
   (S.LV.wide ? isles : dressed)?.hide.look(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null, s.portals);
   R.render(scene, cam); passes++;
 }
@@ -453,7 +454,7 @@ function send() {
 function draw() {
   const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); const turn = !(out || prI) || !(frames++ & 1); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
   fillBoxes(); manPool.fill(man); send(); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
-    for (const m of mats) m.stencilRef = 0; you.show?.(true); if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
+    for (const m of mats) m.stencilRef = 0; you.show?.(2); crowd?.pick(null); if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
   if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you)
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
@@ -472,18 +473,19 @@ const pick = a => a[Math.random() * a.length | 0], quiet = {};
 function say(who, mood, force, body, n) {
   const now = s.time, box = SAY[who], found = mood === 'grab' && body?.it?.lost && !body.met; if (!box || !box[mood] || (!force && !found && now < (quiet[who] || 0))) return;
   quiet[who] = now + 2.4; if (found) body.met = true; const text = found ? body.it.lost.found : n >= 0 ? box[mood][n % box[mood].length] : pick(box[mood]), old = bubbles.find(b => b.who === who && (!body || !b.body || b.body === body)); if (old) { old.el.remove(); bubbles.splice(bubbles.indexOf(old), 1); }
-  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny', phone: 'Phone', duck: 'The small duck', kevin: 'Kevin' }[who]; el.lastChild.textContent = text; $('talk').append(el);
-  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118, phone: 344, duck: 392, kevin: 92 }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
+  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny', phone: 'Phone', duck: 'The small duck', kevin: 'Kevin', righty: 'Righty' }[who] || GOOFS.find(g => g.id === who)?.name; el.lastChild.textContent = text; $('talk').append(el);
+  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118, phone: 344, duck: 392, kevin: 92, ...VOICE }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
 }
+const VOICE = { nub: 150, lefty: 226, righty: 262, detour: 132, crumbs: 318, plunk: 98, moe: 184, hugs: 162, gil: 300, spooks: 246, pete: 206, pail: 276, floatie: 236 };
 const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there are more goats outside
 const bubbles = [], bv = new THREE.Vector4();
 function moveBubbles(dt) {
   for (const k in talkT) talkT[k] -= dt;
   const spots = []; for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i], tube = b.who === 'flop' && tubes[0], body = tube ? { c: S.add(tube.a.at, [0, 1.9, 0]) } : b.who === 'big' ? { c: S.add(s.p.e, S.mul(S.forward(s), 4)) } : b.body || s.bodies.find(o => o.name === b.who); if (s.time > b.until || !body) { b.el.remove(); bubbles.splice(i, 1); continue; }
-    bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72, kevin: .62, duck: .3 }[b.who] || 0), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
+    bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72, kevin: .62, duck: .3, righty: .7 }[b.who] || (b.who in VOICE ? 1.02 : 0)), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
     let x = bv.x / Math.abs(bv.w || 1), y = bv.y / Math.abs(bv.w || 1); if (bv.w < 0) { x = -Math.sign(x || 1); y = .1; }
-    const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + (s.out ? 128 : 62) + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); if (s.out) { for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody)
+    const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + (!s.out ? 62 : toastT > 0 ? 144 : 74) + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); if (s.out) { for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody)
   }
 }
 // news from outside
@@ -496,15 +498,22 @@ function reactOut(e) {
   if (e.k === 'zone' && !(seenAt[e.name] > s.time - 100)) { seenAt[e.name] = s.time; if (s.time > .6) { $('rName').textContent = e.first ? 'You found' : 'Welcome back to'; $('rWhat').textContent = e.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); if (e.first) snd.play('place'); } }
   if (e.k === 'confetti') { poof(e.at, [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff][Math.random() * 5 | 0], 14); if (Math.random() < .3) snd.play('pop', 1 + Math.random() * 10 | 0); }
   if (e.k === 'feat') { toasts.push([e.name, e.what, e.id === 'all' ? 'course' : 'feat']); bank(); save(); }
+  // the locals. poof: what flies off them, in their own color
+  if (e.b?.it?.who && earshot(e)) {
+    const own = GOOFS.find(g => g.id === (e.who === 'righty' ? 'lefty' : e.who))?.own ?? 0xffffff; if (['poke', 'honk', 'hug', 'prick', 'plop', 'stretch', 'twang', 'bong', 'coo', 'boo', 'shriek', 'bumped', 'pair'].includes(e.k)) snd.play(e.k, e.v ?? 1);
+    if (e.k === 'poke') poof(S.add(e.b.c, [0, .3, 0]), own, 7); if (e.k === 'coo') poof(e.b.c, 0xd9a45e, 9); if (e.k === 'pair') for (let i = 0; i < 4; i++) poof(S.add(e.b.c, [Math.random() - .5, .4 + Math.random(), Math.random() - .5]), i & 1 ? 0xff7fb1 : own, 12);
+    if (e.k === 'prick' || e.k === 'bumped' || e.k === 'twang') { feel.dip = 1; kick += 14; shout = ''; } if (e.k === 'bong' && e.v === 1) { feel.dip = 1; kick += 8; }
+  }
   // the newer places
   if (e.k === 'hopon') { snd.play('aboard'); feel.dip = 1; kick += 8; doris.tell('roof'); } if (e.k === 'hopoff') snd.play('alight'); if (e.k === 'clack') snd.play('rails'); if (e.k === 'tour') doris.tell(e.name === 'The Escalator' && s.out.feats.has('kevin') ? 'fixed' : e.name); if (e.k === 'whack') { snd.play('whack'); feel.dip = 1; kick += 18; doris.tell('whack'); }
   if (e.k === 'splash') { const v = Math.min(1, e.v / 32); snd.play('splosh', v); for (let i = 0; i < 2 + v * 5; i++) poof(S.add(e.at, [Math.random() * 2 - 1, .3 + Math.random() * v, Math.random() * 2 - 1]), i & 1 ? 0xa4e85c : 0x7cc83e, 10); } if (e.k === 'mark') snd.play('squeak', e.n); if (e.k === 'squeak') snd.play('squeak', [1, 5, 11][e.i]);
   if (e.k === 'swish') { snd.play('swish', e.hi); poof(e.at, 0xffa62e, 16); if (e.you) { shout = 'That is traveling'; shoutT = 2; } } if (e.k === 'wrench') { snd.play('wrench'); poof(e.at, 0xffd23f, 5); } if (e.k === 'lift') { snd.play('lift'); if (!e.b) { kick += 14; feel.dip = 1; } }
 }
 const WHY = { paper: 'Paper will not hold a door', bang: 'Not on the machine', flat: 'No room for a door there', glass: 'Paint runs right off glass', jelly: 'Gum is too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
+const earshot = e => S.len(S.sub(e.at, s.p.e)) < 24, HEARD = new Set(['thud', 'boing', 'bodywarp', 'poof', 'freeze']);
 function react() {
   for (const e of s.events) {
-    e.at ??= e.b?.c || s.bodies.find(o => o.name === e.who)?.c || s.p.e; doris.hear(e); (S.LV.wide ? isles : dressed)?.poke(e);
+    e.at ??= e.b?.c || s.bodies.find(o => o.name === e.who)?.c || s.p.e; doris.hear(e); (S.LV.wide ? isles : dressed)?.poke(e); if (e.b?.it?.who && HEARD.has(e.k) && !earshot(e)) continue; // (somebody falling over on the next island is none of your business)
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
     if (e.k === 'launch') { snd.play('launch', e.which, set.gear.gun); feel.kick[e.which] = 1; feel.back = 1.5; feel.up = 1.5; feel.spinV = 26; kick = Math.max(kick, 3.5); const f = s.fly.find(f => f.which === e.which); if (f) { f.from = muzzle(e.which); puff(f.from, f.d, COLOR[e.which]); } }
@@ -651,9 +660,10 @@ let below = 0; // the first card shows the stop from where you'd stand, and not 
 const go = () => { wake(); if (below) { s.p.e[1] += below; below = 0; } show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
 const pause = () => { const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; goals($('mGoal')); $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; $('teach').hidden = out || !STEPS[S.LV.name] || !!coach.list; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
 // what you've done outside, and what's left to do
-function feats() {
-  const n = homeCount(s), o = s.out, box = $('featList'); box.textContent = ''; $('todoBtn').textContent = `To do: ${o.feats.size} of ${FEATS.length}`; $('featSum').textContent = `${n} of ${lostOnes(s).length} blocks home, ${o.pops.size} of ${WORLD.balloons.length} balloons popped`;
-  for (const [id, name, what] of FEATS) { const li = document.createElement('li'), b = document.createElement('b'), i = document.createElement('span'), done = o.feats.has(id), best = o.best[name]; li.className = done ? 'done' : ''; b.textContent = name; i.textContent = best ? `Best ${best.toFixed(1)} seconds` : what; li.append(b, i); box.append(li); }
+let folksUp = false; function feats() {
+  const o = s.out, box = $('featList'), had = l => l.filter(f => o.feats.has(f[0])).length; box.textContent = ''; $('todoBtn').textContent = `To do: ${had(FEATS)} of ${FEATS.length}`; $('featSum').textContent = folksUp ? 'Twelve goofs live out here. Each of them is up to something' : `${homeCount(s)} of ${lostOnes(s).length} blocks home, ${o.pops.size} of ${WORLD.balloons.length} balloons popped`;
+  for (const [id, name, l] of [['todoTab', 'To do', CHORES], ['folksTab', 'Folks', GAGS]]) { const t = $(id); t.textContent = `${name} ${had(l)}/${l.length}`; t.setAttribute('aria-selected', folksUp === (l === GAGS)); t.onclick = () => { folksUp = l === GAGS; feats(); }; }
+  for (const [id, name, what] of folksUp ? GAGS : CHORES) { const li = document.createElement('li'), b = document.createElement('b'), i = document.createElement('span'), best = o.best[name]; li.className = o.feats.has(id) ? 'done' : ''; b.textContent = name; i.textContent = best ? `Best ${best.toFixed(1)} seconds` : what; li.append(b, i); box.append(li); }
 }
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 let told = 0;
@@ -661,7 +671,7 @@ const bank = () => { if (room === OUT && s.out) saved.world = keep(s); }; // put
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
-  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
@@ -670,9 +680,10 @@ const ready = new Set(); function rehearse() {
   const kind = S.LV.wide ? 'outside' : dressed ? 'stop' : 'room'; if (ready.has(kind)) return; ready.add(kind); R.compile(handScene, handCam); for (const c of cutScene) R.compile(c, lens);
   const up = s.p.e; s.p.e = [up[0], up[1] - (S.LV.drop || 0), up[2]]; // (some stops start you high up in a shaft. This is about the room)
   const f = S.norm(flat(S.forward(s))), n = S.mul(f, -1), u = [0, 1, 0], r = S.cross(u, n), at = (a, b) => S.add(s.p.e, S.add(S.mul(f, b), S.mul(r, a))), was = [s.portals, s.fly, live, depthMax];
+  const guest = S.LV.wide && crowd && crowd.build('gil').b.g; if (guest) { guest.position.set(...at(0, 5)); scene.add(guest); } // (a goof has a shader of his own, and this one is partly made of glass)
   s.portals = [-.7, .7].map(a => ({ c: at(a, 2.4), n, u, r, t: 1 })); s.fly = [{ which: 0, t: .1, T: .3, d: f, from: at(0, 1), to: at(0, 3) }]; live = []; puff(at(0, 1), f, 0xffffff); moveBits(0); for (let i = 0; i < 4; i++) doors.live(s, .3); basis(s.portals[0], 1, ghost.matrix); ghost.visible = true;
   depthMax = 0; draw(); depthMax = was[3]; draw(); cuts[0].material = noseMat; R.render(cutScene[0], cams[0]); // once with something in the way of both, once looking through them, and once with your nose at one
-  [s.portals, s.fly, live, depthMax] = was; s.p.e = up; ghost.visible = false; moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
+  if (guest) { scene.remove(guest); guest.position.set(0, 0, 0); } [s.portals, s.fly, live, depthMax] = was; s.p.e = up; ghost.visible = false; moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
 }
 const goals = el => { const nm = NAMES[room], got = room === OUT ? null : starsAt(nm, saved); el.hidden = !got?.[0]; if (el.hidden) return; el.innerHTML = goalText(nm).map((t, i) => `<span>${star(got[i + 1])}${t}</span>`).join(''); };
 let named = false; function nameIt() { named = true; goals($('rGoal')); $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
@@ -832,5 +843,5 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); s
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;
 const test = window.__roomTest; // the automatic tests step the clock themselves
-if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
+if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);

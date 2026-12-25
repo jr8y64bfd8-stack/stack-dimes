@@ -27,6 +27,7 @@ export class Guide {
     if (o.run) return `Hoop ${o.run.i + 1} of ${o.run.h.rings.length}`;
 
     if (h?.name === 'kevin') return Math.hypot(s.p.e[0] - LIFT[0], s.p.e[2] + 15) < 14 && s.p.e[1] < 0 ? 'Set him down in front of the escalator' : 'Carry Kevin to the escalator';
+    if (h?.name === 'righty') { const l = s.bodies.find(b => b.name === 'lefty'); return S.len(S.sub(l.c, s.p.e)) < 12 ? 'Put the two of them together' : 'Lefty misses him. He is at the shoe store'; }
     if (h && !h.upright) { const t = NETS.some(n => Math.hypot(n.c[0] - s.p.e[0], n.c[2] - s.p.e[2]) < 9) && this.once('dunk', 'Jump, look up a bit and let go over the hoop', 9, dt); if (t) return t; }
     if (h?.it?.lost) {
       const name = h.it.lost.name; this.held += dt;
@@ -47,6 +48,9 @@ export class Guide {
     // the ray gun has a trick out here
     if (s.ray && (n || s.time > 9)) { const t = this.once('ray', 'Jump, then shoot down. The ray gun kicks', 10, dt); if (t) return t; }
     if (!s.ray && s.p.ground && (n > 0 ? s.time > 25 : s.time > 80)) { const t = this.once('gear', 'The ray gun can do more than doors out here. It is in Your gear', 8, dt); if (t) return t; }
+
+    // who else is out here
+    if (!h && s.time > 26 && !((this.shown.folks || 0) >= 9) && s.bodies.some(b => b.it?.who && S.len(S.sub(b.c, s.p.e)) < 6)) { const t = this.once('folks', 'Goofs live out here. What they are up to is in the menu, under To do', 9, dt); if (t) return t; }
 
     // the portal at home
     if (at >= 0) { const t = this.once('stays', `${COLORS[at]} stays here. Shoot ${COLORS[other]} at another island, then step into ${COLORS[at]}`, 9, dt); if (t && away < 40) return t; }

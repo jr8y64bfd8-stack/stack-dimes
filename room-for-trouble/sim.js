@@ -473,13 +473,13 @@ export function wallsFor(s, pt, wide, into = -1) {
 }
 
 // ---------- state ----------
-const HALF = { block: [0.3, 0.3, 0.3], carton: [0.36, 0.27, 0.36], kevin: [0.27, 0.28, 0.36] }, MASS = { block: 1, carton: 0.3, kevin: 0.8 };
+const HALF = { block: [0.3, 0.3, 0.3], carton: [0.36, 0.27, 0.36], kevin: [0.27, 0.28, 0.36], goof: [0.3, 0.74, 0.3], sock: [0.2, 0.46, 0.2] }, MASS = { block: 1, carton: 0.3, kevin: 0.8, goof: 1.6, sock: 0.5 };
 export const VIEW = [0.5, 0.93]; // how wide and tall you can see, as slopes. The game sets the real ones for your screen
 export function newState(n) {
   if (n !== undefined) enter(n);
   const [x, y, z, yaw] = LV.start, bodies = [], actors = [];
   // (blocks look at whoever walks in)
-  for (const o of LV.things || []) { const t = o.yaw === undefined && (o.kind === 'block' || o.kind === 'fake') ? { ...o, yaw: Math.atan2(o.at[0] - x, o.at[2] - z) } : o; if (HALF[t.kind]) { const b = makeBody(t.kind, t.at, HALF[t.kind], MASS[t.kind], t.yaw || 0); b.it = t; if (t.inside !== undefined) b.off = b.hid = true; bodies.push(b); } else { const a = makeActor(t.kind, t.at, t.yaw, t.run); actors.push(a); if (a.b) bodies.push(a.b); } }
+  for (const o of LV.things || []) { const t = o.yaw === undefined && (o.kind === 'block' || o.kind === 'fake') ? { ...o, yaw: Math.atan2(o.at[0] - x, o.at[2] - z) } : o; if (HALF[t.kind]) { const b = makeBody(t.who || t.kind, t.at, HALF[t.kind], MASS[t.kind], t.yaw || 0); b.it = t; if (t.inside !== undefined) b.off = b.hid = true; if (t.who) { b.face = t.yaw; b.want = [0, 0, 0]; if (t.kind === 'goof') { b.upright = true; b.grip = 0.12; } else b.pin = b.sleep = true; } bodies.push(b); } else { const a = makeActor(t.kind, t.at, t.yaw, t.run); actors.push(a); if (a.b) bodies.push(a.b); } }
   const s = {
     portals: [null, null], walls: null, events: [], shots: 0, jumps: 0, trips: 0, time: 0, top: 0, won: false, door: 0, door2: 1, pads: LV.pads.map(() => ({ on: false, t: 0, load: null })), padOn: false, fly: [], flips: true, floaty: true, ray: false, kicks: T.kicks, on: null, deck: null, // (floaty: jumps float outside. ray: you're holding the ray gun)
     p: { e: [x, y + T.eye + (LV.drop || 0), z], v: [0, 0, 0], h: T.eye, yaw, pitch: 0, tilt: [0, 0, 0, 1], ground: !LV.drop, air: LV.drop ? 1 : 0, walk: 0, bonk: 0, light: false, own: true, from: 0 }, // light: floating. own: you left the ground by yourself. from: how high that was
@@ -751,11 +751,11 @@ function stepBodies(s, dt) {
     if (held.far > 0.6) letGo(s, [0, 0, 0], 0);
   }
   let fast = 0, m = 0;
-  for (const b of s.bodies) { if (LV.wide) { b.idle = !b.held && apart(b.c, p.e) > (b.upright ? 60 : 110) && (b.sleep || b.upright || len(b.v) < 0.5); if (b.idle) continue; } MINE[m++] = b; } // too far away to matter: leave it be
+  for (const b of s.bodies) { if (LV.wide) { if (b.pin) { b.pin = !b.held; if (b.pin) { b.sleep = true; b.v[0] = b.v[1] = b.v[2] = 0; } } b.idle = !b.held && apart(b.c, p.e) > (b.upright ? (b.it?.who ? 50 : 60) : 110) && (b.sleep || b.upright || len(b.v) < 0.5); if (b.idle) continue; } MINE[m++] = b; } // too far away to matter: leave it be. (pin: hanging on a line until somebody takes him down)
   for (let i = 0; i < m; i++) if (MINE[i].shoved > 0) MINE[i].shoved -= dt;
   const stiff = 1 - Math.exp(-9 * dt);
-  for (let i = 0; i < m; i++) { // on their feet, and going where they want to go
-    const b = MINE[i]; if (!b.upright || b.off) continue; upright(b); b.sleep = false; if (b.want[0] || b.want[2]) b.still = 0; // (without that, one who had nodded off never got up enough speed to walk again)
+  for (let i = 0; i < m; i++) { // on their feet, and going where they want to go. (rest: one of the locals, just standing there. That costs nothing until something touches him)
+    const b = MINE[i]; if (!b.upright || b.off) continue; if (b.rest) { if (b.sleep) continue; b.rest = false; } upright(b); b.sleep = false; if (b.want[0] || b.want[2]) b.still = 0; // (without that, one who had nodded off never got up enough speed to walk again)
     if (b.touch) { b.v[0] += (b.want[0] - b.v[0]) * stiff; b.v[2] += (b.want[2] - b.v[2]) * stiff; }
   }
   for (let i = 0; i < m; i++) {

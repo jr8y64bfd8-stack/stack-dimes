@@ -5,6 +5,7 @@ import { carve, inside, inSolid, castWalls, add, sub, mul, dot, len, norm, T } f
 import { mendWorld } from './saves.js';
 import { carry, speedOf } from './express.js';
 import { play, fresh, settle, duckShot } from './places.js';
+import { mingle, pokes, settle as movein } from './locals.js';
 
 export const FLOOR = -62; // below this you're falling off the world, and you come back out of the sky
 const solids = [], nop = [], props = [], hot = [], jelly = [], crack = [], glass = [], saws = [], things = [], balloons = [], hoops = [], seats = [], signs = [], marks = [], skins = []; // marks: what the ground is paved with there. skins: the same for the inside of a place
@@ -183,8 +184,20 @@ export const KEVIN = [-42.7, 0, 12.6]; things.push({ kind: 'kevin', at: [KEVIN[0
 // a few more little rocks on the way there
 for (const [x, y, z, w, h, d] of [[-62, -4, 14, 6, 2, 6], [-60, 10, -96, 5, 2, 5], [30, 4, 78, 5, 2, 5], [-28, 8, 88, 5, 2, 5], [70, -4, 74, 5, 2, 5]]) rubble(x, y, z, w, h, d); lamp(-62, -4, 14, 3.4, { yaw: 1 }); lamp(-60, 10, -96, 3.4); lamp(30, 4, 78, 3.4); lamp(-28, 8, 88, 3.4); balloon(-62, 3, 14); balloon(-28, 15, 88);
 
+// posters (posters.js). [which one, where the middle of it is, which way it faces]
+for (const [key, x, y, z, nx, nz] of [['pTooth', -37.4, 1.8, -1, 1, 0], ['pDance', -39, 1.8, .6, 0, 1], ['pSpace', -19, 7.7, -28, 0, 1], ['pGhost', 27, -14.3, 8.4, -1, 0], ['pHoles', 10, -14.3, 6, 1, 0], ['pToast', 9.5, 20.8, 98.2, 0, 1], ['pKevin', 14.9, 20.8, 98.2, 0, 1], ['pSock', 20.3, 20.8, 98.2, 0, 1], ['pSwim', 41.2, -8.25, 84, 0, -1], ['pDuck', 56.9, -8.25, 84, 0, -1], ['pSock', -69.9, 4.75, -118, -1, 0], ['pWet', -100.1, 4.75, -118, 1, 0], ['pPail', -105, 6.75, 21.4, 0, 1], ['pTwins', 102, -6.3, 49, 1, 0], ['pTwins', 118, -6.3, 49, -1, 0], ['pHoles', 102, -6.3, 55, 1, 0], ['pPlunger', -90, -2.3, -36, 1, 0], ['pWet', -90, -2.3, -40, 1, 0], ['pHugs', 8.6, 11.75, -114, 0, 1], ['pGoats', 74, 7.6, -14, -1, 0], ['pDance', 60, 15.7, -80, 0, 1], ['pThis', 70, 15.7, -80, 0, 1]]) put('poster', x, y, z, { key, n: [nx, 0, nz] });
+for (const [key, x] of [['lost', -27.6], ['pFish', -21.5], ['pCone', -15.3], ['pThis', -9.2], ['map', -2.9], ['missing', 2.9], ['pHugs', 9.2], ['pSock', 15], ['fly', 20.6]]) put('poster', x, 1.72, -21.846, { key, n: [0, 0, 1], w: .6, pin: [x, 2.6, -22, 2.4] }); // on the pillars between the shops
+
 // the express goes around and around, past everybody
 put('express', 0, 0, 0);
+
+// ---------- the locals. What each of them does is in locals.js ----------
+// lap: the corners Gil drives around. board: how far out on it Floatie goes, and where he turns around. gate: where Plunk sends you. cousin: next to the ducks. bumps: what Pail walks into
+export const LIVES = { lap: [[-4.8, -14.5], [-4.8, -18.1], [-22.6, -18.1], [-22.6, -14.5]], board: [78.4, 82.2], gate: [1, 0, 31], cousin: [55.6, -9.26, 64.6], bumps: [[-76.7, 24.5], [-105, 17.7], [-84, 34.6], [-96, 34.6], [-87.4, 34.6], [-104.2, 24.5]] };
+const local = (who, x, y, z, yaw, more) => things.push({ kind: 'goof', who, at: [x, y + .74, z], yaw, ...more }), S = Math.PI; // S: looking back at the train you came with
+local('nub', 4.6, .14, 6.4, S); local('detour', 3.4, 0, 28.6, S); local('hugs', 7.5, 0, 23.4, S / 2); local('lefty', 12.2, 0, -20, S); local('gil', -7, 0, -14.5, -S / 2); local('moe', -35.5, 0, 3.6, 2.38); local('spooks', 24.8, -16, 8.4, -S / 2); local('plunk', -2, -14, 64, 0); local('pete', 110, -8, 45, S); local('floatie', 43.2, -5, 81.6, 0); local('crumbs', 13.4, 19, 103.2, 0); local('pail', -90, 5, 29.4, S);
+things.push({ kind: 'sock', who: 'righty', at: [-84.1, 15.24, -123], yaw: S }); put('pin', -84.1, 15.68, -123); // on the line since laundry day
+sign(8.5, 0, 25.1, -.7, 'FREE HUGS|BRING BANDAGES', 1.1); sign(5.7, 0, 28.8, -.5, 'DETOUR|IT IS BEHIND YOU', 1.1); sign(-24.6, 0, -13.2, .5, 'FISH CROSSING|AT SPEED', 1.1); sign(-36.2, 0, 1.4, 1.3, 'SUGAR FREE|SINCE NEVER'); sign(-4.8, -14, 67.6, S + .3, 'RETURN FLIGHT|ASK THE PLUNGER', 1.1); sign(10.2, 19, 104.6, S - .4, 'DO NOT FEED|THE BREAD');
 const TOP = 36; // as fast as anybody goes out here
 // ---------- hoops: fly through every one without touching down ----------
 // from: where you leave the wall. v: how you're moving. The hoops sit on the path that makes
@@ -194,8 +207,9 @@ course('Well Done', [-89.9, 27.5, -38], [36, 0, 0], [.3, .6, .9, 1.2, 1.48], 'Fa
 export const RING = 2.1; // half as wide as the opening
 
 // ---------- little things worth doing ----------
-export const FEATS = [['first', 'House guest', 'Bring a lost block home'], ['all', 'Block party', 'Bring all sixteen home'], ['herd', 'Nap time', 'Four goats asleep at once'], ['jump', 'The Long Jump', 'Five hoops off the Needle'], ['well', 'Well Done', 'Five hoops out of the Well'], ['bell', 'Ding', 'Ring the bell with a block'], ['glass', 'Open concept', 'Break all the glass'], ['club', 'On the list', "Get into Tiny's Place"], ['head', 'Hat', 'Stand on the Big Block'], ['pop', 'Party pooper', 'Pop every balloon'], ['fast', 'Escape velocity', 'Go 80 mph'], ['fall', 'Frequent faller', 'Fall off five times'], ['fake', 'Plus one', 'Bring home a fake block'],
-  ['ride', 'Fare evasion', 'Ride the express around'], ['tens', 'Perfect tens', 'Make three ducks happy'], ['dry', 'Hung out to dry', 'Up the Car Wash, no doors'], ['dunk', 'Slam dunk', 'A block in the low hoop'], ['sky', 'From downtown', 'A block in the high hoop'], ['kevin', 'Five minutes', 'Take Kevin to work']];
+export const CHORES = [['first', 'House guest', 'Bring a lost block home'], ['all', 'Block party', 'Bring all sixteen home'], ['herd', 'Nap time', 'Four goats asleep at once'], ['jump', 'The Long Jump', 'Five hoops off the Needle'], ['well', 'Well Done', 'Five hoops out of the Well'], ['bell', 'Ding', 'Ring the bell with a block'], ['glass', 'Open concept', 'Break all the glass'], ['club', 'On the list', "Get into Tiny's Place"], ['head', 'Hat', 'Stand on the Big Block'], ['pop', 'Party pooper', 'Pop every balloon'], ['fast', 'Escape velocity', 'Go 80 mph'], ['fall', 'Frequent faller', 'Fall off five times'], ['fake', 'Plus one', 'Bring home a fake block'],
+  ['ride', 'Fare evasion', 'Ride the express around'], ['tens', 'Perfect tens', 'Make three ducks happy'], ['dry', 'Hung out to dry', 'Up the Car Wash, no doors'], ['dunk', 'Slam dunk', 'A block in the low hoop'], ['sky', 'From downtown', 'A block in the high hoop'], ['kevin', 'Five minutes', 'Take Kevin to work']], GAGS = [ // (one for every goof out there)
+  ['dance', 'Dance partner', 'Spin three times with Nub'], ['hug', 'Free hugs', 'Get hugged by a cactus'], ['cone', 'Road work', 'Catch a cone walking'], ['fish', 'Fish out of water', 'Send Gil through a door'], ['pair', 'Sole mates', "Find Lefty's other half"], ['sweet', 'Sweet tooth', 'Five gum bounces in a row'], ['boo', 'Boo', 'Sneak up on a ghost'], ['twang', 'Return flight', 'Let a plunger fling you'], ['swim', 'Swim lesson', 'Get Floatie into the pool'], ['cousin', 'Family reunion', 'Bring the ducks a cousin'], ['simon', 'Simon says', 'Walk Pete off the edge'], ['bucket', 'Bucket list', 'Land on a bucket']], FEATS = [...CHORES, ...GAGS];
 export const say = (s, who, mood, b) => { s.events.push({ k: 'say', who, mood, b }); }, feat = (s, id) => { if (s.out.feats.has(id)) return; s.out.feats.add(id); const f = FEATS.find(q => q[0] === id); s.events.push({ k: 'feat', id, name: f[1], what: f[2] }); };
 const vol = z => (z.box.max[0] - z.box.min[0]) * (z.box.max[1] - z.box.min[1]) * (z.box.max[2] - z.box.min[2]);
 const PLUS = [9.4, .3, -6.6], sit = [0, 1, 0, 0]; // the extra seat, and which way everyone faces
@@ -209,7 +223,7 @@ export function begin(s, stored) {
   s.out = { feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, phone: 2, rang: false, rings: 0, calls: w.seen.length + w.pops.length + w.falls, was: [...s.p.e], falls: w.falls, ...fresh() };
   for (const b of lostOnes(s)) { const n = home.indexOf(b.it.lost.name), at = w.moved[b.it.lost.name]; if (n < 0) { if (at && !inSolid(at) && castWalls(at, [0, -1, 0], 3)) { b.c = [...at]; b.good = [...at]; } continue; } b.homed = n + 1; b.off = b.nograb = true; b.c = [...seats[n]]; b.q = [...sit]; b.seat = [...b.c]; }
   if (w.plus) { const a = s.actors.find(a => a.kind === 'fake'); if (a) { a.mode = 'home'; a.b.homed = a.b.off = a.b.nograb = true; a.b.c = [...PLUS]; a.b.q = [...sit]; a.b.seat = [...PLUS]; } }
-  settle(s); return s;
+  settle(s); movein(s); return s;
 }
 // where you left the ones you've picked up. If you were carrying him when the game closed, he's where you last stood on solid ground
 const spots = s => {
@@ -222,7 +236,7 @@ export const call = s => { if (s.out.call > 0) return false; s.out.call = 7.5; s
 
 // does this shot pass through a balloon on its way?
 function shot(s, f, o, d, far) {
-  duckShot(s, o, d, far);
+  duckShot(s, o, d, far); pokes(s, o, d, far);
   let best = null; balloons.forEach((c, i) => { if (s.out.pops.has(i)) return; const v = sub(c, o), t = dot(v, d); if (t < 0 || t > far) return; const miss = len(sub(v, mul(d, t))); if (miss < .85 + t * .012 && (!best || t < best.t)) best = { t, i, c }; }); // the farther away, the more forgiving
   if (best) { f.pop = best.i; f.to = best.c; f.T = Math.min(.5, .05 + best.t / 160); }
 }
@@ -257,7 +271,7 @@ function tick(s, dt) {
   if (z && z.name !== o.zone && (p.ground || z.name === 'The Well')) { o.zone = z.name; const first = !o.seen.has(z.name); o.seen.add(z.name); s.events.push({ k: 'zone', name: z.name, first }); if (z.name === 'The Big Block' && p.e[1] > BIG.c[1] + .29 * BIG.S) { feat(s, 'head'); s.events.push({ k: 'say', who: 'big', mood: 'head' }); } }
   if (inside(p.e, CLUB)) feat(s, 'club'); if (len(p.v) > 35.4) feat(s, 'fast');
   if (s.falls > (o.f0 || 0)) { o.f0 = s.falls; if (++o.falls >= 5) feat(s, 'fall'); }
-  play(s, dt); // what goes on at the newer places
+  play(s, dt); mingle(s, dt); // what goes on at the newer places, and what the locals are up to
   let naps = 0; for (const a of s.actors) if (a.kind === 'goat' && a.mode === 'out') naps++; if (naps >= 4) feat(s, 'herd'); if (!o.feats.has('glass') && crack.every(isOpen)) feat(s, 'glass');
 }
 

@@ -2,7 +2,7 @@
 //
 // ART_OF[name](ink) gives a list of pictures: [how wide, how tall, how to draw it]. They go on a sheet of their own that gets painted when you walk in.
 // Keep the words short. You read these while falling.
-import { BRUSH } from './paint.js';
+import { BRUSH } from './paint.js'; import { POSTERS } from './posters.js';
 const { R, dot, round, words, tag, enamel, poster, worn, flaps, px, old, goat, cat, face, scratches, dirt, spray, soft, reseed, rnd, MARKER, TRANSIT, BLOCK, TIP, HOT } = BRUSH;
 
 // ---------- little drawings, out of blocks ----------
@@ -160,6 +160,7 @@ export const outside = signs => ({
   fence: [240, 210, (g, w, h) => { g.strokeStyle = 'rgba(176,186,184,.9)'; g.lineWidth = 2.4; g.beginPath(); for (let x = -h; x < w + h; x += 21) { g.moveTo(x, 0); g.lineTo(x + h, h); g.moveTo(x, h); g.lineTo(x + h, 0); } g.stroke(); }],
   them: small(.8, [460, 270, (g, w, h) => { R(g, '#20382f', 0, 0, w, h); R(g, '#e8e2cc', 6, 6, w - 12, 5); R(g, '#e8e2cc', 6, h - 11, w - 12, 5); words(g, 'YOU', w * .27, 48, 52, TRANSIT, { fill: '#f3ecd6' }); words(g, 'THEM', w * .74, 48, 52, TRANSIT, { fill: '#f3ecd6' }); R(g, '#0c0a08', 28, 84, w * .4, 116); R(g, '#0c0a08', w * .56, 84, w * .38, 116); words(g, '99', w * .75, 144, 112, TRANSIT, { fill: '#ff5a3a' }); words(g, 'they are not even here', w / 2, h - 36, 26, MARKER, { fill: '#ffc93a' }); }]),
   forge: [300, 170, note('KEVIN WAS\n(NEARLY) HERE', '', { size: 46, seed: 14 })],
+  ...POSTERS,
   // the signs with a rule or a secret on them. world.js knows the words
   ...Object.fromEntries(signs.map((s, i) => { const [a, b] = s.text.split('|'); return ['s' + i, [392, 104, (g, w, h) => { round(g, '#e8e2cc', 0, 0, w, h, 11); round(g, '#1f4a3c', 5, 5, w - 10, h - 10, 8); words(g, a, w / 2, h * (b ? .35 : .53), b ? 44 : 57, TRANSIT, { fill: '#f3ecd6', max: w - 34 }); if (b) words(g, b, w / 2, h * .74, 34, TRANSIT, { fill: '#ffc93a', max: w - 34 }); dirt(g, w, h, { cells: 5, seed: 3 + i, lo: .55, hi: .95, c: [20, 20, 14], a: .45 }); }]]; }))
 });
