@@ -69,7 +69,7 @@ no(-30.3, 0, -18, -25.7, 1.6, -16, null); put('taxi', -28, 0, -17, { yaw: Math.P
 
 // the gum garden
 for (const [x, z, w, h] of [[-39, 7, 4.4, .6], [-36.6, -6.4, 2.4, .45], [-41.4, -8, 1.8, .4]]) { const b = { min: [x - w / 2, 0, z - w / 2], max: [x + w / 2, h, z + w / 2] }; jelly.push(b); put('gum', x, 0, z, { box: b }); }
-box(-40.6, 0, -2.6, -37.4, 9, .6, 'tile'); box(-42, 15, 4, -36, 16, 10, 'stone'); put('slabup', -39, 15, 7, { w: 6, d: 6 }); zones.push({ name: 'The Gum Garden', box: { min: [-46, -1, -16], max: [-33, 20, 18] } }); lost('Wobble', [-39, 9, -1.2], 'I bounced up here. I can not bounce down.'); balloon(-43, 12, -10); crystal(-35.2, 0, 13.6, 1, 0);
+box(-40.6, 0, -2.6, -37.4, 9, .6, 'tile'); box(-42, 15, 4, -36, 16, 10, 'stone'); put('slabup', -39, 15, 7, { w: 6, d: 6, yaw: Math.PI / 2 }); zones.push({ name: 'The Gum Garden', box: { min: [-46, -1, -16], max: [-33, 20, 18] } }); lost('Wobble', [-39, 9, -1.2], 'I bounced up here. I can not bounce down.'); balloon(-43, 12, -10); crystal(-35.2, 0, 13.6, 1, 0);
 
 // the goats' field, with a fence they respect more than you do
 { const x0 = 22, x1 = 44, z0 = -17, z1 = 7, rail = (a, b, c, d) => { no(a, .35, b, c, .5, d); no(a, .8, b, c, .95, d); no(a, 0, b, a + .2, 1.1, d > b + .3 ? b + .2 : d); }; for (let x = x0; x < x1; x += 2.75) { rail(x, z0, x + 2.75, z0 + .12); rail(x, z1, x + 2.75, z1 + .12); } for (let z = z0; z < z1; z += 3) { rail(x1, z, x1 + .12, z + 3); if (z !== -8 && z !== -5) rail(x0, z, x0 + .12, z + 3); }
