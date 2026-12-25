@@ -1,14 +1,24 @@
 // What one picture costs in the real page: garbage, time in the rules, time handing work to the graphics chip, and how often three.js
 // has to put a shader together again (that should be never). The graphics chip's own time can only be measured on a phone.
-//   node test/perfpage.mjs          TOP=15 lists where the garbage comes from
+//   node test/perfpage.mjs          TOP=15 lists where the garbage comes from. Give it a word and it only does the places with that word in them
 import { open, done } from './shots.mjs';
-const { b, p, errs } = await open(396, 755), cdp = await p.context().newCDPSession(p), N = 90, TOP = +(process.env.TOP || 0); let bad = 0;
+const { b, p, errs } = await open(396, 755), only = (process.argv[2] || '').toLowerCase(), cdp = await p.context().newCDPSession(p), N = 90, TOP = +(process.env.TOP || 0); let bad = 0;
 await p.evaluate(async () => { const T = await import('three'), P = T.Material.prototype, old = P.customProgramCacheKey; window.keys = 0; P.customProgramCacheKey = function () { window.keys++; return old.call(this); }; window.frames = (n, turn) => { const t = __roomTest; let rules = 0, draw = 0; for (let i = 0; i < n; i++) { t.s.p.yaw += turn; const a = performance.now(); t.tick(1 / 60); const b = performance.now(); t.time.value += 1 / 60; t.moveBits(1 / 60); t.moveJelly(1 / 60); t.draw(); rules += b - a; draw += performance.now() - b; } return [rules / n, draw / n]; }; });
 const portals = () => { const t = __roomTest, s = t.s, S = t.S; for (const [i, d] of [[0, [-.3, -.35, -1]], [1, [.4, -.4, -1]]]) S.shoot(s, i, s.p.e, S.norm(d)); for (const k of s.portals) if (k) k.t = 1; };
-for (const [name, set, turn, after] of [['free roam, where you walk out', 'out', 0], ['the same with two portals', null, 0, portals], ['free roam, turning around', 'out', .02], ['room 10', 9, 0], ['room 18', 17, .02], ['room 4, a hotel room', 3, 0], ['the same with two doors', null, 0, portals], ['room 5, turning around', 4, .02]]) {
-  await p.evaluate(n => { if (n === null) return; __roomTest.load(n); __roomTest.go(); frames(40, 0); }, set); if (after) await p.evaluate(after); await p.evaluate(t => frames(30, t), turn); await p.evaluate(() => { keys = 0; });
+let on = !only; for (const [name, set, turn, after] of [['free roam, where you walk out', 'out', 0], ['the same with two portals', null, 0, portals], ['free roam, turning around', 'out', .02], ['room 10', 9, 0], ['room 18', 17, .02], ['room 1, a stop on the line', 0, 0], ['the same with two doors', null, 0, portals], ['the same, turning around', null, .02]]) {
+  if (only && set !== null) on = name.includes(only); if (!on) continue;
+  await p.evaluate(n => { if (n === null) return; __roomTest.load(n); __roomTest.go(); frames(40, 0); }, set); if (after) await p.evaluate(after); await p.evaluate(t => frames(45, t), turn); await p.evaluate(() => { keys = 0; }); // (half a second after a door goes up, the wet floor takes a new picture. That's over by then)
   await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 4096, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); const [rules, draw] = await p.evaluate(([n, t]) => frames(n, t), [N, turn]), { profile } = await cdp.send('HeapProfiler.stopSampling');
   const by = {}; let sum = 0; (function walk(n) { const k = `${n.callFrame.functionName || '(no name)'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber + 1}`; by[k] = (by[k] || 0) + n.selfSize; sum += n.selfSize; n.children.forEach(walk); })(profile.head); const mb = sum / N * 60 / 1e6, k = await p.evaluate(() => keys), i = await p.evaluate(() => __roomTest.info()), ok = mb < 30 && k <= 4; if (!ok) { bad++; process.exitCode = 1; }
   console.log(ok ? 'ok  ' : 'FAIL', name.padEnd(30), mb.toFixed(1).padStart(5), 'MB/s at 60 pictures a second |', rules.toFixed(2), 'ms rules,', draw.toFixed(2), 'ms drawing calls |', i.calls, 'calls,', Math.round(i.tris / 1000) + 'k triangles |', k, 'shaders put together again'); if (TOP) for (const [n, v] of Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, TOP)) console.log('      ', (v / N * 60 / 1e6).toFixed(2).padStart(6), n);
 }
-if (errs.length) { console.log('errors', errs.slice(0, 4)); process.exitCode = 1; } await b.close(); done();
+if (errs.length) { console.log('errors', errs.slice(0, 4)); process.exitCode = 1; } await b.close();
+// every shader has to be there before you play. Putting one together stops the picture for a moment, so not at your first shot and not at your first door
+if (!only || 'shaders'.includes(only)) {
+  const q = await open(396, 755), late = await q.p.evaluate(() => {
+    const t = __roomTest, S = t.S, G = WebGL2RenderingContext.prototype, link = G.linkProgram, out = []; let n = 0; G.linkProgram = function (...a) { n++; return link.apply(this, a); };
+    const note = w => { if (n) out.push(`${n} at ${w}`); n = 0; }, run = (k, w) => { for (let i = 0; i < k; i++) { t.tick(1 / 60); t.time.value += 1 / 60; t.moveBits(1 / 60); if (i % 3 === 0) t.draw(); } note(w); };
+    for (const r of [0, 1]) { t.load(r); t.go(); t.draw(); n = 0; run(12, 'the start of room ' + (r + 1)); for (const [i, yaw] of [[0, 1.47], [1, -1.2]]) { t.s.p.yaw = yaw; run(2, 'turning around'); t.fire(i); run(i ? 60 : 24, `door ${i + 1} in room ${r + 1}`); } const s = t.s, A = s.portals[0]; if (!A) { out.push('no door in room ' + (r + 1)); continue; } for (const d of [.2, .03, .01]) { s.p.e = S.add(A.c, S.add(S.mul(A.n, d), [0, .6, 0])); s.p.yaw = Math.atan2(A.n[0], A.n[2]); s.p.v = [0, 0, 0]; t.draw(); note(`${d} m from a door`); } }
+    return out; });
+  console.log(late.length ? 'FAIL' : 'ok  ', 'no shader is late', late.join(', ')); if (late.length || q.errs.length) { console.log(q.errs.slice(0, 4)); process.exitCode = 1; } await q.b.close();
+} done();

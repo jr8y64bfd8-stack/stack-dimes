@@ -5,7 +5,7 @@ const { b, p, errs } = await open(300, 500);
 if (process.env.LIST) await p.evaluate(l => { globalThis.LIST = l; }, JSON.parse(process.env.LIST));
 const out = await p.evaluate(async () => {
   const { makeSound } = await import('./sound.js'), rows = [], KITS = ['deep'];
-  const list = globalThis.LIST || [['launch', 0, 'halo'], ['launch', 1, 'halo'], ['launch', 0, 'torch'], ['launch', 1, 'torch'], ['launch', 0, 'twin'], ['launch', 0, 'zapper'], ['launch', 1, 'zapper'], ['launch', 0, 'chicken'], ['launch', 1, 'chicken'], ['shoot', 0], ['warp', .3], ['land', .5], ['slapped'], ['windup'], ['miss'], ['boing', .1], ['boing', .5], ['boing', 1], ['bump'], ['grunt'], ['butt'], ['thud', .3], ['step']];
+  const list = globalThis.LIST || [['launch', 0, 'cans'], ['launch', 1, 'cans'], ['spray', 0], ['slab', 0], ['depart'], ['launch', 0, 'halo'], ['launch', 1, 'halo'], ['launch', 0, 'torch'], ['launch', 1, 'torch'], ['launch', 0, 'twin'], ['launch', 0, 'zapper'], ['launch', 1, 'zapper'], ['launch', 0, 'chicken'], ['launch', 1, 'chicken'], ['shoot', 0], ['warp', .3], ['land', .5], ['slapped'], ['windup'], ['miss'], ['boing', .1], ['boing', .5], ['boing', 1], ['bump'], ['grunt'], ['butt'], ['thud', .3], ['step']];
   for (const k of KITS) { const all = [];
     for (const [n, a, g] of list) {
       const len = n === 'win' ? 4 : 2, oc = new OfflineAudioContext(1, 44100 * len, 44100), snd = makeSound(oc); oc.suspend(.4).then(() => { snd.play(n, a, g); oc.resume(); });

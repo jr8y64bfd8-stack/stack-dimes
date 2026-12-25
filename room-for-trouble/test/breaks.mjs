@@ -1,7 +1,7 @@
 // Do the tests notice when a rule breaks? This breaks them on purpose, one at a time, in a copy, and runs the tests on it.
 // A break that nobody notices is a FAIL: it means that rule isn't really tested.
 //   node test/breaks.mjs              all of them (about 7 minutes)
-//   node test/breaks.mjs glass        only the ones with that word in them
+//   node test/breaks.mjs glass        only the ones with that word in them, or all the ones a suite should catch: blocks, station, ...
 //   COVER=1 node test/breaks.mjs      also lists every test that none of these ever trips. Such a test might not be able to fail at all
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want = (process.argv[2] || '').toLowerCase();
@@ -76,7 +76,7 @@ const BREAKS = [
   ['shots go right through balloons', 'world.js', 'miss < .85 + t * .012', 'miss < 0', 'world'],
   ['the tip about a portal at home never comes', 'guide.js', 'if (n === 0 && at < 0 && this.fired', 'if (false && this.fired', 'guide'],
   ['tips are timed by pictures, not seconds', 'guide.js', 'this.shown[key] = t + dt; return text;', 'this.shown[key] = t + 1 / 60; return text;', 'guide'],
-  ['the sign about the portal at home is somewhere else', 'world.js', "sign(-4, .14, 9.4, .1, 'LEAVE A PORTAL", "sign(-20, 0, 22, .1, 'LEAVE A PORTAL", 'guide', 'the signs'],
+  ['the sign about the portal at home is somewhere else', 'world.js', "sign(-4, .14, 9.4, .1, 'LEAVE A DOOR", "sign(-20, 0, 22, .1, 'LEAVE A DOOR", 'guide', 'the signs'],
   ['nothing at home takes a portal', 'world.js', "box(-9, 0, -4, 9, .14, 14, 'sand')", "no(-9, 0, -4, 9, .14, 14, 'sand')", 'roam'],
   ['the stairs up from home are gone', 'world.js', "stairs(0, 0, -13.2, 'n', 18, 5, 1 / 3, .49);", '', 'roam', 'up the stairs'],
   ['the plaza is out of reach', 'world.js', "box(-9, 0, -4, 9, .14, 14, 'sand');", "box(-9, 0, -4, 9, 1.4, 14, 'sand');", 'roam', 'the map'],
@@ -114,29 +114,35 @@ const BREAKS = [
   // drawing
   ['two walls get drawn in the same place', 'walls.js', 'if (!open(probe) || twins.some(', 'if (!open(probe) || false && twins.some(', 'walls'],
   ['a new three.js words its shadows differently', 'vendor/three.module.min.js', 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize', 'getSoftShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize', 'walls'],
-  // the hotel look
-  ['a suite for a room that does not exist', 'suites.js', "'Mind the gap': {", "'Mind the gab': {", 'hotel', 'a real room'],
-  ['wallpaper everywhere, whether a door fits or not', 'hotel.js', "if (!fit) return up > .5 ? 'parquet' : 'wood';", '', 'hotel', 'a door fits wherever'],
-  ['wood where a door would fit', 'hotel.js', "t.fits = !!fit; if (!fit) return", "t.fits = !!fit; if (!fit || t.mid[0] > 2) return", 'hotel', 'a door fits wherever'],
-  ['the wood is decided from a search with a blind corner', 'sim.js', 'for (let j = 0; j < 15; j++) {', 'for (let j = 0; j < 14; j++) {', 'hotel', 'a door fits wherever'],
-  ['a door only looks for things halfway up', 'hinge.js', 'const UP = [-.97, -.73, -.49, -.24, 0, .24, .49, .73, .97];', 'const UP = [0];', 'hotel', 'through a wall'],
-  ['a door always opens as wide as it can', 'hinge.js', 'if (l > wide + .01) { open = a * DEG; wide = l; } if (l >= LEAF - .001) break; }', 'open = a * DEG; wide = LEAF; break; }', 'hotel', 'through a wall'],
-  ['a hatch lies down without looking at the floor', 'hinge.js', 'if (d > .4 || d < .27) flat = false; }', '}', 'hotel', 'on real floor'],
-  ['a hatch lies down over the other one', 'hinge.js', 'if (flat && other && S.dot(', 'if (false && other && S.dot(', 'hotel', 'on real floor'],
-  ['a single door stands open', 'doors.js', 'd.t = pair ? Math.min(', 'd.t = true ? Math.min(', 'hotel', 'stays shut'],
-  ['a picture floats next to its wall', 'suites.js', "r.picture('view', [-4, 2.35, -3], E, 2);", "r.picture('view', [-3.6, 2.35, -3], E, 2);", 'hotel', 'hang on something'],
-  ['a lamp hangs in the middle of a picture', 'suites.js', 'for (const x of [-1.85, 1.85]) r.sconce([x, 2.05, -11], N);', 'for (const x of [-2.9, 1.85]) r.sconce([x, 2.05, -11], N);', 'hotel', 'hang on something'],
-  ['a window where a door would go', 'suites.js', "mid(p, 6.35), p.sg > 0 ? E : W, .58)", "mid(p, 2), p.sg > 0 ? E : W, .58)", 'hotel', 'windows are only'],
-  ['the elevator never opens', 'hotel.js', 'st.door * (m.w / 2 - .02)', '0 * (m.w / 2 - .02)', 'hotel', 'the elevator opens'],
-  ['the bell does not go down', 'hotel.js', '- dip * .19;', '- dip * .0;', 'hotel', 'the elevator opens'],
-  ['a hotel room uses the old words', 'levels.js', "'Doors fit on floors and ceilings too'", "'Portals fit on floors and ceilings too'", 'hotel', 'hotel rooms talk'],
+  // the station look
+  ['dressing for a room that does not exist', 'stops.js', "'Mind the gap': {", "'Mind the gab': {", 'station', 'a real room'],
+  ['tile everywhere, whether a door fits or not', 'station.js', "if (!fit && !ghosts.some(b => t.mid.every((v, i) => v > b.min[i] - 1.3 && v < b.max[i] + 1.3))) return 'steel';", '', 'station', 'a door fits wherever'],
+  ['steel where a door would fit', 'station.js', "if (!fit && !ghosts.some(", "if (t.mid[0] > 2) return 'steel'; if (!fit && !ghosts.some(", 'station', 'a door fits wherever'],
+  ['the steel is decided from a search with a blind corner', 'sim.js', 'const TA = touch(r, W), TB = touch(u, H);', 'const TA = [], TB = [];', 'station', 'a door fits wherever'],
+  ['a door only looks for things halfway up', 'hinge.js', 'const UP = [-.97, -.73, -.49, -.24, 0, .24, .49, .73, .97];', 'const UP = [0];', 'station', 'through a wall'],
+  ['a door always opens as wide as it can', 'hinge.js', 'if (l > wide + .01) { open = a * DEG; wide = l; } if (l >= LEAF - .001) break; }', 'open = a * DEG; wide = LEAF; break; }', 'station', 'through a wall'],
+  ['a hatch lies down without looking at the floor', 'hinge.js', 'if (d > .4 || d < .27) flat = false; }', '}', 'station', 'on real floor'],
+  ['a hatch lies down over the other one', 'hinge.js', 'if (flat && other && S.dot(', 'if (false && other && S.dot(', 'station', 'on real floor'],
+  ['a single door stands open', 'doors.js', 'd.t = pair ? Math.min(', 'd.t = true ? Math.min(', 'station', 'only paint until'],
+  ['a new door never tells the wet floor', 'doors.js', [['d.fresh = true; news = true; put(', 'd.fresh = true; put('], ['d.fresh = false; news = true; }', 'd.fresh = false; }']], '', 'station', 'only paint until'],
+  ['paint hangs over an edge', 'doors.js', 'ok = !S.inSolid(at(a, b, .03)) && S.inSolid(at(a, b, -.03));', 'ok = !S.inSolid(at(a, b, .03));', 'station', 'paint stops'],
+  ['paint goes right through a step', 'doors.js', 'ok = !S.inSolid(at(a, b, .03)) && S.inSolid(at(a, b, -.03));', 'ok = S.inSolid(at(a, b, -.03));', 'station', 'paint stops'],
+  ['a sign floats next to its wall', 'stops.js', "r.frame('map', [.1, 1.86, 6], B,", "r.frame('map', [.1, 1.86, 5.6], B,", 'station', 'hang on something'],
+  ['a lamp hangs in the middle of a sign', 'stops.js', 'r.bulb([3.3, -.7, -6], N,', 'r.bulb([2, -3, -6], N,', 'station', 'hang on something'],
+  ['a poster goes around the corner', 'stops.js', "r.tag('fly', [-4, 1.72, 4.7], E,", "r.tag('fly', [-4, 1.72, 5.8], E,", 'station', 'written on a wall'],
+  ['two posters in the same place', 'stops.js', "r.tag('lost', [2.4, 1.72, 6], B,", "r.tag('lost', [-2.2, 1.72, 6], B,", 'station', 'written on a wall'],
+  ['two signs share a spot on the sheet', 'paint.js', 'AT[k] = [x, y]; TALL', 'AT[k] = [x, Math.max(0, y - 40)]; TALL', 'station', 'its place on the sheet'],
+  ['a stop with the lights out', 'stops.js', 'air: [.27, .295, .285]', 'air: [.02, .02, .02]', 'station', 'see where you are going'],
+  ['the train never opens', 'station.js', '(1 - shut) * (D - .035)', '0 * (D - .035)', 'station', 'the train opens'],
+  ['the train leaves with its doors open', 'station.js', 'const want = s.won ? 1 : L.door', 'const want = L.door', 'station', 'the train opens'],
+  ['a stop uses the old words', 'levels.js', "'Paint one door on a wall on the far side.", "'Paint one portal on a wall on the far side.", 'station', 'talks about doors'],
   // the tests
   ['a room that no test player knows', 'levels.js', "name: 'Moving day'", "name: 'Moving night'", 'rooms', 'all 25 have']
 ];
 
 const run = (dir, suite, only) => new Promise(done => { const p = spawn(process.execPath, [path.join('test', suite + '.test.mjs')], { cwd: dir, env: { ...process.env, QUICK: '1', ONLY: only || '' } }); let out = ''; const t = setTimeout(() => { out += '\nFAIL it never finished'; p.kill('SIGKILL'); }, 240000); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => { clearTimeout(t); done({ code, out }); }); });
 const copy = dir => fs.cpSync(home, dir, { recursive: true, filter: f => !/\/(shots|node_modules)(\/|$)/.test(f) || f === home });
-const todo = BREAKS.filter(b => b[0].toLowerCase().includes(want)), box = fs.mkdtempSync(path.join(os.tmpdir(), 'rft-breaks-')); let missed = 0, n = 0; const COVER = !!process.env.COVER, all = new Set(), tripped = new Set();
+const todo = BREAKS.filter(b => b[0].toLowerCase().includes(want) || b[4].split(' ').includes(want)), box = fs.mkdtempSync(path.join(os.tmpdir(), 'rft-breaks-')); let missed = 0, n = 0; const COVER = !!process.env.COVER, all = new Set(), tripped = new Set();
 async function worker(id) {
   while (n < todo.length) {
     const [what, file, a, b, suites, only] = todo[n++], dir = path.join(box, 'w' + id); fs.rmSync(dir, { recursive: true, force: true }); copy(dir); const f = path.join(dir, file); let text = fs.readFileSync(f, 'utf8'), by = '', lost = 0;

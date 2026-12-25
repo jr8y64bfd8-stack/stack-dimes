@@ -17,7 +17,7 @@ const high = p => p.evaluate(() => __roomTest.s.p.e[1]);
   ok('nothing under the menu can be reached', await p.evaluate(() => document.querySelector('.hud').inert && document.activeElement?.closest('#menu') !== null)); await p.tap('#resume'); ok('and it can again when you play', await p.evaluate(() => !document.querySelector('.hud').inert));
 
   // what a screen reader hears, and shapes that don't depend on color
-  await p.evaluate(() => { __roomTest.saved.best.Boing = 31.2; }); await p.tap('#menuBtn'); await p.tap('#roomsBtn'); const say = await p.evaluate(() => [...document.querySelectorAll('#rooms .tile')].map(t => t.getAttribute('aria-label'))); ok('a room tile says if you finished it', say[4] === 'Room 5, Boing. Best time 0:31' && say[5] === 'Room 6, Gertie. Not finished yet', say[4] + ' | ' + say[5]); await p.tap('#roomsBack'); await p.tap('#resume');
+  await p.evaluate(() => { __roomTest.saved.best.Boing = 31.2; }); await p.tap('#menuBtn'); await p.tap('#roomsBtn'); const say = await p.evaluate(() => [...document.querySelectorAll('#rooms .tile')].map(t => t.getAttribute('aria-label'))); ok('a room tile says if you finished it', say[4] === 'Stop 5, Boing. Best time 0:31' && say[5] === 'Stop 6, Gertie. Not finished yet', say[4] + ' | ' + say[5]); await p.tap('#roomsBack'); await p.tap('#resume');
   const looks = n => p.evaluate(n => { const t = __roomTest; t.load(0); t.go(); for (let i = 0; i < 3; i++) t.tick(1 / 60); t.hands.next = n; t.tick(1 / 60); return getComputedStyle(document.getElementById('cross')).borderRadius; }, n); const a = await looks(0), c = await looks(1); ok('the aiming mark is a square for yellow and a ring for pink', a !== c && c === '50%', a + ' | ' + c);
 
   // left-handed
