@@ -52,7 +52,7 @@ export class Kit { // glue shapes together, one mesh for each material
     const g = geo.index ? geo.toNonIndexed() : geo; if (flat) g.computeVertexNormals(); if (m) g.applyMatrix4(m); if (this.base) g.applyMatrix4(this.base); const b = this.bins[mat] ||= { p: [], n: [], c: [], h: [], f: [] }, c = rgb(color), n = g.attributes.position.count; if (this.pin) for (let i = 0; i < n; i++) { b.h.push(...this.pin); b.f.push(this.flick); }
     for (const x of g.attributes.position.array) b.p.push(x); for (const x of g.attributes.normal.array) b.n.push(x); for (let i = 0; i < n; i++) b.c.push(...c); g.dispose(); geo.dispose(); return this;
   }
-  box(x, y, z, w, h, d, color, mat = 'shell', { b, tx, ty, rx, ry, rz } = {}) { return this.put(shaved(w, h, d, b, tx, ty), color, mat, spot(x, y, z, rx, ry, rz)); }
+  box(x, y, z, w, h, d, color, mat = 'shell', { b, tx, ty, rx, ry, rz } = {}) { return this.put(b === 0 ? new THREE.BoxGeometry(w, h, d) : shaved(w, h, d, b, tx, ty), color, mat, spot(x, y, z, rx, ry, rz)); } // b: how much comes off the edges. 0 is a plain box, a quarter of the work
   // a round bar from one point to another
   rod(a, c, r0, r1, color, mat = 'metal', { sides = 16, flat } = {}) { const d = V(c).sub(V(a)), l = d.length(); return this.put(new THREE.CylinderGeometry(r1, r0, l, sides), color, mat, new THREE.Matrix4().compose(V(a).add(V(c)).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), new THREE.Vector3(1, 1, 1)), flat); }
   // a squared-off bar, thicker or thinner at the far end: arms
@@ -61,7 +61,7 @@ export class Kit { // glue shapes together, one mesh for each material
   hoop(a, c, w, color, mat = 'cloth') { const d = V(c).sub(V(a)), l = d.length(), H = w / 2, b = w * .24, q = H - b, m = new THREE.Matrix4().lookAt(new THREE.Vector3(), d.clone().negate(), UP).setPosition(V(a).add(V(c)).multiplyScalar(.5)); return this.put(new THREE.ExtrudeGeometry(new THREE.Shape([[H, q], [q, H], [-q, H], [-H, q], [-H, -q], [-q, -H], [q, -H], [H, -q]].map(p => new THREE.Vector2(...p))), { depth: l, bevelEnabled: false }).translate(0, 0, -l / 2), color, mat, m, true); }
   ball(x, y, z, r, color, mat = 'shell', { sx = 1, sy = 1, sz = 1, detail = 2, flat = false, rx, ry, rz } = {}) { return this.put(new THREE.IcosahedronGeometry(r, detail), color, mat, spot(x, y, z, rx, ry, rz).multiply(new THREE.Matrix4().makeScale(sx, sy, sz)), flat); }
   ring(x, y, z, R, r, color, mat = 'metal', { arc = Math.PI * 2, from = 0, rx, ry, rz, seg = 40 } = {}) { return this.put(new THREE.TorusGeometry(R, r, 8, Math.max(6, Math.round(seg * arc / 6.283)), arc).rotateZ(from), color, mat, spot(x, y, z, rx, ry, rz)); }
-  pipe(pts, r, color, mat = 'dark', seg = 20) { return this.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V)), seg, r, 9), color, mat); }
+  pipe(pts, r, color, mat = 'dark', seg = 20, sides = 9) { return this.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V)), seg, r, sides), color, mat); }
   // a plain box from corner to corner
   slab(x0, y0, z0, x1, y1, z1, color, mat = 'shell') { return this.put(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), color, mat); }
   // everything as one shape, whatever it's made of. Every corner knows its own finish (mr), what it hangs on (pin) and if it flickers (flick)

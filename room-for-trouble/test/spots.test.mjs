@@ -52,10 +52,10 @@ test('it still slides past a rail', () => { const s = S.newState(2), o = [.4, 8.
 
 test('outside it never slides through a wall either', () => {
   const s = S.newState(W.WORLD); W.begin(s); dice(SEED * 53); let shots = 0, moved = 0; const all = [...S.SOLIDS, ...S.extras(s, .95)], big = S.SOLIDS.filter(b => [0, 1, 2].filter(k => b.max[k] - b.min[k] > 1).length > 1);
-  for (let i = 0; i < (QUICK ? 15000 : 40000); i++) { // stand a few steps from something, and shoot both colors at it
+  for (let i = 0; i < (QUICK ? 40000 : 60000); i++) { // stand a few steps from something, and shoot both colors at it
     const b = big[Math.floor(Math.random() * big.length)], p = [0, 1, 2].map(k => rnd(b.min[k], b.max[k])), k = Math.floor(Math.random() * 3), up = Math.random() < .5; p[k] = up ? b.max[k] : b.min[k]; const o = S.add(p, S.mul(dir(), rnd(2, 7))); if (S.inSolid(o)) continue;
     stand(s, o); s.portals = [null, null]; const a = S.aim(s, 0, o, S.norm(S.sub(p, o))); if (a.spot) s.portals[0] = { ...a.spot, k: 0 }; const c = S.aim(s, 1, o, S.norm(S.sub(S.add(p, [rnd(-.7, .7), rnd(-.7, .7), rnd(-.7, .7)]), o))); if (!c.spot) continue;
     shots++; if (S.len(S.sub(c.hit.p, c.spot.c)) > .3) moved++; const w = between(all, c.hit.p, c.spot); assert(!w, `a shot from ${f1(o)} landed at ${f1(c.hit.p)} and opened at ${f1(c.spot.c)}` + (w ? `, through ${f1(w.min)} .. ${f1(w.max)}` : ''));
-  } assert(shots > (QUICK ? 2000 : 5000), 'only ' + shots); return shots + ' portals, ' + moved + ' of them had to slide';
+  } assert(shots > 5000, 'only ' + shots); return shots + ' portals, ' + moved + ' of them had to slide';
 });
 end();

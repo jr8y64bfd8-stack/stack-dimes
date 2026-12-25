@@ -47,7 +47,7 @@ function spray(g, pts, w, c, { a = 1, fuzz = .5, dots = 40, drip = 0, k = 1 } = 
 }
 
 // ---------- what the place is made of ----------
-export const SIZE = { tile: 1.44, slab: 2.6, conc: 3, block: 1.6, steel: 1.5, hot: 1.6, blank: 4 };
+export const SIZE = { tile: 1.44, slab: 2.6, conc: 3, block: 1.6, steel: 1.5, hot: 1.6, blank: 4, brick: 1.8, walk: 2.4, road: 5, grass: 4, earth: 7 };
 const N = 1024, MADE = {
   tile(g) { // white tile, once
     reseed(101); const W = 128, H = 64; R(g, '#4a443a', 0, 0, N, N);
@@ -79,10 +79,30 @@ const N = 1024, MADE = {
   },
   blank(g) { // a billboard nobody has rented. New white paper over a lot of old paper
     reseed(161); R(g, '#ece8dc', 0, 0, N, N); for (let i = 0; i < 4; i++) { R(g, 'rgba(120,110,90,.32)', i * 256, 0, 3, N); R(g, 'rgba(255,255,255,.6)', i * 256 + 3, 0, 4, N); R(g, 'rgba(120,110,90,.24)', 0, i * 256 + 90, N, 3); } dirt(g, N, N, { cells: 3, seed: 5, lo: .45, hi: .95, c: [150, 138, 110], a: .34 }); dirt(g, N, N, { cells: 9, seed: 12, lo: .62, hi: .7, c: [255, 255, 250], a: .4 }); scratches(g, N, N, 90, 'rgba(120,110,90,.22)', [20, 200]); runs(g, N, N, 14, { c: '120,104,76', a: .2, len: [120, 500], wide: [3, 12] });
+  },
+  // the rest is only outside: what was up on the street the night the line came loose
+  brick(g) { // laid by people who had time. Soot since
+    reseed(171); const W = 128, H = N / 24; R(g, '#3a342e', 0, 0, N, N); for (let y = 0; y < 24; y++) for (let x = -1; x < 8; x++) { if (x === -1 && !(y & 1)) continue; const X = x * W + (y & 1) * W / 2, Y = y * H, r = rnd(), k = rnd(.8, 1.12), c = r < .12 ? [92, 66, 54] : r < .2 ? [150, 96, 72] : r < .24 ? [66, 56, 50] : [126, 72, 54]; if (rnd() < .012) { R(g, 'rgba(12,10,9,.8)', X + 3, Y + 3, W - 6, H - 6); continue; } round(g, `rgb(${c.map(v => Math.round(v * k))})`, X + 4, Y + 4 + rnd(-1, 1), W - 8, H - 8, 4); R(g, 'rgba(255,220,190,.13)', X + 8, Y + 5, W - 16, 3); R(g, 'rgba(0,0,0,.26)', X + 8, Y + H - 9, W - 16, 4); }
+    specks(g, N, N, 5200, ['rgba(255,230,210,.08)', 'rgba(0,0,0,.18)'], [1, 5]); dirt(g, N, N, { cells: 3, seed: 5, lo: .4, hi: .9, c: [20, 17, 15], a: .72 }); dirt(g, N, N, { cells: 5, seed: 9, lo: .6, hi: .8, c: [196, 184, 164], a: .16 }); runs(g, N, N, 46, { c: '14,12,10', a: .5, len: [120, 640], wide: [4, 22] }); runs(g, N, N, 12, { c: '206,196,176', a: .18, len: [80, 380], wide: [3, 9] });
+  },
+  walk(g) { // paving stones, sixty centimeters each
+    reseed(181); const W = N / 4; R(g, '#2b2925', 0, 0, N, N); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const k = rnd(.82, 1.08), X = x * W, Y = y * W; g.save(); g.translate(X + W / 2, Y + W / 2); g.rotate(rnd(-.006, .006)); round(g, `rgb(${[120, 115, 104].map(v => Math.round(v * k))})`, -W / 2 + 5, -W / 2 + 5, W - 10, W - 10, 7); R(g, 'rgba(255,250,236,.12)', -W / 2 + 10, -W / 2 + 6, W - 20, 4); R(g, 'rgba(0,0,0,.2)', -W / 2 + 10, W / 2 - 11, W - 20, 5); g.restore(); }
+    specks(g, N, N, 8000, ['rgba(255,250,236,.08)', 'rgba(0,0,0,.14)', 'rgba(150,120,80,.08)'], [1, 5]); dirt(g, N, N, { cells: 8, seed: 6, lo: .4, hi: .9, c: [34, 31, 27], a: .5 }); for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(22,21,20,${rnd(.35, .8)})`; g.beginPath(); g.ellipse(rnd(N), rnd(N), rnd(5, 13), rnd(5, 11), rnd(3), 0, 7); g.fill(); } cracks(g, N, N, 8, 'rgba(18,16,14,.75)'); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(74,92,52,${rnd(.25, .6)})`; const a = rnd() < .5, v = Math.floor(rnd(4)) * W; dot(g, a ? v + rnd(-5, 5) : rnd(N), a ? rnd(N) : v + rnd(-5, 5), rnd(3, 9)); }
+  },
+  road(g, n) { // asphalt, patched, and patched again
+    reseed(191); R(g, '#48474a', 0, 0, n, n); specks(g, n, n, 9000, ['rgba(255,250,244,.16)', 'rgba(0,0,0,.22)', 'rgba(170,160,150,.12)'], [1, 3]); dirt(g, n, n, { cells: 7, seed: 6, lo: .35, hi: .9, c: [20, 20, 22], a: .42 }); for (let i = 0; i < 2; i++) { const w = rnd(60, 150), h = rnd(44, 90), x = rnd(n - w), y = rnd(n - h); R(g, 'rgba(26,26,29,.3)', x, y, w, h); g.strokeStyle = 'rgba(10,10,11,.5)'; g.lineWidth = 2; g.strokeRect(x, y, w, h); } for (let i = 0; i < 3; i++) { const x = rnd(40, n - 40), y = rnd(40, n - 40), r = rnd(14, 38), f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, 'rgba(8,8,10,.7)'); f.addColorStop(1, 'rgba(8,8,10,0)'); g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); } g.save(); g.scale(.6, .6); cracks(g, n / .6, n / .6, 12, 'rgba(10,10,11,.85)'); g.restore();
+  },
+  grass(g, n) { // nobody has mowed since Tuesday
+    reseed(201); R(g, '#424d2c', 0, 0, n, n); dirt(g, n, n, { cells: 7, seed: 6, lo: .3, hi: .8, c: [32, 40, 24], a: .62 }); dirt(g, n, n, { cells: 9, seed: 14, lo: .55, hi: .85, c: [128, 118, 66], a: .34 }); dirt(g, n, n, { cells: 11, seed: 9, lo: .68, hi: .8, c: [58, 46, 34], a: .55 }); const C = ['110,128,62', '70,92,44', '148,146,84', '40,54,28', '92,116,58']; for (let i = 0; i < 7600; i++) { const x = rnd(n), y = rnd(n), a = rnd(-.7, .7) - 1.57, l = rnd(4, 13); g.strokeStyle = `rgba(${C[i % 5]},${rnd(.3, .8)})`; g.lineWidth = rnd(.8, 1.8); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  },
+  earth(g, n) { // what a city stands on: fill, clay, bits of the city before it
+    reseed(211); R(g, '#4a4038', 0, 0, n, n); dirt(g, n, n, { cells: 3, seed: 6, lo: .3, hi: .8, c: [26, 21, 18], a: .8 }); for (let y = 0; y < 7; y++) { const v = y * n / 7 + rnd(-14, 14), c = ['110,84,60', '60,58,60', '92,62,44'][y % 3]; for (let x = 0; x < n; x += 8) R(g, `rgba(${c},${rnd(.12, .4)})`, x, v + Math.sin(x / n * 12.566) * 9, 9, rnd(8, 30)); } for (let i = 0; i < 260; i++) { const k = rnd(.6, 1.2), s = rnd(3, 13); g.fillStyle = `rgba(${[126, 118, 106].map(v => Math.round(v * k))},.75)`; g.beginPath(); g.ellipse(rnd(n), rnd(n), s, s * rnd(.5, .9), rnd(3), 0, 7); g.fill(); } for (let i = 0; i < 26; i++) R(g, `rgba(140,78,58,${rnd(.4, .8)})`, rnd(n), rnd(n), rnd(10, 22), rnd(5, 9)); specks(g, n, n, 5000, ['rgba(255,240,220,.08)', 'rgba(0,0,0,.22)'], [1, 5]); cracks(g, n, n, 5, 'rgba(10,8,7,.6)');
   }
-}, READY = {};
+}, HALF = new Set(['road', 'grass', 'earth']), READY = {}; // HALF: nobody ever stands with his nose against these
 const rep = (c, aniso) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
-export const surface = (kind, aniso = 8) => READY[kind] ||= rep(canvas(N, N, MADE[kind]), aniso);
+export const surface = (kind, aniso = 8) => READY[kind] ||= rep(canvas(HALF.has(kind) ? N / 2 : N, HALF.has(kind) ? N / 2 : N, MADE[kind]), aniso);
+// its color from far away
+export const mean = kind => { const half = canvas(64, 64); half.getContext('2d').drawImage(surface(kind).image, 0, 0, 64, 64); const d = half.getContext('2d').getImageData(0, 0, 64, 64).data, s = [0, 0, 0], one = new THREE.Color(); for (let i = 0; i < d.length; i += 4) { one.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); s[0] += one.r; s[1] += one.g; s[2] += one.b; } return new THREE.Color(...s.map(v => v / 4096)); };
 // the green line that runs along the bottom of the tile walls, and the thin one over your head. Little squares, 8 cm each. One picture is 2.56 m
 export const band = (aniso = 8) => READY.band ||= rep(canvas(1024, 128, g => { reseed(5); R(g, '#231f18', 0, 0, 1024, 128); for (let y = 0; y < 4; y++) for (let x = 0; x < 32; x++) { const k = rnd(.75, 1.2), c = (x + y) % 8 === 3 ? [178, 130, 52] : [44, 86, 70]; if (rnd() < .02) continue; R(g, `rgb(${c.map(v => Math.round(v * k))})`, x * 32 + 2, y * 32 + 2, 28, 28); R(g, 'rgba(255,255,255,.24)', x * 32 + 4, y * 32 + 3, 24, 2); } dirt(g, 1024, 128, { cells: 14, seed: 5, lo: .45, hi: .9, c: [16, 14, 10], a: .6 }); }), aniso);
 // where the floor is wet: red for the big puddles, green for the ripples
@@ -167,11 +187,11 @@ export const spotOf = k => { pack(); const o = own?.art[k] ? own : null, [x, y] 
 // what's only written at one stop. It gets a sheet of its own, painted when you walk in and thrown away when you leave
 export const isOwn = k => !!own?.art[k];
 export function ownSigns(art, aniso = 8) {
-  own?.t?.dispose(); own = null; if (!art) return null; const W = Math.max(1024, ...Object.values(art).map(a => a[0] + GAP)), o = own = { art, W, ...layOut(art, W) }; if (typeof document === 'undefined') return null; const c = canvas(W, o.TALL), t = o.t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+  own?.t?.dispose(); own = null; if (!art) return null; let W = Math.max(1024, ...Object.values(art).map(a => a[0] + GAP)), fit = layOut(art, W); if (fit.TALL > 3000 && W < 2048) fit = layOut(art, W = 2048); const o = own = { art, W, ...fit }; if (typeof document === 'undefined') return null; const c = canvas(W, o.TALL), t = o.t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   const paint = () => { if (own !== o) return; const g = c.getContext('2d'); g.clearRect(0, 0, W, o.TALL); for (const [k, [w, h, f]] of Object.entries(art)) { const [x, y] = o.AT[k], s = canvas(w, h); f(s.getContext('2d'), w, h); g.drawImage(s, x, y); s.width = 0; } t.needsUpdate = true; };
   if (document.fonts?.check(FONTS[0]) && document.fonts.check(FONTS[1]) && document.fonts.check(FONTS[2])) paint(); else Promise.race([Promise.all(FONTS.map(f => document.fonts.load(f))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]).then(paint); return t;
 }
-export const sheetSize = () => { pack(); return [WIDE, TALL, NAMES.reduce((a, k) => a + ART[k][0] * ART[k][1], 0) / WIDE / TALL]; };
+export const ownSize = () => own && [own.W, own.TALL], sheetSize = () => { pack(); return [WIDE, TALL, NAMES.reduce((a, k) => a + ART[k][0] * ART[k][1], 0) / WIDE / TALL]; };
 let sheet = null; export function signs(aniso = 8) {
   if (sheet) return sheet; pack(); const c = canvas(WIDE, TALL), t = sheet = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   const paint = () => { const g = c.getContext('2d'); g.clearRect(0, 0, WIDE, TALL); for (const k of NAMES) { const [w, h, f] = ART[k], [x, y] = AT[k], s = canvas(w, h); f(s.getContext('2d'), w, h); g.drawImage(s, x, y); s.width = 0; } t.needsUpdate = true; signs.done = true; };

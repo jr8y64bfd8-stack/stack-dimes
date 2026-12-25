@@ -2,6 +2,8 @@
 export const SAY = {
   you: { ouch: ['HOT HOT HOT!', 'That was your butt.', 'Crispy.', 'The floor said no.', 'Ow. Ow. Ow.', 'Medium rare.'], smash: ['Oh no? OH YES.', 'I meant to do that.', 'Send me the bill.', 'Who needs a door?'],
     fall: ['There is no floor out here.', 'Down is just up, later.', 'You again?', 'Space is round. Ish.', 'Gravity: 1. You: 0.'] },
+  // the phone booth outside. In this order, one for each call
+  phone: { hello: ['Is your planet running? Then you better go catch it.', 'Wrong number. Yours, not mine.', 'Put the goat on.', 'This is Tuesday. Why did everybody leave?', 'Do not turn around. ... Ha. You turned around.', 'Your train is here. Look up.', 'I have been on hold since 1979. You are not the pizza place.', 'Somebody lost twelve blocks out there. Are they yours?', 'Is this the last stop? Stay there. We are all coming.', 'Hello, this is you, from Thursday. Eat something.', 'Sorry. Butt dial.'] },
   big: { head: ['WHO IS ON MY HEAD.', 'IS IT RAINING.', 'I CAN FEEL FEET.'] },
   block: {
     grab: ['Oh good. You again.', 'Mind the corners.', 'Is it pad time?', 'Lift with your legs.', 'Careful. I am load-bearing.', 'Where to?'],

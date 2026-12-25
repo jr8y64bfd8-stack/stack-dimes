@@ -13,7 +13,7 @@ import { blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } 
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
 import { WORLD, FEATS, begin, keep, call, lostOnes, homeCount } from './world.js';
-import { makeLand, toneOf } from './land.js';
+import { makeLand } from './land.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
 import { stuff, station } from './station.js';
@@ -81,15 +81,15 @@ function aimSun(L) { // fit the shadow picture tightly around the room, turned a
   if (sun.shadow.mapSize.x !== px[0] || sun.shadow.mapSize.y !== px[1]) { sun.shadow.mapSize.set(...px); sun.shadow.map?.dispose(); sun.shadow.map = null; }
 }
 // outside: islands, sky and everything that moves out there. Built the first time you walk out, then kept
-let isles = null, sky = null, roam = null; const haze = new THREE.Fog(0x2a2f66, 70, 900), murk = new THREE.FogExp2(0x1a1d1a, .034), SUN_OUT = new THREE.Vector3(.46, .66, .60).normalize(), SX = new THREE.Vector3(0, 1, 0).cross(SUN_OUT).normalize(), SY = SUN_OUT.clone().cross(SX);
+let isles = null, sky = null, roam = null; const haze = new THREE.Fog(0x10151f, 60, 620), murk = new THREE.FogExp2(0x1a1d1a, .034), SUN_OUT = new THREE.Vector3(.46, .66, .60).normalize(), SX = new THREE.Vector3(0, 1, 0).cross(SUN_OUT).normalize(), SY = SUN_OUT.clone().cross(SX);
 function mood() { // the light, and how far you can see
-  const out = !!S.LV.wide, inn = !out && !!STOPS[S.LV.name]; hemi.color.setHex(out ? 0xd4dcff : inn ? 0xeef6e6 : 0xffffff); hemi.groundColor.setHex(out ? 0x8a78c8 : inn ? 0x8a8474 : 0xcfe0d8); hemi.intensity = out ? 1.75 : inn ? 1.55 : 2.35; sun.color.setHex(out ? 0xffecd0 : inn ? 0xf2ffe6 : 0xfff0cf); sun.intensity = out ? 3 : inn ? 1.2 : 1.5; scene.fog = out ? haze : inn ? murk : null; lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
-  if (out && !isles) { isles = makeLand(R, st, WORLD, SUN_OUT); sky = makeSky(R, st, SUN_OUT); roam = makeOutside(WORLD, st); scene.add(isles.g, sky.g, roam.glow.mesh, roam.beams, roam.home); }
+  const out = !!S.LV.wide, inn = !out && !!STOPS[S.LV.name]; hemi.color.setHex(out ? 0xa6b6d8 : inn ? 0xeef6e6 : 0xffffff); hemi.groundColor.setHex(out ? 0x5c5046 : inn ? 0x8a8474 : 0xcfe0d8); hemi.intensity = out ? 1.5 : inn ? 1.55 : 2.35; sun.color.setHex(out ? 0xe6ecff : inn ? 0xf2ffe6 : 0xfff0cf); sun.intensity = out ? 2.3 : inn ? 1.2 : 1.5; scene.fog = out ? haze : inn ? murk : null; lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
+  if (out && isles) isles.wake(); if (out && !isles) { isles = makeLand(R, st, WORLD, SUN_OUT); sky = makeSky(R, st, SUN_OUT); isles.sky(sky.map); roam = makeOutside(WORLD, st); scene.add(isles.g, sky.g, roam.glow.mesh, roam.beams, roam.home); }
   if (isles) { for (const o of [isles.g, sky.g, roam.glow.mesh, roam.beams]) o.visible = out; roam.home.visible = false; }
 }
 // the sharp shadows cover the ground around you. It moves in whole dots, so the edges hold still while you walk
 function followSun() {
-  const k = sun.shadow.camera, half = 27, px = 2048, f = flat(S.forward(s)), c = PIV.set(s.p.e[0] + f[0] * 11, s.p.e[1] - 1, s.p.e[2] + f[2] * 11), d = 2 * half / px, x = Math.round(c.dot(SX) / d) * d, y = Math.round(c.dot(SY) / d) * d, z = c.dot(SUN_OUT);
+  const k = sun.shadow.camera, half = 20, px = 2048, f = flat(S.forward(s)), c = PIV.set(s.p.e[0] + f[0] * 8, s.p.e[1] - 1, s.p.e[2] + f[2] * 8), d = 2 * half / px, x = Math.round(c.dot(SX) / d) * d, y = Math.round(c.dot(SY) / d) * d, z = c.dot(SUN_OUT);
   sun.target.position.copy(SX).multiplyScalar(x).addScaledVector(SY, y).addScaledVector(SUN_OUT, z); sun.position.copy(sun.target.position).addScaledVector(SUN_OUT, 120); k.up.set(0, 1, 0); k.left = k.bottom = -half; k.right = k.top = half; k.near = 1; k.far = 230; k.updateProjectionMatrix(); sun.shadow.normalBias = .05; sun.shadow.bias = -.0003; sun.shadow.radius = 1.6;
   if (sun.shadow.mapSize.x !== px || sun.shadow.mapSize.y !== px) { sun.shadow.mapSize.set(px, px); sun.shadow.map?.dispose(); sun.shadow.map = null; }
 }
@@ -97,7 +97,7 @@ const fittings = dt => { if (doors.live(s, dt)) dressed?.mirror?.again(); dresse
 let world = null, dressed = null; // walls, glass, door and pad of the room you're in. dressed: it's part of the station, and station.js looks after all of that
 // what the wall looks like where a door gets painted, so the slab that swings out of it matches
 function skinOf(p) {
-  if (dressed) return dressed.skinOf(p); const flat = Math.abs(p.n[1]) > .5, C = S.LV.look, wide = S.LV.wide, tint = wide ? toneOf(p) : p.n[1] > .5 ? C.floor : p.n[1] < -.5 ? C.ceiling : C.wall;
+  if (dressed || S.LV.wide) return (dressed || isles).skinOf(p); const flat = Math.abs(p.n[1]) > .5, C = S.LV.look, tint = p.n[1] > .5 ? C.floor : p.n[1] < -.5 ? C.ceiling : C.wall;
   return { map: plainMap(), size: 1, grime: 0, plain: true, tint, uv: v => flat ? [v[0], v[2]] : Math.abs(p.n[0]) > .5 ? [v[2], v[1]] : [v[0], v[1]], row: () => [0, 9], light: () => [.92, .92, .92] };
 }
 let plain = null; function plainMap() { // the tile of a room that isn't dressed yet
@@ -106,7 +106,7 @@ let plain = null; function plainMap() { // the tile of a room that isn't dressed
   const map = new THREE.CanvasTexture(tile); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return plain = map;
 }
 function buildRoom() {
-  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x0a0e24); furnish(); return; } const L = S.LV, C = L.look, H = STOPS[L.name], SOL = H ? [...S.SOLIDS.filter(b => !b.ghost), ...L.rugs.filter(b => !b.soft).map(b => ({ ...b, prop: true, rug: true }))] : S.SOLIDS, cell = H ? H.cell || .5 : L.fly ? 1 : .5; R.setClearColor(H ? 0x050505 : C.wall); aimSun(L);
+  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x080b12); furnish(); return; } const L = S.LV, C = L.look, H = STOPS[L.name], SOL = H ? [...S.SOLIDS.filter(b => !b.ghost), ...L.rugs.filter(b => !b.soft).map(b => ({ ...b, prop: true, rug: true }))] : S.SOLIDS, cell = H ? H.cell || .5 : L.fly ? 1 : .5; R.setClearColor(H ? 0x050505 : C.wall); aimSun(L);
   const parts = { shell: { p: [], n: [], c: [], u: [] }, props: { p: [], n: [], c: [], u: [] } }, col = new THREE.Color(), memo = new Map();
   const open = q => airOf(L).some(b => S.inside(q, b)) && !(H ? SOL.some(b => S.inside(q, b)) : S.inSolid(q));
   const shade = (v, n, t1, t2, mid) => {
@@ -143,7 +143,7 @@ const paint = () => st(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const O = 0xf58a35, DK = 0x2b2320;
 // every loose box in the room goes into one pool and is drawn in one go
 const pool = new Pool(st(new THREE.MeshLambertMaterial()), 2600); scene.add(pool.mesh);
-const fillBoxes = () => pool.fill(world, S.LV.wide && roam.g, S.LV.wide && isles.boards, ...models.flatMap(m => [m.a.g, m.b.g]), ...tubes.map(f => f.m.g));
+const fillBoxes = () => pool.fill(world, S.LV.wide && roam.g, ...models.flatMap(m => [m.a.g, m.b.g]), ...tubes.map(f => f.m.g));
 // models are drawn facing +z, but everything in the physics faces -z
 function goatModel() {
   const g = new THREE.Group(), b = grp(g, 0, -.5, 0), BR = 0xb9774a, FW = 0xfbf4e6; b.rotation.y = Math.PI; b.scale.set(1, .97, 1);
@@ -212,8 +212,8 @@ const glassMat = st(new THREE.MeshLambertMaterial({ color: 0xdff6ff, transparent
 let door = null, doorB = null, caps = [], lamps = [], tells = [], jellies = [], rides = [], panes = [];
 const FACES = { block: [[0, 0, 0, .74, .74, .04, O], [-.13, .07, .025, .09, .14, .02, DK], [.13, .07, .025, .09, .14, .02, DK], [0, -.1, .025, .13, .045, .02, DK]], heavy: [[0, -.12, 0, .74, .42, .05, DK], [0, .13, 0, .56, .12, .05, DK], ...mir([[.13, .26, 0, .07, .16, .05, DK]]), [0, .33, 0, .33, .07, .05, DK]] };
 function furnish() {
-  if (dressed) { // fixtures.js made nearly everything already. Thick glass and seesaws are the same ones as anywhere
-    door = doorB = null; caps = []; lamps = []; tells = []; jellies = []; rides = S.LV.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = S.LV.crack0.filter(k => !k.kind).map(k => { const m = crackModel(k, st, windowGlass({ ...stuff(st, R) }), Math.sign(S.LV.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); return;
+  if (dressed || S.LV.wide) { // fixtures.js made nearly everything already. Thick glass and seesaws are the same ones as anywhere
+    door = doorB = null; caps = []; lamps = []; tells = []; jellies = []; rides = S.LV.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); const glass = windowGlass({ ...stuff(st, R) }); if (S.LV.wide) { const f = paneField(S.LV.crack, S.LV.solid.filter(b => b.m === 'glass'), st, glass); world.add(f.g); panes = [f]; return; } panes = S.LV.crack0.filter(k => !k.kind).map(k => { const m = crackModel(k, st, glass, Math.sign(S.LV.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); return;
   }
   const L = S.LV, put = (m, sh = true) => { m.castShadow = m.receiveShadow = sh; world.add(m); return m; }, P = L.pads; door = doorB = null; caps = []; lamps = []; tells = (L.tell || []).map(q => { const g = put(part([[0, 0, .02, 1, 1, .04, 0x2f3640]])), lamp = part([[0, 0, .04, .9, .9, .03, 0x9a3b2a]]), face = part(FACES.block, 0, 0, .06); g.position.set(...[0, 1, 2].map(i => q.n[i] ? (q.n[i] > 0 ? q.min[i] : q.max[i]) : (q.min[i] + q.max[i]) / 2)); g.quaternion.setFromUnitVectors(V3([0, 0, 1]), V3(q.n)); face.scale.setScalar(.8); g.add(lamp, face); return { lamp, q }; }); jellies = []; rides = L.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = L.wide ? [(() => { const f = paneField(L.crack, L.solid.filter(b => b.m === 'glass'), st, glassMat); world.add(f.g); return f; })()] : L.crack.map(k => { const m = crackModel(k, st, glassMat, Math.sign(L.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); if (L.door2) doorB = put(contraryDoor(L.door2));
   if (L.door) {
@@ -403,7 +403,7 @@ function drawView(level, sc, from) {
   gates.forEach((g, i) => { g.face.visible = !done[i] && S.openPair(s); }); // (a door that isn't open yet is only paint)
   for (const m of mats) m.stencilRef = level;
   manMat.colorWrite = manMat.depthWrite = level > 0; // you don't see your own body, only its shadow
-  if (S.LV.wide) isles.cull(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null); else dressed?.hide.look(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null, s.portals);
+  (S.LV.wide ? isles : dressed)?.hide.look(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null, s.portals);
   R.render(scene, cam); passes++;
 }
 let airy = 0, outAt = 0; // 0 standing, 1 in the air
@@ -437,8 +437,9 @@ function pose() {
 }
 const away = new THREE.PerspectiveCamera(1, 1, .1, .2); away.position.set(0, 9000, 0); away.rotation.x = Math.PI / 2; away.updateMatrixWorld(); let frames = 0; // looks at nothing
 function draw() {
-  const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); if (out) { followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
-  fillBoxes(); manPool.fill(man); if (!prI || !(frames++ & 1)) { R.shadowMap.needsUpdate = true; for (const m of mats) m.stencilRef = 0; if (out) { isles.showAll(); sky.g.visible = false; } dressed?.cast(true); R.render(scene, away); dressed?.cast(false); if (out) sky.g.visible = true; }
+  const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); const turn = !(out || prI) || !(frames++ & 1); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
+  fillBoxes(); manPool.fill(man); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
+    for (const m of mats) m.stencilRef = 0; if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
   if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); R.setScissorTest(true); } // (what the wet floor sees. Not the things that are only there for you)
@@ -453,11 +454,11 @@ const wake = () => snd.wake(); for (const k of ['click', 'touchend']) addEventLi
 let shout = '', shoutT = 0, stepped = 0, wide = false; // wide: the door is open
 const pick = a => a[Math.random() * a.length | 0], quiet = {};
 // a speech bubble that follows whoever is talking
-function say(who, mood, force, body) {
+function say(who, mood, force, body, n) {
   const now = s.time, box = SAY[who], found = mood === 'grab' && body?.it?.lost && !body.met; if (!box || !box[mood] || (!force && !found && now < (quiet[who] || 0))) return;
-  quiet[who] = now + 2.4; if (found) body.met = true; const text = found ? body.it.lost.found : pick(box[mood]), old = bubbles.find(b => b.who === who && (!body || !b.body || b.body === body)); if (old) { old.el.remove(); bubbles.splice(bubbles.indexOf(old), 1); }
-  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny' }[who]; el.lastChild.textContent = text; $('talk').append(el);
-  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118 }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
+  quiet[who] = now + 2.4; if (found) body.met = true; const text = found ? body.it.lost.found : n >= 0 ? box[mood][n % box[mood].length] : pick(box[mood]), old = bubbles.find(b => b.who === who && (!body || !b.body || b.body === body)); if (old) { old.el.remove(); bubbles.splice(bubbles.indexOf(old), 1); }
+  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny', phone: 'Phone' }[who]; el.lastChild.textContent = text; $('talk').append(el);
+  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118, phone: 344 }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
 }
 const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there are more goats outside
 const bubbles = [], bv = new THREE.Vector4();
@@ -476,7 +477,7 @@ function reactOut(e) {
   if (e.k === 'homing') snd.play('hop'); if (e.k === 'home') { snd.play('home', e.n); poof(e.b.c, 0xffd98a, 22); say(e.b.name, 'home', true, e.b); bank(); save(); }
   if (e.k === 'whistle') snd.play('whistle'); if (e.k === 'here') say('block', 'here', true, e.b);
   if (e.k === 'hoop') { snd.play('hoop', e.n); burst(e.at, [0, 1, 0], [1, 0, 0], [0, 0, 1], 0xffd23f, 26); } if (e.k === 'hoopfail') snd.play('off'); if (e.k === 'course') { toasts.push([e.name, `${e.t.toFixed(1)} seconds`, 'course']); bank(); save(); }
-  if (e.k === 'bell') { snd.play('bell'); roam.ring(); } if (e.k === 'wrap') { snd.play('wrap'); $('fade').classList.add('blue'); shout = pick(SAY.you.fall); shoutT = 2.4; } if (e.k === 'bodywrap' && S.len(S.sub(e.b.c, s.p.e)) < 90) say(e.who, 'fell', true, e.b);
+  if (e.k === 'ring') snd.play('ring', e.v); if (e.k === 'bell') { snd.play('bell'); roam.ring(); } if (e.k === 'wrap') { snd.play('wrap'); $('fade').classList.add('blue'); shout = pick(SAY.you.fall); shoutT = 2.4; } if (e.k === 'bodywrap' && S.len(S.sub(e.b.c, s.p.e)) < 90) say(e.who, 'fell', true, e.b);
   if (e.k === 'zone' && !(seenAt[e.name] > s.time - 100)) { seenAt[e.name] = s.time; if (s.time > .6) { $('rName').textContent = e.first ? 'You found' : 'Welcome back to'; $('rWhat').textContent = e.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); if (e.first) snd.play('place'); } }
   if (e.k === 'confetti') { poof(e.at, [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff][Math.random() * 5 | 0], 14); if (Math.random() < .3) snd.play('pop', 1 + Math.random() * 10 | 0); }
   if (e.k === 'feat') { toasts.push([e.name, e.what, e.id === 'all' ? 'course' : 'feat']); bank(); save(); }
@@ -484,7 +485,7 @@ function reactOut(e) {
 const WHY = { paper: 'Paper will not hold a door', bang: 'Not on the machine', flat: 'No room for a door there', glass: 'Paint runs right off glass', jelly: 'Gum is too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
 function react() {
   for (const e of s.events) {
-    e.at ??= e.b?.c || s.bodies.find(o => o.name === e.who)?.c || s.p.e; doris.hear(e); dressed?.poke(e);
+    e.at ??= e.b?.c || s.bodies.find(o => o.name === e.who)?.c || s.p.e; doris.hear(e); (S.LV.wide ? isles : dressed)?.poke(e);
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
     if (e.k === 'launch') { snd.play('launch', e.which, set.gear.gun); feel.kick[e.which] = 1; feel.back = 1.5; feel.up = 1.5; feel.spinV = 26; kick = Math.max(kick, 3.5); const f = s.fly.find(f => f.which === e.which); if (f) { f.from = muzzle(e.which); puff(f.from, f.d, COLOR[e.which]); } }
@@ -521,7 +522,7 @@ function react() {
     if (e.k === 'faint') { snd.play('faint'); }
     if (['bleat', 'meow', 'purr', 'hop', 'nudge', 'twitch'].includes(e.k)) snd.play(e.k, e.n || 0);
     if (e.k === 'jump') snd.play('jump'); if (e.k === 'card') snd.play('card', e.i); if (e.k === 'ding') snd.play('bell');
-    if (e.k === 'say') say(e.who, e.mood, true, e.b);
+    if (e.k === 'say') { if (e.who === 'phone') snd.play('pickup'); say(e.who, e.mood, true, e.b, e.n); }
     if (e.k === 'padon') { snd.play('on'); if (e.all) { snd.play('door'); wide = true; } if (e.load === 'block' || e.load === 'fake') say(e.load, 'pad', false, e.b); }
     if (e.k === 'padoff') { snd.play('off'); if (wide) snd.play('door'); wide = false; }
     if (e.k === 'win') { taught(); bankWin(); const at = s, ride = dressed && !hands.calm ? 1900 : 700; snd.play(dressed ? 'depart' : 'win'); if (dressed) setTimeout(() => { if (s === at) snd.play('win'); }, ride - 300); setTimeout(() => { if (s === at) showWin(); }, dressed ? ride : 500); } // at a stop, the train takes you a little way first

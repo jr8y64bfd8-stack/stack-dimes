@@ -68,7 +68,7 @@ function shutter(r, D, key) {
 
 // ---------- gum ----------
 // Pink means it bounces. The spot you hit sinks in, a ring runs out from it, and the whole wad wobbles
-function gum(r, b) {
+export function gum(r, b) {
   r.movers.push((g, shape, T, lit) => {
     const v = dim(b), c = mid(b), flat = v[1] < Math.min(v[0], v[2]) * .8, up = flat ? 1 : v[0] < v[2] ? 0 : 2, geo = new THREE.BoxGeometry(...v, ...v.map((x, i) => Math.max(3, Math.min(14, Math.round(x / (i === up ? .3 : .36)))))), P = geo.attributes.position, R = rand(7 + Math.round(v[0] * 10)), bumps = Array.from({ length: 7 }, () => [(R() - .5) * v[0], (R() - .5) * v[1], (R() - .5) * v[2], .5 + R() * .9, (R() - .35) * .1]);
     for (let i = 0; i < P.count; i++) { const p = [P.getX(i), P.getY(i), P.getZ(i)], q = p.map((x, j) => x / v[j] * 2); // a box with its corners melted

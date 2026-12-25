@@ -15,7 +15,7 @@ const rooms = LEVELS.map(l => l.name);
 const fresh = { sens: 1, boost: true, tap: true, vol: .6, music: .6, track: 'shuffle', left: false, flip: null, steer: null, sway: null, gear: null };
 const look = { guns: ['halo', 'torch', 'twin', 'zapper', 'chicken'], looks: ['astro', 'mech', 'welder'], paints: 9, skins: 5, tracks: ['drift', 'dark'] };
 const open = phone => openSaves(() => phone, { rooms, fresh, look });
-const GOOD = { best: { 'Mind the gap': 12.5, 'Boing': 31.2, 'Moving day': 88 }, last: 11, world: { feats: ['first', 'bell'], pops: [0, 4, 27], best: { 'The Long Jump': 3.4 }, seen: ['Home', 'The Cave'], falls: 6, home: ['Pip', 'Murk'], plus: true } };
+const GOOD = { best: { 'Mind the gap': 12.5, 'Boing': 31.2, 'Moving day': 88 }, last: 11, world: { feats: ['first', 'bell'], pops: [0, 4, 27], best: { 'The Long Jump': 3.4 }, seen: ['Home', 'The Old Stop'], falls: 6, home: ['Pip', 'Murk'], plus: true } };
 const SET = { sens: 1.4, boost: false, tap: true, vol: .3, music: .1, track: 'dark', flip: false, gear: { gun: 'chicken', look: 'welder', paint: { chicken: 7 }, suit: {}, skin: 4 } };
 const text = o => JSON.stringify(o), good = () => new Phone({ [KEYS.save]: text(GOOD), [KEYS.set]: text(SET) });
 const has = (d, msg, exact = true) => { // everything in GOOD is still there. (Not exact: damage can turn 88 into 80. The room still counts as finished)

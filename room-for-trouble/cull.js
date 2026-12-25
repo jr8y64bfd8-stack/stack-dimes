@@ -25,7 +25,11 @@ const VP = new THREE.Matrix4(), PL = new Float64Array(24); // up to six planes t
 export class Culler {
   constructor() { this.list = []; }
   // max: from how far away it isn't worth drawing anymore. two: what it's made of [with a door near it, without]
-  add(m, { max = 1e9, two = null } = {}) { const s = m.geometry.boundingSphere; this.list.push({ m, c: s.center, r: s.radius, max, two }); return m; }
+  // face: [axis, sign, slack] if all of it looks the same way. From behind there's nothing to see of it. slack: how far it sticks out
+  add(m, { max = 1e9, two = null, face = null } = {}) {
+    const s = m.geometry.boundingSphere; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, h = { m, c: s.center, r: s.radius, lo: b.min, hi: b.max, max, two, ax: -1, sg: 0, lim: 0 }; if (face) { const p = m.geometry.attributes.position; [h.ax, h.sg] = face; h.lim = 1e9; for (let i = 0; i < p.count; i++) h.lim = Math.min(h.lim, h.sg * p.array[i * 3 + h.ax]); h.lim -= face[2] || 0; }
+    this.list.push(h); return m;
+  }
   // sc: the opening on screen. gate: the door we're looking out of. doors: where they are
   look(proj, cam, sc, vw, vh, gate, doors = null) {
     const e = VP.multiplyMatrices(proj, cam.matrixWorldInverse).elements, f = cam.matrixWorld.elements; let n = 0;
@@ -35,8 +39,9 @@ export class Culler {
     }
     PL[n++] = e[3]; PL[n++] = e[7]; PL[n++] = e[11]; PL[n++] = e[15]; if (gate) { PL[n++] = gate.n[0]; PL[n++] = gate.n[1]; PL[n++] = gate.n[2]; PL[n++] = -(gate.n[0] * gate.c[0] + gate.n[1] * gate.c[1] + gate.n[2] * gate.c[2]); }
     for (const h of this.list) {
-      const { x, y, z } = h.c; let ok = true; if (h.max < 1e8) { const a = x - f[12], b = y - f[13], c = z - f[14]; ok = Math.sqrt(a * a + b * b + c * c) - h.r < h.max; }
-      for (let i = 0; ok && i < n; i += 4) if (PL[i] * x + PL[i + 1] * y + PL[i + 2] * z + PL[i + 3] < -h.r) ok = false; h.m.visible = ok;
+      const { x, y, z } = h.c; let ok = h.ax < 0 || h.sg * f[12 + h.ax] > h.lim; if (ok && h.max < 1e8) { const a = x - f[12], b = y - f[13], c = z - f[14]; ok = Math.sqrt(a * a + b * b + c * c) - h.r < h.max; }
+      for (let i = 0, { lo, hi } = h; ok && i < n; i += 4) { const a = PL[i], b = PL[i + 1], c = PL[i + 2], d = PL[i + 3]; if (a * x + b * y + c * z + d < -h.r || a * (a > 0 ? hi.x : lo.x) + b * (b > 0 ? hi.y : lo.y) + c * (c > 0 ? hi.z : lo.z) + d < -.02) ok = false; } // (the ball around it, then its box: some pieces are a hundred meters long and flat)
+      h.m.visible = ok;
       if (ok && h.two) { let near = 1; if (doors) for (let i = 0; i < 2; i++) { const p = doors[i]; if (!p) continue; const a = x - p.c[0], b = y - p.c[1], c = z - p.c[2], r = h.r + 1.7; if (a * a + b * b + c * c < r * r) near = 0; } h.m.material = h.two[near]; h.m.renderOrder = near ? 0 : 1; } // (the kind with holes goes last, when most of it is already hidden)
     }
   }

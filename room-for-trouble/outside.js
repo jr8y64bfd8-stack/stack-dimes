@@ -32,7 +32,7 @@ export function makeOutside(W, st) {
   // an empty seat has the outline of a block on it
   const E = .27, bars = []; for (const a of [-E, E]) for (const b of [-E, E]) bars.push([a, b, 0, .035, .035, E * 2 + .035, 0xfff3dc], [a, 0, b, .035, E * 2, .035, 0xfff3dc], [0, a, b, E * 2, .035, .035, 0xfff3dc]);
   const empty = W.seats.map(c => bit(g, bars, ...c));
-  const seats = W.seats.map(c => { bit(g, [[0, -.262, 0, .56, .03, .56, 0x2d7f79]], ...c); return bit(g, [[0, -.285, 0, .78, .05, .78, 0x55b8ac]], ...c); }), M = new THREE.Matrix4(), v = new THREE.Vector3(), V = new THREE.Vector3(), q = new THREE.Quaternion(), wave = part([[0, 0, 0, 1, .12, .12, 0xffe08a], [0, 0, 0, .12, .12, 1, 0xffe08a]]), rim = [0, 1, 2, 3].map(() => { const m = part([[0, 0, 0, 1, .14, .14, 0xffe08a]]); lights.add(m); return m; }); let ding = 9, blink = 3;
+  const seats = W.seats.map((c, i) => { const k = i & 1 ? 0xe0a52e : 0xd9722e; bit(g, [[0, -.07, -.4, .76, .52, .07, k], [0, -.29, 0, .5, .05, .5, 0x3a3e40]], ...c); return bit(g, [[0, -.262, 0, .78, .07, .78, k]], ...c); }), M = new THREE.Matrix4(), v = new THREE.Vector3(), V = new THREE.Vector3(), q = new THREE.Quaternion(), wave = part([[0, 0, 0, 1, .12, .12, 0xffe08a], [0, 0, 0, .12, .12, 1, 0xffe08a]]), rim = [0, 1, 2, 3].map(() => { const m = part([[0, 0, 0, 1, .14, .14, 0xffe08a]]); lights.add(m); return m; }); let ding = 9, blink = 3;
   return {
     g, lights, glow, beams, home, ring() { ding = 0; },
     live(dt, s, t) {
@@ -46,7 +46,7 @@ export function makeOutside(W, st) {
       ball.visible = Math.abs(e[0] - 65) + Math.abs(e[2] + 86) < 70; ball.rotation.y = t * .5; const on = ding < .9; rim.forEach((m, i) => { m.visible = on; if (!on) return; const k = 1 + ding * 9, x = (BELL.min[0] + BELL.max[0]) / 2, z = (BELL.min[2] + BELL.max[2]) / 2, side = i % 2 ? 1 : -1; m.position.set(x + (i < 2 ? 0 : side * k), 7.3, z + (i < 2 ? side * k : 0)); m.rotation.y = i < 2 ? 0 : Math.PI / 2; m.scale.set(k * 2, 1 - ding, 1 - ding); });
       const full = homeCount(s); empty.forEach((m, i) => { m.visible = i >= full && !s.bodies.some(b => b.ride?.n === i + 1); });
       glowing += ((s.held?.it?.lost ? 1 : 0) - glowing) * Math.min(1, dt * 5); home.visible = glowing > .02; if (home.visible) { const far = Math.hypot(e[0], e[2] + 5), w = 5 + far * .012 + Math.sin(t * 2.4) * .3; home.position.set(0, 1.5, -7); home.scale.set(w, 190, w); homeMat.opacity = .34 * glowing * Math.min(1, Math.max(.15, (far - 6) / 14)); }
-      seats.forEach((m, i) => dye(m, o.call > 0 ? 0xffd23f : 0x55b8ac));
+      seats.forEach((m, i) => dye(m, o.call > 0 ? 0xffd23f : i & 1 ? 0xe0a52e : 0xd9722e));
       lights.updateMatrixWorld(true); glow.fill(lights);
     }
   };
