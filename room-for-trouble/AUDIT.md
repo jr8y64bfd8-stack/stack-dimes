@@ -65,7 +65,7 @@ The rules need only Node:
 | `node test/world.test.mjs` | Outside: every lost block, both hoop courses, falling off, 10 minutes of running around | 20 s |
 | `node test/roam.test.mjs` | Outside from the first step with thumbs only: six blocks brought home, then three in a row | 20 s |
 | `node test/rooms.test.mjs` | All 25 rooms played fairly several times over, what each character does, blind luck with a limit for each room, six minutes of nonsense in every room | 2 min |
-| `node test/breaks.mjs` | Breaks 184 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
+| `node test/breaks.mjs` | Breaks 186 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
 | `node test/hunter.mjs [room] [runs] [seed]` | A pushy player looking for shortcuts. Prints the moves if it finds one | 2 min for 40 runs a room |
 
 `player.mjs` is the player: a stick, swipes, buttons and taps, the same path the phone uses. A referee throws `CHEAT` if anything moves without one of those. `solve.mjs` has one fair way through every room, so it's one big spoiler.
@@ -110,7 +110,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `game.js` | Drawing through portals, touch, menus |
 | `land.js`, `drift.js` | Outside: what covers the islands, and everything that stands on them |
 | `sky.js`, `outside.js`, `props.js`, `parts.js`, `walls.js` | Space, balloons and hoops, models, and plain walls for a room without a look |
-| `cull.js` | Leaves out what you can't see. A door is another look at the whole place, so that's most of the speed |
+| `cull.js` | Leaves out what you can't see. A door is another look at the whole place, so that's most of the speed. Everything made of the same stuff is one shape (a pack), and only the stretches of it you can see get drawn, in one go |
 | `station.js`, `paint.js` | The look: walls, lamps, the wet floor and the train, and the tiles, signs and graffiti (painted when the game starts) |
 | `stops.js`, `art.js`, `dress.js` | What's in each stop, the signs only that stop has, and the things every stop has: lamps, pipes, posters, dirt. `dress.js` finds free wall for them |
 | `fixtures.js` | Things with rules: scales, thick glass, gum, billboards, broken machines, shafts |
@@ -121,8 +121,8 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 
 ## Where Claude is least sure
 
-1. **Speed outside on a real iPhone.** 45 to 54 fps with two doors open, the owner says. The view from the start is about 167,000 triangles and 146 draws with no doors open, about 331,000 and 314 with two in front of you, plus 41,000 for the shadows in every other picture. Each door you can see draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms).
-2. **Rooms 12, 14 and 17 on a real iPhone.** The lowest number the owner saw was 45 to 54 fps, in one of those three. Since then they cost about a quarter less to draw here. Room 1 ran at 58 to 60. The heaviest are 17 (84,000 triangles), 14 (82,000) and 12 (68,000), with 63 to 69 draws before you open a door.
+1. **Speed outside on a real iPhone.** 45 to 54 fps with two doors open, the owner says. That was before everything made of the same stuff got glued together and drawn in one go. The view from the start is about 167,000 triangles and 45 draws now (it was 169) with no doors open, about 331,000 and 131 with two in front of you (it was 339), plus 41,000 triangles for the shadows in every other picture. Nobody has measured that on his phone yet. Each door you can see draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms).
+2. **Rooms 12, 14 and 17 on a real iPhone.** The lowest number the owner saw was 45 to 54 fps, in one of those three. Since then they cost about a quarter less to draw here. Room 1 ran at 58 to 60. The heaviest are 17 (84,000 triangles), 14 (82,000) and 12 (68,000), with 32 to 36 draws before you open a door (it was 63 to 69).
 3. **Whether you can tell where a door fits.** Tile and concrete yes, steel no. A test makes sure the look tells the truth. Nobody has checked yet if people read it that way.
 4. **Whether rooms 16 to 25 make sense to a person.** The bots were told the answers. 23 and 25 are the likeliest to feel random.
 5. **The first minute outside.** It has been rewritten (`guide.js`, bigger signs, a painted spot, an arrow home) and has a new look, but no new player has tried it. Floating jumps and the ray gun are new out there, too. Does the ray gun take the fun out of the doors?
@@ -142,7 +142,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 6. **Saves.** Damaged, half missing, from the version before free roam, or blocked by the browser. Close the page in the middle of carrying a block home.
 7. **Comfort and access.** Motion sickness: tumbling, slow motion, the view that turns by itself. Does Reduce Motion do enough? Yellow against pink for color blind players, text size, contrast, menus with VoiceOver, left-handed play.
 8. **Sound.** Everything at full volume with the loudest track. Do the drips and rats get on your nerves after ten minutes? Coming back from another app, a phone call, the silent switch.
-9. **The tests themselves.** `test/breaks.mjs` breaks 184 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
+9. **The tests themselves.** `test/breaks.mjs` breaks 186 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
 10. **Would you keep playing?** Where does it get boring, where does it get annoying, and is anything actually funny?
 
 ## Known gaps, no need to report

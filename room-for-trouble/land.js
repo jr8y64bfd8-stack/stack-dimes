@@ -92,17 +92,18 @@ export function makeLand(R, st, W, SUN, from = stuff(st, R), make = ground) {
       }
     }
   }
-  let tris = 0; const add = (g, mat, o = {}) => { const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; Object.assign(m, o); all.add(m); tris += (g.index || g.attributes.position).count / 3; return m; }, solid = [];
-  for (const { kind, face, max, ...h } of Object.values(heaps).map(h => ({ kind: h.kind, face: h.face, max: h.max, h }))) { mats[kind] ||= make(st, kind, aniso); for (const g of inPieces(h.h.shape(), 1500, 14)) hide.add(add(g, mats[kind]), { face, max }); }
+  let tris = 0; const add = (g, mat, o = {}) => { const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; Object.assign(m, o); all.add(m); tris += (g.index || g.attributes.position).count / 3; return m; }, piece = (g, mat, o) => Object.assign(new THREE.Mesh(g, mat), { receiveShadow: true, ...o }), solid = [];
+  for (const { kind, face, max, ...h } of Object.values(heaps).map(h => ({ kind: h.kind, face: h.face, max: h.max, h }))) { mats[kind] ||= make(st, kind, aniso); for (const g of inPieces(h.h.shape(), 1500, 14)) hide.add(piece(g, mats[kind]), { face, max }); }
   // for the shadows plain boxes will do. They're only there while the shadows get drawn
   const caster = add(boxes(W.solids), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), { castShadow: true, receiveShadow: false, visible: false }); solid.push(caster);
 
   // ---------- everything that stands around ----------
   for (const { s, max, cast, face } of shops) {
-    if (Object.keys(s.k.bins).length) for (const g of inPieces(bake(s.k.one(), lit), 2200, 14)) { const m = hide.add(add(g, T.whole, { castShadow: !!cast }), { max, face }); if (max > 1e8) solid.push(m); }
-    for (const [P, C] of s.raw || []) if (P.length) for (const g of inPieces(blades(P, C, lit), 1600, 9)) hide.add(add(g, T.whole), { max: 42 }); // grass
-    for (const ours of [false, true]) { const o = written(s.quads.filter(d => isOwn(d.key) === ours), lit, 2.2); if (o) for (const g of inPieces(o, 700, 14)) hide.add(add(g, ours ? T.mine : T.cards, { renderOrder: 2 }), { max: s === to.small ? 40 : 1e9, face }); }
+    if (Object.keys(s.k.bins).length) for (const g of inPieces(bake(s.k.one(), lit), 2200, 14)) hide.add(piece(g, T.whole, { castShadow: !!cast }), { max, face });
+    for (const [P, C] of s.raw || []) if (P.length) for (const g of inPieces(blades(P, C, lit), 1600, 9)) hide.add(piece(g, T.whole), { max: 42 }); // grass
+    for (const ours of [false, true]) { const o = written(s.quads.filter(d => isOwn(d.key) === ours), lit, 2.2); if (o) for (const g of inPieces(o, 700, 14)) hide.add(piece(g, ours ? T.mine : T.cards, { renderOrder: 2 }), { max: s === to.small ? 40 : 1e9, face }); }
   }
+  hide.pack(add); solid.push(...hide.packs.filter(p => p.far && p.mesh.material === T.whole).map(p => p.mesh));
   const halos = shops.flatMap(q => q.s.halos); const soft = st(T.halo.clone()); Object.assign(soft.uniforms, T.halo.uniforms, { uFall: { value: 4.2 } }); if (halos.length) add(glows(halos), soft, { renderOrder: 7, frustumCulled: false, receiveShadow: false });
   T.used = to.big.used; T.dress = dresser(lit); const shape = (kit, g = all, at = null) => { const m = new THREE.Mesh(bake(kit.one(), lit, at), T.whole); m.receiveShadow = true; g.add(m); return m; }, live = shops.flatMap(q => q.s.movers).map(f => f(all, shape, T, lit)).filter(Boolean); // (whatever moves by itself)
 

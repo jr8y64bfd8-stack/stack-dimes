@@ -13,7 +13,7 @@ import { blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } 
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
 import { WORLD, FEATS, begin, keep, call, lostOnes, homeCount } from './world.js';
-import { makeLand } from './land.js';
+import { makeLand } from './land.js'; import { drawPacks } from './cull.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
 import { stuff, station } from './station.js';
@@ -44,7 +44,7 @@ const teach = again => { const n = S.LV.name; coach.left = set.left; coach.tap =
 // ---------- renderer ----------
 const canvas = $('game');
 let R;
-try { R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' }); }
+try { R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' }); drawPacks(R); }
 catch (e) { $('err').hidden = false; $('err').textContent = "This browser couldn't start 3D. Close other tabs and reload."; $('play').textContent = 'No 3D here'; throw e; }
 R.autoClear = false; R.info.autoReset = false; R.setClearColor(0x24494a);
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;

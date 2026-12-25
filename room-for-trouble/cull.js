@@ -1,5 +1,8 @@
 // Room for Trouble: leaves out whatever can't be seen. A door is another look at the whole place, so with two of them up
 // that saves more work than anything else in here.
+//
+// What can be seen gets drawn in as few goes as possible. Everything made of the same stuff lies behind each other in one long shape (a pack),
+// and a look only draws the stretches of it that matter, all at once. The pieces themselves never get drawn, they just know if they can be seen.
 import * as THREE from 'three';
 
 // cuts one big shape into pieces that lie close together, none of them with many more than this many triangles. Corners that are the same get shared
@@ -20,14 +23,36 @@ function weld(g, list) {
   out.setIndex(new THREE.BufferAttribute(index, 1)); out.computeBoundingSphere(); return out;
 }
 
+// the stretches for the draw that's about to happen: where each one starts (in bytes) and how many corners it has
+let many = null;
+export function drawPacks(R) { // once, for a new renderer
+  const gl = R.getContext(), all = gl.getExtension('WEBGL_multi_draw'), one = gl.drawElements.bind(gl);
+  gl.drawElements = (mode, count, type, at) => { if (!many) return one(mode, count, type, at); const { n, starts, counts } = many; if (all && n > 1) all.multiDrawElementsWEBGL(mode, counts, 0, type, starts, 0, n); else for (let i = 0; i < n; i++) one(mode, counts[i], type, starts[i]); };
+}
+const stretch = n => ({ n: 0, sum: 0, starts: new Int32Array(n), counts: new Int32Array(n) }), none = q => { q.n = q.sum = 0; }, more = (q, h) => { const at = h.at * h.bytes, k = q.n - 1; if (k >= 0 && q.starts[k] + q.counts[k] * h.bytes === at) q.counts[k] += h.many; else { q.starts[q.n] = at; q.counts[q.n++] = h.many; } q.sum += h.many; };
+
 // keeps a list of things that stand still, and hides the ones outside the opening you look through
-const VP = new THREE.Matrix4(), PL = new Float64Array(24); // up to six planes to be on the right side of, four numbers each
+const VP = new THREE.Matrix4(), PL = new Float64Array(24), SH = new THREE.Frustum(); // PL: up to six planes to be on the right side of, four numbers each
 export class Culler {
-  constructor() { this.list = []; }
+  constructor() { this.list = []; this.packs = []; }
+  // puts the pieces behind each other. put: hangs a shape up, given what it's made of and how it wants to be drawn
+  pack(put) {
+    const bins = new Map(); for (const h of this.list) { const m = h.m, k = [(h.two || [m.material]).map(q => q.id), m.renderOrder, m.receiveShadow, m.castShadow, h.max < 1e8, Object.keys(m.geometry.attributes)].join('|'); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(h); }
+    for (const list of bins.values()) {
+      const { m, two, max } = list[0], src = m.geometry.attributes, corners = list.reduce((a, h) => a + h.m.geometry.attributes.position.count, 0), total = list.reduce((a, h) => a + h.m.geometry.index.count, 0), g = new THREE.BufferGeometry(), index = new (corners > 65535 ? Uint32Array : Uint16Array)(total); let v = 0, i = 0;
+      for (const n in src) g.setAttribute(n, new THREE.BufferAttribute(new src[n].array.constructor(corners * src[n].itemSize), src[n].itemSize, src[n].normalized)); g.setIndex(new THREE.BufferAttribute(index, 1));
+      for (const h of list) { const q = h.m.geometry, X = q.index.array, c = q.attributes.position.count; for (const n in src) { const to = g.attributes[n].array, s = src[n].itemSize; to.set(q.attributes[n].array, v * s); q.attributes[n].array = to.subarray(v * s, (v + c) * s); } for (let k = 0; k < X.length; k++) index[i + k] = X[k] + v; h.at = i; h.many = X.length; h.bytes = index.BYTES_PER_ELEMENT; v += c; i += X.length; } // (from here on a piece only borrows its corners from the pack)
+      g.computeBoundingSphere(); const packs = (two || [m.material]).map((mat, k) => {
+        const mesh = put(g, mat, { renderOrder: two ? 1 - k : m.renderOrder, receiveShadow: m.receiveShadow, castShadow: m.castShadow }), p = { mesh, now: stretch(list.length), far: max > 1e8 }, use = q => { g.setDrawRange(0, q.sum); many = q; }, off = () => { many = null; }; mesh.onBeforeRender = () => use(p.now); mesh.onAfterRender = off;
+        if (m.castShadow) { const cast = stretch(list.length); mesh.onBeforeShadow = (R, o, cam, sun) => { none(cast); SH.setFromProjectionMatrix(VP.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse)); for (const h of list) if (SH.intersectsSphere(h.m.geometry.boundingSphere)) more(cast, h); use(cast); }; mesh.onAfterShadow = off; } return p; });
+      for (const h of list) h.packs = packs; this.packs.push(...packs);
+    }
+    this.all();
+  }
   // max: from how far away it isn't worth drawing anymore. two: what it's made of [with a door near it, without]
   // face: [axis, sign, slack] if all of it looks the same way. From behind there's nothing to see of it. slack: how far it sticks out
   add(m, { max = 1e9, two = null, face = null } = {}) {
-    const s = m.geometry.boundingSphere; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, h = { m, c: s.center, r: s.radius, lo: b.min, hi: b.max, max, two, ax: -1, sg: 0, lim: 0 }; if (face) { const p = m.geometry.attributes.position; [h.ax, h.sg] = face; h.lim = 1e9; for (let i = 0; i < p.count; i++) h.lim = Math.min(h.lim, h.sg * p.array[i * 3 + h.ax]); h.lim -= face[2] || 0; }
+    const s = m.geometry.boundingSphere; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, h = { m, c: s.center, r: s.radius, lo: b.min, hi: b.max, max, two, ax: -1, sg: 0, lim: 0, near: 1 }; if (face) { const p = m.geometry.attributes.position; [h.ax, h.sg] = face; h.lim = 1e9; for (let i = 0; i < p.count; i++) h.lim = Math.min(h.lim, h.sg * p.array[i * 3 + h.ax]); h.lim -= face[2] || 0; }
     this.list.push(h); return m;
   }
   // sc: the opening on screen. gate: the door we're looking out of. doors: where they are
@@ -38,12 +63,15 @@ export class Culler {
       PL[n++] = a / l; PL[n++] = b / l; PL[n++] = c / l; PL[n++] = (e[q + 12] * s + e[15] * k) / l;
     }
     PL[n++] = e[3]; PL[n++] = e[7]; PL[n++] = e[11]; PL[n++] = e[15]; if (gate) { PL[n++] = gate.n[0]; PL[n++] = gate.n[1]; PL[n++] = gate.n[2]; PL[n++] = -(gate.n[0] * gate.c[0] + gate.n[1] * gate.c[1] + gate.n[2] * gate.c[2]); }
+    for (const p of this.packs) none(p.now);
     for (const h of this.list) {
       const { x, y, z } = h.c; let ok = h.ax < 0 || h.sg * f[12 + h.ax] > h.lim; if (ok && h.max < 1e8) { const a = x - f[12], b = y - f[13], c = z - f[14]; ok = Math.sqrt(a * a + b * b + c * c) - h.r < h.max; }
       for (let i = 0, { lo, hi } = h; ok && i < n; i += 4) { const a = PL[i], b = PL[i + 1], c = PL[i + 2], d = PL[i + 3]; if (a * x + b * y + c * z + d < -h.r || a * (a > 0 ? hi.x : lo.x) + b * (b > 0 ? hi.y : lo.y) + c * (c > 0 ? hi.z : lo.z) + d < -.02) ok = false; } // (the ball around it, then its box: some pieces are a hundred meters long and flat)
       h.m.visible = ok;
-      if (ok && h.two) { let near = 1; if (doors) for (let i = 0; i < 2; i++) { const p = doors[i]; if (!p) continue; const a = x - p.c[0], b = y - p.c[1], c = z - p.c[2], r = h.r + 1.7; if (a * a + b * b + c * c < r * r) near = 0; } h.m.material = h.two[near]; h.m.renderOrder = near ? 0 : 1; } // (the kind with holes goes last, when most of it is already hidden)
+      if (ok && h.two) { let near = 1; if (doors) for (let i = 0; i < 2; i++) { const p = doors[i]; if (!p) continue; const a = x - p.c[0], b = y - p.c[1], c = z - p.c[2], r = h.r + 1.7; if (a * a + b * b + c * c < r * r) near = 0; } h.near = near; h.m.material = h.two[near]; } // (the kind with holes goes last, when most of it is already hidden)
+      if (ok && h.packs) more(h.packs[h.two ? h.near : 0].now, h);
     }
+    for (const p of this.packs) p.mesh.visible = p.now.n > 0;
   }
-  all() { for (const h of this.list) h.m.visible = true; }
+  all() { for (const p of this.packs) none(p.now); for (const h of this.list) { h.m.visible = true; if (h.packs) more(h.packs[h.two ? h.near : 0].now, h); } for (const p of this.packs) p.mesh.visible = p.now.n > 0; }
 }

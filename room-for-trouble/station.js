@@ -179,7 +179,7 @@ export function glows(list) { const n = list.length, p = new Float32Array(n * 18
 // ---------- a whole room ----------
 // tiles come from walls.js, with k: how much light reaches each corner past the walls around it. air(point): is it in the room?
 export function station(L, H, tiles, air, T) {
-  inkFor(Math.floor((T.n || 0) / 5)); const hide = new Culler(), still = (o, mat, two) => inPieces(o).map(q => hide.add(add(q, mat), { two })), mine = ownSigns(H.art && H.art(INK), T.aniso); if (T.mine) { T.mine.map = mine; T.mine.visible = !!mine; }
+  inkFor(Math.floor((T.n || 0) / 5)); const hide = new Culler(), still = (o, mat, two) => inPieces(o).map(q => hide.add(Object.assign(new THREE.Mesh(q, mat), { receiveShadow: true }), { two })), mine = ownSigns(H.art && H.art(INK), T.aniso); if (T.mine) { T.mine.map = mine; T.mine.visible = !!mine; }
   const g = new THREE.Group(), shop = new Shop(), k = shop.k, C = [0, 0, 0, 0], ghosts = S.SOLIDS.filter(b => b.ghost), levels = [...new Set(tiles.filter(t => t.n[1] > .5 && (!t.b.prop || big(t.b)) && !t.b.rug && !t.lit).map(t => Math.round(t.mid[1] * 100) / 100))].sort((a, b) => a - b); let last = null;
   const kindOf = t => {
     if (t.lit) return null; if (t.b.rug || (t.b.prop && !big(t.b))) return 'steel'; const up = t.n[1], fit = S.takes(T.s, t.mid, t.n, last); if (fit) last = fit;
@@ -201,6 +201,7 @@ export function station(L, H, tiles, air, T) {
   let caster = null; const boxes = [...S.SOLIDS.filter(b => b.prop || b.ghost)]; if (boxes.length) { const D = []; for (const b of boxes) { const q = new THREE.BoxGeometry(...[0, 1, 2].map(i => b.max[i] - b.min[i])).toNonIndexed().translate(...[0, 1, 2].map(i => (b.max[i] + b.min[i]) / 2)); D.push(...q.attributes.position.array); q.dispose(); } caster = add(geo({ position: [new Float32Array(D), 3] }), SHADOW, { castShadow: true, receiveShadow: false, visible: false }); }
   // steel and everything else that has a shape. Shiny things care less about where the lamp is
   const shade = (kit, at = null) => bake(kit.one(), lit, at), steel = still(shade(k), T.lux, [T.lux, T.whole]), shape = (kit, to = g, at = null) => { const q = new THREE.Mesh(shade(kit, at), T.whole); q.receiveShadow = true; to.add(q); return q; }; // (whatever moves never has a door in it)
+  hide.pack(add);
   for (const ours of [false, true]) { const o = written(shop.quads.filter(d => isOwn(d.key) === ours), lit); if (o) add(o, ours ? T.mine : T.cards, { renderOrder: 2 }); }
   { const list = [...shop.halos]; if (shop.motes) for (let i = 0; i < shop.motes.n; i++) { const at = shop.motes.at(), b = .2 + .8 * shop.motes.rnd() ** 2; light(at, UP, C); list.push({ at, size: shop.motes.size * (.6 + shop.motes.rnd()), c: [C[0] * b, C[1] * b, C[2] * b], pin: [0, 0, 0, -2], flick: 0 }); }
     if (list.length) add(glows(list), T.halo, { renderOrder: 6, frustumCulled: false }); }
