@@ -1,5 +1,5 @@
-// The pretend player from player.mjs, sitting in the real page. It has no way into the rules: a stick thumb, a looking finger,
-// taps and the on-screen buttons, all sent as touches to whatever is on the screen at that spot. The page does the rest.
+// The pretend player from player.mjs, sitting in the real page. It has no way into the rules: a stick thumb, a looking finger
+// and the on-screen buttons (and taps, with "Touching a wall shoots" switched on), all sent as touches to whatever is on the screen at that spot. The page does the rest.
 import * as S from '../sim.js'; import { LEVELS } from '../levels.js'; import { Player, Stuck, FRAME, f1 } from './player.mjs'; import { SOLVE } from './solve.mjs'; import { dice } from './kit.mjs';
 const $ = id => document.getElementById(id), mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 const STICK = 1, EYE = 2, PRESS = 3, REACH = 46, PER = .0056; // PER: how far the view turns for one point of finger
@@ -20,8 +20,8 @@ export class Thumbs extends Player {
     if (type === 'pointerdown') { this.down.set(id, { x, y, to, t: this.now, moved: 0 }); this.touches++; } else { const f = this.down.get(id); f.moved += Math.abs(x - f.x) + Math.abs(y - f.y); f.x = x; f.y = y; } to.dispatchEvent(e); if (type === 'pointerup') this.down.delete(id);
   }
   lift(id) { const f = this.down.get(id); if (f) this.send('pointerup', id, f.x, f.y); }
-  // a finger that came down a moment ago and hardly moved would count as a tap, so it stays down a little longer
-  letGoOfEye() { const f = this.down.get(EYE); if (f && (f.moved > 14 || this.now - f.t > 300)) this.lift(EYE); }
+  // where a tap shoots, a finger that came down a moment ago and hardly moved would count as one, so it stays down a little longer
+  letGoOfEye() { const f = this.down.get(EYE); if (f && (!this.touch || f.moved > 14 || this.now - f.t > 300)) this.lift(EYE); }
 
   play(inp) {
     const m = Math.hypot(inp.x || 0, inp.y || 0);
@@ -40,7 +40,9 @@ export class Thumbs extends Player {
   // ---------- the same words as the player without a screen, said with a finger ----------
   press(which) { this.settleEye(); this.check(); const had = this.s.held; this.button(which ? 'bb' : 'ba'); this.note(had ? 'throw' : which ? 'Pink button' : 'Yellow button'); this.listen(); this.sign(); return had ? 'throw' : 'shot'; }
   grabButton() { this.settleEye(); const had = this.s.held; this.frame(); if (!had && !$('grab').classList.contains('show')) { this.note('Grab is not showing'); return false; } this.check(); this.button('grab'); const ok = this.s.held !== had; this.note(had ? 'Drop' : ok ? 'Grab ' + this.s.held.name : 'Grab, nothing there'); this.listen(); this.sign(); return ok; }
+  aimAndPress(at, inp = {}) { if (this.p.ground) this.look(at, .012); return super.aimAndPress(at, inp); }
   tap(at, inp = {}) {
+    if (!this.touch) return this.aimAndPress(at, inp);
     let xy = this.screen(at); if (!xy || this.busy(xy)) { this.look(at, .25); xy = this.screen(at); } this.settleEye(); xy = this.screen(at); if (!xy || this.busy(xy)) this.fail('can not reach that spot on the screen: ' + f1(at));
     xy = xy.map(v => v + (Math.random() - .5) * 2 * this.wobble); this.t.draw(); if (document.elementFromPoint(...xy)?.id !== 'touch') this.fail(`something on the screen is in the way at ${xy.map(Math.round)}: ${document.elementFromPoint(...xy)?.id}`);
     const shots = this.seen.launch || 0, held = this.s.held; if (this.down.has(STICK)) this.lift(STICK); this.check(); this.finger = true; this.send('pointerdown', EYE, ...xy); for (let i = 0; i < 4; i++) this.frame(typeof inp === 'function' ? inp() : inp); this.t.draw(); this.finger = false; this.lift(EYE); this.listen(); this.sign();
@@ -50,5 +52,5 @@ export class Thumbs extends Player {
 
 // play one room, start to finish. Hands back what happened in plain text, or why it stopped
 window.playRoom = (name, seed) => {
-  dice(seed); let g; try { g = new Thumbs(name); SOLVE[name](g); if (!g.won) g.fail('not out'); return { ok: true, sec: +g.s.time.toFixed(0), shots: g.s.shots, touches: g.touches, told: g.told }; } catch (e) { return { ok: false, why: (e instanceof Stuck ? '' : e.stack + ' ') + e.message, told: g?.told }; }
+  dice(seed); let g; try { g = new Thumbs(name, { touch: $('tapWall').checked }); SOLVE[name](g); if (!g.won) g.fail('not out'); return { ok: true, sec: +g.s.time.toFixed(0), shots: g.s.shots, touches: g.touches, told: g.told }; } catch (e) { return { ok: false, why: (e instanceof Stuck ? '' : e.stack + ' ') + e.message, told: g?.told }; }
 };

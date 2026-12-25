@@ -38,8 +38,8 @@ export const LEVELS = [
     start: [0, 0, 3.4, 0], look: { wall: 0x8fcabf, floor: 0x5f9a97, ceiling: 0xc4e6dc },
     air: [box(-4, 0, 0, 4, 5, 6), box(-4, -4, -6, 4, 5, 0), box(-4, 0, -11, 4, 5, -6), box(-1, 0, -14, 1, 2.6, -11)], chute: box(-.8, 5, 2.6, .8, 15, 4.2),
     hall: box(-1, 0, -14, 1, 2.6, -11), goal: box(-1, 0, -14, 1, 2.6, -12.3), add: [ghost(1.5, 0, -11, 3.5, .5, -10.48), ghost(2, .5, -11, 2.7, 1.5, -10.5)], // a bench, and somebody on it
-    say: ['Tap the wall on the far side', 'Now tap a wall near you', 'Walk in one, come out the other'],
-    hints: ['The gap is too wide to jump. You have a better way across.', 'Paint one door on a wall on the far side. Tap right on it.', 'Paint the other on any wall beside you, then walk in.'] },
+    say: ['Spray a door on the wall over there', 'Now one on a wall near you', 'Walk in one, come out the other'],
+    hints: ['The gap is too wide to jump. You have a better way across.', 'Paint one door on a wall on the far side.', 'Paint the other on any wall beside you, then walk in.'] },
 
   { name: 'Look up', who: null, teach: 'Floors and ceilings',
     start: [0, 0, 4.6, 0], look: { wall: 0xe9b98c, floor: 0xb87f5c, ceiling: 0xf7dcc0 },
@@ -123,7 +123,7 @@ export const LEVELS = [
     add: [box(-4, 0, 0, 4, 3, 3), box(-4, 0, -24, 4, 3, -13), ...railsZ(-4, -1, -24, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(4, 1, -24, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...roofZ(12, -24, 3, EIGHT), ...railsX(-24, -1, -4, -1, [4.6]), ...railsX(-24, -1, 1, 4, [4.6]), ...railsX(-24, -1, -4, 4, [5.7, 7.85, 10])],
     hall: box(-1, 3, -27, 1, 5.6, -24), goal: box(-1, 3, -27, 1, 5.6, -25.2),
     say: ['That floor is hot. Doors can go on it. You can not', 'Time slows down while you fly', 'Watch for the marker. That is where you come down'],
-    hints: ['The pale wall behind you is your launch wall. Put one door high up on it.', 'Put the other on the hot floor right below the ledge and jump in. You fly, but not far enough.', 'While you are in the air, tap the marker on the floor. You drop into that one with all your speed and come out of the wall again, a lot faster.'] },
+    hints: ['The pale wall behind you is your launch wall. Put one door high up on it.', 'Put the other on the hot floor right below the ledge and jump in. You fly, but not far enough.', 'While you are in the air, shoot the marker on the floor. You drop into that one with all your speed and come out of the wall again, a lot faster.'] },
 
   { name: 'Fall forever', who: null, teach: 'Top speed', fly: true, drop: 38,
     start: [-2.7, 4, -3.4, Math.PI], look: { wall: 0xa79fe0, floor: 0x6f66ad, ceiling: 0xd9d5f6 },
@@ -131,7 +131,7 @@ export const LEVELS = [
     add: [box(-4, 0, -5, 4, 4, 3), box(-4, 0, -27, 4, 6, -16.8), ...EIGHT.map(x => box(x, 0, -16.8, x + .25, .25, -5)), ...railsX(3, 1, -4, 4, [5.6, 7.7, 9.65]), ...railsZ(-4, -1, -27, 3, [1.6, 3.75, 5.9, 8.05, 10.2, 12.35, 13.9]), ...railsZ(4, 1, -27, 3, [1.6, 3.75, 5.9, 8.05, 10.2, 12.35, 13.9]), ...roofZ(15, -27, -5, EIGHT), ...railsX(-27, -1, -4, -1, [7.6]), ...railsX(-27, -1, 1, 4, [7.6]), ...railsX(-27, -1, -4, 4, [8.7, 10.85, 13])],
     hall: box(-1, 6, -30, 1, 8.6, -27), goal: box(-1, 6, -30, 1, 8.6, -28.2),
     say: ['One door below you, one above you', 'You only stop speeding up when you want to'],
-    hints: ['Put a door on the floor and one on the ceiling straight above it. Step in and keep falling.', 'You gain speed every time around. Falling will not get you across by itself, though.', 'While you are falling, face the pale wall and tap high up on it. That moves the top door there, and the next time you hit the bottom one you leave like a cannonball.'] },
+    hints: ['Put a door on the floor and one on the ceiling straight above it. Step in and keep falling.', 'You gain speed every time around. Falling will not get you across by itself, though.', 'While you are falling, face the pale wall and shoot high up on it. That moves the top door there, and the next time you hit the bottom one you leave like a cannonball.'] },
 
   { name: 'Keep going', who: null, teach: 'Gum knows the way',
     start: [0, 2, 1.8, 0], look: { wall: 0x86cdb9, floor: 0x5c9c8b, ceiling: 0xc9ece2 },
@@ -148,7 +148,7 @@ export const LEVELS = [
     add: [box(-4, 0, -3.5, 4, 1, 3), box(-4, 8, -19, 4, 9, -7), box(-4, 0, -11, 4, 1.15, -10.6), ...railsZ(-4, -1, -19, 3, [1.6, 3.75, 5.9, 7.7, 9.2, 10.9, 12.6]), ...railsZ(4, 1, -19, 3, [1.6, 3.75, 5.9, 7.7, 9.2, 10.9, 12.6]), ...roofZ(14, -19, 3, EIGHT), ...roofZ(8, -19, -7, EIGHT), ...railsX(-7, -1, -4, 4, [8.3]), ...railsX(3, 1, -4, 4, [5, 7.15, 9.3, 11.45, 12.9]), ...railsX(-19, -1, -4, 4, [1.6, 3.75, 5.9]), ...railsX(-19, -1, -4, -1, [10.6]), ...railsX(-19, -1, 1, 4, [10.6]), ...railsX(-19, -1, -4, 4, [11.7])],
     hall: box(-1, 9, -22, 1, 11.6, -19), goal: box(-1, 9, -22, 1, 11.6, -20.2), things: [{ kind: 'flop', at: [0, 1, -1.1] }],
     say: ['Now boarding. Please stand in front of Flop'],
-    hints: ['You need to go up a long way. Flop has the speed for that, but he only hits sideways.', 'A door on the floor turns speed along the ground into speed going up.', 'One door on the pale wall first. Stand between Flop and the edge. He slaps you over the fence, and you tap the marker behind it before you land.'] },
+    hints: ['You need to go up a long way. Flop has the speed for that, but he only hits sideways.', 'A door on the floor turns speed along the ground into speed going up.', 'One door on the pale wall first. Stand between Flop and the edge. He slaps you over the fence, and you shoot the marker behind it before you land.'] },
 
   { name: 'Frequent flyer', who: null, teach: 'Turn in mid-air', fly: true, turn: true,
     start: [-2, 2.5, 1.2, 0], look: { wall: 0x8c9bd6, floor: 0x5f6cae, ceiling: 0xcdd5f3 },
@@ -156,7 +156,7 @@ export const LEVELS = [
     add: [box(-4, 0, 0, 0, 2.5, 3), box(9, 0, -12, 19, 2.5, -3), ...railsZ(-4, -1, -3, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(4, 1, -3, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(3, 1, -4, 4, [9.5, 11.4]), ...railsX(-12, -1, -8, 19, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(-3, 1, -8, -4, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(-3, 1, 4, 19, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(-8, -1, -12, -5.8, [1.6, 3.75, 5.9, 8.05, 9.5, 11.4]), ...railsZ(-8, -1, -5.8, -3, [9.5, 11.4]), ...railsZ(19, 1, -12, -6, [4.1]), ...railsZ(19, 1, -4, -3, [4.1]), ...railsZ(19, 1, -12, -3, [5.2, 7.35, 9.5, 11]), ...roofZ(12, -3, 3, EIGHT), ...[-11, -9.75, -8.5, -7.25, -6, -4.75, -3.9].map(z => box(-8, 11.75, z, 19, 12, z + .25))],
     hall: box(19, 2.5, -6, 22, 5.1, -4), goal: box(20.2, 2.5, -6, 22, 5.1, -4),
     say: ['The way out is around the corner', 'Two pale walls'],
-    hints: ['The first jump is the same as always. It only takes you to the corner.', 'Your second launch wall is on the left at the corner. You can only see it once you are flying.', 'Two shots in one flight: tap the marker on the floor, then look left and tap the other pale wall before you land.'] },
+    hints: ['The first jump is the same as always. It only takes you to the corner.', 'Your second launch wall is on the left at the corner. You can only see it once you are flying.', 'Two shots in one flight: shoot the marker on the floor, then look left and shoot the other pale wall before you land.'] },
 
   // ---------- all about the block ----------
   { name: 'Step stool', who: 'block', teach: 'Shoes on',
@@ -181,7 +181,7 @@ export const LEVELS = [
     air: [box(-5, 0, -6, 5, 10, 6), box(-1, 0, -10, 1, 2.6, -6)], crack: [pane(-1.25, 0, -6, 1.25, 2.85, -5.88)], hall: box(-1, 0, -10, 1, 2.6, -6), goal: box(-1, 0, -10, 1, 2.6, -8),
     things: [{ kind: 'block', at: [1.6, .31, 1.6] }],
     say: ['Thick glass. The lamps show how hard you hit it', 'Light all five and it breaks'],
-    hints: ['A throw lights two lamps. A running throw lights three. Falling from the ceiling would light four. So how do you get him going even faster?', 'One door on the floor, one on the ceiling straight above it. Drop him in and he falls forever, faster every time around.', 'While he is falling, tap the wall across from the glass. The top door moves there, and he comes out like a cannonball. Aim a bit higher than the glass.'] },
+    hints: ['A throw lights two lamps. A running throw lights three. Falling from the ceiling would light four. So how do you get him going even faster?', 'One door on the floor, one on the ceiling straight above it. Drop him in and he falls forever, faster every time around.', 'While he is falling, shoot the wall across from the glass, in the color of the door on the ceiling. He comes out like a cannonball. Aim a bit higher than the glass.'] },
 
   { name: 'Catapult', who: 'block', teach: 'Seesaw',
     start: [-3.7, 0, 4.7, -.5], look: { wall: 0xf0b79a, floor: 0xbb7a5a, ceiling: 0xfbe0d2 }, solid: [box(4.15, 0, 4.95, 5, 1.5, 6)],
@@ -240,7 +240,7 @@ export const LEVELS = [
     door: box(-1, 0, -14.6, 1, 2.6, -14.35), hall: box(-1, 0, -17.1, 1, 2.6, -14.1), goal: box(-1, 0, -17.1, 1, 2.6, -15.4),
     things: [{ kind: 'fake', at: [1.4, .31, 1.6] }, { kind: 'block', at: [8.6, .31, -3] }], back: [{ on: box(-6, 6.9, 2.2, -2.8, 9.7, 6), after: 4 }],
     say: ['Two pads. A real block behind the glass. And him', 'He is about to have a long day'],
-    hints: ['Thick glass, so it needs a really fast block. You have a block. Sort of.', 'Loop him from floor to ceiling, then tap the wall across from the glass. The real one is behind it.', 'One pad is in a cage. Nobody can keep an eye on that one, so it gets the real block. Shots fit between the bars: one door on the ceiling in there, one on the floor in front of you, and drop him through.', 'The other pad gets the one who walks off. Put a door on the wall facing him and one on the wall across from the way out, and never stop looking.'] }
+    hints: ['Thick glass, so it needs a really fast block. You have a block. Sort of.', 'Loop him from floor to ceiling, then shoot the wall across from the glass, in the color of the door on the ceiling. The real one is behind it.', 'One pad is in a cage. Nobody can keep an eye on that one, so it gets the real block. Shots fit between the bars: one door on the ceiling in there, one on the floor in front of you, and drop him through.', 'The other pad gets the one who walks off. Put a door on the wall facing him and one on the wall across from the way out, and never stop looking.'] }
 ];
 
 // turn a room's open air into the solid boxes around it

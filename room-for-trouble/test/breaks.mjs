@@ -2,6 +2,7 @@
 // A break that nobody notices is a FAIL: it means that rule isn't really tested.
 //   node test/breaks.mjs              all of them (about 7 minutes)
 //   node test/breaks.mjs glass        only the ones with that word in them, or all the ones a suite should catch: blocks, station, ...
+//   FIND=1 node test/breaks.mjs       runs nothing, only checks that every break still finds the text it wants to break (one second)
 //   COVER=1 node test/breaks.mjs      also lists every test that none of these ever trips. Such a test might not be able to fail at all
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want = (process.argv[2] || '').toLowerCase();
@@ -67,6 +68,9 @@ const BREAKS = [
   ['taps move the portal you left at home', 'hands.js', 'return i < 0 ? which : 1 - i;', 'return which;', 'guide hands'],
   ['time does not ease back in after a menu', 'hands.js', 'if (!this.s.p.ground) this.ease = 1;', '', 'hands'],
   ['every tap is the same color', 'hands.js', 'after(which) { return this.free(1 - which); }', 'after(which) { return this.free(which); }', 'hands', 'taps take turns'],
+  ['touching a wall shoots, asked for or not', 'hands.js', "if (!this.touch) return { did: 'nothing', d };", '', 'hands', 'only looks around'],
+  ['in the air a button only does its own color', 'hands.js', 'if (button && s.flying && (S.LV.fly || this.marked(d))) which = this.pick(d, which);', '', 'hands', 'whichever button'],
+  ['outside a button never helps with the marker', 'hands.js', 'if (button && s.flying && (S.LV.fly || this.marked(d)))', 'if (button && s.flying && S.LV.fly)', 'hands', 'outside, too'],
   ['a tap lands where you look when you let go', 'hands.js', 'if (S.len(q) > .3) d = S.norm(q);', '', 'hands', 'finger came down'],
   ['the marker only counts if you hit it dead on', 'hands.js', [['if (miss < 1.5 || miss < far * .08) return true;', 'if (miss < .05) return true;'], ['h.p[2] - land.p[2]) < 2.6;', 'h.p[2] - land.p[2]) < .05;']], '', 'hands', 'on or near the marker'],
   // outside
@@ -107,6 +111,13 @@ const BREAKS = [
   ['times from the first version are lost', 'saves.js', 'if (/^\\d+$/.test(k)) {', 'if (/^\\d+$/.test(k)) delete best[k]; if (false) {', 'saves'],
   ['what a newer version stored is dropped', 'saves.js', 'const out = { ...d, v: Math.max', 'const out = { v: Math.max', 'saves'],
   ['every save counts your falls again', 'saves.js', 'falls: Math.max(a.falls, b.falls)', 'falls: a.falls + b.falls', 'saves'],
+  ['the switch from before still makes walls shoot', 'saves.js', 'delete out.tap;', 'if (out.tap) out.tapWall = true; delete out.tap;', 'saves', 'touching a wall'],
+  ['two tabs, and the fewest doors are lost', 'saves.js', ', few: quicker(mine.few, theirs.few) };', ' };', 'saves stars'],
+  ['a slow run gets the star for a quick one', 'stars.js', 't <= sec,', 't > 0,', 'stars'],
+  ['only your last run counts for the doors', 'stars.js', '= Math.min(saved.few[name] ?? Infinity, doors);', '= doors;', 'stars'],
+  ['your best time gets worse', 'stars.js', 'saved.best[name] = Math.min(saved.best[name] ?? Infinity, time);', 'saved.best[name] = time;', 'stars'],
+  ['a star nobody can get', 'stars.js', "'Look up': [15, 2]", "'Look up': [15, 1]", 'stars', 'can be had'],
+  ['a time gets rounded your way', 'stars.js', 'Math.ceil(t * 10 - 1e-6)', 'Math.round(t * 10)', 'stars', 'rounded'],
   ['motion switches decide for themselves', 'saves.js', 'bad(); out[k] = null; }', 'bad(); out[k] = false; }', 'saves'],
   // memory
   ['the last game leaks into the next one', 'world.js', '  s.out = { feats: new Set(', '  globalThis.games = (globalThis.games || 0) + 1; if (globalThis.games % 2) Math.random(); s.out = { feats: new Set(', 'perf', 'same luck'],
@@ -168,13 +179,36 @@ const BREAKS = [
   ['you start on the floor and not up in the shaft', 'sim.js', 'y + T.eye + (LV.drop || 0)', 'y + T.eye', 'rooms', '5 push forward'],
   // the coach and the loudspeaker
   ['the coach points at the wrong end of the ceiling', 'coach.js', "at: () => [0, 8, -4.2]", "at: () => [0, 8, 2]", 'coach', 'Look up'],
-  ['the coach skips a step', 'coach.js', "{ do: 'grab', text: 'Now tap him to pick him up'", "{ do: 'none', text: 'Now tap him to pick him up'", 'coach', 'Heavy lifting'],
+  ['the coach skips a step', 'coach.js', "{ do: 'grab', text: c => (c.tap ? 'Now tap him", "{ do: 'none', text: c => (c.tap ? 'Now tap him", 'coach', 'Heavy lifting'],
+  ['the coach names the wrong color', 'coach.js', 'return i < 0 ? 0 : 1 - i; }', 'return i < 0 ? 0 : i; }', 'coach', 'Mind the gap'],
+  ['the coach always thinks you are lined up', 'coach.js', 's.portals = was; return !!ok; }', 's.portals = was; return true; }', 'coach', 'lined up right'],
+  ['the coach does not care whether you can see it', 'coach.js', 'if (k?.from && (this.peek -= dt) <= 0) {', 'if (false) {', 'coach', 'when it goes wrong'],
+  ['nobody helps you out of the gap', 'coach.js', 'const fell = s => feet(s) < -2,', 'const fell = s => feet(s) < -200,', 'coach', 'when it goes wrong'],
+  ['the coach thinks he is still on the scale', 'coach.js', 'this.down = s.pads[0]?.on ? .8 : Math.max(0, this.down - dt);', 'if (s.pads[0]?.on || s.bodies[0]?.c[0] > 2.4) this.down = 1;', 'coach', 'when it goes wrong'],
   ['the coach never leaves', 'coach.js', '(on && STEPS[S.LV.name]) || null', "(on && (STEPS[S.LV.name] || STEPS['Mind the gap'])) || null", 'coach', 'only teaches the first five'],
   ['the coach mixes up left and right', 'coach.js', "c.left ? 'left' : 'right'} thumb to look", "c.left ? 'right' : 'left'} thumb to look", 'coach', 'left-handed'],
   ['Doris never stops talking', 'pa.js', 'const REST = 11,', 'const REST = 0,', 'coach', 'never talks all the time'],
   ['Doris talks over the coach', 'pa.js', "if (busy && this.next.k !== 'enter' && !LOUD.has(this.next.k)) { this.next = null; return; }", '', 'coach', 'she waits'],
   ['Doris keeps the hints to herself', 'pa.js', "this.say('stuck', hints[this.told++]); return;", 'this.told++; return;', 'coach', 'own hints'],
   ['you get taught the same stop again', 'saves.js', 'if (mine.taught || theirs.taught) out.taught = union(mine.taught || [], theirs.taught || []);', '', 'saves', 'teach it again'],
+  // floating outside, and the ray gun
+  ['a jump outside is over in no time', 'sim.js', 'p.light = !!(LV.wide && s.floaty);', 'p.light = false;', 'float'],
+  ['you float in the stops, too', 'sim.js', 'p.light = !!(LV.wide && s.floaty);', 'p.light = !!s.floaty;', 'float'],
+  ['jump off a tower and you float all the way down', 'sim.js', [['if (!p.light || (v < 0 && y < p.from - F.below)) return T.gravity;', 'if (!p.light) return T.gravity;'], ['if (p.light && p.v[1] < 0 && p.e[1] < p.from - T.float.below) p.light = false;', '']], '', 'float'],
+  ['the marker forgets that you float', 'sim.js', 'G = pull(s.p, e[1] + low + (v[1] - G0 * q / 4) * q / 2, v[1] - G0 * q / 2),', 'G = T.gravity,', 'float'],
+  ['the ray gun never runs out', 'sim.js', "if (!(s.kicks > 0)) { s.events.push({ k: 'click' }); return false; }", '', 'float'],
+  ['the ray gun kicks in the stops', 'sim.js', '!!(LV.wide && s.ray && s.p.own', '!!(s.ray && s.p.own', 'float'],
+  ['a kick makes a door as well', 'hands.js', "if (S.kicking(s)) return S.kick(s, d) ? 'kick' : 'click';", 'if (S.kicking(s)) S.kick(s, d);', 'float'],
+  ['thrown by a door, the ray gun kicks instead of making the next one', 'sim.js', 'p.ground = false; p.air = 1; thrown(p); s.trips++;', 'p.ground = false; p.air = 1; s.trips++;', 'float'],
+  ['hammer on the ray gun and you are a rocket', 'sim.js', 'Math.max(0, away) * 0.35 + T.kick', 'Math.max(0, away) + T.kick', 'float'],
+  ['a shot at the ground pushes you under the island', 'sim.js', 'const f = clamp((d[1] + 0.92) / 0.25, 0, 1); d = norm([d[0] * f, d[1], d[2] * f]);', '', 'float'],
+  // what you hear
+  ['music plays down in the stops', 'sound.js', 'if (line !== null) { if (band)', 'if (false) { if (band)', 'under'],
+  ['it drips outside, too', 'sound.js', 'under?.stop(2.4);', '', 'under'],
+  ['the trains stopped running', 'under.js', 'const KINDS = { train, rats, pipe, lamp };', 'const KINDS = { rats, pipe, lamp };', 'under'],
+  ['a rat every second', 'under.js', 'next[k] += rnd(...mix[k]);', 'next[k] += 1;', 'under'],
+  ['everything the phone slept through comes at once', 'under.js', 'if (next[k] < now) next[k] = now + dice();', '', 'under'],
+  ['the music slider switches the drips off', 'sound.js', 'if (!(vol > 0)) {', 'if (!(vol > 0 && loud > 0)) {', 'under'],
   // the tests
   ['a room that no test player knows', 'levels.js', "name: 'Moving day'", "name: 'Moving night'", 'rooms', 'all 25 have']
 ];
@@ -182,6 +216,7 @@ const BREAKS = [
 const run = (dir, suite, only) => new Promise(done => { const p = spawn(process.execPath, [path.join('test', suite + '.test.mjs')], { cwd: dir, env: { ...process.env, QUICK: '1', ONLY: only || '' } }); let out = ''; const t = setTimeout(() => { out += '\nFAIL it never finished'; p.kill('SIGKILL'); }, 240000); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => { clearTimeout(t); done({ code, out }); }); });
 const copy = dir => fs.cpSync(home, dir, { recursive: true, filter: f => !/\/(shots|node_modules)(\/|$)/.test(f) || f === home });
 const todo = BREAKS.filter(b => b[0].toLowerCase().includes(want) || b[4].split(' ').includes(want)), box = fs.mkdtempSync(path.join(os.tmpdir(), 'rft-breaks-')); let missed = 0, n = 0; const COVER = !!process.env.COVER, all = new Set(), tripped = new Set();
+if (process.env.FIND) { for (const [what, file, a, b] of todo) { let text = fs.readFileSync(path.join(home, file), 'utf8'); for (const [from, to] of Array.isArray(a) ? a : [[a, b]]) { if (text.split(from).length !== 2) { missed++; console.log(`FAIL ${what}: ${text.split(from).length - 1} times in ${file}: ${from.slice(0, 90)}`); } text = text.replace(from, () => to); } } console.log(missed ? missed + ' to fix' : `all ${todo.length} still know what to break`); process.exit(missed ? 1 : 0); }
 async function worker(id) {
   while (n < todo.length) {
     const [what, file, a, b, suites, only] = todo[n++], dir = path.join(box, 'w' + id); fs.rmSync(dir, { recursive: true, force: true }); copy(dir); const f = path.join(dir, file); let text = fs.readFileSync(f, 'utf8'), by = '', lost = 0;
@@ -190,6 +225,9 @@ async function worker(id) {
     if (!by) missed++; console.log(by ? 'ok  ' : 'FAIL', what + (by ? `  (caught by ${by})` : `: nobody noticed (${suites})`));
   }
 }
+// a test that fails anyway would "notice" everything, so first they all have to pass with nothing broken
+{ const pairs = [...new Set(todo.flatMap(([, , , , suites, only]) => suites.split(' ').map(s => s + '|' + (only || ''))))].filter(p => p.endsWith('|') || !todo.some(b => b[4].split(' ').includes(p.split('|')[0]) && !b[5])); let i = 0; const dir = path.join(box, 'whole'); copy(dir);
+  await Promise.all([0, 1].map(async () => { while (i < pairs.length) { const [s, only] = pairs[i++].split('|'), r = await run(dir, s, only); if (r.code !== 0 && !/nothing ran/.test(r.out)) { missed++; console.log(`FAIL ${s}${only ? ', ' + only : ''} fails with nothing broken: ${(r.out.split('\n').find(l => l.startsWith('FAIL')) || '').slice(0, 90)}`); } } })); if (missed) { fs.rmSync(box, { recursive: true, force: true }); process.exit(1); } }
 await Promise.all([...Array(Math.max(1, Math.min(4, os.cpus().length))).keys()].map(worker)); fs.rmSync(box, { recursive: true, force: true });
 console.log(missed ? `${missed} of ${todo.length} broken rules went unnoticed` : `all ${todo.length} broken rules got caught`); process.exitCode = missed || !todo.length ? 1 : 0;
 if (COVER) { const never = [...all].filter(t => !tripped.has(t)).sort(); console.log(never.length ? `${never.length} of ${all.size} tests were never tripped:\n  ` + never.join('\n  ') : `every one of the ${all.size} tests got tripped at least once`); }

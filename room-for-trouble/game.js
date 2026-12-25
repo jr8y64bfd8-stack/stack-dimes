@@ -21,6 +21,7 @@ import { STOPS } from './stops.js';
 import { windowGlass } from './fixtures.js';
 import { makeDoors, DOOR, FRONT } from './doors.js';
 import { openSaves, MOTION } from './saves.js';
+import { GOALS, again, bankRun, card, count, goalText, starsAt, total } from './stars.js';
 import { Hands } from './hands.js';
 import { Coach, STEPS } from './coach.js';
 import { Announcer } from './pa.js';
@@ -32,13 +33,13 @@ const { T } = S, $ = id => document.getElementById(id), COLOR = DOOR;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const memory = openSaves(() => localStorage, {
   rooms: LEVELS.map(l => l.name),
-  fresh: { sens: 1, boost: true, tap: true, doris: true, vol: .6, music: .6, track: 'shuffle', left: false, flip: null, steer: null, sway: null, gear: null },
+  fresh: { sens: 1, boost: true, tapWall: false, doris: true, vol: .6, music: .6, track: 'shuffle', left: false, floaty: true, flip: null, steer: null, sway: null, gear: null },
   look: { guns: GUNS.map(g => g.id), looks: LOOKS.map(l => l.id), paints: PAINT.length, skins: SKIN.length, tracks: TRACKS.map(t => t.id) }
 });
 const { set, saved } = memory, save = () => memory.save(), moves = k => set[k] ?? !calm.matches;
 let room = saved.last, s = S.newState(room), guide = new Guide();
-const hands = new Hands(s), coach = new Coach(), doris = new Announcer(); doris.on = set.doris;
-const teach = again => { const n = S.LV.name; coach.left = set.left; if (again) saved.taught = (saved.taught || []).filter(k => k !== n); coach.start(s, !S.LV.wide && !(saved.taught || []).includes(n)); }, taught = () => { if (!coach.list) return; coach.stop(); saved.taught = [...new Set([...(saved.taught || []), S.LV.name])]; save(); };
+const hands = new Hands(s, { touch: set.tapWall }), coach = new Coach(), doris = new Announcer(); doris.on = set.doris;
+const teach = again => { const n = S.LV.name; coach.left = set.left; coach.tap = set.tapWall; if (again) saved.taught = (saved.taught || []).filter(k => k !== n); coach.start(s, !S.LV.wide && !(saved.taught || []).includes(n)); }, taught = () => { if (!coach.list) return; coach.stop(); saved.taught = [...new Set([...(saved.taught || []), S.LV.name])]; save(); };
 
 // ---------- renderer ----------
 const canvas = $('game');
@@ -119,7 +120,7 @@ function buildRoom() {
   for (const t of tiles) { // k: how much light gets to each corner. order: which way to split the square, so the shading runs smooth
     const { n, i, j, mid, at: q } = t, t1 = [0, 0, 0], t2 = [0, 0, 0]; t1[i] = 1; t2[j] = 1; const k = t.k = q.map(v => shade(v, n, t1, t2, mid)); t.order = (k[0] + k[2] > k[1] + k[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0]); if (t.sg < 0) t.order.reverse(); t.lit = S.inside(t.probe, L.hall, .01);
   }
-  if (H) { L.next = LEVELS[room + 1]?.name; dressed = station(L, H, tiles, open, { ...stuff(st, R), n: room, s, talk: who => talkT[who] || 0, calm: () => hands.calm }); world.add(dressed.g); furnish(); return; }
+  if (H) { L.next = LEVELS[room + 1]?.name; dressed = station(L, H, tiles, open, { ...stuff(st, R), n: room, s, talk: who => talkT[who] || 0, calm: () => hands.calm, rumble: () => snd.rumble }); world.add(dressed.g); furnish(); return; }
   for (const { b, ax, n, probe, at: q, k, order, lit } of tiles) {
     const part = b.prop ? parts.props : parts.shell, hot = n[1] > .5 && L.hot.some(h => S.inside(probe, h, .02)), pale = !b.prop && L.paint?.some(h => S.inside(probe, h)), tone = lit ? 0xffe9a8 : hot ? (b.prop ? 0xc93a1c : 0xff6a30) : pale ? 0xffffff : L.fly && b.prop && n[1] > .5 && b.max[0] - b.min[0] > 2 && b.max[2] - b.min[2] > 2 ? C.floor : b.prop ? (n[1] > .5 ? 0xfff4dc : 0xf6e3bd) : n[1] > .5 ? C.floor : n[1] < -.5 ? C.ceiling : C.wall;
     for (const o of order) {
@@ -255,7 +256,7 @@ const outfit = () => ({ gun: set.gear.gun, look: set.gear.look, paint: PAINT[gun
 function wear() {
   const G = set.gear, { paint, suit, skin } = outfit();
   junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms); seat = GUNS.find(g => g.id === G.gun).seat || [0, 0, 1]; gun.scale.setScalar(seat[2]);
-  you?.g.removeFromParent(); you = makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g);
+  you?.g.removeFromParent(); you = makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.ray = G.gun === 'zapper';
 }
 const feel = { kick: [0, 0], back: 0, up: 0, down: 0, tx: 0, ty: 0, aim: 0, sx: 0, sy: 0, spin: 0, spinV: 0, idle: 0, twirl: 0, jam: 0, dip: 0 };
 function moveGun(dt) {
@@ -264,7 +265,7 @@ function moveGun(dt) {
   if (!f.aim) { f.tx *= Math.exp(-6 * dt); f.ty *= Math.exp(-6 * dt); } f.spinV *= Math.exp(-2.6 * dt); f.spin += f.spinV * dt;
   const busy = s.held || Math.hypot(s.p.v[0], s.p.v[2]) > .5 || !s.p.ground || inp.dyaw || inp.dpitch || f.aim; f.idle = busy ? 0 : f.idle + dt; if (f.idle > 11) { f.idle = -6; f.twirl = 1.1; snd.play('throw'); } if (f.twirl > 0 && (f.twirl -= dt) <= 0) { f.twirl = 0; snd.play('grab'); }
   const wide = Math.max(0, Math.min(1, (vw / vh - .6) / 1.2)), sp = hands.calm ? 0 : Math.min(1, Math.hypot(s.p.v[0], s.p.v[2]) / T.walk) * (s.p.ground ? 1 : 0), b = s.p.walk * 3.2, air = s.p.ground ? 0 : Math.max(-.05, Math.min(.05, -s.p.v[1] * .005)), tw = f.twirl ? 1 - f.twirl / 1.1 : 0, shake = f.jam ? Math.sin(f.jam * 60) * .06 : 0, look = Math.sin(Math.PI * tw), both = held.hold.L;
-  gun.position.set(.02 + seat[0] + wide * .2 + Math.sin(b) * .008 * sp + f.sx * .25, -.2 + seat[1] - wide * .015 - f.down * .3 - f.dip * .08 + Math.abs(Math.cos(b)) * .008 * sp + air + look * (both ? .05 : .03) + Math.sin(time.value * 1.6) * .002, -.62 + f.back * .07);
+  gun.position.set(.02 + seat[0] + wide * .2 + Math.sin(b) * .008 * sp + f.sx * .25, -.2 + seat[1] + wide * (seat[1] ? .035 : -.015) - f.down * .3 - f.dip * .08 + Math.abs(Math.cos(b)) * .008 * sp + air + look * (both ? .05 : .03) + Math.sin(time.value * 1.6) * .002, -.62 + f.back * .07);
   gun.rotation.set(.13 + f.ty + f.up * .3 - f.down * .7 + f.sy + (both ? look * .2 : 0), .1 + wide * .16 + f.tx + f.sx + shake + (both ? look * .5 : 0), f.sx * .8 + shake * .5 - (both ? look * .75 : 0), 'YXZ'); spinner.rotation.x = both ? 0 : -tw * Math.PI * 4; // bored: turn it over to look at it, or twirl it if one hand is enough
   held.live(dt, { kick: f.kick, spin: f.spin, spinV: f.spinV, next: hands.next, t: time.value });
 }
@@ -320,6 +321,8 @@ function burst(c, n, r, u, hex, count = 20) {
     live.push({ p: S.add(c, S.add(S.mul(r, a * W), S.mul(u, b * H))), v: S.add(S.mul(n, 1 + Math.random() * 2.5), S.add(S.mul(r, a * 2), S.mul(u, b * 2))), t: 0, d: .35 + Math.random() * .3, k });
   }
 }
+// a ring of light going one way, while you go the other
+function blast(p, d) { const u = S.norm(S.cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), r = S.cross(d, u); for (let i = 0; i < 16 && live.length < 48; i++) { const a = i / 16 * Math.PI * 2, o = S.add(S.mul(u, Math.cos(a)), S.mul(r, Math.sin(a))); live.push({ p: S.add(p, S.mul(o, .06)), v: S.add(S.mul(d, 7 + (i & 1) * 4), S.mul(o, 2.6)), t: 0, d: .34 + (i & 3) * .05, g: 0, k: new THREE.Color(i & 1 ? 0xffffff : 0x8dffb8) }); } }
 function puff(p, d, hex) { const k = new THREE.Color(hex); for (let i = 0; i < 7 && live.length < 48; i++) live.push({ p, v: S.add(S.mul(d, 2 + Math.random() * 3), [Math.random() * 2 - 1, Math.random() * 2, Math.random() * 2 - 1]), t: 0, d: .16 + Math.random() * .16, k }); }
 const PIV = new THREE.Vector3(), EU = new THREE.Euler(), SC = new THREE.Vector3(), QT = new THREE.Quaternion(), AXIS = new THREE.Vector3(0, 0, 1), PUFF = new THREE.Vector3();
 // a pane goes to pieces: flat shards, thrown the way it was hit
@@ -350,7 +353,7 @@ const lens = new THREE.PerspectiveCamera(70, 1, .01, 60);
 let vw = 1, vh = 1, depthMax = 4, kick = 0;
 const PR = [Math.min(2, devicePixelRatio || 1), 1.6, 1.3, 1].filter((v, i, a) => i === 0 || v < a[0]); let prI = 0;
 function resize() {
-  vw = innerWidth; vh = innerHeight; R.setPixelRatio(PR[prI]); R.setSize(vw, vh, false); lens.aspect = handCam.aspect = vw / vh; handCam.updateProjectionMatrix();
+  vw = innerWidth; vh = innerHeight; R.setPixelRatio(PR[prI]); R.setSize(vw, vh, false); lens.aspect = handCam.aspect = vw / vh; handCam.updateProjectionMatrix(); layT = 1; if (!$('rooms').hidden) tiles(); // (sideways the map has longer rows)
 }
 const baseFov = () => vw < vh ? 86 : 64;
 
@@ -408,7 +411,7 @@ function drawView(level, sc, from) {
 }
 let airy = 0, outAt = 0; // 0 standing, 1 in the air
 function pose() {
-  const q = S.eyeQuat(s), e = s.p.e, cam = cams[0];
+  const q = S.eyeQuat(s), tr = hands.calm ? 0 : Math.max(0, snd.rumble - .3) * .008, tv = time.value, e = tr ? S.add(s.p.e, [Math.sin(tv * 71) * tr * .5, Math.sin(tv * 53 + Math.sin(tv * 17)) * tr, 0]) : s.p.e, cam = cams[0]; // (tr: a train goes by behind the wall)
   lens.fov = baseFov() + kick; lens.updateProjectionMatrix(); S.VIEW[1] = Math.tan(lens.fov * Math.PI / 360); S.VIEW[0] = S.VIEW[1] * vw / vh;
   cam.matrixWorld.compose(V3(e), Q.set(...q), ONE); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); cam.projectionMatrix.copy(lens.projectionMatrix); cam.projectionMatrixInverse.copy(lens.projectionMatrixInverse);
   s.portals.forEach((p, i) => {
@@ -521,7 +524,8 @@ function react() {
     if (e.k === 'butt') { snd.play('butt'); feel.dip = 1; kick += 9; }
     if (e.k === 'faint') { snd.play('faint'); }
     if (['bleat', 'meow', 'purr', 'hop', 'nudge', 'twitch'].includes(e.k)) snd.play(e.k, e.n || 0);
-    if (e.k === 'jump') snd.play('jump'); if (e.k === 'card') snd.play('card', e.i); if (e.k === 'ding') snd.play('bell');
+    if (e.k === 'jump') snd.play(e.light ? 'float' : 'jump'); if (e.k === 'click') { snd.play('click'); feel.jam = .22; }
+    if (e.k === 'kick') { snd.play('kick', e.left); feel.kick[0] = feel.kick[1] = 1; feel.back = 2.3; feel.up = 1.7; feel.spinV = 38; feel.dip = .5; kick = Math.max(kick, 7); blast(muzzle(0), e.d); } // (the ray gun in mid-air: it pushes back) if (e.k === 'card') snd.play('card', e.i); if (e.k === 'ding') snd.play('bell');
     if (e.k === 'say') { if (e.who === 'phone') snd.play('pickup'); say(e.who, e.mood, true, e.b, e.n); }
     if (e.k === 'padon') { snd.play('on'); if (e.all) { snd.play('door'); wide = true; } if (e.load === 'block' || e.load === 'fake') say(e.load, 'pad', false, e.b); }
     if (e.k === 'padoff') { snd.play('off'); if (wide) snd.play('door'); wide = false; }
@@ -558,7 +562,7 @@ const swing = d => { const l = S.qRot(S.qConj(S.eyeQuat(s)), d); feel.tx = Math.
 const fired = () => { feel.idle = 0; feel.twirl = 0; ghostT = 0; };
 function fire(which) { if (playing && hands.fire(which) === 'shot') fired(); } // the Yellow and Pink buttons
 function tapAt(x, y, p) { // p: the touch
-  if (!playing) return; const r = hands.tap(rayFrom(x, y), p && p.trip === s.trips ? p.hit : null, set.tap); if (r.did === 'shot') { swing(r.d); fired(); }
+  if (!playing) return; const r = hands.tap(rayFrom(x, y), p && p.trip === s.trips ? p.hit : null); if (r.did === 'shot') { swing(r.d); fired(); }
 }
 const touch = $('touch'), stickEl = $('stick'), knob = stickEl.firstElementChild;
 // Looking around. A slow drag is exact. A quick swipe turns farther and coasts to a stop, so a quarter turn is one flick.
@@ -621,17 +625,18 @@ const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats'], hudEl = do
 const show = id => {
   if (id) snd.hush(); $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
   if (id) aimDoor.visible = false; document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
-  if (stick) endStick(); eyeP = null; keys.clear(); if (id === 'rooms') tiles(); if (id === 'start' || id === 'menu') base = id; if (id === 'settings') { snd.warm(); nameTrack(); }
+  if (stick) endStick(); eyeP = null; keys.clear(); if (id === 'rooms') tiles(); if (id === 'start' || id === 'menu') { base = id; sumUp(); } if (id === 'settings') { snd.warm(); nameTrack(); }
   for (const w of document.querySelectorAll('.warn')) w.hidden = memory.ok; const h = $(id).querySelector('h1'); $('veil').setAttribute('aria-label', h.textContent); h.tabIndex = -1; h.focus({ preventScroll: true }); $('veil').scrollTop = 0; // a screen reader starts at the top of the card
 };
+const sumUp = () => { const n = total(NAMES, saved); for (const k of ['roomsBtn', 'roomsBtn2']) $(k).innerHTML = 'All stops' + (n ? ` <small>${n} ${star(true)}</small>` : ''); };
 let base = 'start'; // the screen that Back goes back to
 let below = 0; // the first card shows the stop from where you'd stand, and not the shaft you're about to fall out of
 const go = () => { wake(); if (below) { s.p.e[1] += below; below = 0; } show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
-const pause = () => { const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; $('teach').hidden = out || !STEPS[S.LV.name] || !!coach.list; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
+const pause = () => { const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; goals($('mGoal')); $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; $('teach').hidden = out || !STEPS[S.LV.name] || !!coach.list; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
 // what you've done outside, and what's left to do
 function feats() {
   const n = homeCount(s), o = s.out, box = $('featList'); box.textContent = ''; $('todoBtn').textContent = `To do: ${o.feats.size} of ${FEATS.length}`; $('featSum').textContent = `${n} of ${lostOnes(s).length} blocks home, ${o.pops.size} of ${WORLD.balloons.length} balloons popped`;
-  const list = document.createElement('ul'); for (const [id, name, what] of FEATS) { const li = document.createElement('li'), b = document.createElement('b'), i = document.createElement('span'), done = o.feats.has(id), best = o.best[name]; li.className = done ? 'done' : ''; b.textContent = name; i.textContent = best ? `Best ${best.toFixed(1)} seconds` : what; li.append(b, i); list.append(li); } box.append(list);
+  for (const [id, name, what] of FEATS) { const li = document.createElement('li'), b = document.createElement('b'), i = document.createElement('span'), done = o.feats.has(id), best = o.best[name]; li.className = done ? 'done' : ''; b.textContent = name; i.textContent = best ? `Best ${best.toFixed(1)} seconds` : what; li.append(b, i); box.append(li); }
 }
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 let told = 0;
@@ -639,7 +644,7 @@ const bank = () => { if (room === OUT && s.out) saved.world = keep(s); }; // put
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
-  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); hands.start(s); teach(); doris.start(n === OUT ? null : s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); dj(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; hands.start(s); teach(); doris.start(n === OUT ? null : s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
@@ -652,18 +657,28 @@ const ready = new Set(); function rehearse() {
   depthMax = 0; draw(); depthMax = was[3]; draw(); cuts[0].material = noseMat; R.render(cutScene[0], cams[0]); // once with something in the way of both, once looking through them, and once with your nose at one
   [s.portals, s.fly, live, depthMax] = was; s.p.e = up; ghost.visible = false; moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
 }
-let named = false; function nameIt() { named = true; $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
+const goals = el => { const nm = NAMES[room], got = room === OUT ? null : starsAt(nm, saved); el.hidden = !got?.[0]; if (el.hidden) return; el.innerHTML = goalText(nm).map((t, i) => `<span>${star(got[i + 1])}${t}</span>`).join(''); };
+let named = false; function nameIt() { named = true; goals($('rGoal')); $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
 const restart = () => { if (room === OUT) { bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
 // the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
-function bankWin() { const nm = LEVELS[room].name; saved.best[nm] = Math.min(saved.best[nm] ?? Infinity, s.time); saved.last = Math.min(LEVELS.length - 1, room + 1); save(); }
+let had = [], bestT = 0, run = [0, 0]; // the stars and the best time you had before, and this run: seconds and doors. (The clock keeps going while the train leaves)
+function bankWin() { const nm = LEVELS[room].name; bestT = saved.best[nm] ?? 0; run = [s.time, s.shots]; had = bankRun(nm, saved, ...run); saved.last = Math.min(LEVELS.length - 1, room + 1); save(); }
 const open = () => LEVELS.map((l, i) => i).filter(i => !saved.best[LEVELS[i].name]); // rooms you haven't finished
+// the three stars on the card. The new ones get sprayed on one at a time
+const NAMES = LEVELS.map(l => l.name), star = on => `<svg class="s${on ? ' on' : ''}" viewBox="0 0 48 48" aria-hidden="true"><use href="#star"/></svg>`;
+let sprays = []; function stars() {
+  const nm = NAMES[room], now = starsAt(nm, saved), texts = card(nm, saved, ...run), box = $('got'); let k = 0; for (const t of sprays.splice(0)) clearTimeout(t); box.textContent = '';
+  now.forEach((yes, i) => { const el = document.createElement('div'), old = yes && had[i]; el.innerHTML = star(old) + '<strong></strong><span></span>'; el.children[1].textContent = texts[i][0]; el.children[2].textContent = texts[i][1]; box.append(el); if (yes && !old) sprays.push(setTimeout(() => { el.firstChild.classList.add('on', 'new'); snd.play('star', i); }, 420 + 430 * k++)); });
+  box.setAttribute('aria-label', `${count(now)} of 3 stars. ${texts.slice(1).map(t => t.join(', ')).join('. ')}`); $('replay').textContent = again(nm, saved);
+}
 function showWin() {
-  const t = s.time, end = room + 1 >= LEVELS.length, left = open(), miss = $('missBtn'); miss.hidden = !end || !left.length; if (left.length) miss.textContent = `Go back to stop ${left[0] + 1}`;
-  $('wHead').textContent = end && !left.length ? `All ${LEVELS.length} stops done` : `Stop ${room + 1} done`; $('wTime').textContent = clock(t); $('wShots').textContent = s.shots; $('wTop').textContent = Math.round(s.top * 2.237) + ' mph';
-  $('wNote').textContent = !end ? `Next stop: ${LEVELS[room + 1].name}${LEVELS[room + 1].who ? '. Good luck.' : ''}` : left.length ? `${LEVELS.length - left.length} of ${LEVELS.length} stops finished. ${left.length === 1 ? 'Only one left' : `${left.length} are still waiting for you`}: ${left.slice(0, 6).map(i => i + 1).join(', ')}${left.length > 6 ? ' and more' : ''}.` : 'That was every stop so far. There is a whole world outside.';
+  const t = run[0], all = total(NAMES, saved), end = room + 1 >= LEVELS.length, left = open(), miss = $('missBtn'); miss.hidden = !end || !left.length; if (left.length) miss.textContent = `Go back to stop ${left[0] + 1}`;
+  $('wHead').textContent = end && !left.length ? `All ${LEVELS.length} stops done` : `Stop ${room + 1} done`; stars(); $('wTop').textContent = `Top speed ${Math.round(s.top * 2.237)} mph${bestT && t < bestT ? '. Your best time so far' : ''}`;
+  $('wNote').textContent = !end ? `Next stop: ${LEVELS[room + 1].name}${LEVELS[room + 1].who ? '. Good luck.' : ''}` : left.length ? `${LEVELS.length - left.length} of ${LEVELS.length} stops finished. ${left.length === 1 ? 'Only one left' : `${left.length} are still waiting for you`}: ${left.slice(0, 6).map(i => i + 1).join(', ')}${left.length > 6 ? ' and more' : ''}.` : all < LEVELS.length * 3 ? `That was every stop so far. ${LEVELS.length * 3 - all} stars are still out there, and so is a whole world.` : 'Every stop, every star. There is a whole world outside.';
   $('nextBtn').textContent = end ? 'Go outside' : 'Next stop'; show('win');
 }
-function tiles() { for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; const up = Math.floor(i / 5), back = up & 1, last = i === LEVELS.length - 1; b.className = 'tile' + (i === room ? ' at' : '') + (t ? ' done' : '') + (i ? '' : ' first') + (last ? back ? ' last back' : ' last' : i % 5 === 4 ? ' turn ' + (back ? 'l' : 'r') : '') + (i && i % 5 === 0 ? ' from ' + (back ? 'r' : 'l') : ''); b.style.gridArea = `${up + 1}/${back ? 5 - i % 5 : i % 5 + 1}`; b.innerHTML = '<b></b><i></i>'; b.children[0].textContent = i + 1; b.children[1].textContent = t ? clock(t) : 'new'; b.setAttribute('aria-label', `Stop ${i + 1}, ${l.name}. ${t ? 'Best time ' + clock(t) : 'Not finished yet'}`); if (i === room) b.setAttribute('aria-current', 'true'); b.onclick = () => { load(i); go(); }; el.append(b); }); } }
+const sideways = () => matchMedia('(orientation:landscape) and (max-height:540px)').matches; // (the same question the styles ask)
+function tiles() { const W = sideways() ? 9 : 5; $('sum').innerHTML = `${total(NAMES, saved)} of ${NAMES.length * 3} ${star(true)}`; for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; el.style.setProperty('--per', W); LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; const up = Math.floor(i / W), back = up & 1, last = i === LEVELS.length - 1; b.className = 'tile' + (i === room ? ' at' : '') + (t ? ' done' : '') + (i ? '' : ' first') + (last ? back ? ' last back' : ' last' : i % W === W - 1 ? ' turn ' + (back ? 'l' : 'r') : '') + (i && i % W === 0 ? ' from ' + (back ? 'r' : 'l') : ''); b.style.gridArea = `${up + 1}/${back ? W - i % W : i % W + 1}`; const got = starsAt(l.name, saved); b.innerHTML = `<b></b><em>${t ? got.map(star).join('') : ''}</em><i></i>`; b.children[0].textContent = i + 1; b.children[2].textContent = t ? clock(t) : 'new'; b.setAttribute('aria-label', `Stop ${i + 1}, ${l.name}. ${t ? `Best time ${clock(t)}, ${count(got)} of 3 stars` : 'Not finished yet'}`); if (i === room) b.setAttribute('aria-current', 'true'); b.onclick = () => { load(i); go(); }; el.append(b); }); } }
 $('play').onclick = go; $('resume').onclick = go; $('again').onclick = restart; $('replay').onclick = restart; $('menuBtn').onclick = pause; $('missBtn').onclick = () => { load(open()[0] ?? 0); go(); }; $('nextBtn').onclick = e => { if (room + 1 >= LEVELS.length) return walkOut(e); load(room + 1); go(); }; $('roamBtn').onclick = $('roamBtn2').onclick = walkOut; $('callBtn').onclick = () => { wake(); if (playing && s.out) call(s); };
 $('tell').onclick = () => { told++; tellHint(); }; $('teach').onclick = () => { teach(true); go(); };
 for (const [id, to] of [['roomsBtn', 'rooms'], ['roomsBtn2', 'rooms'], ['setBtn', 'settings'], ['setBtn2', 'settings'], ['todoBtn', 'feats']]) $(id).onclick = () => { wake(); show(to); }; $('roomsBack').onclick = $('setBack').onclick = $('featsBack').onclick = () => show(base); $('roamBtn').hidden = $('roamBtn2').hidden = false;
@@ -687,52 +702,57 @@ function tune(on) { tuning = on; $('lookBar').hidden = !on; document.body.classL
 function sens(v) { set.sens = Math.round(Math.max(.4, Math.min(3, v)) * 10) / 10; $('sens').value = set.sens; $('sensV').textContent = $('lookV').textContent = set.sens.toFixed(1) + 'x'; }
 $('lookBtn').onclick = () => tune(true); $('lookDone').onclick = () => tune(false); $('slower').onclick = () => { sens(set.sens - .1); save(); }; $('faster').onclick = () => { sens(set.sens + .1); save(); };
 $('boost').checked = set.boost; $('boost').onchange = e => { set.boost = e.target.checked; save(); }; sens(set.sens);
-$('tap').checked = set.tap; $('doris').checked = set.doris; $('doris').onchange = e => { set.doris = doris.on = e.target.checked; if (!doris.on) doris.now = doris.next = null; save(); };
+$('floaty').checked = set.floaty; $('floaty').onchange = e => { set.floaty = s.floaty = e.target.checked; save(); }; $('tapWall').checked = set.tapWall; $('doris').checked = set.doris; $('doris').onchange = e => { set.doris = doris.on = e.target.checked; if (!doris.on) doris.now = doris.next = null; save(); };
 // what moves by itself. Until you touch a switch it does what the phone's Reduce Motion setting says
 const motion = () => { s.flips = moves('flip'); hands.steer = moves('steer'); hands.calm = !moves('sway'); for (const k of MOTION) $(k).checked = moves(k); };
 for (const k of MOTION) $(k).onchange = e => { set[k] = e.target.checked; motion(); save(); }; calm.addEventListener?.('change', motion); motion();
-const side = () => { document.body.classList.toggle('left', set.left); $('how').textContent = set.left ? 'Right thumb walks, left thumb looks.' : 'Left thumb walks, right thumb looks.'; if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = e.target.checked; side(); save(); }; side();
-$('sens').oninput = e => { sens(+e.target.value); save(); }; $('tap').onchange = e => { set.tap = e.target.checked; save(); };
+const howTo = () => { $('how').textContent = `${set.left ? 'Right thumb walks, left thumb looks.' : 'Left thumb walks, right thumb looks.'}${set.tapWall ? ' A tap on a wall shoots.' : ''}`; };
+const side = () => { document.body.classList.toggle('left', set.left); howTo(); if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = e.target.checked; side(); save(); }; side();
+$('sens').oninput = e => { sens(+e.target.value); save(); }; $('tapWall').onchange = e => { set.tapWall = hands.touch = coach.tap = e.target.checked; howTo(); save(); };
 $('vol').value = set.vol; $('vol').oninput = e => { set.vol = +e.target.value; snd.volume(set.vol); save(); }; $('vol').onchange = () => { wake(); snd.play('launch', 0, set.gear.gun); setTimeout(() => snd.play('shoot', 0), 160); };
 $('mus').value = set.music; $('mus').oninput = e => { set.music = +e.target.value; wake(); snd.music(set.music); nameTrack(); save(); };
 
-// which track plays. Left on shuffle, every five rooms have their own pair, and it changes after a few minutes
-const MIX = [['drift', 'light'], ['light', 'ice'], ['ice', 'choir'], ['choir', 'dark'], ['dark', 'whale']]; let song = '', songT = 0;
-function dj() {
-  let id = set.track; if (id === 'shuffle') { const two = room === OUT ? ['whale', 'drift', 'light', 'dark'] : MIX[Math.min(MIX.length - 1, Math.floor(room / 5))]; id = two.includes(song) && songT < 380 ? song : two[(two.indexOf(song) + 1) % two.length]; }
+// what you hear while nothing happens: drips, trains and rats at the stops, music outside and only there.
+// Left on shuffle the track changes every time you go out, and every few minutes
+const MIX = ['whale', 'drift', 'light', 'choir', 'ice', 'dark']; let song = '', songT = 0;
+const hear = () => { snd.scene(room === OUT ? null : Math.floor(room / 5)); dj(room === OUT); };
+function dj(next = false) {
+  let id = set.track; if (id === 'shuffle') id = MIX.includes(song) && !next ? song : MIX[(MIX.indexOf(song) + 1) % MIX.length];
   if (id !== song) { song = id; songT = 0; snd.track(id); } nameTrack();
 }
 const nameTrack = () => {
-  const n = TRACKS.find(t => t.id === song)?.name || '', o = $('trackV'), soon = set.music > 0 && ac() && !snd.band; o.textContent = set.track === 'shuffle' ? 'Shuffle' : n;
-  if (set.track === 'shuffle' || soon) { const i = document.createElement('small'); i.textContent = soon ? 'Getting ready' : n; o.append(i); } if (soon && !$('settings').hidden) setTimeout(nameTrack, 250);
+  const n = TRACKS.find(t => t.id === song)?.name || '', o = $('trackV'), soon = room === OUT && set.music > 0 && ac() && !snd.band; o.textContent = set.track === 'shuffle' ? 'Shuffle' : n;
+  if (soon || (set.track === 'shuffle' && room === OUT)) { const i = document.createElement('small'); i.textContent = soon ? 'Getting ready' : n; o.append(i); } if (soon && !$('settings').hidden) setTimeout(nameTrack, 250);
 };
 const ac = () => snd.awake; // has the phone let us make a sound yet?
 function flip(k) { const all = ['shuffle', ...TRACKS.map(t => t.id)]; set.track = all[(all.indexOf(set.track) + k + all.length) % all.length]; wake(); dj(); save(); }
 $('trackL').onclick = () => flip(-1); $('trackR').onclick = () => flip(1); if (set.track !== 'shuffle' && !TRACKS.some(t => t.id === set.track)) set.track = 'shuffle';
 
-let hintNow = null, ghostT = 0, heldT = 0;
+let hintNow = null, ghostT = 0, heldT = 0, puffs = -1;
 function hud(dt) {
   const can = S.canGrab(s), b = $('grab'); b.classList.toggle('show', !!(s.held || can)); const w = s.held ? 'Drop' : 'Grab'; if (b.textContent !== w) b.textContent = w;
   document.body.classList.toggle('hold', !!s.held); const y = s.held ? 'Throw' : 'Yellow'; if ($('ba').textContent !== y) $('ba').textContent = y;
   $('cross').classList.toggle('k', !!hands.next);
-  shoutT -= dt; const L = S.LV; if (L.wide) tally(dt); const i = L.wide ? -1 : !room ? (s.trips ? 3 : s.portals[0] && s.portals[1] ? 2 : s.shots ? 1 : 0) : s.time < 2.4 ? -1 : Math.floor((s.time - 2.4) / 6.5), h = shoutT > 0 ? shout : L.wide ? guide.line(s, hands, dt) : s.held && s.time < 200 && (heldT += dt) < 5 ? 'Tap to throw. Drop sets it down' : L.say[i] || (s.time > 75 && s.time < 83 && !s.won ? 'Stuck? There are hints in the menu' : '');
-  const say2 = coach.list && !(shoutT > 0) ? '' : h; if (say2 !== hintNow) { hintNow = say2; $('hint').textContent = say2; $('hint').style.visibility = say2 ? 'visible' : 'hidden'; layT = 1; } showCoach(dt); showDoris();
+  shoutT -= dt; const L = S.LV; if (L.wide) tally(dt); const i = L.wide ? -1 : !room ? (s.trips ? 3 : s.portals[0] && s.portals[1] ? 2 : s.shots ? 1 : 0) : s.time < 2.4 ? -1 : Math.floor((s.time - 2.4) / 6.5), h = shoutT > 0 ? shout : L.wide ? guide.line(s, hands, dt) : s.held && s.time < 200 && (heldT += dt) < 5 ? (set.tapWall ? 'Tap to throw. Drop sets it down' : 'Drop sets it down. Throw does what it says') : L.say[i] || (s.time > 75 && s.time < 83 && !s.won ? 'Stuck? There are hints in the menu' : '');
+  const say2 = coach.list && !(shoutT > 0) ? '' : h; if (say2 !== hintNow) { hintNow = say2; $('hint').textContent = say2; $('hint').style.visibility = say2 ? 'visible' : 'hidden'; layT = 1; } showCoach(dt); showDoris(); const hot = onIt ? coach.which : L.fly && s.flying && hands.mark ? hands.next : -1; $('ba').classList.toggle('now', hot === 0); $('bb').classList.toggle('now', hot === 1); // (this one, now)
+  { const n = S.kicking(s) ? s.kicks : -1, el = $('puffs'); if (n !== puffs) { puffs = n; el.hidden = n < 0; [...el.children].forEach((d, i) => d.classList.toggle('off', i >= n)); } } // (how many kicks the ray gun has left)
   if ((ghostT -= dt) <= 0) { // where would a shot at the middle of the screen land?
-    ghostT = .09; const a = S.aim(s, hands.next, s.p.e, S.forward(s)); ghost.visible = !!a.spot && a.hit.dist > .6 && !s.held && !spot.visible; if (L.fly && a.hit) hands.next = hands.colorFor(a.hit.n); if (a.spot) { basis(a.spot, 1, ghost.matrix); ghost.material.color.setHex(COLOR[hands.next]); }
+    ghostT = .09; const a = S.aim(s, hands.next, s.p.e, S.forward(s)); ghost.visible = !!a.spot && a.hit.dist > .6 && !s.held && !spot.visible && !S.kicking(s); if (L.fly && a.hit) hands.next = hands.colorFor(a.hit.n); if (a.spot) { basis(a.spot, 1, ghost.matrix); ghost.material.color.setHex(COLOR[hands.next]); }
   }
 }
 
 // the coach: a card with one thing to do, a finger that shows how, and something pointing at where
-const aimV = new THREE.Vector4(), aimDoor = new THREE.Mesh(ghost.geometry, ghost.material.clone()); aimDoor.material.onBeforeCompile = ghost.material.onBeforeCompile; st(aimDoor.material); aimDoor.matrixAutoUpdate = false; aimDoor.renderOrder = 8; aimDoor.visible = false; scene.add(aimDoor); let coachAt = '', aimT = 0, layT = 0;
+const aimV = new THREE.Vector4(), aimDoor = new THREE.Mesh(ghost.geometry, ghost.material.clone()); aimDoor.material.onBeforeCompile = ghost.material.onBeforeCompile; st(aimDoor.material); aimDoor.matrixAutoUpdate = false; aimDoor.renderOrder = 8; aimDoor.visible = false; scene.add(aimDoor); let coachAt = '', aimT = 0, layT = 0, onIt = false; // onIt: the shot you're lined up for is the one the coach wants
 function onScreen(p) { aimV.set(...p, 1).applyMatrix4(cams[0].matrixWorldInverse); const back = aimV.z > 0; aimV.applyMatrix4(cams[0].projectionMatrix); const w = Math.abs(aimV.w || 1); return { x: aimV.x / w * vw / 2, y: -aimV.y / w * vh / 2, back }; } // from the middle, in points
 function showCoach(dt) {
-  const n = shoutT > 0 || s.time < 2.2 ? null : coach.now, card = $('coach'), key = n ? n.step + n.text : ''; if (key !== coachAt) { coachAt = key; card.hidden = !n; if (n) { card.firstElementChild.textContent = n.text; snd.play('pat', .3); } layT = 1; }
-  const arrow = $('aim'), hand = $('finger'); let show = '', at = null; if (n) { const b = id => { const r = $(id).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-    if (n.do === 'look') { show = 'look'; at = [vw * (set.left ? .27 : .73), vh * .5]; } else if (n.do === 'walk') { show = 'walk'; at = b('stick'); } else if (n.do === 'drop' && s.held && (!n.at || Math.hypot(n.at[0] - s.p.e[0], n.at[2] - s.p.e[2]) < 1.9)) { show = 'tap'; at = b('grab'); } }
-  const p = n?.at && !at ? onScreen(n.at) : null, taps = n && (n.do === 'door' || n.do === 'grab'); let off = false; if (p) { const X = vw / 2 - 34, top = vh / 2 - 130, low = vh / 2 - (vh > 500 ? 190 : 60); off = p.back || Math.abs(p.x) > X || -p.y > top || p.y > low; if (p.back) { p.x = -p.x || 1; p.y = -p.y; } if (off) { const k = 1 / Math.max(Math.abs(p.x) / X, p.y < 0 ? -p.y / top : p.y / low, 1e-3); p.x *= k; p.y *= k; } if (taps && !off) { show = 'tap'; at = [vw / 2 + p.x, vh / 2 + p.y]; } }
+  const n = shoutT > 0 || s.time < 2.2 ? null : coach.now, card = $('coach'), key = n ? n.step + n.text : ''; if (key !== coachAt) { coachAt = key; card.hidden = !n; if (n) { card.firstElementChild.replaceChildren(...n.text.split(/\b(Yellow|Pink)\b/).map(w => { if (w !== 'Yellow' && w !== 'Pink') return w; const i = document.createElement('i'); i.className = i.textContent = w; return i; })); snd.play('pat', .3); } layT = 1; }
+  const arrow = $('aim'), hand = $('finger'), side = [vw * (set.left ? .27 : .73), vh * .5], by = !set.tapWall; let show = '', at = null; if (n) { const b = id => { const r = $(id).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    if (n.do === 'look') { show = 'look'; at = side; } else if (n.do === 'walk') { show = 'walk'; at = b('stick'); } else if (n.do === 'drop' && s.held && (!n.at || Math.hypot(n.at[0] - s.p.e[0], n.at[2] - s.p.e[2]) < 1.9)) { show = 'tap'; at = b('grab'); }
+    else if (by && n.do === 'door' && onIt) { show = 'tap'; at = b(n.which ? 'bb' : 'ba'); } else if (by && n.do === 'grab' && S.canGrab(s)) { show = 'tap'; at = b('grab'); } }
+  const p = n?.at && !at ? onScreen(n.at) : null, taps = !by && n && (n.do === 'door' || n.do === 'grab'); let off = false; if (p) { const X = vw / 2 - 34, top = vh / 2 - 130, low = vh / 2 - (vh > 500 ? 190 : 60); off = p.back || Math.abs(p.x) > X || -p.y > top || p.y > low; if (p.back) { p.x = -p.x || 1; p.y = -p.y; } if (off) { const k = 1 / Math.max(Math.abs(p.x) / X, p.y < 0 ? -p.y / top : p.y / low, 1e-3); p.x *= k; p.y *= k; } if (taps && !off) { show = 'tap'; at = [vw / 2 + p.x, vh / 2 + p.y]; } if (by && n.do === 'door' && off) { show = 'look'; at = side; } }
   arrow.hidden = !p || (taps && !off); if (!arrow.hidden) { arrow.classList.toggle('off', off); arrow.style.transform = `translate(${vw / 2 + p.x}px,${vh / 2 + p.y}px) rotate(${off ? Math.atan2(-p.x, p.y) : 0}rad)`; }
   if (hand.dataset.how !== show) { hand.dataset.how = show; hand.toggleAttribute('hidden', !show); hand.setAttribute('class', show); } if (at) hand.style.transform = `translate(${at[0]}px,${at[1]}px)`;
-  if ((aimT -= dt) <= 0) { aimT = .2; let spot = null; if (n?.do === 'door' && n.at) { const d = S.sub(n.at, s.p.e), a = S.aim(s, hands.next, s.p.e, S.norm(d)); if (a.spot && S.len(S.sub(a.spot.c, n.at)) < 1.4) spot = a.spot; } aimDoor.visible = !!spot; if (spot) { basis(spot, 1, aimDoor.matrix); aimDoor.material.color.setHex(COLOR[hands.next]); } } if (aimDoor.visible) aimDoor.material.opacity = .55 + .4 * Math.sin(time.value * 5);
+  if ((aimT -= dt) <= 0) { aimT = .15; let spot = null; onIt = false; if (by && n?.do === 'door') { hands.next = n.which; onIt = coach.fits(S.aim(s, n.which, s.p.e, S.forward(s)).spot); } if (n?.do === 'door' && n.at) { const d = S.sub(n.at, s.p.e), a = S.aim(s, hands.next, s.p.e, S.norm(d)); if (a.spot && S.len(S.sub(a.spot.c, n.at)) < 1.4) spot = a.spot; } aimDoor.visible = !!spot; if (spot) { basis(spot, 1, aimDoor.matrix); aimDoor.material.color.setHex(COLOR[hands.next]); } } if (aimDoor.visible) aimDoor.material.opacity = .55 + .4 * Math.sin(time.value * 5);
 }
 $('skip').onclick = () => { wake(); taught(); aimDoor.visible = false; };
 // Doris, on her sign
@@ -764,26 +784,26 @@ function tick(dt) {
   const k = c => keys.has(c) ? 1 : 0, kx = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), ky = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown');
   turnHead(dt);
   if (tuning) { s.p.yaw += inp.dyaw; s.p.pitch = Math.max(-1.5, Math.min(1.5, s.p.pitch + inp.dpitch)); moveGun(dt); inp.dyaw = inp.dpitch = 0; return; } // setting the look speed: the room holds still, only your head moves
-  hands.frame(dt, { x: stick ? inp.x : kx, y: stick ? inp.y : ky, dyaw: inp.dyaw, dpitch: inp.dpitch, jump: inp.jump }, !!eyeP); snd.time(hands.speed); if ((songT += dt) > 380) dj();
+  hands.frame(dt, { x: stick ? inp.x : kx, y: stick ? inp.y : ky, dyaw: inp.dyaw, dpitch: inp.dpitch, jump: inp.jump }, !!eyeP); snd.time(hands.speed); if (S.LV.wide && (songT += dt) > 380) dj(true);
   coach.frame(dt, Math.abs(inp.dyaw) + Math.abs(inp.dpitch)); doris.tick(dt, { busy: !!coach.now, moving: !!stick || !!eyeP || kx || ky || !s.p.ground }); showLanding(); embers(dt); react(); moveGun(dt); fittings(dt); hud(dt); moveBubbles(dt); inp.dyaw = inp.dpitch = 0; inp.jump = false;
   const sp = S.len(s.p.v), want = hands.speed < .8 ? -5 : Math.max(0, Math.min(12, (sp - 6) * .8)); kick = hands.calm ? 0 : kick + (want - kick) * Math.min(1, dt * 7);
 }
-let was = 0, useless = 0, pinned = 0, worst = 0;
+let was = 0, useless = 0, pinned = 0, worst = 0, busy = 0; // busy: how long our own work took, out of the 16.7 ms there are for one picture
 function pace(ms) { // drop sharpness if the phone can't keep up, and bring it back when it can
-  fN++; fT += ms; worst = Math.max(worst, ms); if (fT < 1000) return; const fps = fN * 1000 / fT; fN = fT = 0; $('fps').textContent = Math.round(fps) + ' fps' + (worst > 45 ? ' · hitch ' + Math.round(worst) : '') + (prI ? ' · ' + PR[prI] + 'x' : ''); worst = 0;
+  fN++; fT += ms; worst = Math.max(worst, ms); if (fT < 1000) return; const fps = fN * 1000 / fT; $('fps').textContent = `${Math.round(fps)} fps · ${(busy / fN).toFixed(1)} ms` + (worst > 45 ? ' · hitch ' + Math.round(worst) : '') + (prI ? ' · ' + PR[prI] + 'x' : ''); fN = fT = busy = worst = 0;
   if (pinned > 0) { pinned--; return; }
   if (was) { useless = fps < was * 1.07 ? useless + 1 : 0; was = 0; if (useless >= 2) { useless = 0; prI = 0; depthMax = S.LV.wide ? 3 : 4; pinned = 90; resize(); return; } } // blurrier didn't make it faster, so the picture isn't what's slow
   if (fps < 50) { fast = 0; if (++slow >= (prI ? 2 : 1)) { slow = 0; if (prI < PR.length - 1) { was = fps; prI = Math.min(PR.length - 1, prI + (fps < 36 ? 2 : 1)); hold = Math.min(60, hold * 2); resize(); } else depthMax = Math.max(2, depthMax - 1); } }
   else { slow = 0; if (fps > 57 && prI && ++fast >= hold) { fast = 0; prI--; resize(); } }
 }
 function loop(now) {
-  requestAnimationFrame(loop); const ms = last ? now - last : 16; last = now;
+  requestAnimationFrame(loop); const ms = last ? now - last : 16, t0 = performance.now(); last = now;
   if (dressing) { const b = $('gearBar').getBoundingClientRect(), side = b.height > vh * .8; locker.tick(Math.min(.05, ms / 1000)); locker.draw(vw, vh, side ? { right: b.width, bottom: 0 } : { right: 0, bottom: b.height }); return; }
   if (tuning) tick(Math.min(.05, ms / 1000));
   if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += .016;
-  draw();
+  draw(); busy += performance.now() - t0;
 }
-teach(); doris.start(s); wear(); buildRoom(); stock(); dj(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; addEventListener('resize', resize); fittings(0); rehearse(); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
+teach(); doris.start(s); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; sumUp(); addEventListener('resize', resize); fittings(0); rehearse(); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;

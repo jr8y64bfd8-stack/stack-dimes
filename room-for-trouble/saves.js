@@ -30,6 +30,12 @@ const pickTimes = (v, bad) => { // names and best times, in seconds
   for (const [k, t] of Object.entries(v)) if (isName(k) && inside(t, .01, 1e6)) out[k] = t; else bad();
   return out;
 };
+const pickCounts = (v, bad) => { // names and the fewest doors it took. None at all is a real answer
+  const out = {}; if (v === undefined) return out;
+  if (!isObj(v)) { bad(); return out; }
+  for (const [k, n] of Object.entries(v)) if (isName(k) && Number.isInteger(n) && n >= 0 && n < 1e5) out[k] = n; else bad();
+  return out;
+};
 const pickSpots = (v, bad) => { // names and places
   const out = {}; if (v === undefined) return out;
   if (!isObj(v)) { bad(); return out; }
@@ -65,14 +71,14 @@ export function mendSave(d, rooms, bad = () => {}) {
     if (last !== undefined) bad();
     last = rooms.reduce((at, n, i) => best[n] ? i + 1 : at, 0);
   }
-  const out = { ...d, v: Math.max(VERSION, inside(d.v, 0, 1e6) ? d.v : 0), best, last: Math.min(rooms.length - 1, last) };
+  const out = { ...d, v: Math.max(VERSION, inside(d.v, 0, 1e6) ? d.v : 0), best, few: pickCounts(d.few, bad), last: Math.min(rooms.length - 1, last) };
   if (d.taught !== undefined) out.taught = pickList(d.taught, isName, bad); // stops where nobody has to point at things anymore
   if (d.world !== undefined) out.world = mendWorld(d.world, bad);
   return out;
 }
 // mine is this tab's, theirs is what's stored. Where you are comes from mine, what you've done comes from both
 export const merge = (mine, theirs) => {
-  const out = { ...theirs, ...mine, v: Math.max(mine.v, theirs.v), best: quicker(mine.best, theirs.best) };
+  const out = { ...theirs, ...mine, v: Math.max(mine.v, theirs.v), best: quicker(mine.best, theirs.best), few: quicker(mine.few, theirs.few) };
   if (mine.taught || theirs.taught) out.taught = union(mine.taught || [], theirs.taught || []);
   if (mine.world && theirs.world) out.world = mergeWorld(mine.world, theirs.world); else if (theirs.world || mine.world) out.world = mine.world || theirs.world;
   return out;
@@ -84,6 +90,7 @@ export const MOTION = ['flip', 'steer', 'sway'];
 export function mendSet(d, fresh, look, bad = () => {}) {
   const out = { ...fresh, ...d };
   if (d.snd === false) out.vol = 0; delete out.snd; // the old on and off switch
+  delete out.tap; // so is this one. Touching a wall used to shoot unless you turned it off, now it doesn't unless you turn it on (tapWall)
   for (const [k, lo, hi] of [['sens', .4, 3], ['vol', 0, 1], ['music', 0, 1]]) if (!inside(out[k], lo, hi)) { bad(); out[k] = fresh[k]; }
   for (const k in fresh) if (typeof fresh[k] === 'boolean' && typeof out[k] !== 'boolean') { bad(); out[k] = fresh[k]; }
   for (const k of MOTION) if (out[k] !== null && typeof out[k] !== 'boolean') { if (out[k] !== undefined) bad(); out[k] = null; }

@@ -207,7 +207,7 @@ export function station(L, H, tiles, air, T) {
   if (shop.beams.length) { const p = [], u = [], c = [], f = []; for (const d of shop.beams) for (const [i, a] of [[0, [0, 0]], [1, [1, 0]], [2, [1, 1]], [0, [0, 0]], [2, [1, 1]], [3, [0, 1]]]) { p.push(...d.p[i]); u.push(...a); c.push(...d.c); f.push(d.flick); } add(geo({ position: [new Float32Array(p), 3], uv: [new Float32Array(u), 2], tint: [new Float32Array(c), 3], flick: [new Float32Array(f), 1] }), T.air, { renderOrder: 5 }); }
   for (const b of shop.boards) { const q = new THREE.PlaneGeometry(b.w, b.h).applyMatrix4(new THREE.Matrix4().makeTranslation(b.x, b.y, b.z)).applyMatrix4(b.m), n = q.attributes.position.count, h = new Float32Array(n * 4); for (let i = 0; i < n; i++) h.set(b.pin, i * 4); q.setAttribute('pin', new THREE.BufferAttribute(h, 4)); if (T.dots.uniforms) { const t = ticker(b.text); T.dots.uniforms.uText.value?.dispose?.(); T.dots.uniforms.uText.value = t; T.dots.uniforms.uLong.value = t?.image.width || 1; } add(q, T.dots); }
   // what moves by itself. Each one gets the state of the game, the time and how much of it went by
-  const live = [flicker(T.calm, H.power), ...(car ? [car.live(g, shape, T)] : []), ...shop.movers.map(f => f(g, shape, T, lit))].filter(Boolean), glass = H.mirror || (H.dry ? null : mirrorFor(L, tiles, T.n));
+  const live = [flicker(T.calm, H.power, T.rumble), ...(car ? [car.live(g, shape, T)] : []), ...shop.movers.map(f => f(g, shape, T, lit))].filter(Boolean), glass = H.mirror || (H.dry ? null : mirrorFor(L, tiles, T.n));
   return { g, hide, steel, light: lit, kindAt: p => { const t = nearest(tiles, p); return t && t.kind; }, cast(on) { if (caster) caster.visible = on; }, live(s, t, dt) { time.value = t; for (const f of live) f(s, t, dt); }, poke: e => { for (const f of live) f.poke?.(e); }, used: shop.used, skinOf: p => skinOf(p, tiles, light, levels), mirror: glass && makeMirror(glass), flat: shop.flat, box: car?.box, stats: { tiles: tiles.length, lamps: shop.lamps.length, signs: shop.quads.length } };
 }
 const big = b => [0, 1, 2].filter(i => b.max[i] - b.min[i] > .9).length > 1 && !b.slip; // a ledge, not a strip
@@ -220,8 +220,8 @@ const nearest = (tiles, p) => { let best = null, d = 9; for (const t of tiles) {
 // what the wall looks like where a door gets painted
 function skinOf(p, tiles, light, levels) { const t = nearest(tiles, p), kind = t?.kind || 'conc', c = [0, 0, 0, 0]; return { kind, size: SIZE[kind], grime: 1, uv: v => place(kind, v, p.n), row: v => kind === 'tile' ? rowOf(v, p.n, levels, p.c[1]) : [0, 9], light: v => { light(v, p.n, c, true); return [c[0] + c[3] * .7, c[1] + c[3] * .8, c[2] + c[3] * .65]; } }; }
 // the broken lamp: it dips now and then, never more than twice a second. With Reduce Motion on it just glows
-const flicker = (calm, power) => (s, t, dt) => { if (power) return power(s, t, dt, v => { zap.uZap.value.set(1.6 * v, 1.8 * v, 1.5 * v); flicker.now = v; }); // (a stop can have its own switch)
-  const n = Math.sin(t * .61) + Math.sin(t * 1.37 + 2), dip = calm?.() ? 0 : n > .7 ? .5 + .5 * Math.sin(t * 9.4) : smooth(.2, .7, n) * .25, k = 1 - .82 * dip; zap.uZap.value.set(1.6 * k, 1.8 * k, 1.5 * k); flicker.now = k; };
+const flicker = (calm, power, rumble) => (s, t, dt) => { if (power) return power(s, t, dt, v => { zap.uZap.value.set(1.6 * v, 1.8 * v, 1.5 * v); flicker.now = v; }); // (a stop can have its own switch)
+  const n = Math.sin(t * .61) + Math.sin(t * 1.37 + 2) + (rumble?.() || 0) * 1.3, dip = calm?.() ? 0 : n > .7 ? .5 + .5 * Math.sin(t * 9.4) : smooth(.2, .7, n) * .25, k = 1 - .82 * dip; zap.uZap.value.set(1.6 * k, 1.8 * k, 1.5 * k); flicker.now = k; };
 
 // ---------- what the wet floor sees ----------
 // Taken once when you walk in. When a door goes up or comes down it's taken again, one side of the room for each picture the phone draws, so nothing stutters

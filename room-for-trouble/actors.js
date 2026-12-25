@@ -1,5 +1,5 @@
 // The troublemakers. Each one is a box in the physics with a mind of its own.
-import { LV, add, sub, mul, dot, len, flatLen, norm, qRot, look, bodyBox, tumble, watched, inside } from './sim.js';
+import { LV, add, sub, mul, dot, len, flatLen, norm, qRot, look, bodyBox, tumble, thrown, watched, inside } from './sim.js';
 import { makeBody, upness, hit, around, wake } from './bodies.js';
 
 const say = (s, who, mood, b) => s.events.push({ k: 'say', who, mood, b });
@@ -47,7 +47,7 @@ function goat(s, a, dt) {
     else if (a.t <= 0) { a.mode = 'idle'; a.t = .7; a.dir = [0, 0, 0]; a.n = 60; }
   } else if (a.mode === 'dizzy') { b.want = [0, 0, 0]; if (a.t <= 0) { a.mode = 'idle'; a.t = .5; } }
 }
-function butt(s, a, d, k) { s.p.v = [d[0] * 9.5 * k, 5.2 * k, d[2] * 9.5 * k]; s.p.ground = false; s.p.air = 1; if (k > .8) tumble(s, .8, [1, 0, 0]); s.butts = (s.butts || 0) + 1; s.events.push({ k: 'butt' }); say(s, 'goat', 'hit', a.b); if (s.held && s.held !== a.b) { const h = s.held; h.held = false; s.held = null; h.v = [d[0] * 5, 4, d[2] * 5]; wake(h); s.events.push({ k: 'drop', who: h.name }); } }
+function butt(s, a, d, k) { s.p.v = [d[0] * 9.5 * k, 5.2 * k, d[2] * 9.5 * k]; s.p.ground = false; s.p.air = 1; thrown(s.p); if (k > .8) tumble(s, .8, [1, 0, 0]); s.butts = (s.butts || 0) + 1; s.events.push({ k: 'butt' }); say(s, 'goat', 'hit', a.b); if (s.held && s.held !== a.b) { const h = s.held; h.held = false; s.held = null; h.v = [d[0] * 5, 4, d[2] * 5]; wake(h); s.events.push({ k: 'drop', who: h.name }); } }
 
 // ---------- Duchess ----------
 function cat(s, a, dt) {
@@ -83,7 +83,7 @@ function flop(s, a, dt) {
     a.mode = 'idle'; a.cool = .75; a.hit = .4; let got = false;
     // (a swing off the mat goes straight and really hard, whether it's a block on it or you)
     const T = LV.tee, big = T && inside(you, T.at);
-    if (near(you, REACH + .35) || big) { let d = norm(flat(a.at, you)); const run = a.run || LV.runway; if (run && dot(d, run) > .5) d = norm(add(mul(d, .2), mul(run, .8))); if (big) d = T.dir; a.dir = d; const v = big ? T.speed : 16.5; s.p.v = [d[0] * v, 2.6, d[2] * v]; s.p.ground = false; s.p.air = 1; tumble(s, .7, [0, 0, dot(d, [Math.cos(s.p.yaw), 0, -Math.sin(s.p.yaw)]) > 0 ? -1 : 1]); s.events.push({ k: 'slapped' }); say(s, 'flop', 'you'); got = true; }
+    if (near(you, REACH + .35) || big) { let d = norm(flat(a.at, you)); const run = a.run || LV.runway; if (run && dot(d, run) > .5) d = norm(add(mul(d, .2), mul(run, .8))); if (big) d = T.dir; a.dir = d; const v = big ? T.speed : 16.5; s.p.v = [d[0] * v, 2.6, d[2] * v]; s.p.ground = false; s.p.air = 1; thrown(s.p); tumble(s, .7, [0, 0, dot(d, [Math.cos(s.p.yaw), 0, -Math.sin(s.p.yaw)]) > 0 ? -1 : 1]); s.events.push({ k: 'slapped' }); say(s, 'flop', 'you'); got = true; }
     for (const b of things) if (near(b.c, REACH + .4) || onTee(b)) { let d = norm(flat(a.at, b.c)), v = 13.5 * (b.m > 3 ? .5 : 1), up = 3.6 * (b.m > 3 ? .5 : 1); if (onTee(b)) { a.dir = d = T.dir; v = T.speed; up = 2.4; } wake(b); b.shoved = 1; b.v = [d[0] * v, up, d[2] * v]; if (!b.upright) b.w = [Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6]; s.events.push({ k: 'slapped', who: b.name, tee: onTee(b) }); if (!got) say(s, 'flop', onTee(b) ? 'tee' : 'thing'); got = true; }
     if (!got) s.events.push({ k: 'miss' });
   }
@@ -96,7 +96,7 @@ function tiny(s, a, dt) {
   a.grace = Math.max(0, (a.grace || 0) - dt); const knocked = !a.grace && ((b.trips || 0) !== a.trips || a.air > .35 || (a.mode === 'guard' && flatLen(b.v[0], b.v[2]) > 4.5)); a.trips = b.trips || 0;
   if (a.mode === 'down') { if (a.t <= 0) { a.mode = 'guard'; a.cool = .6; a.grace = 1.6; b.upright = true; b.grip = .12; b.v[1] = 2.5; wake(b); say(s, 'tiny', 'up'); s.events.push({ k: 'grunt' }); } else { if (knocked && a.t < FLAT - 1) a.t = Math.max(a.t, 6); if (b.touch && a.t < FLAT - .1 && a.t > 1 && upness(b) > .75 && len(b.w) < 1) { wake(b); b.w = mul(qRot(b.q, [1, 0, 0]), -3.6); b.v = add(b.v, [0, 1.6, 0]); } } return; }
   if (knocked) { a.mode = 'down'; a.t = FLAT; b.upright = false; b.want = [0, 0, 0]; b.grip = .03; wake(b); b.w = add(mul(qRot(b.q, [1, 0, 0]), -3.2), [0, (Math.random() - .5) * 5, 0]); say(s, 'tiny', 'fall'); s.events.push({ k: 'grunt' }); return; }
-  if (a.mode === 'bump') { b.want = [0, 0, 0]; if (a.t < .2 && !a.done) { a.done = true; if (far < 2.1 && level) { const d = norm(to); s.p.v = [d[0] * 11.5, 5, d[2] * 11.5]; s.p.ground = false; s.p.air = 1; tumble(s, .85, [1, 0, 0]); s.events.push({ k: 'bump' }); say(s, 'tiny', 'bump'); } } if (a.t <= 0) { a.mode = 'guard'; a.cool = .5; } return; }
+  if (a.mode === 'bump') { b.want = [0, 0, 0]; if (a.t < .2 && !a.done) { a.done = true; if (far < 2.1 && level) { const d = norm(to); s.p.v = [d[0] * 11.5, 5, d[2] * 11.5]; s.p.ground = false; s.p.air = 1; thrown(s.p); tumble(s, .85, [1, 0, 0]); s.events.push({ k: 'bump' }); say(s, 'tiny', 'bump'); } } if (a.t <= 0) { a.mode = 'guard'; a.cool = .5; } return; }
   const home = flat(b.c, a.post), near = far < 5 && level; if (near) turn(b, to); else b.face = a.postYaw;
   if (len(home) > .45 && Math.abs(a.post[1] - b.c[1]) < 1.4 && !(far < 2 && level)) { go(b, a.post, 1.5, .4, a, dt); if (near) turn(b, to); } else b.want = [0, 0, 0];
   if (far < 3.6 && level && !a.told) { a.told = true; say(s, 'tiny', 'no'); } if (far > 6) a.told = false;

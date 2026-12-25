@@ -1,10 +1,11 @@
 // Room for Trouble: every sound is made on the spot, nothing to download. Big, low and heavy.
-import { makeMusic } from './music.js';
+import { makeMusic } from './music.js'; import { makeUnder } from './under.js';
 const rnd = (a = .97, b = 1.03) => a + Math.random() * (b - a);
 const LOW = .84; // everything sits this much lower than the first Deep set
 
-export function makeSound(given) {
-  let ac = given || null, dry, wet, main, noise, air = null, hum = null, vol = .6, band = null, stage = null, tones = null, loud = 0, bend = 1, open = 0;
+// given: somewhere else to play, with nothing going on by itself (the tests). pads: the music's tones, if you have them already. tell: see under.js
+export function makeSound(given, { pads = null, tell = null } = {}) {
+  let ac = given || null, dry, wet, main, noise, air = null, hum = null, vol = .6, band = null, stage = null, tones = pads, loud = 0, bend = 1, open = 0, under = null, line = null, moved = false; // line: which five stops you're in. null: outside, and that's the only place with music
 
   function build() {
     const squash = ac.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 5; squash.attack.value = .004; squash.release.value = .18;
@@ -69,6 +70,11 @@ export function makeSound(given) {
     clang: v => { clank(170 * rnd(), .4 + v * .2, .7); thump(60, .4, .3); },
     step: () => { thump(58 * rnd(), .15, .12, { room: .2 }); wind(700, 300, .06, .11, { room: .3 }); },
     jump: () => { osc(140, 240, .16, .15, { atk: .02, type: 'triangle' }); wind(420, 1000, .17, .32, { atk: .04 }); },
+    // outside you hang up there for a while, and so does this
+    float: () => { osc(140, 260, .3, .17, { atk: .02, type: 'triangle' }); wind(320, 1050, .5, .34, { type: 'bandpass', q: .7, atk: .09, room: .6 }); for (const [f, v] of [[294, .1], [440, .07], [587, .035]]) osc(f, f * 1.012, 1.5, v, { type: 'triangle', atk: .55, room: 1 }); wind(900, 420, 1.1, .1, { type: 'bandpass', q: 1.4, wait: .5, atk: .4, room: .8 }); },
+    // the ray gun, pushing back. left: how many more before you have to land. Every one sits a little lower, and the last one coughs
+    kick: left => { const k = .8 + left * .07, t = ac.currentTime; { const o = ac.createOscillator(), e = env(t, .003, .34, 1.1, .5); o.type = 'triangle'; o.frequency.setValueAtTime(1500 * k * LOW, t); for (let i = 1; i < 6; i++) o.frequency.exponentialRampToValueAtTime(1500 * k * LOW * .66 ** i * (i & 1 ? 1 : 1.35), t + i * .045); o.connect(e); o.start(t); o.stop(t + .5); } thump(64, 1.05, .4); wind(520, 2600, .42, 1.1, { type: 'bandpass', q: .6, atk: .012, room: .6 }); wind(2400, 500, .5, .3, { wait: .12, atk: .05, room: .8 }); if (!left) for (let i = 0; i < 4; i++) wind(700 - i * 90, 300, .07, .9 - i * .2, { wait: .3 + i * .11, atk: .004 }); },
+    click: () => { knock(310, .34); knock(250, .28, { wait: .07 }); wind(700, 260, .16, .5, { wait: .02, atk: .006 }); }, // nothing left in it
     grab: () => { osc(196, 294, .2, .28, { atk: .01, type: 'triangle' }); knock(240, .2); },
     drop: () => { osc(233, 139, .22, .26, { atk: .01, type: 'triangle' }); knock(150, .12); },
     throw: () => { wind(300, 1500, .24, .42, { atk: .05, type: 'bandpass', q: .7 }); osc(130, 220, .16, .2, { type: 'triangle', atk: .02 }); },
@@ -130,6 +136,7 @@ export function makeSound(given) {
     express: v => { wind(110, 330, 10.5, .8 * v, { atk: 5.4, room: .8 }); osc(41, 52, 10, .3 * v, { type: 'triangle', atk: 5.4, room: .5 }); for (const f of [233, 294]) for (const [t, d] of [[2.6, 1.3], [4.1, .6]]) osc(f, f * .985, d, .1 * v, { type: 'triangle', wait: t, atk: .12, room: 1 }); for (let t = 1.4; t < 9.6; t += .62) for (const u of [0, .13]) { const a = v * (1 - Math.abs(t - 5.4) / 4.6); osc(190, 88, .1, .34 * a, { type: 'triangle', wait: t + u, atk: .002, room: .6 }); wind(1100, 500, .05, .3 * a, { wait: t + u, atk: .002, room: .6 }); } },
     place: () => { swell([73, 110, 165, 196], 2.4, .7); swell([330, 440], 2, .2, { wait: .35 }); thump(44, .4, .6); }, // somewhere new
     feat: () => { [[165, 0], [220, .11], [330, .22]].forEach(([f, w]) => { osc(f, f, .8, .3, { type: 'triangle', wait: w, atk: .008, room: .8 }); knock(f * 1.5, .22, { wait: w }); }); thump(58, .5, .3, { wait: .22 }); },
+    star: i => { wind(3600, 2700, .2, .5, { type: 'bandpass', q: .6, atk: .015, room: .4 }); const f = [196, 247, 330][i] || 196; for (const [m, a] of [[1, .5], [2, .2], [3.01, .07]]) osc(f * m, f * m, .75, a, { type: 'triangle', wait: .06, atk: .006, room: .8 }); thump(66, .3, .2, { wait: .05 }); }, // one more, sprayed on
     win: () => { [[73, 110], [82, 123], [110, 165]].forEach((c, i) => { thump(c[0] / 1.5, .4, .4, { wait: i * .34 }); swell([...c, c[0] * 2], i === 2 ? 2 : .6, .34, { wait: i * .34 }); }); }
   };
 
@@ -147,11 +154,20 @@ export function makeSound(given) {
     if (brewing || given) return; brewing = true; const here = async () => { const { PADS } = await import('./pads.js'); for (const k in PADS) { got[k] ??= PADS[k](); await new Promise(r => setTimeout(r, 80)); } tones = got; };
     try { const w = new Worker(new URL('./pads.js', import.meta.url), { type: 'module' }); let n = 0; w.onmessage = e => { got[e.data.k] = e.data.a; if (++n === e.data.of) { tones = got; w.terminate(); conduct(); } }; const plan = () => { if (n || tones) return; w.onerror = null; n = 1; w.terminate(); here(); }; w.onerror = plan; setTimeout(plan, 8000); } catch { here(); }
   }
-  function conduct() { if (!ac || ac.state !== 'running') return; if (!band && tones && loud > 0) { band = makeMusic(ac, tones, stage, { track: song }); band.far(open); band.time(bend); } band?.plan(ac.currentTime + 3.5); }
-  if (!given && typeof setInterval === 'function') setInterval(conduct, 900);
+  // down there it's drips, trains and rats (under.js). Outside it's music
+  function conduct(until) {
+    if (!ac || (!given && ac.state !== 'running')) return; const t = ac.currentTime;
+    if (line !== null) { if (band) { band.stop(1.4); band = null; } if (!(vol > 0)) { under?.stop(.3); moved = true; return; } if (!under) { under = makeUnder(ac, dry, wet, { tell }); under.time(bend); moved = true; } if (moved || !under.on) { moved = false; under.place(line); } under.plan(until ?? t + 2.6); return; }
+    under?.stop(2.4); if (!(loud > 0)) { band?.stop(.6); band = null; return; } brew(); if (!band && tones) { band = makeMusic(ac, tones, stage, { track: song }); band.far(open); band.time(bend); } band?.plan(until ?? t + 3.5);
+  }
+  if (!given && typeof setInterval === 'function') setInterval(() => conduct(), 900);
   return {
     get awake() { return !!ac; },
-    warm() { brew(); }, // somebody opened the settings: have the tones ready before the slider moves
+    warm() { if (line === null) brew(); }, // somebody opened the settings: have the tones ready before the slider moves
+    // where you are: 0 to 4 for the five lines of stops, null for outside. Every stop drips somewhere else
+    scene(k) { line = k; moved = true; conduct(); },
+    plan(until) { conduct(until); }, // (for listening to it without waiting)
+    get under() { return under; }, get rumble() { return under?.on ? under.passing() : 0; }, // rumble: is a train going by behind the wall? 0 to 1
     // phones only allow sound after a touch
     wake() { if (!ac) try { ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)(); build(); } catch { ac = null; return; } if (ac.state !== 'running') ac.resume?.().catch(() => {}); if (!given) { loops(); conduct(); } },
     play: (k, a = 0, b) => { if (live() && SET[k]) SET[k](a, b); },
@@ -163,10 +179,10 @@ export function makeSound(given) {
         const e = env(t, .012, .1, v * loud, .25); for (const [hz, q, a] of tin ? [[700 + Math.random() * 260, 9, 1], [1500 + Math.random() * 900, 8, 1.1]] : [[330 + Math.random() * 380, 5, 1], [900 + Math.random() * 900, 7, .7]]) { const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = q; g.gain.value = a; o.connect(b); b.connect(g); g.connect(e); } o.start(t); o.stop(t + .2);
       }
     },
-    volume(v) { vol = v; if (main) main.gain.setTargetAtTime(v, ac.currentTime, .03); },
-    music(v) { loud = v; if (stage) stage.gain.setTargetAtTime(v / .6, ac.currentTime, .08); if (v > 0) { brew(); conduct(); } },
+    volume(v) { const was = vol; vol = v; if (main) main.gain.setTargetAtTime(v, ac.currentTime, .03); if (!was !== !v) conduct(); },
+    music(v) { loud = v; if (stage) stage.gain.setTargetAtTime(v / .6, ac.currentTime, .08); conduct(); },
     track(id) { song = id; if (band && band.id !== id) { band.stop(1.4); band = null; conduct(); } }, // the old one drifts off while the new one comes up
-    time(k) { bend = k; band?.time(k); }, // slow motion drags the music down with it
+    time(k) { if (k === bend) return; bend = k; band?.time(k); under?.time(k); }, // slow motion drags the music down with it
     far(v) { open = v; band?.far(v); },
     // the phone went to another app, or came back
     rest(v) { if (!ac || given) return; (v ? ac.suspend() : ac.resume())?.catch?.(() => {}); },

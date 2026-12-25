@@ -12,11 +12,11 @@ class Phone { // localStorage, more or less
   json(k) { return JSON.parse(this.m.get(k)); }
 }
 const rooms = LEVELS.map(l => l.name);
-const fresh = { sens: 1, boost: true, tap: true, vol: .6, music: .6, track: 'shuffle', left: false, flip: null, steer: null, sway: null, gear: null };
+const fresh = { sens: 1, boost: true, tapWall: false, vol: .6, music: .6, track: 'shuffle', left: false, flip: null, steer: null, sway: null, gear: null };
 const look = { guns: ['halo', 'torch', 'twin', 'zapper', 'chicken'], looks: ['astro', 'mech', 'welder'], paints: 9, skins: 5, tracks: ['drift', 'dark'] };
 const open = phone => openSaves(() => phone, { rooms, fresh, look });
 const GOOD = { best: { 'Mind the gap': 12.5, 'Boing': 31.2, 'Moving day': 88 }, last: 11, world: { feats: ['first', 'bell'], pops: [0, 4, 27], best: { 'The Long Jump': 3.4 }, seen: ['Home', 'The Old Stop'], falls: 6, home: ['Pip', 'Murk'], plus: true } };
-const SET = { sens: 1.4, boost: false, tap: true, vol: .3, music: .1, track: 'dark', flip: false, gear: { gun: 'chicken', look: 'welder', paint: { chicken: 7 }, suit: {}, skin: 4 } };
+const SET = { sens: 1.4, boost: false, tapWall: true, vol: .3, music: .1, track: 'dark', flip: false, gear: { gun: 'chicken', look: 'welder', paint: { chicken: 7 }, suit: {}, skin: 4 } };
 const text = o => JSON.stringify(o), good = () => new Phone({ [KEYS.save]: text(GOOD), [KEYS.set]: text(SET) });
 const has = (d, msg, exact = true) => { // everything in GOOD is still there. (Not exact: damage can turn 88 into 80. The room still counts as finished)
   for (const k in GOOD.best) if (exact) assert.equal(d.best[k], GOOD.best[k], msg + ': best time in ' + k); else assert(d.best[k] <= GOOD.best[k], msg + ': lost ' + k);
@@ -47,6 +47,7 @@ test('storage that is full: nothing stored gets hurt', () => { const p = good(),
 test('the first version kept rooms by number', () => { const g = open(new Phone({ [KEYS.save]: '{"best":{"0":14,"2":30,"7":5},"last":4}', [KEYS.set]: '{"snd":false,"vol":0.7}' })); assert.equal(g.saved.best['Mind the gap'], 14); assert.equal(g.saved.best['Fall fast'], 30); assert(!('7' in g.saved.best)); assert.equal(g.set.vol, 0); assert(!('snd' in g.set)); });
 test('fields from a newer version survive', () => { const p = new Phone({ [KEYS.save]: text({ ...GOOD, v: 9, stars: { Boing: 3 }, best: { ...GOOD.best, 'A room from next year': 12 } }) }), g = open(p); g.save(); const d = p.json(KEYS.save); assert.equal(d.v, 9); assert.deepEqual(d.stars, { Boing: 3 }); assert.equal(d.best['A room from next year'], 12); });
 test('saving twice changes nothing', () => { const p = good(), g = open(p); g.save(); const a = p.m.get(KEYS.save); g.save(); open(p).save(); assert.equal(p.m.get(KEYS.save), a); });
+test('touching a wall: off for everybody, whatever the old switch said, until you switch it on', () => { for (const old of ['{"tap":true}', '{"tap":false}', '{}', null]) { const p = new Phone(old ? { [KEYS.set]: old } : {}), g = open(p); assert.equal(g.set.tapWall, false, 'old settings: ' + old); g.set.tapWall = true; g.save(); assert.equal(open(p).set.tapWall, true); } });
 test('motion switches nobody touched stay undecided', () => { const g = open(new Phone({ [KEYS.set]: '{"vol":0.2,"steer":"yes"}' })); assert.equal(g.set.flip, null); assert.equal(g.set.steer, null); g.set.flip = true; g.save(); });
 test('walking out never fails, and nobody shares a seat', () => {
   dice(8); const some = () => JUNK[Math.random() * JUNK.length | 0], names = S.newState(W.WORLD).bodies.filter(b => b.it?.lost).map(b => b.it.lost.name), pickN = () => Array.from({ length: Math.random() * 16 | 0 }, () => Math.random() < .8 ? names[Math.random() * names.length | 0] : some());

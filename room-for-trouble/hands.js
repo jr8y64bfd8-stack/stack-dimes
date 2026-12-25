@@ -2,6 +2,9 @@
 //
 // The phone and the test players both go through this file. That's the point of it: a test player
 // can only do what a thumb can do. If you're holding something, every shot is a throw, for both of them.
+//
+// Yellow and Pink shoot at the aiming mark. Touching the screen only looks around, unless somebody switches on
+// "Touching a wall shoots" in Settings. Then a tap shoots right where it lands.
 import * as S from './sim.js';
 import { around } from './bodies.js';
 const { T } = S;
@@ -10,8 +13,8 @@ const flat = v => { const l = Math.hypot(v[0], v[2]) || 1; return [v[0] / l, 0, 
 const kind = n => n[1] > .5 ? 1 : n[1] < -.5 ? -1 : 0; // floor, ceiling or wall
 
 export class Hands {
-  // steer: the view may turn by itself while you fly. calm: no slow rolling back upright after a portal, you're just upright
-  constructor(s, { steer = true, calm = false } = {}) { this.steer = steer; this.calm = calm; this.start(s); }
+  // steer: the view may turn by itself while you fly. calm: no slow rolling back upright after a portal, you're just upright. touch: taps shoot
+  constructor(s, { steer = true, calm = false, touch = false } = {}) { this.steer = steer; this.calm = calm; this.touch = touch; this.start(s); }
 
   start(s) { // walked into a room
     this.s = s; this.home = S.LV.plaza || null; this.next = 0; // home: the spot outside where a portal gets left on purpose. Taps never move that one
@@ -24,8 +27,9 @@ export class Hands {
 
   // one of the two buttons, or a tap on a wall (d: where the tap points)
   fire(which, d) {
-    const s = this.s; if (s.held) { this.toss(d); return 'throw'; }
-    d ||= S.forward(s); const m = this.marked(d) && this.land;
+    const s = this.s, button = !d; if (s.held) { this.toss(d); return 'throw'; }
+    d ||= S.forward(s); if (S.kicking(s)) return S.kick(s, d) ? 'kick' : 'click'; if (button && s.flying && (S.LV.fly || this.marked(d))) which = this.pick(d, which); // (no time to think about colors up there, so either button does the right thing)
+    const m = this.marked(d) && this.land;
     // a shot at the marker always gets there, even if a fence is in the way: it comes in the way you're going to
     const from = m ? m.path[Math.max(0, m.path.length - 2)] : s.p.e;
     if (S.launch(s, which, from, m ? S.norm(S.sub(m.p, from)) : d, m ? S.len(S.sub(m.p, s.p.e)) : undefined)) this.next = this.after(which);
@@ -36,15 +40,14 @@ export class Hands {
   grab() { return S.grab(this.s); }
 
   // a finger came down and went up again. ray: where it points now. hit: the spot that was under it when it came down,
-  // because the shot goes there even if you've moved since. shots: whether a tap on a wall places a portal
-  tap(ray, hit = null, shots = true) {
-    const s = this.s; let d = ray;
+  // because the shot goes there even if you've moved since
+  tap(ray, hit = null) {
+    const s = this.s; let d = ray; if (!this.touch) return { did: 'nothing', d };
     if (hit) { const q = S.sub(hit, s.p.e); if (S.len(q) > .3) d = S.norm(q); }
     const b = S.canGrab(s);
     if (b) { const box = around(b, 1.2); if (S.rayBox(s.p.e, d, box) || S.rayBox(s.p.e, ray, box)) { S.grab(s); return { did: 'grab', d }; } }
     if (s.held) { this.toss(d); return { did: 'throw', d }; }
-    if (!shots) return { did: 'nothing', d };
-    if (S.LV.fly || (S.LV.wide && s.flying && this.land)) { const n = this.marked(d) ? [0, 1, 0] : S.look(s, s.p.e, d)?.n; if (n) this.next = this.colorFor(n); }
+    if (S.LV.fly || (S.LV.wide && s.flying && this.land)) this.next = this.pick(d);
     else { const i = this.looping(d); this.next = i >= 0 ? i : this.free(this.next); }
     const which = this.next; this.fire(which, d); return { did: 'shot', which, d };
   }
@@ -54,11 +57,13 @@ export class Hands {
   free(which) { const i = this.parked(); return i < 0 ? which : 1 - i; }
   after(which) { return this.free(1 - which); }
 
+  // which one a shot over there should move while you fly. or: the one to use when it doesn't matter
+  pick(d, or = this.next) { const n = this.marked(d) ? [0, 1, 0] : S.look(this.s, this.s.p.e, d)?.n; return n ? this.colorFor(n, or) : or; }
   // flying: a floor shot moves the floor portal, a wall shot moves the wall one. Already dropping into one? Then it's always the other
-  colorFor(n) {
+  colorFor(n, or = this.next) {
     if (this.land && this.land.portal >= 0) return 1 - this.land.portal;
-    const P = this.s.portals; if (!P[0] || !P[1]) return P[0] ? 1 : P[1] ? 0 : this.next;
-    const same = [0, 1].filter(i => kind(P[i].n) === kind(n)); return same.length === 1 ? same[0] : this.next;
+    const P = this.s.portals; if (!P[0] || !P[1]) return P[0] ? 1 : P[1] ? 0 : or;
+    const same = [0, 1].filter(i => kind(P[i].n) === kind(n)); return same.length === 1 ? same[0] : or;
   }
 
   // is this shot meant for the marker? On it, a thumb's width off, or on the ground close by all count
@@ -124,7 +129,7 @@ export class Hands {
     const { s } = this, p = s.p, L = S.LV, v = S.len(p.v); let want = 1;
     if (p.ground) { this.trip = s.trips; this.slowT = 1.6; this.landT = 0; }
     const shot = s.trips !== this.trip; if (this.lastTrip !== s.trips) { this.lastTrip = s.trips; this.slowT = Math.min(1.6, this.slowT + .9); }
-    if (!s.flying) { this.land = null; return want; }
+    if (!s.flying && !(p.light && s.kicks < T.kicks)) { this.land = null; return want; } // (kicking yourself around with the ray gun: you want to know where that ends, too)
     if ((this.landT -= dt) <= 0 || !this.land) { this.landT = .05; this.land = S.predict(s, 4); }
     const land = this.land;
     if (land.n && land.n[1] > .5 && land.portal < 0 && land.t > .18) {

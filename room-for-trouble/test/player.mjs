@@ -1,4 +1,5 @@
-// A pretend player: one thumb on the stick, one finger that looks around and taps, and the buttons.
+// A pretend player: one thumb on the stick, one finger that looks around, and the buttons.
+// With touch: true somebody has switched on "Touching a wall shoots", and that finger taps too.
 //
 // It goes through hands.js, the same file the phone uses, one picture at a time. In between, nothing is allowed
 // to change. If a spot, a speed, a portal, a block or a character is different from how the last picture left it,
@@ -15,9 +16,9 @@ const flatTo = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]);
 
 export class Stuck extends Error {}
 export class Player {
-  constructor(room, { steer = true, saved, wobble = 4 } = {}) { this.size = [396, 755]; this.wobble = wobble; // size: of the screen, in points
+  constructor(room, { steer = true, saved, wobble = 4, touch = false, ray = false } = {}) { this.touch = touch; this.zap = ray; this.size = [396, 755]; this.wobble = wobble; // size: of the screen, in points
     this.seen = {}; this.told = []; this.watch = null; this.open(room, steer, saved); this.sign(); }
-  open(room, steer, saved) { this.s = room === 'out' ? W.begin(S.newState(W.WORLD), saved) : S.newState(roomNo(room)); this.hands = new Hands(this.s, { steer }); }
+  open(room, steer, saved) { this.s = room === 'out' ? W.begin(S.newState(W.WORLD), saved) : S.newState(roomNo(room)); this.s.ray = this.zap; this.hands = new Hands(this.s, { steer, touch: this.touch }); }
   get p() { return this.s.p; } get won() { return this.s.won; } get at() { return this.s.p.e; } get feet() { return this.s.p.e[1] - this.s.p.h; }
   body(name) { return this.s.bodies.find(b => b.name === name || b.it?.lost?.name === name); }
   who(kind) { return this.s.actors.find(a => a.kind === kind); }
@@ -66,8 +67,16 @@ export class Player {
   press(which) { this.check(); const did = this.hands.fire(which); this.note(did === 'throw' ? 'throw' : which ? 'Pink button' : 'Yellow button'); this.listen(); this.sign(); return did; }
   grabButton() { this.check(); const had = this.s.held, ok = this.hands.grab(); this.note(had ? 'Drop' : ok ? 'Grab ' + this.s.held.name : 'Grab, nothing there'); this.listen(); this.sign(); return ok; }
 
-  // ---------- a tap: down, a moment, up. The shot goes where the finger came down ----------
+  // ---------- one shot at a spot, in whatever color belongs there ----------
+  // With the buttons: turn until it's under the aiming mark, then press. The mark shows the color, and something that's looping needs the one on the ceiling
+  aimAndPress(at, inp = {}) {
+    const step = () => ({ ...(typeof inp === 'function' ? inp() : inp), ...this.swipe(at) }), on = () => { const [y, x] = this.off(at); return Math.hypot(y, x) < .03 && this.p.tilt[3] > .99; };
+    if (!this.until(on, 3, step)) this.fail('could not turn to ' + f1(at)); const d = S.forward(this.s), i = this.hands.looping(d), which = i >= 0 ? i : this.hands.free(this.hands.next);
+    const did = this.press(which); return { did, which, d };
+  }
+  // With touch: down, a moment, up. The shot goes where the finger came down
   tap(at, inp = {}) {
+    if (!this.touch) return this.aimAndPress(at, inp);
     let xy = this.screen(at); if (!xy || this.busy(xy)) { this.look(at, .25); xy = this.screen(at); }
     if (!xy || this.busy(xy)) this.fail('can not reach that spot on the screen: ' + f1(at));
     xy = xy.map(v => v + (Math.random() - .5) * 2 * this.wobble); this.check(); const hit = S.look(this.s, this.at, this.ray(xy))?.p, trip = this.s.trips;

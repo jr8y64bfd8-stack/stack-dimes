@@ -7,7 +7,7 @@ const when = (g, word) => g.read.find(([, t]) => t.includes(word))?.[0] ?? Infin
 
 test('somebody new brings Pip home by doing what it says', () => {
   const g = reader(), pip = g.body('Pip'); g.wait(1); assert(/lost/.test(g.says), g.says); g.wait(5); assert(/Walk over/.test(g.says), g.says);
-  g.go(pip.c[0], pip.c[2] + 2, { near: .6 }); g.frame(); assert(/Tap Pip/.test(g.says), g.says); g.take(pip); g.frame(); assert(/Carry Pip to the light/.test(g.says), g.says);
+  g.go(pip.c[0], pip.c[2] + 2, { near: .6 }); g.frame(); assert(/pick Pip up/.test(g.says), g.says); g.take(pip); g.frame(); assert(/Carry Pip to the light/.test(g.says), g.says);
   g.go(0, 8, { near: 1, stop: () => /Set him down/.test(g.says) }); g.frame(); assert(/Set him down/.test(g.says), g.says); g.grabButton(); assert(g.until(() => pip.homed, 6), 'he never took his seat'); assert(g.s.time < 25, 'took ' + g.s.time.toFixed(0) + ' s'); g.wait(1);
   assert(/leave that door behind/.test(g.says), 'and then it says: ' + g.says); return 'home after ' + g.s.time.toFixed(0) + ' s, ' + g.read.length + ' lines';
 });

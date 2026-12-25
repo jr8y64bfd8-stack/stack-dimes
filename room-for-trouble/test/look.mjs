@@ -1,6 +1,7 @@
 // looking around with a finger: slow drags, quick swipes, coasting, taps while moving, and the look speed panel
 import { open, done, land } from './shots.mjs';
-const { b, p, errs } = await open(393, 760); await p.addStyleTag({ content: '*{transition:none!important}' });
+const { b, p, errs } = await open(393, 760, { store: { 'rft-set': '{"tapWall":true}' } }); // (with "Touching a wall shoots" on, so this sees that looking around never does)
+ await p.addStyleTag({ content: '*{transition:none!important}' });
 let clock = Date.now() / 1000; const later = ms => { clock += ms / 1000; }; // the finger keeps its own time, so a slow test machine can't turn a quick swipe into a slow one
 const cdp = await p.context().newCDPSession(p), pts = new Map(), send = type => cdp.send('Input.dispatchTouchEvent', { type, timestamp: clock, touchPoints: [...pts].map(([id, [x, y]]) => ({ id, x, y })) });
 const down = async (id, x, y) => { pts.set(id, [x, y]); await send('touchStart'); }, mv = async (id, x, y) => { pts.set(id, [x, y]); await send('touchMove'); }, lift = async id => { const at = pts.get(id); pts.delete(id); if (!pts.size) return send('touchEnd'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', timestamp: clock, touchPoints: [{ id, x: at[0], y: at[1] }] }); }; // the one that lifts

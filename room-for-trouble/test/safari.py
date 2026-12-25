@@ -40,10 +40,11 @@ for i, name in [(1, 'Mind the gap'), (11, 'Hot floor'), (13, 'Keep going'), (15,
         r = js('return playRoom(arguments[0], arguments[1])', name, seed)
         if r['ok']: break
     ok(f'{i} {name}, with touches', r['ok'], f"{r.get('sec')} s, {r.get('touches')} touches" if r['ok'] else r['why'][:200]); time.sleep(.8)
-# turning the music up after starting with it off. It says it's getting ready, and how long does that take?
+# what you hear at a stop, then outside: turning the music up after starting with it off. It says it's getting ready, and how long does that take?
 d.refresh(); t0 = time.time()
 while time.time() - t0 < 60 and js("return document.getElementById('play').disabled"): time.sleep(.3)
-d.find_element('id', 'play').click(); time.sleep(.5); d.find_element('id', 'menuBtn').click(); d.find_element('id', 'setBtn').click(); time.sleep(3); js("const m=document.getElementById('mus');m.value=.7;m.dispatchEvent(new Event('input',{bubbles:true}))"); t0 = time.time(); says = js("return document.getElementById('trackV').textContent")
+d.find_element('id', 'play').click(); js("const v=document.getElementById('vol');v.value=.5;v.dispatchEvent(new Event('input',{bubbles:true}))"); time.sleep(4); ok('drips and trains at a stop, no music', js('return !!__roomTest.snd.under?.on && !__roomTest.snd.band') and not js('return __errs'), str(js('return __errs')[:3]))
+js("const t=__roomTest;t.load('out');t.go()"); time.sleep(1); ok('no drips outside', not js('return __roomTest.snd.under.on')); d.find_element('id', 'menuBtn').click(); d.find_element('id', 'setBtn').click(); time.sleep(3); js("const m=document.getElementById('mus');m.value=.7;m.dispatchEvent(new Event('input',{bubbles:true}))"); t0 = time.time(); says = js("return document.getElementById('trackV').textContent")
 while time.time() - t0 < 12 and not js('return !!__roomTest.snd.band'): time.sleep(.05)
 wait = time.time() - t0; ok('music turned up in the settings plays soon', wait < 2.5, f'{wait:.1f} s, the setting said: {says}')
 e = js('return __errs'); ok('no page errors', not e, str(e[:4])); d.quit(); srv.shutdown(); sys.exit(1 if bad else 0)

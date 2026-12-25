@@ -55,7 +55,11 @@ export const T = {
   airAccel: 16, maxSpeed: 26, floorPop: 6.2,
   reach: 2.9, hold: 1.55, throwSpeed: 9.5,
   snapToFloor: 0.75,
-  fence: 0.6 // a portal slides past anything that sticks out less than this
+  fence: 0.6, // a portal slides past anything that sticks out less than this
+  // outside a jump floats. jump: how fast you leave the ground. top: gravity while you hang up there, rest: on the way up and down.
+  // slow, over: what counts as hanging (your speed up or down). below: this far under where you took off it's over, and you just fall
+  float: { jump: 6.2, top: 2.2, rest: 13, slow: 0.7, over: 2.4, below: 1 },
+  kick: 7, kicks: 5 // the ray gun in the middle of a jump: how fast a shot sends you off, and how many you get before you have to land
 };
 
 // ---------- the room you are in ----------
@@ -151,7 +155,7 @@ function stepSaws(s, dt) {
       const side = Math.sign(bang.g.f), up = clamp(bang.v * (bang.m > 3 ? 1.25 : 1), 7, q.cap); q.goal = side; q.fast = 0.25; s.events.push({ k: 'slam', v: bang.v, at: q.at, who: bang.who });
       for (const o of on) if (o.g.f * side < 0) {
         const v = up * Math.abs(o.g.f) / 0.8;
-        if (o.me) { p.v = [p.v[0] * 0.25, v, p.v[2] * 0.25]; p.ground = false; p.air = 1; p.e[1] += 0.04; tumble(s, 0.9, [1, 0, 0]); s.events.push({ k: 'launched', v }); }
+        if (o.me) { p.v = [p.v[0] * 0.25, v, p.v[2] * 0.25]; p.ground = false; p.air = 1; thrown(p); p.e[1] += 0.04; tumble(s, 0.9, [1, 0, 0]); s.events.push({ k: 'launched', v }); }
         else { o.b.v = [(Math.random() - 0.5) * 0.3, v, (Math.random() - 0.5) * 0.3]; o.b.v[q.ax] += Math.sign(o.g.f) * v * 0.04; const drop = q.to && v * v - 2 * T.gravity * (q.to[1] - o.b.c[1]); if (drop > 0) { const t = (v + Math.sqrt(drop)) / T.gravity; o.b.v[0] = (q.to[0] - o.b.c[0]) / t; o.b.v[2] = (q.to[2] - o.b.c[2]) / t; } o.b.w = [Math.random() * 8 - 4, Math.random() * 6 - 3, Math.random() * 8 - 4]; o.b.c = add(o.b.c, [0, 0.04, 0]); o.b.shoved = 0.6; o.b.onpad = 0; wake(o.b); s.events.push({ k: 'launched', v, who: o.b.name, b: o.b }); o.gone = true; }
       }
     }
@@ -370,13 +374,30 @@ function groundUnder(p, below) {
 // close enough for the portal to reel you in? x and y: how far off the middle you'd hit it. The marker asks the same question, so it never warns you about a spot you won't come down on
 const pulls = (k, x, y) => { const big = LV.fly || LV.wide; return Math.abs(x) <= 0.25 + (big ? 1.4 : 1.05) && Math.abs(y) <= (Math.abs(k.n[1]) > 0.5 ? 0.35 : 0.45) + (big ? 2.1 : 1.4); };
 
+// How hard you're being pulled down right now, at this height and speed
+export function pull(p, y = p.e[1], v = p.v[1]) {
+  const F = T.float; if (!p.light || (v < 0 && y < p.from - F.below)) return T.gravity;
+  const k = clamp((Math.abs(v) - F.slow) / F.over, 0, 1); return F.top + (F.rest - F.top) * k * k * (3 - 2 * k);
+}
+// The ray gun, outside, after you jumped or walked off something: a shot opens nothing, it sends you the other way.
+// Not when a door or some gum threw you. Up there you need your shots for the next door
+export const kicking = s => !!(LV.wide && s.ray && s.p.own && !s.p.ground && !s.held && !s.out?.run);
+export function kick(s, d) {
+  const p = s.p; if (!(s.kicks > 0)) { s.events.push({ k: 'click' }); return false; }
+  const f = clamp((d[1] + 0.92) / 0.25, 0, 1); d = norm([d[0] * f, d[1], d[2] * f]); // (more or less straight down counts as straight down, or it would push you under the island you're trying to get back on)
+  const away = -dot(p.v, d), v = Math.max(0, away) * 0.35 + T.kick; // (however fast you were falling, it stops that)
+  s.kicks--; p.v = add(p.v, mul(d, away - v)); p.light = true; p.from = p.e[1]; s.events.push({ k: 'kick', d: [...d], left: s.kicks }); return true;
+}
+// something threw you: no floating, and no kicking either
+export const thrown = p => { p.light = p.own = false; };
+
 // Where you'll come down if you don't touch anything. LV.fly rooms draw this in the air.
 export function predict(s, max = 3) {
-  const q = 0.05, path = [[...s.p.e]]; let e = s.p.e, v = [...s.p.v];
+  const q = 0.05, low = s.p.light ? s.p.h - 0.3 : 0; let e = add(s.p.e, [0, -low, 0]), v = [...s.p.v]; const path = [e]; // (floating, you come down feet first. Thrown, you're a ball)
   for (let t = 0; t < max; t += q) {
-    const m = [v[0] * q, v[1] * q - T.gravity * q * q / 2, v[2] * q], l = len(m); if (l < 1e-6) { v[1] -= T.gravity * q; continue; } const d = mul(m, 1 / l), w = castWalls(e, d, l), x = castExtras(s, e, d, w ? w.t : l), best = x && (!w || x.t < w.t) ? x : w;
+    const G0 = pull(s.p, e[1] + low, v[1]), G = pull(s.p, e[1] + low + (v[1] - G0 * q / 4) * q / 2, v[1] - G0 * q / 2), m = [v[0] * q, v[1] * q - G * q * q / 2, v[2] * q], l = len(m); if (l < 1e-6) { v[1] -= G * q; continue; } const d = mul(m, 1 / l), w = castWalls(e, d, l), x = castExtras(s, e, d, w ? w.t : l), best = x && (!w || x.t < w.t) ? x : w;
     if (best) { const p = add(e, mul(d, best.t)); path.push(p); return { p, n: best.n, t: t + q * best.t / l, path, v, portal: openPair(s) ? s.portals.findIndex(k => dot(k.n, best.n) > 0.9 && Math.abs(ahead(k, p)) < 0.02 && pulls(k, dot(sub(p, k.c), k.r), dot(sub(p, k.c), k.u))) : -1, hot: best.n[1] > 0.5 && LV.hot.some(b => inside(p, b, 0.05)) }; }
-    e = add(e, m); path.push(e); v[1] -= T.gravity * q;
+    e = add(e, m); path.push(e); v[1] -= G * q;
   }
   return { p: e, n: null, t: max, path, v, portal: -1, hot: false };
 }
@@ -460,8 +481,8 @@ export function newState(n) {
   // (blocks look at whoever walks in)
   for (const o of LV.things || []) { const t = o.yaw === undefined && (o.kind === 'block' || o.kind === 'fake') ? { ...o, yaw: Math.atan2(o.at[0] - x, o.at[2] - z) } : o; if (HALF[t.kind]) { const b = makeBody(t.kind, t.at, HALF[t.kind], MASS[t.kind], t.yaw || 0); b.it = t; if (t.inside !== undefined) b.off = b.hid = true; bodies.push(b); } else { const a = makeActor(t.kind, t.at, t.yaw, t.run); actors.push(a); if (a.b) bodies.push(a.b); } }
   const s = {
-    portals: [null, null], walls: null, events: [], shots: 0, jumps: 0, trips: 0, time: 0, top: 0, won: false, door: 0, door2: 1, pads: LV.pads.map(() => ({ on: false, t: 0, load: null })), padOn: false, fly: [], flips: true,
-    p: { e: [x, y + T.eye + (LV.drop || 0), z], v: [0, 0, 0], h: T.eye, yaw, pitch: 0, tilt: [0, 0, 0, 1], ground: !LV.drop, air: LV.drop ? 1 : 0, walk: 0, bonk: 0 },
+    portals: [null, null], walls: null, events: [], shots: 0, jumps: 0, trips: 0, time: 0, top: 0, won: false, door: 0, door2: 1, pads: LV.pads.map(() => ({ on: false, t: 0, load: null })), padOn: false, fly: [], flips: true, floaty: true, ray: false, kicks: T.kicks, // (floaty: jumps float outside. ray: you're holding the ray gun)
+    p: { e: [x, y + T.eye + (LV.drop || 0), z], v: [0, 0, 0], h: T.eye, yaw, pitch: 0, tilt: [0, 0, 0, 1], ground: !LV.drop, air: LV.drop ? 1 : 0, walk: 0, bonk: 0, light: false, own: true, from: 0 }, // light: floating. own: you left the ground by yourself. from: how high that was
     actors, bodies, held: null, moved: false, view: VIEW
   };
   rebuild(s);
@@ -574,7 +595,7 @@ function stepPlayer(s, inp, dt) {
   const wx = (-sy * iy + cy * ix) * T.walk, wz = (-cy * iy - sy * ix) * T.walk, ws = flatLen(wx, wz);
   if (p.ground) {
     const sp = flatLen(p.v[0], p.v[2]), k = 1 - Math.exp(-(sp > 7 ? 5 : 13) * dt);
-    p.v[0] += (wx - p.v[0]) * k; p.v[2] += (wz - p.v[2]) * k; p.air = 0;
+    p.v[0] += (wx - p.v[0]) * k; p.v[2] += (wz - p.v[2]) * k; p.air = 0; p.light = false; p.own = true; s.kicks = T.kicks;
   } else {
     p.air += dt;
     if (ws > 0.1) {
@@ -598,8 +619,8 @@ function stepPlayer(s, inp, dt) {
     if (!pulls(k, x, y)) continue; s.into = i;
     const g = (1 - Math.exp(-11 * dt)) / Math.max(t, 0.07); p.v = add(p.v, add(mul(k.r, (clamp(x, -w, w) - x) * g), mul(k.u, (clamp(y, -H, H) - y) * g))); break;
   }
-  if (inp.jump && (p.ground || p.air < 0.1) && p.v[1] < 1) { p.v[1] = T.jump; p.ground = false; p.air = 1; s.jumps++; s.events.push({ k: 'jump' }); }
-  p.v[1] -= T.gravity * dt;
+  if (inp.jump && (p.ground || p.air < 0.1) && p.v[1] < 1) { p.light = !!(LV.wide && s.floaty); p.from = p.e[1]; p.v[1] = p.light ? T.float.jump : T.jump; p.ground = false; p.air = 1; s.jumps++; s.events.push({ k: 'jump', light: p.light }); }
+  if (p.light && p.v[1] < 0 && p.e[1] < p.from - T.float.below) p.light = false; p.v[1] -= pull(p) * dt;
   const sp = len(p.v), cap = LV.top || T.maxSpeed; if (sp > cap) p.v = mul(p.v, cap / sp);
   s.top = Math.max(s.top, Math.min(sp, cap)); if (p.ground) s.ride = null; // (ride: the gum that threw you)
   const mid = [p.e[0], p.e[1] + (T.head - p.h) / 2, p.e[2]], half = [T.radius, (p.h + T.head) / 2, T.radius]; if (crash(s, mid, half, p.v, dt, 'you')) { p.v = mul(p.v, 0.88); list = solidsHere(s); } if (LV.bangs.length && ram(s, mid, half, p.v, dt, 'you')) { p.v = mul(p.v, 0.8); list = solidsHere(s); }
@@ -609,7 +630,7 @@ function stepPlayer(s, inp, dt) {
   p.e[1] += r.d;
   const was = p.ground; p.ground = false;
   if (r.hit && p.v[1] < 0 && r.box.jelly) {
-    const v = -p.v[1]; p.v[1] = clamp(v * 0.91, 5.2, r.box.most || 24); fling(p, r.box); s.ride = r.box.to ? r.box : null; p.air = 1; s.events.push({ k: 'boing', v, box: r.box, who: 'you' }); const dip = Math.min(0.55, v * 0.03, p.h * 0.4); p.h -= dip; p.e[1] -= dip;
+    const v = -p.v[1]; p.v[1] = clamp(v * 0.91, 5.2, r.box.most || 24); fling(p, r.box); s.ride = r.box.to ? r.box : null; p.air = 1; thrown(p); s.events.push({ k: 'boing', v, box: r.box, who: 'you' }); const dip = Math.min(0.55, v * 0.03, p.h * 0.4); p.h -= dip; p.e[1] -= dip;
   } else if (r.hit && r.by && p.v[1] > 2.5) { // coming up under something loose: it goes flying, you don't stop
     r.by.v = [r.by.v[0] + (Math.random() - 0.5) * 3, p.v[1] * 0.85, r.by.v[2] + (Math.random() - 0.5) * 3]; r.by.w = [Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4]; wake(r.by); s.events.push({ k: 'bonk', who: r.by.name }); p.v[1] *= 0.85;
   } else if (r.hit) {
@@ -639,14 +660,14 @@ function stepPlayer(s, inp, dt) {
     p.e[ax] += r.d;
     if (r.hit) { // shove loose boxes by leaning into them, high enough to tip a tall one
       if (r.by) { const g = Math.sign(p.v[ax]), at = [...r.by.c]; at[ax] -= g * 0.2; at[1] = Math.min(at[1] + reach(r.by, [0, 1, 0]) * 0.8, p.e[1] - 0.3); const j = [0, 0, 0]; j[ax] = g * Math.min(2.2, Math.max(0, Math.abs(p.v[ax]) - r.by.v[ax] * g) * 0.42); hit(r.by, at, j); p.v[ax] *= 0.55; }
-      else if (r.box.jelly && Math.abs(p.v[ax]) > 3) { s.events.push({ k: 'boing', v: Math.abs(p.v[ax]), box: r.box, who: 'you', side: true }); p.v[ax] = -Math.sign(p.v[ax]) * clamp(Math.abs(p.v[ax]) * 0.92, r.box.least || 0, 24); if (!p.ground) p.v[1] = Math.max(p.v[1], r.box.kick || 0); fling(p, r.box); if (r.box.to) s.ride = r.box; } // gum on a wall sends you back where you came from
+      else if (r.box.jelly && Math.abs(p.v[ax]) > 3) { s.events.push({ k: 'boing', v: Math.abs(p.v[ax]), box: r.box, who: 'you', side: true }); p.v[ax] = -Math.sign(p.v[ax]) * clamp(Math.abs(p.v[ax]) * 0.92, r.box.least || 0, 24); if (!p.ground) p.v[1] = Math.max(p.v[1], r.box.kick || 0); thrown(p); fling(p, r.box); if (r.box.to) s.ride = r.box; } // gum on a wall sends you back where you came from
       else if (Math.abs(p.v[ax]) > 7 && p.splat <= 0) { s.events.push({ k: 'splat', v: Math.abs(p.v[ax]), ax, side: Math.sign(p.v[ax]) }); p.splat = 0.3; p.v[ax] *= -0.12; } // flat against the wall
       else p.v[ax] = 0;
     }
   }
   // stand back up to full height
   const rising = p.v[1] > 0 && openPair(s) && s.portals.some(k => k.n[1] > 0.9 && inRect(k, p.e, 0.02) && p.e[1] - k.c[1] < T.eye && p.e[1] > k.c[1]);
-  s.flying = !!(LV.fly || LV.wide) && !p.ground && !(s.burn > 0) && p.air > 0.12 && (len(p.v) > (LV.wide ? 11 : 6) || s.flying);
+  s.flying = !!(LV.fly || LV.wide) && !p.ground && !(s.burn > 0) && p.air > 0.12 && !p.light && (len(p.v) > (LV.wide ? 11 : 6) || s.flying);
   if ((s.into >= 0 || (s.flying && s.time - (s.tripAt ?? -9) > 0.05)) && !p.ground) p.h = Math.max(Math.min(p.h, 0.45), p.h - 6 * dt); // cannonball
   else if (p.h < T.eye && !rising) {
     const dh = Math.min(T.eye - p.h, 3.4 * dt), a = -sweep(bodyBox(p.e, p.h), 1, -dh, list).d;
@@ -656,7 +677,7 @@ function stepPlayer(s, inp, dt) {
   unstick(p, list, dt);
 
   if (p.ground && !(s.burn > 0) && LV.hot.length && LV.hot.some(b => inside([p.e[0], p.e[1] - p.h, p.e[2]], b, 0.06))) { // yeowch
-    s.burn = 0.75; s.burns = (s.burns || 0) + 1; p.v = [p.v[0] * 0.15, 12, p.v[2] * 0.15]; p.ground = false; p.air = 1; tumble(s, 0.7, [1, 0, 0]); s.events.push({ k: 'ouch' });
+    s.burn = 0.75; s.burns = (s.burns || 0) + 1; p.v = [p.v[0] * 0.15, 12, p.v[2] * 0.15]; p.ground = false; p.air = 1; thrown(p); tumble(s, 0.7, [1, 0, 0]); s.events.push({ k: 'ouch' });
   }
   // through a portal?
   const i = s.burn > 0 ? -1 : crossing(s, start, p.e);
@@ -667,14 +688,14 @@ function stepPlayer(s, inp, dt) {
       p.v[1] = T.floorPop; if (LV.wide && il < 0.2 && flatLen(p.v[0], p.v[2]) < 2.4) { p.v[0] = -Math.sin(p.yaw) * 2.4; p.v[2] = -Math.cos(p.yaw) * 2.4; } // outside, with your thumb off the stick, you step out next to the hole instead of dropping back in and going back and forth
     }
     if (Math.abs(b.n[1]) < 0.5) { const o = dot(p.v, b.n); if (o < 1.2) p.v = add(p.v, mul(b.n, 1.2 - o)); }
-    p.ground = false; p.air = 1; s.trips++; s.tripAt = s.time; s.lastIn = i;
+    p.ground = false; p.air = 1; thrown(p); s.trips++; s.tripAt = s.time; s.lastIn = i;
     fold(p, s, b.n[1] > 0.5);
     s.events.push({ k: 'warp', v: len(p.v), to: 1 - i });
   }
   if (p.ground) p.walk += flatLen(p.v[0], p.v[2]) * dt;
   if (LV.sky) { // outside there's no floor to the world: fall off and you come back down out of the sky, over the last place with solid ground all around it
     p.calm = p.ground && !(s.burn > 0) && !onSaw(p) ? (p.calm || 0) + dt : 0; if (p.calm > 0.35 && s.time > (p.look || 0)) { p.look = s.time + 0.2; if ([[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([x, z]) => castWalls([p.e[0] + x, p.e[1] - 0.6, p.e[2] + z], [0, -1, 0], 3))) p.safe = [...p.e]; }
-    if (p.e[1] < LV.void) { const a = p.safe || [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.e = [a[0], a[1] + LV.sky, a[2]]; p.v = [0, Math.max(-22, p.v[1]), 0]; s.falls = (s.falls || 0) + 1; s.events.push({ k: 'wrap' }); if (s.held) { s.held.c = add(p.e, [0, 0.2, 0]); s.held.v = [...p.v]; } }
+    if (p.e[1] < LV.void) { const a = p.safe || [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.e = [a[0], a[1] + LV.sky, a[2]]; p.v = [0, Math.max(-22, p.v[1]), 0]; thrown(p); s.falls = (s.falls || 0) + 1; s.events.push({ k: 'wrap' }); if (s.held) { s.held.c = add(p.e, [0, 0.2, 0]); s.held.v = [...p.v]; } }
   }
   if ((!LV.sky && p.e[1] < LV.low) || !Number.isFinite(p.e[0] + p.e[1] + p.e[2])) { p.e = [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.v = [0, 0, 0]; p.h = T.eye; }
 }

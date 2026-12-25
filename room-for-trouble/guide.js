@@ -33,8 +33,12 @@ export class Guide {
     }
     this.held = 0; // (put him down and it starts over)
 
-    if (hands.mark && s.trips && !n && s.trips <= 6) return 'Tap the marker to keep flying';
+    if (hands.mark && s.flying && s.trips && !n && s.trips <= 6) return 'Shoot the marker to keep flying';
     if (S.len(s.p.v) > 26 && S.LV.peek && S.inside(s.p.e, S.LV.peek, .5)) return 'Now. Shoot the pale wall';
+
+    // the ray gun has a trick out here
+    if (s.ray && (n || s.time > 9)) { const t = this.once('ray', 'Jump, then shoot down. The ray gun kicks', 10, dt); if (t) return t; }
+    if (!s.ray && s.p.ground && (n > 0 ? s.time > 25 : s.time > 80)) { const t = this.once('gear', 'The ray gun can do more than doors out here. It is in Your gear', 8, dt); if (t) return t; }
 
     // the portal at home
     if (at >= 0) { const t = this.once('stays', `${COLORS[at]} stays here. Shoot ${COLORS[other]} at another island, then step into ${COLORS[at]}`, 9, dt); if (t && away < 40) return t; }
@@ -45,7 +49,7 @@ export class Guide {
     if (n === 0) {
       const t = s.time; if (t < 5.5) return 'Twelve blocks got lost out here. Bring them home';
       const pip = s.bodies.find(b => b.it?.lost?.name === 'Pip'), d = pip ? S.len(S.sub(pip.c, s.p.e)) : 99;
-      if (d < 4) return 'Tap Pip to pick him up'; if (t < 26 && d < 45) return 'There is one. Walk over to him'; if (t < 60) return this.once('call', 'Call, and they shout back', 8, dt);
+      if (d < 4) return 'Press Grab to pick Pip up'; if (t < 26 && d < 45) return 'There is one. Walk over to him'; if (t < 60) return this.once('call', 'Call, and they shout back', 8, dt);
     }
     return '';
   }

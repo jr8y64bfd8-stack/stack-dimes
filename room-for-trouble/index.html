@@ -20,10 +20,10 @@ button{font:inherit;font-family:var(--label);font-weight:800;color:inherit;borde
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #hint{top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 140px);padding:10px 15px 8px;border-radius:7px;background:var(--green);color:var(--ink);box-shadow:var(--sign);text-align:center;font-size:16px;line-height:1.2}
 /* somebody pointing at things, for the first five stops */
-#coach{top:16px;left:50%;transform:translateX(-50%) rotate(-.8deg);width:max-content;max-width:calc(100% - 136px);padding:11px 15px 9px;border-radius:9px;background:var(--cream);color:var(--dark);box-shadow:0 0 0 4px var(--cream),0 7px 18px rgba(0,0,0,.6);text-align:center;font:400 19px/1.16 var(--big);z-index:2}#coach[hidden],#aim[hidden],#finger[hidden]{display:none}#coach span{display:block}
+#coach{top:16px;left:50%;transform:translateX(-50%) rotate(-.8deg);width:max-content;max-width:calc(100% - 136px);padding:11px 15px 9px;border-radius:9px;background:var(--cream);color:var(--dark);box-shadow:0 0 0 4px var(--cream),0 7px 18px rgba(0,0,0,.6);text-align:center;font:400 19px/1.16 var(--big);z-index:2}#coach[hidden],#aim[hidden],#finger[hidden]{display:none}#coach span{display:block;text-wrap:balance}#coach i{font-style:normal;padding:1px .36em 0;border-radius:.6em .5em .55em .7em;background:var(--a)}#coach i.Pink{background:var(--b)}
 #coach button{display:block;margin:4px auto -3px;padding:7px 12px 4px;border-radius:5px;background:none;color:#6b5a3a;font:800 13px/1 var(--label);text-decoration:underline;text-underline-offset:3px;pointer-events:auto}
 #aim{left:0;top:0;width:0;height:0}#aim i{position:absolute;left:-15px;top:-52px;width:30px;height:30px;background:var(--a);clip-path:polygon(50% 100%,0 38%,30% 38%,30% 0,70% 0,70% 38%,100% 38%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.8));animation:hop .7s ease-in-out infinite alternate}#aim.off i{top:-15px;animation:none}@keyframes hop{to{transform:translateY(10px)}}
-#finger{left:0;top:0;width:46px;height:58px;margin:-4px 0 0 -17px;fill:var(--cream);stroke:var(--dark);stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6));overflow:visible}#finger path{transform-origin:35% 5%}#finger.tap path{animation:fTap 1s ease-in-out infinite}#finger.look path{animation:fLook 1.9s ease-in-out infinite}#finger.walk path{animation:fWalk 1.6s ease-in-out infinite}
+#finger{z-index:3;left:0;top:0;width:46px;height:58px;margin:-4px 0 0 -17px;fill:var(--cream);stroke:var(--dark);stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6));overflow:visible}#finger path{transform-origin:35% 5%}#finger.tap path{animation:fTap 1s ease-in-out infinite}#finger.look path{animation:fLook 1.9s ease-in-out infinite}#finger.walk path{animation:fWalk 1.6s ease-in-out infinite}
 @keyframes fTap{0%,100%{transform:translate(10px,14px) rotate(-8deg)}45%,60%{transform:none}}@keyframes fLook{0%,100%{transform:translateX(46px)}50%{transform:translateX(-46px)}}@keyframes fWalk{0%,15%{transform:none}60%,100%{transform:translateY(-34px)}}
 /* Doris */
 #pa{left:50%;top:76px;transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100% - 28px));padding:8px 14px 8px;border-radius:7px;background:#0d0b08;color:#ffb638;box-shadow:0 0 0 2px #3a352c,0 6px 16px rgba(0,0,0,.6);text-align:center;font:800 17px/1.2 var(--label);text-shadow:0 0 9px rgba(255,160,40,.55);opacity:0;transition:opacity .18s}#pa.on{opacity:1}#pa b{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;opacity:.6}#pa span{display:block}#pa span:empty{display:none}
@@ -43,11 +43,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #cross{border:3px solid var(--a);border-radius:4px;width:26px;height:26px;margin:-13px}#cross.k{border-color:var(--b);border-radius:50%}
 #cross u{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--ink);border-radius:1px}#cross.k u{margin-left:-5px;box-shadow:6px 0 0 var(--ink)}
 #cross.no{transform:rotate(45deg) scale(.75)}
+#puffs{left:50%;top:calc(50% + 27px);display:flex;gap:6px;transform:translateX(-50%)}#puffs[hidden]{display:none}#puffs i{width:9px;height:9px;border-radius:50%;background:#a6ffc8;box-shadow:0 0 0 2px var(--dark),0 0 9px 2px rgba(141,255,184,.7);transition:transform .12s}#puffs i.off{background:var(--dark);box-shadow:0 0 0 2px rgba(242,236,216,.55);transform:scale(.7)}
 /* blobs of paint, still running */
 .pad{right:14px;bottom:30px;display:grid;grid-template-columns:72px 72px;gap:13px;pointer-events:none}
 .pad button{position:relative;width:72px;height:72px;padding:0;pointer-events:auto;font:400 15px/1 var(--big);letter-spacing:-.02em;color:var(--dark);transition:transform .08s}
 .pad button::after{content:"";position:absolute;left:62%;bottom:-13px;width:7px;height:22px;border-radius:0 0 5px 5px;background:inherit}
 .pad button.down{transform:translateY(3px) scale(.95)}
+.pad button.now:not(.down){animation:now .36s ease-in-out infinite alternate}@keyframes now{to{transform:scale(1.09);filter:brightness(1.12) drop-shadow(0 0 9px rgba(255,255,255,.85))}}
 #ba{background:var(--a);border-radius:54% 46% 50% 50%/52% 56% 44% 48%;box-shadow:0 0 14px 2px rgba(255,210,63,.4)}#bb{background:var(--b);border-radius:46% 54% 52% 48%/54% 46% 54% 46%;box-shadow:0 0 14px 2px rgba(255,77,148,.4)}#ba::after{left:40%;height:26px;bottom:-17px}
 #ba::before,#bb::before{content:"";display:block;width:14px;height:14px;margin:0 auto 6px;border:3px solid var(--dark);border-radius:3px}#bb::before{border-radius:50%}.hold #ba::before{display:none}
 /* left-handed: everything your thumbs use changes sides */
@@ -62,11 +64,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #title{top:20%;left:50%;width:max-content;max-width:calc(100% - 44px);transform:translate(-50%,0) rotate(-2deg);border-radius:9px;background:var(--cream);color:var(--dark);text-align:center;opacity:0;box-shadow:0 0 0 4px var(--cream),0 8px 22px rgba(0,0,0,.6);overflow:hidden}#title.low{top:27%}#title.go{animation:ttl 2.6s forwards}#title b{display:block;padding:9px 24px 6px;background:var(--green);color:var(--ink);font:800 16px/1.1 var(--label);letter-spacing:.09em;text-transform:uppercase}#title span{display:block;padding:9px 24px 13px;font:400 33px/1.05 var(--big)}
 @keyframes ttl{0%{opacity:0;transform:translate(-50%,-22px) rotate(-5deg)}12%,72%{opacity:1;transform:translate(-50%,0) rotate(-2deg)}100%{opacity:0;transform:translate(-50%,0) rotate(-2deg)}}
 /* every stop on the line, there and back again */
-.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 0;margin:16px 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(var(--per,5),minmax(0,1fr));gap:12px 0;margin:16px 0 8px}
 .tile{position:relative;min-height:62px;padding:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 13px/1.1 system-ui,sans-serif;text-align:center}
 .tile::before{content:"";position:absolute;z-index:0;left:0;right:0;top:16px;height:9px;background:#3c9a6a}.tile.first::before{left:50%}.tile.last::before{right:50%}
 .tile.turn::after{content:"";position:absolute;z-index:0;left:50%;top:20px;width:9px;height:calc(100% + 12px);margin-left:-4.5px;background:#3c9a6a}.tile.turn.r::before{right:50%}.tile.turn.l::before{left:50%}.tile.from.r::before{right:50%}.tile.from.l::before{left:50%}
-.tile b{position:relative;z-index:1;width:41px;height:41px;border-radius:50%;display:grid;place-items:center;padding-top:3px;background:#0f1413;border:4px solid var(--cream);color:var(--cream);font:800 16px/1 var(--label)}.tile i{position:relative;z-index:1;padding:1px 5px;border-radius:4px;background:#0f1413;font-style:normal;color:rgba(242,236,216,.8)}
+.tile b{position:relative;z-index:1;width:41px;height:41px;border-radius:50%;display:grid;place-items:center;padding-top:3px;background:#0f1413;border:4px solid var(--cream);color:var(--cream);font:800 16px/1 var(--label)}.tile em{position:relative;z-index:1;display:flex;gap:1px;min-height:13px;margin:-1px 0 -2px;padding:1px 3px;border-radius:4px;background:#0f1413;font-size:12px;color:var(--cream)}.tile em:empty{background:none}.tile i{position:relative;z-index:1;padding:1px 5px;border-radius:4px;background:#0f1413;font-style:normal;color:rgba(242,236,216,.8)}
 .tile.done b{background:var(--cream);color:var(--dark)}.tile.at b{border-color:var(--b);box-shadow:0 0 0 4px rgba(255,77,148,.35)}
 #hintList p{padding:10px 13px;border-radius:4px;background:var(--cream);color:var(--dark);font-size:15px;margin:0 0 8px}
 #stick{left:22px;bottom:36px;width:112px;height:112px;border-radius:50%;border:9px solid rgba(242,244,238,.62);box-shadow:0 0 9px 1px rgba(242,244,238,.3),inset 0 0 9px 1px rgba(242,244,238,.24)}
@@ -81,6 +83,7 @@ h1{margin:0 0 12px;font:400 42px/1.04 var(--big);color:var(--ink)}
 h1.plate{width:max-content;max-width:100%;margin:6px 0 18px 5px;rotate:-2deg;border-radius:10px;background:var(--cream);color:var(--dark);box-shadow:0 0 0 5px var(--cream),0 8px 22px rgba(0,0,0,.55);overflow:hidden}h1.plate small{display:block;padding:10px 20px 6px;background:var(--green);color:var(--ink);font:800 21px/1.1 var(--label);letter-spacing:.09em;text-transform:uppercase}h1.plate span{display:block;padding:6px 22px 15px;font-size:55px;line-height:1.02;letter-spacing:-.03em}
 .card p{margin:0 0 9px;font-weight:500;font-size:16px}
 .card p b{font-weight:800}
+.tilt{display:flex;align-items:center;gap:9px;color:var(--a)}.tilt svg{flex:none;width:34px;height:21px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 h1.sub{font-size:31px}
 /* a stripe of paint, and it hasn't dried */
 .big{position:relative;width:100%;min-height:58px;margin-top:12px;padding:8px 12px;border-radius:15px 10px 17px 9px/11px 16px 10px 17px;background:var(--a);color:var(--dark);font:400 23px/1.1 var(--big);box-shadow:0 0 18px 1px rgba(255,210,63,.28)}
@@ -105,15 +108,33 @@ h1.sub{font-size:31px}
 .row input[type=range]{flex:1;max-width:210px;height:44px;accent-color:var(--a);touch-action:auto}
 .row input[type=checkbox]{flex:none;width:26px;height:26px;accent-color:var(--a)}.card h2{margin:14px 0 0;font:400 20px/1.2 var(--big);color:var(--a)}.card .warn{padding:9px 12px;border-radius:4px;background:#6b2a16;font-size:15px}.warn[hidden]{display:none}.card h1:focus{outline:none}
 #lookBtn{margin-bottom:8px}.pickr{display:flex;align-items:center;gap:6px;flex:1;max-width:236px}.pickr button{width:46px;height:44px;border-radius:7px;background:var(--green);box-shadow:inset 0 0 0 2px var(--cream);font-size:26px;line-height:1;padding-bottom:4px}.pickr output{flex:1;text-align:center;font-weight:700;line-height:1.15}.pickr small{display:block;font-size:13px;font-weight:500;opacity:.75}
-.stats{display:flex;gap:24px;margin:4px 0 10px}.stats div{font-size:14px;font-weight:500}.stats strong{display:block;font:400 30px/1.1 var(--big);color:var(--a);white-space:nowrap}
+.s{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linejoin:round;opacity:.5}.s.on{fill:var(--a);stroke:var(--a);opacity:1}
+#got{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px;text-align:center}#got .s{display:block;width:74px;height:74px;margin:0 auto 5px;stroke-width:2.4;stroke-dasharray:5 4.5}#got .s.on{stroke-width:4;stroke-dasharray:none;filter:drop-shadow(0 0 9px rgba(255,210,63,.45))}#got .s.new{animation:spray .42s cubic-bezier(.2,1.5,.4,1)}#got strong{display:block;font:400 21px/1.15 var(--big);white-space:nowrap}#got span{font-size:14px;font-weight:500;opacity:.85}
+@keyframes spray{0%{transform:scale(1.9) rotate(-24deg);opacity:0}100%{transform:none;opacity:1}}
+#rooms h1 small,.big small{font:800 17px/1 var(--label);white-space:nowrap}#rooms h1{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.big small{margin-left:5px;font-size:15px}
+.goals{display:flex;gap:8px 18px;flex-wrap:wrap;font:800 16px/1.2 var(--label)}.goals[hidden]{display:none!important}.goals span{white-space:nowrap}.goals .s{margin-right:5px}#title .goals{justify-content:center;padding:0 20px 13px;margin-top:-5px;font-style:normal}#title .goals span{display:inline;padding:0;font:inherit}#title .s.on{fill:#d99a00;stroke:#d99a00}#mGoal{margin:-4px 0 4px}
 #err{font-weight:600}
 @media(max-height:640px){#veil{background:rgba(12,15,14,.82)}h1.plate{margin-bottom:12px}h1.plate small{font-size:16px;padding-top:7px}h1.plate span{font-size:40px;padding-bottom:10px}}
-@media(max-height:480px){#gearTip{right:350px}#gearBar{inset:0 0 0 auto;width:350px;padding:12px 16px;border-radius:0;overflow:auto}#styles{margin:8px 0 6px}.chip{min-height:44px}#gearBar .big{margin-top:8px;min-height:46px}#lookBar:not([hidden]){display:grid;grid-template-columns:auto 1fr;gap:4px 26px;align-items:center;padding:8px 18px 10px;max-width:640px}.lbTop{gap:12px;align-items:center}.lbRow{margin:0}.lbEnd{margin:0;justify-content:flex-end}.lbEnd p{flex:none}.lbEnd .big{min-height:44px}h1{font-size:30px}.pad{bottom:14px}#stick{bottom:18px}#veil{padding-bottom:14px}.card{width:min(560px,100%)}}
+@media(max-height:480px){#gearTip{right:350px}#gearBar{inset:0 0 0 auto;width:350px;padding:12px 16px;border-radius:0;overflow:auto}#styles{margin:8px 0 6px}.chip{min-height:44px}#gearBar .big{margin-top:8px;min-height:46px}#lookBar:not([hidden]){display:grid;grid-template-columns:auto 1fr;gap:4px 26px;align-items:center;padding:8px 18px 10px;max-width:640px}.lbTop{gap:12px;align-items:center}.lbRow{margin:0}.lbEnd{margin:0;justify-content:flex-end}.lbEnd p{flex:none}.lbEnd .big{min-height:44px}h1{font-size:30px}#got .s{width:46px;height:46px}.pad{bottom:14px}#stick{bottom:18px}#veil{padding-bottom:14px}.card{width:min(560px,100%)}}
+/* the phone held sideways: what it says on the left, what you can do on the right */
+@media(orientation:landscape) and (max-height:540px){.card .tilt{display:none}
+#veil{padding:14px max(20px,env(safe-area-inset-right)) 14px max(20px,env(safe-area-inset-left))}.card{position:relative;width:min(860px,100%);margin:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 30px;align-items:center}.two[hidden]{display:none}.two .big{margin-top:10px}.two .big.alt{margin-top:11px;min-height:46px}.two>div:last-child>.big:first-child{margin-top:0}
+h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5px}h1.plate span{font-size:50px;padding:5px 20px 13px}
+.back.big.alt{position:absolute;right:0;top:0;width:104px;min-height:44px;margin:0}#rooms h1,#feats h1,#settings h1{min-height:44px;margin:0 122px 6px 0;align-items:center;line-height:44px}#rooms h1{justify-content:flex-start;gap:22px}
+.tiles{gap:9px 0;margin:10px 0 0}#feats ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:0}#feats p{margin:0 0 7px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 38px}.cols .row{min-height:44px}.cols #lookBtn{margin-top:4px;min-height:44px}.cols h2{margin-top:6px}
+#got{margin-bottom:8px}#got .s{width:64px;height:64px}
+.pad{right:max(16px,env(safe-area-inset-right));bottom:16px}#stick{left:max(28px,env(safe-area-inset-left));bottom:22px}.left .pad{right:auto;left:max(16px,env(safe-area-inset-left))}.left #stick{left:auto;right:max(28px,env(safe-area-inset-right))}
+#title{top:27%}#title.low{top:32%}#coach{max-width:min(520px,calc(100% - 330px));font-size:18px;padding:9px 15px 6px}#hint{max-width:min(520px,calc(100% - 330px))}
+#pa{top:auto!important;bottom:14px;left:43%;max-width:min(400px,calc(100% - 390px))}} /* (Doris goes where subtitles go) */
+@media(orientation:landscape) and (max-height:362px){#veil{padding-top:9px;padding-bottom:9px}.cols h2{display:none}.cols .row{min-height:41px}#feats li{padding-top:4px;padding-bottom:4px}#feats ul{gap:4px 10px}#feats p{margin-bottom:4px;font-size:15px}.tiles{margin-top:4px;gap:6px 0}.two .big.alt{min-height:44px;margin-top:9px}h1.plate{margin-bottom:10px}#got .s{width:56px;height:56px}}
 @media(min-width:800px) and (pointer:fine){#stick{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}#aim i,#finger path{animation:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#aim i,#finger path,#got .s.new,.pad button.now{animation:none!important}.pad button.now{filter:brightness(1.12) drop-shadow(0 0 9px #fff)}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="0 0 48 48"><path d="M24.2 5.2 29.9 16.8 43 19.1 32.5 27.8 35.2 41.9 24.2 33.7 12.4 39.6 15 28.6 4.2 17.1 18.5 17.1z"/></symbol></svg>
 <canvas id="game" aria-label="The room you are in"></canvas>
 <div id="touch"></div>
 <div class="hud">
@@ -128,9 +149,9 @@ h1.sub{font-size:31px}
   <div id="way" hidden><i></i><b></b></div>
   <button id="callBtn">Call</button>
   <div id="toast" role="status"><b></b><span></span></div>
-  <div id="cross" aria-hidden="true"><u></u></div>
+  <div id="cross" aria-hidden="true"><u></u></div><div id="puffs" aria-hidden="true" hidden><i></i><i></i><i></i><i></i><i></i></div>
   <div id="talk"></div>
-  <div id="title"><b id="rName"></b><span id="rWhat"></span></div>
+  <div id="title"><b id="rName"></b><span id="rWhat"></span><i id="rGoal" class="goals" hidden></i></div>
   <div id="stick"><i></i></div>
   <div class="pad">
     <button id="grab">Grab</button><button id="bb">Pink</button>
@@ -153,63 +174,79 @@ h1.sub{font-size:31px}
 </div>
 <div id="fade"></div>
 <div id="veil" role="dialog" aria-modal="true" aria-label="Menu">
-  <div class="card" id="start">
+  <div class="card two" id="start">
+    <div>
     <h1 class="plate"><small>Room for</small> <span>Trouble</span></h1>
     <p>The last stop drifted off into space. No stairs, one train, two cans of paint.</p>
-    <p>Spray a door on any wall, floor or ceiling. Just tap it. <span id="how">Left thumb walks, right thumb looks.</span></p>
+    <p>Yellow and Pink spray a door on any wall, floor or ceiling. <span id="how">Left thumb walks, right thumb looks.</span></p>
+    <p class="tilt"><svg viewBox="0 0 40 24" aria-hidden="true"><rect x="2" y="3" width="36" height="18" rx="4"/><path d="M33 9v6"/></svg>Plays best with your phone sideways</p>
+    <p id="err" hidden></p>
+    <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
+    </div><div>
     <button class="big" id="play" disabled>Loading</button>
     <div class="pair"><button class="big alt" id="roamBtn2" hidden>Free roam</button><button class="big alt" id="roomsBtn2">All stops</button></div>
     <div class="pair"><button class="big alt" id="gearBtn2">Your gear</button><button class="big alt" id="setBtn2">Settings</button></div>
-    <p id="err" hidden></p>
-    <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
+    </div>
   </div>
-  <div class="card" id="menu" hidden>
+  <div class="card two" id="menu" hidden>
+    <div>
     <h1 id="mName" class="sub"></h1>
+    <p id="mGoal" class="goals" hidden></p>
     <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
     <div id="hintList"></div>
+    </div><div>
     <button class="big" id="resume">Keep playing</button>
     <div class="pair"><button class="big alt" id="tell">Give me a hint</button><button class="big alt" id="todoBtn" hidden></button><button class="big alt" id="again">Start over</button></div>
     <button class="big alt" id="teach" hidden>Show me how</button>
     <div class="pair"><button class="big alt" id="roomsBtn">All stops</button><button class="big alt" id="roamBtn" hidden>Free roam</button></div>
     <div class="pair"><button class="big alt" id="gearBtn">Your gear</button><button class="big alt" id="setBtn">Settings</button></div>
+    </div>
   </div>
   <div class="card" id="rooms" hidden>
-    <h1 class="sub">All stops</h1>
+    <h1 class="sub">All stops <small id="sum"></small></h1>
     <div class="tiles"></div>
-    <button class="big alt" id="roomsBack">Back</button>
+    <button class="big alt back" id="roomsBack">Back</button>
   </div>
   <div class="card" id="feats" hidden>
     <h1 class="sub">Things to do out here</h1>
     <p id="featSum"></p>
     <ul id="featList"></ul>
-    <button class="big alt" id="featsBack">Back</button>
+    <button class="big alt back" id="featsBack">Back</button>
   </div>
   <div class="card" id="settings" hidden>
     <h1 class="sub">Settings</h1>
+    <div class="cols"><div>
     <button class="big alt" id="lookBtn">Look speed <span id="lookV">1.0x</span></button>
-    <div class="row">Track <span class="pickr"><button id="trackL" aria-label="Previous track">&#8249;</button><output id="trackV">Shuffle</output><button id="trackR" aria-label="Next track">&#8250;</button></span></div>
     <label class="row" for="vol">Sounds <input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
-    <label class="row" for="mus">Music <input type="range" id="mus" min="0" max="1" step="0.05" value="0.6"></label>
+    <label class="row" for="mus">Music in free roam <input type="range" id="mus" min="0" max="1" step="0.05" value="0.6"></label>
+    <div class="row">Track <span class="pickr"><button id="trackL" aria-label="Previous track">&#8249;</button><output id="trackV">Shuffle</output><button id="trackR" aria-label="Next track">&#8250;</button></span></div>
     <label class="row" for="doris">Announcements <input type="checkbox" id="doris" checked></label>
-    <label class="row" for="tap">Tap a wall to place <input type="checkbox" id="tap" checked></label>
+    </div><div>
+    <label class="row" for="tapWall">Touching a wall shoots <input type="checkbox" id="tapWall"></label>
+    <label class="row" for="floaty">Floating jumps in free roam <input type="checkbox" id="floaty" checked></label>
     <label class="row" for="left">Left-handed <input type="checkbox" id="left"></label>
     <h2>Motion</h2>
     <label class="row" for="flip">Tumble when you get launched <input type="checkbox" id="flip"></label>
     <label class="row" for="steer">Turn the view where you fly <input type="checkbox" id="steer"></label>
     <label class="row" for="sway">Zoom, sway and roll <input type="checkbox" id="sway"></label>
-    <button class="big alt" id="setBack">Back</button>
+    </div></div>
+    <button class="big alt back" id="setBack">Back</button>
   </div>
-  <div class="card" id="win" hidden>
+  <div class="card two" id="win" hidden>
+    <div>
     <h1 id="wHead"></h1>
-    <div class="stats"><div><strong id="wTime"></strong>time</div><div><strong id="wShots"></strong>doors</div><div><strong id="wTop"></strong>top speed</div></div>
+    <div id="got" role="img"></div>
+    <p id="wTop"></p>
+    </div><div>
     <p id="wNote"></p>
     <button class="big" id="nextBtn">Next stop</button>
     <button class="big alt" id="missBtn" hidden></button>
     <button class="big alt" id="replay">Do it again, faster</button>
+    </div>
   </div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js"}}</script>
-<link rel="modulepreload" href="./sim.js"><link rel="modulepreload" href="./bodies.js"><link rel="modulepreload" href="./actors.js"><link rel="modulepreload" href="./levels.js"><link rel="modulepreload" href="./hands.js"><link rel="modulepreload" href="./saves.js"><link rel="modulepreload" href="./guide.js"><link rel="modulepreload" href="./lines.js"><link rel="modulepreload" href="./walls.js"><link rel="modulepreload" href="./parts.js"><link rel="modulepreload" href="./props.js"><link rel="modulepreload" href="./world.js"><link rel="modulepreload" href="./land.js"><link rel="modulepreload" href="./sky.js"><link rel="modulepreload" href="./outside.js"><link rel="modulepreload" href="./gear.js"><link rel="modulepreload" href="./locker.js"><link rel="modulepreload" href="./sound.js"><link rel="modulepreload" href="./music.js"><link rel="modulepreload" href="./pads.js"><link rel="modulepreload" href="./station.js"><link rel="modulepreload" href="./stops.js"><link rel="modulepreload" href="./paint.js"><link rel="modulepreload" href="./doors.js"><link rel="modulepreload" href="./hinge.js"><link rel="preload" href="./fonts/marker.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/overpass.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="./sim.js"><link rel="modulepreload" href="./bodies.js"><link rel="modulepreload" href="./actors.js"><link rel="modulepreload" href="./levels.js"><link rel="modulepreload" href="./hands.js"><link rel="modulepreload" href="./saves.js"><link rel="modulepreload" href="./stars.js"><link rel="modulepreload" href="./guide.js"><link rel="modulepreload" href="./lines.js"><link rel="modulepreload" href="./walls.js"><link rel="modulepreload" href="./parts.js"><link rel="modulepreload" href="./props.js"><link rel="modulepreload" href="./world.js"><link rel="modulepreload" href="./land.js"><link rel="modulepreload" href="./sky.js"><link rel="modulepreload" href="./outside.js"><link rel="modulepreload" href="./gear.js"><link rel="modulepreload" href="./locker.js"><link rel="modulepreload" href="./sound.js"><link rel="modulepreload" href="./music.js"><link rel="modulepreload" href="./pads.js"><link rel="modulepreload" href="./station.js"><link rel="modulepreload" href="./stops.js"><link rel="modulepreload" href="./paint.js"><link rel="modulepreload" href="./doors.js"><link rel="modulepreload" href="./hinge.js"><link rel="preload" href="./fonts/marker.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/overpass.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="./game.js" onerror="play.textContent='Didn\'t load';err.hidden=false;err.textContent='The game didn\'t finish loading. Check your signal and reload the page.'"></script>
 </body>
 </html>
