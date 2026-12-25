@@ -4,15 +4,13 @@ import { part, grp, bit, mir, dye } from './parts.js';
 
 const O = 0xf58a35, OL = 0xffb566, OD = 0xc9651c, DK = 0x2b2320, WT = 0xfffaf0;
 const edges = (k, z = .14) => { const l = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const w of [-1, 1]) l.push([x * .235, y * .235, w * .235, z, z, z, k]); return l; };
-// a trunk: leather, two straps, brass corners, a handle, and a face
-const BR = 0xecbf5e, straps = (k, d) => [...mir([[.192, 0, 0, .046, .592, .592, k], [.192, .2, -.3, .05, .05, .012, BR]]), [0, .318, 0, .2, .026, .05, d], ...mir([[.095, .302, 0, .03, .03, .062, BR]])];
-export const cubeList = [[0, 0, 0, .57, .57, .57, O], ...edges(BR), ...straps(0x8a4a22, 0x6d3818), [-.1, .05, -.288, .07, .11, .02, DK], [.1, .05, -.288, .07, .11, .02, DK], [0, -.07, -.288, .1, .035, .02, DK], [0, 0, .288, .22, .22, .015, OD], [0, .288, 0, .22, .015, .22, OL]];
+export const cubeList = [[0, 0, 0, .57, .57, .57, O], ...edges(OL), [-.1, .05, -.288, .07, .11, .02, DK], [.1, .05, -.288, .07, .11, .02, DK], [0, -.07, -.288, .1, .035, .02, DK], [0, 0, .288, .22, .22, .015, OD], [0, .288, 0, .22, .015, .22, OL]];
 export const blockModel = () => { const g = new THREE.Group(), m = part(cubeList); m.scale.setScalar(.985); g.add(m); return { g }; };
 
 // Definitely a Block. Nearly the right color, nearly the right face, and legs when he thinks nobody is looking
 export function fakeModel(time, talking) {
   const g = new THREE.Group(), b = grp(g), K = 0xe87a4c, KL = 0xffa98a;
-  bit(b, [[0, 0, 0, .56, .56, .56, K], ...edges(0xffcf8a), ...straps(0xa5623a, 0xa5623a), [0, 0, .286, .2, .2, .015, 0xc05a34], [0, .286, 0, .2, .015, .2, KL], ...mir([[.11, .06, -.284, .14, .13, .02, WT]]), [0, .165, -.29, .38, .035, .03, DK]]);
+  bit(b, [[0, 0, 0, .56, .56, .56, K], ...edges(KL), [0, 0, .286, .2, .2, .015, 0xc05a34], [0, .286, 0, .2, .015, .2, KL], ...mir([[.11, .06, -.284, .14, .13, .02, WT]]), [0, .165, -.29, .38, .035, .03, DK]]);
   const eyes = bit(b, mir([[.11, .055, -.3, .055, .075, .01, DK]])), lids = bit(b, mir([[.11, .1, -.299, .15, .06, .02, K]])), mouth = bit(b, [[0, 0, 0, .26, .045, .02, DK], ...mir([[.13, .022, 0, .045, .045, .02, DK]])], 0, -.1, -.288);
   const sweat = bit(b, [[0, 0, 0, .04, .07, .02, 0xaee6ff]], .24, .16, -.29), legs = [-1, 1].map(s => bit(g, [[0, -.1, 0, .07, .22, .07, K], [0, -.22, -.05, .13, .06, .21, DK]], s * .13, -.18, 0)), arms = [-1, 1].map(s => bit(b, [[s * .1, 0, -.06, .2, .06, .06, K], [s * .2, .05, -.06, .08, .12, .08, WT]], s * .28, -.04, -.1)); let out = 0, f = 0;
   return { g, live(a, bd) {

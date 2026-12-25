@@ -28,7 +28,7 @@ export class Guide {
       if (onPlaza(h.c, -.4)) return 'Set him down';
       if (at >= 0 && s.portals[other] && S.len(S.sub(s.portals[other].c, s.p.e)) < 30) return `Walk ${name} through ${COLORS[other]}. The other side is home`;
       if (at >= 0) return `Set ${name} down, shoot ${COLORS[other]} next to you, then carry him through`; // (your hands are full, so a shot right now would throw him)
-      if (this.held > 1.2 && away > 34) { if ((this.look -= dt) <= 0) { this.look = .5; this.sees = seesPlaza(s); } if (this.sees) return this.held % 16 < 9 ? 'Quick way: set him down, put one portal on the plaza from here and one next to you' : `Carry ${name} to the light`; }
+      if (this.held > 1.2 && away > 34) { if ((this.look -= dt) <= 0) { this.look = .5; this.sees = seesPlaza(s); } if (this.sees) return this.held % 16 < 9 ? 'Quick way: set him down, paint one door on the plaza from here and one next to you' : `Carry ${name} to the light`; }
       return `Carry ${name} to the light`;
     }
     this.held = 0; // (put him down and it starts over)
@@ -38,8 +38,8 @@ export class Guide {
 
     // the portal at home
     if (at >= 0) { const t = this.once('stays', `${COLORS[at]} stays here. Shoot ${COLORS[other]} at another island, then step into ${COLORS[at]}`, 9, dt); if (t && away < 40) return t; }
-    if (n > 0 && at < 0 && !this.had && away < 26) { const t = this.once('leave', 'The rest are far off. Shoot the ground here and leave that portal behind', 14, dt); if (t) return t; }
-    if (n === 0 && at < 0 && this.fired && s.time > 1) { const t = this.once('shot', 'Leave one portal on the plaza. Then every block is one step from home', 7, dt); if (t) return t; }
+    if (n > 0 && at < 0 && !this.had && away < 26) { const t = this.once('leave', 'The rest are far off. Paint the ground here and leave that door behind', 14, dt); if (t) return t; }
+    if (n === 0 && at < 0 && this.fired && s.time > 1) { const t = this.once('shot', 'Leave one door on the plaza. Then every block is one step from home', 7, dt); if (t) return t; }
 
     // the first minute
     if (n === 0) {

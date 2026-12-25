@@ -321,17 +321,20 @@ export function aim(s, which, o, d) {
   }
   return { hit: h, spot: null };
 }
-// Could a portal cover this spot on this surface? The drawing asks: paper where one fits, wood where none does.
+// Could a portal cover this spot on this surface? The drawing asks: tile where one fits, steel where none does.
 // Hands back the middle of one that does, so the spot next door can try the same one first
 export function takes(s, p, n, tryFirst = null) {
-  const q = nearby(s, p, n), flat = Math.abs(n[1]) > 0.5;
+  const q = nearby(s, p, n), flat = Math.abs(n[1]) > 0.5, W = T.portalW / 2, H = T.portalH / 2;
   for (const u of flat ? [[0, 0, -1], [1, 0, 0]] : [[0, 1, 0]]) {
     const r = cross(u, n);
-    if (tryFirst) { const d = sub(p, tryFirst.c); if (Math.abs(dot(d, n)) < 1e-3 && dot(tryFirst.u, u) > 0.9 && dot(tryFirst.n, n) > 0.9 && Math.abs(dot(d, r)) <= T.portalW / 2 && Math.abs(dot(d, u)) <= T.portalH / 2) return tryFirst; }
-    for (let i = 0; i < 9; i++) for (let j = 0; j < 15; j++) { // from the middle outward, both ways
-      const a = (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 0.149, b = (j & 1 ? 1 : -1) * Math.ceil(j / 2) * 0.142, c = [0, 1, 2].map(k => p[k] + r[k] * a + u[k] * b);
-      if (fits(q, c, r, u, n, null) && sameSide(q, p, c)) return { c, u, n: [...n] };
-    }
+    if (tryFirst) { const d = sub(p, tryFirst.c); if (Math.abs(dot(d, n)) < 1e-3 && dot(tryFirst.u, u) > 0.9 && dot(tryFirst.n, n) > 0.9 && Math.abs(dot(d, r)) <= W && Math.abs(dot(d, u)) <= H) return tryFirst; }
+    const ok = (a, b) => { const c = [0, 1, 2].map(k => p[k] + r[k] * a + u[k] * b); return fits(q, c, r, u, n, null) && sameSide(q, p, c) ? { c, u, n: [...n] } : null; };
+    // from the middle outward, both ways
+    const A = [], B = []; for (let i = 0; i < 9; i++) A.push((i & 1 ? 1 : -1) * Math.ceil(i / 2) * 0.149); for (let j = 0; j < 15; j++) B.push((j & 1 ? 1 : -1) * Math.ceil(j / 2) * 0.142);
+    for (const a of A) for (const b of B) { const k = ok(a, b); if (k) return k; }
+    // and pushed right up against whatever is around, for a slot exactly as wide as a door
+    const touch = (v, h) => { const k = v.findIndex(x => Math.abs(x) > 0.5), out = []; for (const b of [...q.front, ...q.back]) for (const e of [b.min[k], b.max[k]]) for (const w of [-h, h]) { const o = (e + w - p[k]) * Math.sign(v[k]); if (Math.abs(o) <= h && !out.some(x => Math.abs(x - o) < 0.004)) out.push(o); } return out; };
+    const TA = touch(r, W), TB = touch(u, H); for (const a of TA) for (const b of [...B, ...TB]) { const k = ok(a, b); if (k) return k; } for (const a of A) for (const b of TB) { const k = ok(a, b); if (k) return k; }
   }
   return null;
 }

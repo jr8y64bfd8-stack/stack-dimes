@@ -20,14 +20,11 @@ export const SAY = {
     party: ['Down in front!', 'We are doing a wave. You can not tell.', 'I told them about you.', 'Is there a show?', 'Sit up straight. You are a cube.', 'This is the good life.', 'Who brought snacks?'],
     fell: ['aaaAAAA- oh. Same place.', 'I saw the bottom. There is no bottom.', 'Can we not do that again?']
   },
-  // the same fellow when he works at the hotel. What's missing here comes from the list above
-  trunk: {
-    grab: ['Oh good. Room service.', 'Mind the corners.', 'Is it bell time?', 'Lift with your legs.', 'Careful. I am packed.', 'Which room?', 'This side up. Usually.'],
-    pad: ['Ding. That was me.', 'Front desk? It is a trunk.', "Don't mind me. Just being heavy.", 'I could ring all day.'],
-    warp: ['Did my face come out first?', 'I think my socks are still in the other one.', 'Nice door. Where did you get it?'],
-    thrown: ['Rude.', 'I am marked FRAGILE.', "I'm luggage, not a bird."],
-    bonk: ['Sorry. Gravity.', 'Your head is very flat. I like it.'],
-    stand: ['Ow. Shoes.', 'I am not a step. I am a suite.', 'Wipe your feet.']
+  // Gus sits at the first stop. The train has been standing there for a while now
+  gus: {
+    first: ['Any minute now.', 'They said to wait here.', 'Is that the 8:15?'],
+    wait: ['Any minute now.', 'I had a window seat once.', 'You get used to it.', 'My watch says it is Tuesday.', 'Nice paint. Is it dry?', 'I would sit down, but I am.'],
+    left: ['Oh. That is not my train.', 'I will get the next one.', 'Wave from the window!']
   },
   fake: {
     grab: ['Yes. Carry me. I am a block.', 'I weigh exactly one block.', 'Feel those corners. All of them.', 'I have always been a block.'],

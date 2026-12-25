@@ -10,6 +10,8 @@ const TONE = {
   stone: [0xfff0d8, 0xe7dcd0, 0xb3a9b8, 1], coral: [0xff8f73, 0xe8735a, 0xa94f4a, 1], teal: [0x55b8ac, 0x3f9c93, 0x2c6f72, 1], plum: [0x8a5fae, 0x6f4a94, 0x4b3269, 1], dark: [0x4a4f73, 0x383c5c, 0x272a44, 1], pale: [0xffffff, 0xffffff, 0xffffff, 1], orange: [0xf79a48, 0xf58a35, 0xd06c22, 1], peach: [0xffc583, 0xffb566, 0xe39443, 1],
   wood: [0xb98455, 0xa06d42, 0x7a5232], white: [0xffffff, 0xeef4fa, 0xc9d3e2], velvet: [0xa13a5e, 0x8c2f52, 0x6a2140], dance: [0x3a3560, 0x3a3560, 0x3a3560], gold: [0xffd97a, 0xf2c14e, 0xb98c2c], bell: [0xffd97a, 0xf2c14e, 0xc79532]
 };
+// what color it is where a door gets painted
+export function toneOf(p) { const at = p.c.map((v, i) => v - p.n[i] * .05), b = S.SOLIDS.find(b => S.inside(at, b)), c = TONE[b?.m] || TONE.stone; return c[p.n[1] > .5 ? 0 : p.n[1] < -.5 ? 2 : 1]; }
 const CELL = 4, SOFT = 1.3, REACH = 1.7, CHUNK = 32;
 const RAYS = Array.from({ length: 12 }, (_, i) => { const r = Math.sqrt((i + .5) / 12), a = i * 2.39996; return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - r * r)]; });
 const LIN = Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k, v.slice(0, 3).map(rgb)]));

@@ -46,7 +46,7 @@ for (const a of [[-20, 0, 6, 2.4, 1.4, 1.8], [-18.4, 0, 7.4, 1.4, .8, 1.4], [24,
 lost('Pip', [2.6, 0, 22.6], 'Oh thank goodness. A person with arms.'); // the first one is right in front of you
 balloon(-4, 7, -14); balloon(12, 5, 16); balloon(-30, 9, 20);
 
-sign(-3.2, 0, 25.4, .2, 'LOST:|12 BLOCKS', 1.7); sign(4.6, 0, 15.2, -.16, 'BLOCKS GO HERE|(THEY LIKE IT)', 1.9); sign(-4, .14, 9.4, .1, 'LEAVE A PORTAL HERE|QUICK WAY HOME', 1.9);
+sign(-3.2, 0, 25.4, .2, 'LOST:|12 BLOCKS', 1.7); sign(4.6, 0, 15.2, -.16, 'BLOCKS GO HERE|(THEY LIKE IT)', 1.9); sign(-4, .14, 9.4, .1, 'LEAVE A DOOR HERE|QUICK WAY HOME', 1.9);
 for (const [a, b, c, d] of [[-4.8, 10.2, -3.2, 10.36], [-4.8, 12.44, -3.2, 12.6], [-4.8, 10.36, -4.64, 12.44], [-3.36, 10.36, -3.2, 12.44]]) marks.push({ min: [a, .1, b], max: [c, .2, d], m: 'gold' }); // an outline on the plaza, just the size of a portal
 
 // the mesa, the Needle on it, and the Fin
@@ -56,7 +56,7 @@ for (const [a, b, c, d] of [[-26, -39, -12, -38.6], [-26, -25.4, -12, -25], [-26
 box(-20.3, 46, -37.6, -17.7, 62, -35, 'teal'); no(-19.2, 62, -36.5, -18.8, 67, -36.1, 'wood'); deco(-19, 67.4, -36.3, .9, .9, .9, -0xffd98a);
 zones.push({ name: 'The Needle', box: { min: [-29, 14, -42], max: [-9, 70, -22] } }); lost('Needles', [-14.4, 46, -27.6], 'Do not look down. I looked down.'); balloon(-29, 30, -20); balloon(-7, 44, -40);
 box(12, 6, -23.4, 19, 45, -22, 'stone'); box(12, 34, -23.52, 19, 44.6, -23.4, 'pale'); // the Fin: a launch wall you can see from the top of the Needle
-tree(6, 6, -37, 3, 0); tree(-26, 6, -25, 2.6, 1); tree(17, 6, -38, 3, 2); rock(9, 6, -27, 2, 1.4, 1.6); sign(-9.5, 6, -26, 0, 'JUMP OFF THE TOP|LAND IN A PORTAL');
+tree(6, 6, -37, 3, 0); tree(-26, 6, -25, 2.6, 1); tree(17, 6, -38, 3, 2); rock(9, 6, -27, 2, 1.4, 1.6); sign(-9.5, 6, -26, 0, 'JUMP OFF THE TOP|LAND IN A DOOR');
 
 // the jelly garden
 for (const [x, z, w, h] of [[-39, 7, 4.4, .6], [-36.6, -6.4, 2.4, .45], [-41.4, -8, 1.8, .4]]) jelly.push({ min: [x - w / 2, 0, z - w / 2], max: [x + w / 2, h, z + w / 2] });
@@ -128,7 +128,7 @@ const TOP = 36; // as fast as anybody goes out here
 // ---------- hoops: fly through every one without touching down ----------
 // from: where you leave the wall. v: how you're moving. The hoops sit on the path that makes
 const course = (name, from, v, ts, tip) => { const rings = [], n = Math.abs(v[0]) > Math.abs(v[2]) ? [1, 0, 0] : [0, 0, 1], dt = 1 / 120; let c = [...from], w = [...v]; for (let t = 0; rings.length < ts.length; t += dt) { if (t >= ts[rings.length]) rings.push({ c: [...c], n }); w[1] -= T.gravity * dt; const sp = len(w); if (sp > TOP) w = mul(w, TOP / sp); c = add(c, mul(w, dt)); } hoops.push({ name, tip, rings }); };
-course('The Long Jump', [15.5, 40.5, -23.6], [0, 0, -35.7], [.34, .68, 1.02, 1.36, 1.66], 'Jump off the Needle into a portal, come out of the Fin');
+course('The Long Jump', [15.5, 40.5, -23.6], [0, 0, -35.7], [.34, .68, 1.02, 1.36, 1.66], 'Jump off the Needle into a door, come out of the Fin');
 course('Well Done', [-89.9, 27.5, -38], [36, 0, 0], [.3, .6, .9, 1.2, 1.48], 'Fall down the Well until you can not go any faster, then shoot the pale wall');
 export const RING = 2.1; // half as wide as the opening
 

@@ -13,12 +13,12 @@ import { blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } 
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
 import { WORLD, FEATS, begin, keep, call, lostOnes, homeCount } from './world.js';
-import { makeLand } from './land.js';
+import { makeLand, toneOf } from './land.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
-import { stuff, suite } from './hotel.js';
-import { SUITES } from './suites.js';
-import { makeDoors, DOOR } from './doors.js';
+import { stuff, station } from './station.js';
+import { STOPS } from './stops.js';
+import { makeDoors, DOOR, FRONT } from './doors.js';
 import { openSaves, MOTION } from './saves.js';
 import { Hands } from './hands.js';
 import { Guide, homePortal, COLORS } from './guide.js';
@@ -77,9 +77,9 @@ function aimSun(L) { // fit the shadow picture tightly around the room, turned a
   if (sun.shadow.mapSize.x !== px[0] || sun.shadow.mapSize.y !== px[1]) { sun.shadow.mapSize.set(...px); sun.shadow.map?.dispose(); sun.shadow.map = null; }
 }
 // outside: islands, sky and everything that moves out there. Built the first time you walk out, then kept
-let isles = null, sky = null, roam = null; const haze = new THREE.Fog(0x2a2f66, 70, 900), SUN_OUT = new THREE.Vector3(.46, .66, .60).normalize(), SX = new THREE.Vector3(0, 1, 0).cross(SUN_OUT).normalize(), SY = SUN_OUT.clone().cross(SX);
+let isles = null, sky = null, roam = null; const haze = new THREE.Fog(0x2a2f66, 70, 900), murk = new THREE.FogExp2(0x1a1d1a, .034), SUN_OUT = new THREE.Vector3(.46, .66, .60).normalize(), SX = new THREE.Vector3(0, 1, 0).cross(SUN_OUT).normalize(), SY = SUN_OUT.clone().cross(SX);
 function mood() { // the light, and how far you can see
-  const out = !!S.LV.wide, inn = !out && !!SUITES[S.LV.name]; hemi.color.setHex(out ? 0xd4dcff : inn ? 0xfff1dc : 0xffffff); hemi.groundColor.setHex(out ? 0x8a78c8 : inn ? 0xe8c4ac : 0xcfe0d8); hemi.intensity = out ? 1.75 : inn ? 1.9 : 2.35; sun.color.setHex(out ? 0xffecd0 : inn ? 0xffe3b8 : 0xfff0cf); sun.intensity = out ? 3 : inn ? 1.1 : 1.5; scene.fog = out ? haze : null; lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
+  const out = !!S.LV.wide, inn = !out && !!STOPS[S.LV.name]; hemi.color.setHex(out ? 0xd4dcff : inn ? 0xeef6e6 : 0xffffff); hemi.groundColor.setHex(out ? 0x8a78c8 : inn ? 0x8a8474 : 0xcfe0d8); hemi.intensity = out ? 1.75 : inn ? 1.55 : 2.35; sun.color.setHex(out ? 0xffecd0 : inn ? 0xf2ffe6 : 0xfff0cf); sun.intensity = out ? 3 : inn ? 1.2 : 1.5; scene.fog = out ? haze : inn ? murk : null; lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
   if (out && !isles) { isles = makeLand(R, st, WORLD, SUN_OUT); sky = makeSky(R, st, SUN_OUT); roam = makeOutside(WORLD, st); scene.add(isles.g, sky.g, roam.glow.mesh, roam.beams, roam.home); }
   if (isles) { for (const o of [isles.g, sky.g, roam.glow.mesh, roam.beams]) o.visible = out; roam.home.visible = false; }
 }
@@ -89,23 +89,33 @@ function followSun() {
   sun.target.position.copy(SX).multiplyScalar(x).addScaledVector(SY, y).addScaledVector(SUN_OUT, z); sun.position.copy(sun.target.position).addScaledVector(SUN_OUT, 120); k.up.set(0, 1, 0); k.left = k.bottom = -half; k.right = k.top = half; k.near = 1; k.far = 230; k.updateProjectionMatrix(); sun.shadow.normalBias = .05; sun.shadow.bias = -.0003; sun.shadow.radius = 1.6;
   if (sun.shadow.mapSize.x !== px || sun.shadow.mapSize.y !== px) { sun.shadow.mapSize.set(px, px); sun.shadow.map?.dispose(); sun.shadow.map = null; }
 }
-const fittings = dt => { doors.live(s, dt); dressed?.live(s, time.value, dt); }; // doors, lifts, bells and beds
-let world = null, dressed = null; // walls, glass, door and pad of the room you're in. dressed: it's a hotel room, and hotel.js looks after all of that
+const fittings = dt => { if (doors.live(s, dt)) dressed?.mirror?.again(); dressed?.live(s, time.value, dt); dressed?.mirror?.tick(dt); }; // the doors, and whatever moves by itself at this stop
+let world = null, dressed = null; // walls, glass, door and pad of the room you're in. dressed: it's part of the station, and station.js looks after all of that
+// what the wall looks like where a door gets painted, so the slab that swings out of it matches
+function skinOf(p) {
+  if (dressed) return dressed.skinOf(p); const flat = Math.abs(p.n[1]) > .5, C = S.LV.look, wide = S.LV.wide, tint = wide ? toneOf(p) : p.n[1] > .5 ? C.floor : p.n[1] < -.5 ? C.ceiling : C.wall;
+  return { map: plainMap(), size: 1, grime: 0, plain: true, tint, uv: v => flat ? [v[0], v[2]] : Math.abs(p.n[0]) > .5 ? [v[2], v[1]] : [v[0], v[1]], row: () => [0, 9], light: () => [.92, .92, .92] };
+}
+let plain = null; function plainMap() { // the tile of a room that isn't dressed yet
+  if (plain) return plain; const tile = document.createElement('canvas'); tile.width = tile.height = 256; const g = tile.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#e3e7e6'; g.fillRect(0, 0, 256, 5); g.fillRect(0, 0, 5, 256); g.fillStyle = '#f4f6f5'; g.fillRect(5, 126, 251, 3); g.fillRect(126, 5, 3, 251);
+  const map = new THREE.CanvasTexture(tile); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return plain = map;
+}
 function buildRoom() {
-  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x0a0e24); furnish(); return; } const L = S.LV, C = L.look, SOL = S.SOLIDS, cell = L.fly ? 1 : .5, H = SUITES[L.name]; R.setClearColor(H ? 0x2a1614 : C.wall); aimSun(L);
+  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x0a0e24); furnish(); return; } const L = S.LV, C = L.look, H = STOPS[L.name], SOL = H ? S.SOLIDS.filter(b => !b.ghost) : S.SOLIDS, cell = H ? .25 : L.fly ? 1 : .5; R.setClearColor(H ? 0x050505 : C.wall); aimSun(L);
   const parts = { shell: { p: [], n: [], c: [], u: [] }, props: { p: [], n: [], c: [], u: [] } }, col = new THREE.Color(), memo = new Map();
-  const open = q => L.air.some(b => S.inside(q, b)) && !S.inSolid(q);
+  const open = q => L.air.some(b => S.inside(q, b)) && !(H ? SOL.some(b => S.inside(q, b)) : S.inSolid(q));
   const shade = (v, n, t1, t2, mid) => {
     const key = v.map(x => Math.round(x * 50)).join() + n + (v[0] < mid[0]) + (v[1] < mid[1]) + (v[2] < mid[2]); let a = memo.get(key); if (a !== undefined) return a;
     const o = v.map((x, i) => x + (mid[i] - x) * .06 + n[i] * .015), list = SOL.filter(b => [0, 1, 2].every(i => b.min[i] < o[i] + 2.4 && b.max[i] > o[i] - 2.4)); let sum = 0;
     for (const [x, y, z] of RAYS) sum += Math.min(1, hitWithin(o, t1[0] * x + t2[0] * y + n[0] * z, t1[1] * x + t2[1] * y + n[1] * z, t1[2] * x + t2[2] * y + n[2] * z, 2.4, list) / 2.4);
     a = .5 + .5 * Math.pow(sum / RAYS.length, .8); memo.set(key, a); return a;
   };
-  const tiles = cutTiles(SOL, open, cell, [L.hall, ...L.hot, ...(L.paint || []), ...(H?.runner || [])]);
+  const tiles = cutTiles(SOL, open, cell, [L.hall, ...L.hot, ...(L.paint || [])]);
   for (const t of tiles) { // k: how much light gets to each corner. order: which way to split the square, so the shading runs smooth
     const { n, i, j, mid, at: q } = t, t1 = [0, 0, 0], t2 = [0, 0, 0]; t1[i] = 1; t2[j] = 1; const k = t.k = q.map(v => shade(v, n, t1, t2, mid)); t.order = (k[0] + k[2] > k[1] + k[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0]); if (t.sg < 0) t.order.reverse(); t.lit = S.inside(t.probe, L.hall, .01);
   }
-  if (H) { L.no = room + 1; dressed = suite(L, H, tiles, open, { ...stuff(st, R), s, glass: glassMat, glow: ringMat }); world.add(dressed.g); furnish(); return; }
+  if (H) { L.next = LEVELS[room + 1]?.name; dressed = station(L, H, tiles, open, { ...stuff(st, R), s, talk: who => talkT[who] || 0, calm: () => hands.calm }); world.add(dressed.g); furnish(); return; }
   for (const { b, ax, n, probe, at: q, k, order, lit } of tiles) {
     const part = b.prop ? parts.props : parts.shell, hot = n[1] > .5 && L.hot.some(h => S.inside(probe, h, .02)), pale = !b.prop && L.paint?.some(h => S.inside(probe, h)), tone = lit ? 0xffe9a8 : hot ? (b.prop ? 0xc93a1c : 0xff6a30) : pale ? 0xffffff : L.fly && b.prop && n[1] > .5 && b.max[0] - b.min[0] > 2 && b.max[2] - b.min[2] > 2 ? C.floor : b.prop ? (n[1] > .5 ? 0xfff4dc : 0xf6e3bd) : n[1] > .5 ? C.floor : n[1] < -.5 ? C.ceiling : C.wall;
     for (const o of order) {
@@ -114,9 +124,7 @@ function buildRoom() {
       part.u.push(...(ax === 1 ? [v[0], v[2]] : ax === 0 ? [v[2], v[1]] : [v[0], v[1]]));
     }
   }
-  if (!buildRoom.map) { const tile = document.createElement('canvas'); tile.width = tile.height = 256; const g = tile.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#e3e7e6'; g.fillRect(0, 0, 256, 5); g.fillRect(0, 0, 5, 256); g.fillStyle = '#f4f6f5'; g.fillRect(5, 126, 251, 3); g.fillRect(126, 5, 3, 251);
-  const map = new THREE.CanvasTexture(tile); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); buildRoom.map = map; buildRoom.mat = st(new THREE.MeshLambertMaterial({ map, vertexColors: true })); }
+  buildRoom.mat ||= st(new THREE.MeshLambertMaterial({ map: plainMap(), vertexColors: true }));
   for (const [name, p] of Object.entries(parts)) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(p.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(p.n, 3));
@@ -188,9 +196,9 @@ let models = [], tubes = []; // one for each loose box, plus a twin for whatever
 function stock() { for (const m of models) scene.remove(m.a.g, m.b.g); models = s.bodies.map(b => { const m = { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
 const talkT = {}; // who is talking, and for how long
 
-// shots in flight: a key that flies ahead, with a few sparks behind it
+// shots in flight: a fat blob of paint, with drops trailing behind it
 const shotMat = st(new THREE.MeshBasicMaterial()), shotMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.17, .17, .17), shotMat, 12); shotMesh.frustumCulled = false; shotMesh.count = 0; shotMesh.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(shotMesh);
-const keyMesh = new THREE.InstancedMesh((() => { const k = new Kit(); for (const [x, y] of [[0, .075], [-.062, 0], [.062, 0]]) k.put(new THREE.TorusGeometry(.044, .015, 5, 12).translate(x, y, .13), 0xffffff, 'shell'); k.rod([0, 0, .13], [0, 0, -.2], .02, .018, 0xffffff, 'shell', { sides: 6 }); k.slab(-.012, 0, -.19, .012, .11, -.1, 0xffffff); k.slab(-.012, .1, -.19, .012, .15, -.165, 0xffffff); return k.one(); })(), shotMat, 2); keyMesh.frustumCulled = false; keyMesh.count = 0; keyMesh.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(keyMesh);
+const blobMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.13, 1).scale(.8, .8, 1.9), shotMat, 2); blobMesh.frustumCulled = false; blobMesh.count = 0; blobMesh.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(blobMesh);
 
 // you, as seen through a portal
 const manMat = st(new THREE.MeshLambertMaterial()), manPool = new Pool(manMat, 220), man = new THREE.Group(); let you = null; scene.add(man, manPool.mesh);
@@ -199,7 +207,6 @@ const manMat = st(new THREE.MeshLambertMaterial()), manPool = new Pool(manMat, 2
 const glassMat = st(new THREE.MeshLambertMaterial({ color: 0xdff6ff, transparent: true, opacity: .2, depthWrite: false })), jellyMat = st(new THREE.MeshLambertMaterial({ color: 0x63d98b, transparent: true, opacity: .78 }));
 let door = null, doorB = null, caps = [], lamps = [], tells = [], jellies = [], rides = [], panes = [];
 const FACES = { block: [[0, 0, 0, .74, .74, .04, O], [-.13, .07, .025, .09, .14, .02, DK], [.13, .07, .025, .09, .14, .02, DK], [0, -.1, .025, .13, .045, .02, DK]], heavy: [[0, -.12, 0, .74, .42, .05, DK], [0, .13, 0, .56, .12, .05, DK], ...mir([[.13, .26, 0, .07, .16, .05, DK]]), [0, .33, 0, .33, .07, .05, DK]] };
-const rings = [], ringMat = i => rings[i] ||= st(new THREE.MeshBasicMaterial()); // the light around a desk bell
 function furnish() {
   if (dressed) { door = doorB = null; caps = []; lamps = []; tells = []; jellies = []; rides = []; panes = []; return; }
   const L = S.LV, put = (m, sh = true) => { m.castShadow = m.receiveShadow = sh; world.add(m); return m; }, P = L.pads; door = doorB = null; caps = []; lamps = []; tells = (L.tell || []).map(q => { const g = put(part([[0, 0, .02, 1, 1, .04, 0x2f3640]])), lamp = part([[0, 0, .04, .9, .9, .03, 0x9a3b2a]]), face = part(FACES.block, 0, 0, .06); g.position.set(...[0, 1, 2].map(i => q.n[i] ? (q.n[i] > 0 ? q.min[i] : q.max[i]) : (q.min[i] + q.max[i]) / 2)); g.quaternion.setFromUnitVectors(V3([0, 0, 1]), V3(q.n)); face.scale.setScalar(.8); g.add(lamp, face); return { lamp, q }; }); jellies = []; rides = L.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = L.wide ? [(() => { const f = paneField(L.crack, L.solid.filter(b => b.m === 'glass'), st, glassMat); world.add(f.g); return f; })()] : L.crack.map(k => { const m = crackModel(k, st, glassMat, Math.sign(L.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); if (L.door2) doorB = put(contraryDoor(L.door2));
@@ -265,9 +272,9 @@ function muzzle() {
 const W = T.portalW, H = T.portalH, F = .075;
 const bars = (d, o = 0, studs = []) => { const g = blocks([...studs.map(x => [x, (H + F) / 2 + F * 1.6, d / 2, .13, .13, d * 1.4, 0xffffff]), [-(W + F) / 2 - o, 0, d / 2, F, H + F * 2 + o * 2, d, 0xffffff], [(W + F) / 2 + o, 0, d / 2, F, H + F * 2 + o * 2, d, 0xffffff], [0, (H + F) / 2 + o, d / 2, W + o * 2, F, d, 0xffffff], [0, -(H + F) / 2 - o, d / 2, W + o * 2, F, d, 0xffffff]]); return g; };
 const time = { value: 0 };
-const doors = makeDoors(stuff(st, R).lux), gates = COLOR.map((hex, i) => {
+const doors = makeDoors(stuff(st, R), st, skinOf), gates = COLOR.map((hex, i) => {
   const g = doors.doors[i].g; g.matrixAutoUpdate = false; g.visible = false; scene.add(g);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, 0, .005), st(new THREE.ShaderMaterial({
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, 0, FRONT), st(new THREE.ShaderMaterial({
     uniforms: { t: time, c: { value: new THREE.Color(hex) } },
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform float t;uniform vec3 c;varying vec2 v;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
@@ -280,11 +287,16 @@ const doors = makeDoors(stuff(st, R).lux), gates = COLOR.map((hex, i) => {
 const cutScene = COLOR.map(() => { const sc = new THREE.Scene(); sc.matrixWorldAutoUpdate = false; return sc; });
 const cutMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc });
 const depMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc });
-const flatGeo = new THREE.PlaneGeometry(W, H).translate(0, 0, .004), deepGeo = new THREE.BoxGeometry(W, H, .5).translate(0, 0, -.246);
+// with your nose at a door its hole is closer than the camera can see, and the wall behind it would show. So then it counts as right in front of the eye
+const noseMat = depMat.clone(); noseMat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z=-gl_Position.w*.99999;'); };
+const flatGeo = new THREE.PlaneGeometry(W, H).translate(0, 0, FRONT), deepGeo = new THREE.BoxGeometry(W, H, .5).translate(0, 0, FRONT - .25);
 const cuts = cutScene.map(sc => { const m = new THREE.Mesh(flatGeo, cutMat); m.matrixAutoUpdate = false; m.frustumCulled = false; sc.add(m); return m; });
-// outline showing where the next portal would land
-const ghost = new THREE.Mesh(bars(.02), st(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false }))); ghost.matrixAutoUpdate = false; // drawn as if it stood 15 cm closer to you, so a picture on the wall doesn't hide it
-ghost.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 nearer=projectionMatrix*vec4(mvPosition.xyz*(1.-.15/max(.5,length(mvPosition.xyz))),1.);gl_Position.z=nearer.z/nearer.w*gl_Position.w;'); }; ghost.visible = false; scene.add(ghost);
+// a dashed outline, showing where the next door would go
+const ghost = new THREE.Mesh(bars(.02), st(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .62, depthWrite: false }))); ghost.matrixAutoUpdate = false; ghost.renderOrder = 8; // drawn as if it stood 15 cm closer to you, so a picture on the wall doesn't hide it
+ghost.material.onBeforeCompile = sh => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vOn;').replace('#include <project_vertex>', '#include <project_vertex>\nvOn=position.xy;vec4 nearer=projectionMatrix*vec4(mvPosition.xyz*(1.-.15/max(.5,length(mvPosition.xyz))),1.);gl_Position.z=nearer.z/nearer.w*gl_Position.w;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vOn;').replace('#include <color_fragment>', `#include <color_fragment>\n{float up=step(${(W / 2 + .015).toFixed(3)},abs(vOn.x)),run=mix(vOn.x,vOn.y,up)*3.6;if(abs(fract(run)-.5)<.16)discard;}`);
+}; ghost.visible = false; scene.add(ghost);
 
 // in the flying rooms: a dotted line to where you'll come down, and a frame waiting for a portal
 const spot = new THREE.Mesh(bars(.05, .1), st(new THREE.MeshBasicMaterial({ color: 0xffffff }))); spot.matrixAutoUpdate = false; spot.visible = false; scene.add(spot);
@@ -303,7 +315,7 @@ function burst(c, n, r, u, hex, count = 20) {
   }
 }
 function puff(p, d, hex) { const k = new THREE.Color(hex); for (let i = 0; i < 7 && live.length < 48; i++) live.push({ p, v: S.add(S.mul(d, 2 + Math.random() * 3), [Math.random() * 2 - 1, Math.random() * 2, Math.random() * 2 - 1]), t: 0, d: .16 + Math.random() * .16, k }); }
-const PIV = new THREE.Vector3(), EU = new THREE.Euler(), SC = new THREE.Vector3(), QT = new THREE.Quaternion(), AXIS = new THREE.Vector3(0, 0, 1);
+const PIV = new THREE.Vector3(), EU = new THREE.Euler(), SC = new THREE.Vector3(), QT = new THREE.Quaternion(), AXIS = new THREE.Vector3(0, 0, 1), PUFF = new THREE.Vector3();
 // a pane goes to pieces: flat shards, thrown the way it was hit
 function shatter(k, at, dir, v) {
   const w = [0, 1, 2].map(i => k.max[i] - k.min[i]), cols = [0xf2fbff, 0xcdeffd, 0xa9dcf0].map(h => new THREE.Color(h));
@@ -312,8 +324,8 @@ function shatter(k, at, dir, v) {
 const poof = (at, hex = 0xfff3dc, n = 16) => { const k = new THREE.Color(hex); for (let i = 0; i < n && live.length < 200; i++) { const a = Math.random() * 6.28; live.push({ p: S.add(at, [Math.cos(a) * .2, Math.random() * .4 - .2, Math.sin(a) * .2]), v: [Math.cos(a) * (1 + Math.random() * 2), 1 + Math.random() * 2, Math.sin(a) * (1 + Math.random() * 2)], t: 0, d: .35 + Math.random() * .3, k }); } };
 function drawFlying() {
   let n = 0, m = 0; const k = new THREE.Color();
-  for (const f of s.fly) { f.from ??= muzzle(f.which); const a = f.t / f.T; k.setHex(COLOR[f.which]); if (m < 2) { const d = S.norm(S.sub(f.to, f.from)); M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - a), S.mul(f.to, a))), Q.setFromUnitVectors(SC.set(0, 0, -1), new THREE.Vector3(...d)).multiply(QT.setFromAxisAngle(AXIS, f.t * 26)), new THREE.Vector3(1, 1, 1)); keyMesh.setMatrixAt(m, M4); keyMesh.setColorAt(m++, k); } for (let i = 1; i < 5 && n < 12; i++) { const u = Math.max(0, a - i * .07), z = .55 - i * .1; M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - u), S.mul(f.to, u))), Q.setFromEuler(EU.set(f.t * 22 + i, f.t * 15, i)), new THREE.Vector3(z, z, z)); shotMesh.setMatrixAt(n, M4); shotMesh.setColorAt(n++, k); } }
-  shotMesh.count = n; keyMesh.count = m; for (const q of [shotMesh, keyMesh]) if (q.count) { q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; }
+  for (const f of s.fly) { f.from ??= muzzle(f.which); const a = f.t / f.T; k.setHex(COLOR[f.which]); if (m < 2) { const d = S.norm(S.sub(f.to, f.from)); M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - a), S.mul(f.to, a))), Q.setFromUnitVectors(SC.set(0, 0, -1), new THREE.Vector3(...d)).multiply(QT.setFromAxisAngle(AXIS, f.t * 9)), PUFF.set(1 + Math.sin(f.t * 40) * .16, 1 - Math.sin(f.t * 40) * .16, 1)); blobMesh.setMatrixAt(m, M4); blobMesh.setColorAt(m++, k); } for (let i = 1; i < 5 && n < 12; i++) { const u = Math.max(0, a - i * .07), z = .55 - i * .1; M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - u), S.mul(f.to, u))), Q.setFromEuler(EU.set(f.t * 22 + i, f.t * 15, i)), new THREE.Vector3(z, z, z)); shotMesh.setMatrixAt(n, M4); shotMesh.setColorAt(n++, k); } }
+  shotMesh.count = n; blobMesh.count = m; for (const q of [shotMesh, blobMesh]) if (q.count) { q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; }
 }
 function moveBits(dt) {
   live = live.filter(b => (b.t += dt) < b.d);
@@ -357,24 +369,27 @@ function clipTo(cam, p, d) {
 }
 let passes = 0;
 function mark(i, cam, ref, op) { cutMat.stencilRef = ref; cutMat.stencilZPass = op; cuts[i].material = cutMat; R.render(cutScene[i], cam); }
+// the hole of a door, for an eye that's d in front of the wall. Right at the door it's a box, so its edge can't cut into the picture. The front of it always stays
+// between you and the wall: if it reached past you, the last bit of the way out of a door would be black
+function hole(i, d) { const p = s.portals[i], e = cuts[i].matrixWorld.elements, back = d < .3 ? Math.min(0, d * .6 - FRONT) : 0; cuts[i].geometry = d < .3 ? deepGeo : flatGeo; for (let k = 0; k < 3; k++) e[12 + k] = p.c[k] + p.n[k] * back; }
 function drawView(level, sc, from) {
-  const cam = cams[level], eye = [cam.matrixWorld.elements[12], cam.matrixWorld.elements[13], cam.matrixWorld.elements[14]], done = [false, false], shape = [flatGeo, flatGeo];
+  const cam = cams[level], eye = [cam.matrixWorld.elements[12], cam.matrixWorld.elements[13], cam.matrixWorld.elements[14]], done = [false, false], off = [9, 9];
   if (S.openPair(s) && level < depthMax) {
     const see = [0, 1].filter(i => i !== from).map(i => ({ i, d: S.dot(S.sub(eye, s.portals[i].c), s.portals[i].n), far: S.len(S.sub(eye, s.portals[i].c)) })).filter(o => o.d > 0).sort((a, b) => b.far - a.far);
     for (const { i, d } of see) {
       const b = screenBox(i, cam, sc); if (!b) continue;
       const j = 1 - i, next = cams[level + 1]; done[i] = true; scissor(b);
-      if (level === 0 && d < .3) shape[i] = deepGeo; cuts[i].geometry = shape[i];
+      if (level === 0) off[i] = d; hole(i, off[i]);
       mark(i, cam, level, THREE.IncrementStencilOp);
       next.matrixWorld.multiplyMatrices(through[i], cam.matrixWorld); next.matrixWorldInverse.copy(next.matrixWorld).invert(); clipTo(next, s.portals[j], -d);
       next.projectionMatrixInverse.copy(next.projectionMatrix).invert();
       drawView(level + 1, b, j);
-      scissor(b); cuts[i].geometry = shape[i]; mark(i, cam, level + 1, THREE.DecrementStencilOp);
+      scissor(b); hole(i, off[i]); mark(i, cam, level + 1, THREE.DecrementStencilOp);
     }
   }
-  scissor(sc); R.clearDepth(); depMat.stencilRef = level;
-  for (let i = 0; i < 2; i++) if (done[i]) { cuts[i].geometry = shape[i]; cuts[i].material = depMat; R.render(cutScene[i], cam); }
-  gates.forEach((g, i) => { g.face.visible = !done[i]; });
+  scissor(sc); R.clearDepth(); depMat.stencilRef = noseMat.stencilRef = level;
+  for (let i = 0; i < 2; i++) if (done[i]) { hole(i, off[i]); cuts[i].material = off[i] < FRONT + lens.near * 1.9 ? noseMat : depMat; R.render(cutScene[i], cam); }
+  gates.forEach((g, i) => { g.face.visible = !done[i] && S.openPair(s); }); // (a door that isn't open yet is only paint)
   for (const m of mats) m.stencilRef = level;
   manMat.colorWrite = manMat.depthWrite = level > 0; // you don't see your own body, only its shadow
   if (S.LV.wide) isles.cull(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null);
@@ -386,8 +401,8 @@ function pose() {
   lens.fov = baseFov() + kick; lens.updateProjectionMatrix(); S.VIEW[1] = Math.tan(lens.fov * Math.PI / 360); S.VIEW[0] = S.VIEW[1] * vw / vh;
   cam.matrixWorld.compose(V3(e), Q.set(...q), ONE); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); cam.projectionMatrix.copy(lens.projectionMatrix); cam.projectionMatrixInverse.copy(lens.projectionMatrixInverse);
   s.portals.forEach((p, i) => {
-    gates[i].g.visible = !!p; if (!p) return; const k = 1 - Math.pow(1 - Math.min(1, p.t / .2), 3);
-    basis(p, Math.max(.02, k), gates[i].g.matrix); basis(p, Math.max(.02, k), cuts[i].matrix); cuts[i].matrixWorld.copy(cuts[i].matrix);
+    gates[i].g.visible = !!p; if (!p) return;
+    basis(p, 1, gates[i].g.matrix); basis(p, 1, cuts[i].matrix); cuts[i].matrixWorld.copy(cuts[i].matrix);
   });
   if (S.openPair(s)) for (let i = 0; i < 2; i++) through[i].multiplyMatrices(basis(s.portals[1 - i]), TURN).multiply(basis(s.portals[i]).invert());
   s.bodies.forEach((b, k) => {
@@ -415,6 +430,7 @@ function draw() {
   fillBoxes(); manPool.fill(man); if (!prI || !(frames++ & 1)) { R.shadowMap.needsUpdate = true; for (const m of mats) m.stencilRef = 0; if (out) { isles.showAll(); sky.g.visible = false; } dressed?.cast(true); R.render(scene, away); dressed?.cast(false); if (out) sky.g.visible = true; }
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
+  if (dressed?.mirror) { const seen = ghost.visible; for (const m of mats) m.stencilRef = 0; ghost.visible = false; dressed.mirror.draw(R, scene); ghost.visible = seen; R.setScissorTest(true); } // (what the wet floor sees)
   R.setScissor(0, 0, vw, vh); R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
 }
 
@@ -427,10 +443,10 @@ let shout = '', shoutT = 0, stepped = 0, wide = false; // wide: the door is open
 const pick = a => a[Math.random() * a.length | 0], quiet = {};
 // a speech bubble that follows whoever is talking
 function say(who, mood, force, body) {
-  const now = s.time, box = who === 'block' && dressed ? { ...SAY.block, ...SAY.trunk } : SAY[who], found = mood === 'grab' && body?.it?.lost && !body.met; if (!box || !box[mood] || (!force && !found && now < (quiet[who] || 0))) return;
+  const now = s.time, box = SAY[who], found = mood === 'grab' && body?.it?.lost && !body.met; if (!box || !box[mood] || (!force && !found && now < (quiet[who] || 0))) return;
   quiet[who] = now + 2.4; if (found) body.met = true; const text = found ? body.it.lost.found : pick(box[mood]), old = bubbles.find(b => b.who === who && (!body || !b.body || b.body === body)); if (old) { old.el.remove(); bubbles.splice(bubbles.indexOf(old), 1); }
-  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: dressed ? 'Trunk' : 'Block', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny' }[who]; el.lastChild.textContent = text; $('talk').append(el);
-  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46 }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
+  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny' }[who]; el.lastChild.textContent = text; $('talk').append(el);
+  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118 }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
 }
 const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there are more goats outside
 const bubbles = [], bv = new THREE.Vector4();
@@ -438,7 +454,7 @@ function moveBubbles(dt) {
   for (const k in talkT) talkT[k] -= dt;
   const spots = []; for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i], tube = b.who === 'flop' && tubes[0], body = tube ? { c: S.add(tube.a.at, [0, 1.9, 0]) } : b.who === 'big' ? { c: S.add(s.p.e, S.mul(S.forward(s), 4)) } : b.body || s.bodies.find(o => o.name === b.who); if (s.time > b.until || !body) { b.el.remove(); bubbles.splice(i, 1); continue; }
-    bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1 }[b.who] || 0), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
+    bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72 }[b.who] || 0), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
     let x = bv.x / Math.abs(bv.w || 1), y = bv.y / Math.abs(bv.w || 1); if (bv.w < 0) { x = -Math.sign(x || 1); y = .1; }
     const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + (s.out ? 128 : 62) + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); if (s.out) { for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody)
   }
@@ -454,19 +470,19 @@ function reactOut(e) {
   if (e.k === 'confetti') { poof(e.at, [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff][Math.random() * 5 | 0], 14); if (Math.random() < .3) snd.play('pop', 1 + Math.random() * 10 | 0); }
   if (e.k === 'feat') { toasts.push([e.name, e.what, e.id === 'all' ? 'course' : 'feat']); bank(); save(); }
 }
-const WHY = { flat: 'No room for a door there', glass: 'Keys bounce off glass', jelly: 'Too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
+const WHY = { flat: 'No room for a door there', glass: 'Paint runs right off glass', jelly: 'Too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
 function react() {
   for (const e of s.events) {
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
     if (e.k === 'launch') { snd.play('launch', e.which, set.gear.gun); feel.kick[e.which] = 1; feel.back = 1.5; feel.up = 1.5; feel.spinV = 26; kick = Math.max(kick, 3.5); const f = s.fly.find(f => f.which === e.which); if (f) { f.from = muzzle(e.which); puff(f.from, f.d, COLOR[e.which]); } }
-    if (e.k === 'shoot') { const p = s.portals[e.which]; snd.play('shoot', e.which); snd.play('latch', e.which); if (S.openPair(s)) snd.play('swing', e.which); burst(p.c, p.n, p.r, p.u, COLOR[e.which]); }
-    if (e.k === 'fizzle') { const why = dressed && e.why === 'flat' ? 'No door goes on wood' : WHY[e.why]; if (why && (whys[e.why] = (whys[e.why] || 0) + 1) < 3) { shout = why; shoutT = 2.2; } snd.play('fizzle'); feel.jam = .3; if (e.at) puff(e.at, [0, 1, 0], 0x9aa3a0); $('cross').classList.add('no'); setTimeout(() => $('cross').classList.remove('no'), 180); }
+    if (e.k === 'shoot') { const p = s.portals[e.which]; snd.play('shoot', e.which); snd.play('spray', e.which); if (S.openPair(s)) snd.play('slab', e.which); burst(p.c, p.n, p.r, p.u, COLOR[e.which]); }
+    if (e.k === 'fizzle') { const why = dressed && e.why === 'flat' ? 'Paint only sticks to tile and concrete' : dressed && e.why === 'hall' ? 'Not on the train' : WHY[e.why]; if (why && (whys[e.why] = (whys[e.why] || 0) + 1) < 3) { shout = why; shoutT = 2.2; } snd.play('fizzle'); feel.jam = .3; if (e.at) puff(e.at, [0, 1, 0], 0x9aa3a0); $('cross').classList.add('no'); setTimeout(() => $('cross').classList.remove('no'), 180); }
     if (e.k === 'warp') snd.play('warp', v);
     if (e.k === 'bodywarp') { const wild = box && e.v > 15; if (!wild || (e.b.trips & 1)) snd.play('warp', wild ? .4 : 0); say(e.who, wild ? 'loop' : 'warp', false, e.b); }
     if (e.k === 'land') { snd.play('land', v); feel.dip = Math.min(1, v * 1.6); }
     if (e.k === 'thud') snd.play(e.who === 'cat' || e.who === 'carton' ? 'pat' : e.who === 'tiny' ? 'land' : 'thud', v);
-    if (e.k === 'boing') { snd.play('boing', v); if (dressed) snd.play('springs', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); dressed?.poke({ ...e, at: b ? b.c : s.p.e }); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
+    if (e.k === 'boing') { snd.play('boing', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); dressed?.poke({ ...e, at: b ? b.c : s.p.e }); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
     if (e.k === 'windup' || e.k === 'miss') snd.play(e.k); if (e.k === 'miss') say('flop', 'miss');
     if (e.k === 'slapped') { snd.play('slapped'); if (!e.who) { feel.dip = 1; kick += 15; } }
     if (e.k === 'tink') { snd.play('tink', Math.min(1, e.v / 12)); if (box) say(e.who, 'tink', false, e.b); if (e.box.need) { panes.forEach(m => m.k === e.box && m.hit(e.lamps)); for (let i = 0; i < e.lamps; i++) snd.play('lamp', i); shout = `${['No lamps', 'One lamp', 'Two lamps', 'Three lamps', 'Four lamps'][e.lamps]}. It takes five`; shoutT = 2.4; } }
@@ -490,9 +506,9 @@ function react() {
     if (['bleat', 'meow', 'purr', 'hop', 'nudge', 'twitch'].includes(e.k)) snd.play(e.k, e.n || 0);
     if (e.k === 'jump') snd.play('jump');
     if (e.k === 'say') say(e.who, e.mood, true, e.b);
-    if (e.k === 'padon') { snd.play(dressed ? 'ding' : 'on'); if (e.all) { snd.play(dressed ? 'elevator' : 'door'); wide = true; } if (e.load === 'block' || e.load === 'fake') say(e.load, 'pad', false, e.b); }
+    if (e.k === 'padon') { snd.play('on'); if (e.all) { snd.play('door'); wide = true; } if (e.load === 'block' || e.load === 'fake') say(e.load, 'pad', false, e.b); }
     if (e.k === 'padoff') { snd.play('off'); if (wide) snd.play('door'); wide = false; }
-    if (e.k === 'win') { snd.play('win'); bankWin(); setTimeout(showWin, 500); }
+    if (e.k === 'win') { bankWin(); const at = s, ride = dressed && !hands.calm ? 1900 : 700; snd.play(dressed ? 'depart' : 'win'); if (dressed) setTimeout(() => { if (s === at) snd.play('win'); }, ride - 300); setTimeout(() => { if (s === at) showWin(); }, dressed ? ride : 500); } // at a stop, the train takes you a little way first
     if (s.out) reactOut(e);
   }
   s.events.length = 0;
@@ -592,8 +608,8 @@ const show = id => {
   for (const w of document.querySelectorAll('.warn')) w.hidden = memory.ok; const h = $(id).querySelector('h1'); $('veil').setAttribute('aria-label', h.textContent); h.tabIndex = -1; h.focus({ preventScroll: true }); $('veil').scrollTop = 0; // a screen reader starts at the top of the card
 };
 let base = 'start'; // the screen that Back goes back to
-const go = () => { wake(); show(null); last = 0; hands.resume(); }; // (in mid-air, time starts slow)
-const pause = () => { const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Room ${room + 1}: ${LEVELS[room].name}`; $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
+const go = () => { wake(); show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
+const pause = () => { const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
 // what you've done outside, and what's left to do
 function feats() {
   const n = homeCount(s), o = s.out, box = $('featList'); box.textContent = ''; $('todoBtn').textContent = `To do: ${o.feats.size} of ${FEATS.length}`; $('featSum').textContent = `${n} of ${lostOnes(s).length} blocks home, ${o.pops.size} of ${WORLD.balloons.length} balloons popped`;
@@ -605,19 +621,29 @@ const bank = () => { if (room === OUT && s.out) saved.world = keep(s); }; // put
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
-  bank(); pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); hands.start(s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); dj(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; $('rName').textContent = L.wide ? 'Free roam' : `Room ${n + 1}`; $('rWhat').textContent = L.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go');
+  bank(); pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); hands.start(s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); dj(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
+// The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
+// flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
+const ready = new Set(); function rehearse() {
+  const kind = S.LV.wide ? 'outside' : dressed ? 'stop' : 'room'; if (ready.has(kind)) return; ready.add(kind);
+  const f = S.norm(flat(S.forward(s))), n = S.mul(f, -1), u = [0, 1, 0], r = S.cross(u, n), at = (a, b) => S.add(s.p.e, S.add(S.mul(f, b), S.mul(r, a))), was = [s.portals, s.fly, live, depthMax];
+  s.portals = [-.7, .7].map(a => ({ c: at(a, 2.4), n, u, r, t: 1 })); s.fly = [{ which: 0, t: .1, T: .3, d: f, from: at(0, 1), to: at(0, 3) }]; live = []; puff(at(0, 1), f, 0xffffff); moveBits(0); for (let i = 0; i < 4; i++) doors.live(s, .3); basis(s.portals[0], 1, ghost.matrix); ghost.visible = true;
+  depthMax = 0; draw(); depthMax = was[3]; draw(); cuts[0].material = noseMat; R.render(cutScene[0], cams[0]); // once with something in the way of both, once looking through them, and once with your nose at one
+  [s.portals, s.fly, live, depthMax] = was; ghost.visible = false; moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
+}
+let named = false; function nameIt() { named = true; $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); }
 const restart = () => { if (room === OUT) { bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
 // the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
 function bankWin() { const nm = LEVELS[room].name; saved.best[nm] = Math.min(saved.best[nm] ?? Infinity, s.time); saved.last = Math.min(LEVELS.length - 1, room + 1); save(); }
 const open = () => LEVELS.map((l, i) => i).filter(i => !saved.best[LEVELS[i].name]); // rooms you haven't finished
 function showWin() {
-  const t = s.time, end = room + 1 >= LEVELS.length, left = open(), miss = $('missBtn'); miss.hidden = !end || !left.length; if (left.length) miss.textContent = `Go back to room ${left[0] + 1}`;
-  $('wHead').textContent = end && !left.length ? `All ${LEVELS.length} rooms done` : `Room ${room + 1} done`; $('wTime').textContent = clock(t); $('wShots').textContent = s.shots; $('wTop').textContent = Math.round(s.top * 2.237) + ' mph';
-  $('wNote').textContent = !end ? `Next: ${LEVELS[room + 1].name}${LEVELS[room + 1].who ? '. Good luck.' : ''}` : left.length ? `${LEVELS.length - left.length} of ${LEVELS.length} rooms finished. ${left.length === 1 ? 'Only one left' : `${left.length} are still waiting for you`}: ${left.slice(0, 6).map(i => i + 1).join(', ')}${left.length > 6 ? ' and more' : ''}.` : 'That was every room so far. There is a whole world outside.';
-  $('nextBtn').textContent = end ? 'Go outside' : 'Next room'; show('win');
+  const t = s.time, end = room + 1 >= LEVELS.length, left = open(), miss = $('missBtn'); miss.hidden = !end || !left.length; if (left.length) miss.textContent = `Go back to stop ${left[0] + 1}`;
+  $('wHead').textContent = end && !left.length ? `All ${LEVELS.length} stops done` : `Stop ${room + 1} done`; $('wTime').textContent = clock(t); $('wShots').textContent = s.shots; $('wTop').textContent = Math.round(s.top * 2.237) + ' mph';
+  $('wNote').textContent = !end ? `Next stop: ${LEVELS[room + 1].name}${LEVELS[room + 1].who ? '. Good luck.' : ''}` : left.length ? `${LEVELS.length - left.length} of ${LEVELS.length} stops finished. ${left.length === 1 ? 'Only one left' : `${left.length} are still waiting for you`}: ${left.slice(0, 6).map(i => i + 1).join(', ')}${left.length > 6 ? ' and more' : ''}.` : 'That was every stop so far. There is a whole world outside.';
+  $('nextBtn').textContent = end ? 'Go outside' : 'Next stop'; show('win');
 }
-function tiles() { for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; b.className = 'tile' + (i === room ? ' at' : ''); b.innerHTML = '<b></b><i></i>'; b.children[0].textContent = i + 1; b.children[1].textContent = t ? clock(t) : 'new'; b.setAttribute('aria-label', `Room ${i + 1}, ${l.name}. ${t ? 'Best time ' + clock(t) : 'Not finished yet'}`); if (i === room) b.setAttribute('aria-current', 'true'); b.onclick = () => { load(i); go(); }; el.append(b); }); } }
+function tiles() { for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; const up = Math.floor(i / 5), back = up & 1, last = i === LEVELS.length - 1; b.className = 'tile' + (i === room ? ' at' : '') + (t ? ' done' : '') + (i ? '' : ' first') + (last ? back ? ' last back' : ' last' : i % 5 === 4 ? ' turn ' + (back ? 'l' : 'r') : '') + (i && i % 5 === 0 ? ' from ' + (back ? 'r' : 'l') : ''); b.style.gridArea = `${up + 1}/${back ? 5 - i % 5 : i % 5 + 1}`; b.innerHTML = '<b></b><i></i>'; b.children[0].textContent = i + 1; b.children[1].textContent = t ? clock(t) : 'new'; b.setAttribute('aria-label', `Stop ${i + 1}, ${l.name}. ${t ? 'Best time ' + clock(t) : 'Not finished yet'}`); if (i === room) b.setAttribute('aria-current', 'true'); b.onclick = () => { load(i); go(); }; el.append(b); }); } }
 $('play').onclick = go; $('resume').onclick = go; $('again').onclick = restart; $('replay').onclick = restart; $('menuBtn').onclick = pause; $('missBtn').onclick = () => { load(open()[0] ?? 0); go(); }; $('nextBtn').onclick = e => { if (room + 1 >= LEVELS.length) return walkOut(e); load(room + 1); go(); }; $('roamBtn').onclick = $('roamBtn2').onclick = walkOut; $('callBtn').onclick = () => { wake(); if (playing && s.out) call(s); };
 $('tell').onclick = () => { told++; tellHint(); };
 for (const [id, to] of [['roomsBtn', 'rooms'], ['roomsBtn2', 'rooms'], ['setBtn', 'settings'], ['setBtn2', 'settings'], ['todoBtn', 'feats']]) $(id).onclick = () => { wake(); show(to); }; $('roomsBack').onclick = $('setBack').onclick = $('featsBack').onclick = () => show(base); $('roamBtn').hidden = $('roamBtn2').hidden = false;
@@ -689,7 +715,7 @@ let chips = '', toastT = 0, chipHome = null, keepT = 0, kept = ''; const toasts 
 function tally(dt) {
   if ((keepT += dt) > 10) { keepT = 0; const w = JSON.stringify(keep(s)); if (w !== kept) { kept = w; bank(); save(); } } // every ten seconds, in case the phone shuts us down without a word
   const t = homeCount(s) + '/' + lostOnes(s).length + ' ' + s.out.pops.size + '/' + WORLD.balloons.length; if (t !== chips) { chips = t; const [a, b] = t.split(' '); $('tB').textContent = a; $('tP').textContent = b; }
-  const at = homePortal(s); if (at !== chipHome) { chipHome = at; const c = $('tH'); c.setAttribute('aria-label', at < 0 ? 'No portal at home' : `${COLORS[at]} portal at home`); c.firstElementChild.className = 'io' + (at < 0 ? '' : ' ' + 'ab'[at]); $('tHt').textContent = at < 0 ? 'None at home' : 'At home'; }
+  const at = homePortal(s); if (at !== chipHome) { chipHome = at; const c = $('tH'); c.setAttribute('aria-label', at < 0 ? 'No door at home' : `${COLORS[at]} door at home`); c.firstElementChild.className = 'io' + (at < 0 ? '' : ' ' + 'ab'[at]); $('tHt').textContent = at < 0 ? 'None at home' : 'At home'; }
   showWay(); $('callBtn').classList.toggle('busy', s.out.call > 0); if ((toastT -= dt) <= 0) { const n = toasts.shift(); $('toast').classList.toggle('on', !!n); if (n) { toastT = 3.6; $('toast').children[0].textContent = n[0]; $('toast').children[1].textContent = n[1]; snd.play(n[2] || 'feat'); } else toastT = 0; }
 }
 
@@ -718,7 +744,7 @@ function loop(now) {
   if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += .016;
   draw();
 }
-wear(); buildRoom(); stock(); dj(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; addEventListener('resize', resize); draw();
+wear(); buildRoom(); stock(); dj(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; addEventListener('resize', resize); fittings(0); rehearse(); draw();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;
