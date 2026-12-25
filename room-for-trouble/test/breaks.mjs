@@ -151,7 +151,7 @@ const BREAKS = [
   ['whoever is stuck in the machine stays there', 'sim.js', 'if (k.gives) for (const o of s.bodies)', 'if (false) for (const o of s.bodies)', 'rooms', 'a machine wants'],
   ['doors go in the corridor and up the shaft', 'sim.js', 'LV.shy = [LV.hall, LV.lobby, LV.chute].filter(Boolean)', 'LV.shy = [LV.hall]', 'spots', 'no doors in'],
   ['the bottom of a pit counts as falling out', 'sim.js', 'LV.low ??= LV.air ? Math.min(...LV.air.map(a => a.min[1])) - 4 : -14', 'LV.low ??= -14', 'rooms', '3 there is a way back'],
-  ['you start on the floor and not up in the shaft', 'sim.js', 'y + T.eye + (LV.drop || 0)', 'y + T.eye', 'rooms', '5 the fall you come in with'],
+  ['you start on the floor and not up in the shaft', 'sim.js', 'y + T.eye + (LV.drop || 0)', 'y + T.eye', 'rooms', '5 push forward'],
   // the coach and the loudspeaker
   ['the coach points at the wrong end of the ceiling', 'coach.js', "at: () => [0, 8, -4.2]", "at: () => [0, 8, 2]", 'coach', 'Look up'],
   ['the coach skips a step', 'coach.js', "{ do: 'grab', text: 'Now tap him to pick him up'", "{ do: 'none', text: 'Now tap him to pick him up'", 'coach', 'Heavy lifting'],
