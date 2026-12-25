@@ -1,6 +1,6 @@
 # Audit brief: Room for Trouble
 
-For whoever didn't build it. Claude wrote this game in two days and tested it with bots, so assume Claude missed something. The owner has played the 25 rooms and free roam in their new look, and loves it. It plays better sideways, he says. He hasn't reported back on what's new since: the stars, buttons instead of taps, drips and trains instead of music in the rooms, floating jumps with the ray gun outside, and five new places out there.
+For whoever didn't build it. Claude wrote this game in two days and tested it with bots, so assume Claude missed something. The owner has played the 25 rooms and free roam in their new look, and loves it. It plays better sideways, he says. He likes the five new places outside, too, and wants more funny posters and goofy things to do there. He hasn't reported back on the stars, the train you can ride and the twelve goofs you can play as.
 
 It has been through this once: [Codex's review](../docs/audits/2026-12-24-codex-room-for-trouble.md) and [what was done about it](../docs/audits/2026-12-24-claude-room-for-trouble.md). Both give away how some rooms are solved, so read them after you've played.
 
@@ -16,7 +16,7 @@ All of it is an old subway line whose last stop drifted off into space. You carr
 
 These are the owner's calls, so they aren't findings:
 - A portal can go anywhere there's a flat spot 1.2 m wide and 2 m tall. Raised strips, rails and beams are how rooms block them.
-- Blocky look, funny characters, physics that make you laugh.
+- Blocky look, funny characters, physics that make you laugh. The twelve goofs you can play as are soft and round, on purpose.
 - The first rooms teach. After that you have to think.
 - Flying rooms: go through a portal, then shoot another before you land.
 - Touching the screen only looks around. "Touching a wall shoots" is a switch in Settings, and it starts switched off.
@@ -51,6 +51,7 @@ The rules need only Node:
 | `node test/walls.test.mjs` | No two surfaces in the same place in any room (that flickers), and the far shadows still fit this three.js | 4 s |
 | `node test/station.test.mjs` | The look, in every room: steel is exactly where no door fits, an open door never goes through a wall, a post or a pane, everything hangs on something and not in anything else, what's painted on a wall lies flat and doesn't overlap, it's never pitch dark, the train opens and shuts when it should | 2 min |
 | `node test/land.test.mjs` | The look outside: everything stands on something, what looks solid is solid, no door on a train, a shutter or a lit window, a door looks like the wall it's cut from, nothing goes missing at the edge of the picture | 5 s |
+| `node test/goofs.test.mjs` | The twelve goofs you can play as: they stand on the floor, nothing falls off when they move, they're light enough for a phone, and everybody has arms for every tool | 2 s |
 | `node test/spots.test.mjs` | Where a portal may open: never through glass or a wall, never outside the room | 1 min |
 | `node test/hands.test.mjs` | What the buttons, a tap and a swipe do, that touching a wall does nothing unless it's switched on, slow motion, calm mode | 1 s |
 | `node test/guide.test.mjs` | Which tip shows up outside, and when | 5 s |
@@ -66,7 +67,7 @@ The rules need only Node:
 | `node test/roam.test.mjs` | Outside from the first step with thumbs only: ten blocks brought home, then three in a row | 45 s |
 | `node test/places.test.mjs` | The newest places outside, thumbs only: once around on the roof of the express, three diving boards, the Car Wash with nothing but the ray gun, both hoops, Kevin and his escalator | 15 s |
 | `node test/rooms.test.mjs` | All 25 rooms played fairly several times over, what each character does, blind luck with a limit for each room, six minutes of nonsense in every room | 2 min |
-| `node test/breaks.mjs` | Breaks 207 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
+| `node test/breaks.mjs` | Breaks 217 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
 | `node test/hunter.mjs [room] [runs] [seed]` | A pushy player looking for shortcuts. Prints the moves if it finds one | 2 min for 40 runs a room |
 
 `player.mjs` is the player: a stick, swipes, buttons and taps, the same path the phone uses. A referee throws `CHEAT` if anything moves without one of those. `solve.mjs` has one fair way through every room, so it's one big spoiler.
@@ -117,13 +118,14 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `stops.js`, `art.js`, `dress.js` | What's in each stop, the signs only that stop has, and the things every stop has: lamps, pipes, posters, dirt. `dress.js` finds free wall for them |
 | `fixtures.js` | Things with rules: scales, thick glass, gum, billboards, broken machines, shafts |
 | `doors.js`, `hinge.js` | What a portal looks like (paint, then a slab of the wall on a hinge), and which way it opens |
-| `gear.js`, `locker.js` | Tools, outfits and the screen for picking them |
+| `gear.js`, `locker.js` | Tools, who you can be, their arms, and the screen for picking them |
+| `goofs.js` | The twelve goofs: how they're built, how they move, and how each one is melted into a single shape |
 | `sound.js`, `music.js`, `pads.js` | Sounds and music, made live |
 | `under.js` | Drips, trains, rats, pipes and lamps in the rooms, a different mix for every five |
 
 ## Where Claude is least sure
 
-1. **Speed outside on a real iPhone.** 45 to 54 fps with two doors open, the owner says. That was 167,000 triangles and 169 draws from the start, 331,000 and 339 with two doors in front of you. Since then everything made of the same stuff gets drawn in one go, and it's cut into much smaller pieces, so less of what you can't see comes along. Now it's 96,000 triangles and 38 draws, 172,000 and 116 with two doors (sideways 149,000 and 238,000), with five more places in it, plus 30,000 triangles and six draws for the shadows in every other picture. Nobody has measured that on his phone yet. Each door you can see draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms).
+1. **Speed outside on a real iPhone.** 45 to 54 fps with two doors open, the owner says. That was 167,000 triangles and 169 draws from the start, 331,000 and 339 with two doors in front of you. Since then everything made of the same stuff gets drawn in one go, and it's cut into much smaller pieces, so less of what you can't see comes along. Now it's 96,000 triangles and 38 draws, 172,000 and 116 with two doors (sideways 149,000 and 238,000), with five more places in it, plus 30,000 triangles and six draws for the shadows in every other picture. With that he saw 55 to 60 fps sideways and 2 to 3 ms, 45 fps in the greenhouse, and the phone got a bit warm. Since then the greenhouse panes are one flat layer each instead of real glass, everything that moved goes to the phone before the first stroke instead of in the middle of the picture, and menus draw only every third picture once nothing happens. Nobody has measured that on his phone yet. Each door you can see draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms).
 2. **Rooms 12, 14 and 17 on a real iPhone.** The lowest number the owner saw was 45 to 54 fps, in one of those three. Since then they cost about a quarter less to draw here. Room 1 ran at 58 to 60. The heaviest are 17 (75,000 triangles), 12 and 14 (59,000 each), with 32 to 36 draws before you open a door (it was 63 to 69).
 3. **Whether you can tell where a door fits.** Tile and concrete yes, steel no. A test makes sure the look tells the truth. Nobody has checked yet if people read it that way.
 4. **Whether rooms 16 to 25 make sense to a person.** The bots were told the answers. 23 and 25 are the likeliest to feel random.
@@ -145,7 +147,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 6. **Saves.** Damaged, half missing, from the version before free roam, or blocked by the browser. Close the page in the middle of carrying a block home.
 7. **Comfort and access.** Motion sickness: tumbling, slow motion, the view that turns by itself. Does Reduce Motion do enough? Yellow against pink for color blind players, text size, contrast, menus with VoiceOver, left-handed play.
 8. **Sound.** Everything at full volume with the loudest track. Do the drips and rats get on your nerves after ten minutes? Coming back from another app, a phone call, the silent switch.
-9. **The tests themselves.** `test/breaks.mjs` breaks 207 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
+9. **The tests themselves.** `test/breaks.mjs` breaks 217 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
 10. **Would you keep playing?** Where does it get boring, where does it get annoying, and is anything actually funny?
 
 ## Known gaps, no need to report

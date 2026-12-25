@@ -7,7 +7,7 @@ import { SAY } from './lines.js';
 import { LEVELS, airOf } from './levels.js';
 import { cutTiles } from './walls.js';
 import { part, dye, grp, bit, mir, blocks, Pool } from './parts.js';
-import { GUNS, LOOKS, PAINT, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js';
+import { GUNS, LOOKS, PAINT, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js';
 import { makeLocker } from './locker.js';
 import { blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
 import { FAINT } from './actors.js';
@@ -251,13 +251,14 @@ const handSky = new THREE.HemisphereLight(0xffffff, 0x9aa9a4, .35), handKey = ne
 let shine = null; try { shine = light(R); } catch (e) { console.warn('no reflections', e); }
 const junk = o => o && o.traverse(q => { q.geometry?.dispose(); });
 // what's picked, with the colors looked up. Every gun and outfit remembers its own color
-const gunInk = () => set.gear.paint[set.gear.gun] ?? GUNS.find(g => g.id === set.gear.gun).own, suitInk = () => set.gear.suit[set.gear.look] ?? LOOKS.find(l => l.id === set.gear.look).own;
-const outfit = () => ({ gun: set.gear.gun, look: set.gear.look, paint: PAINT[gunInk()][1], suit: PAINT[suitInk()][1], skin: SKIN[set.gear.skin] });
+const gunInk = () => set.gear.paint[set.gear.gun] ?? GUNS.find(g => g.id === set.gear.gun).own, worn = () => LOOKS.find(l => l.id === set.gear.look), suitInk = () => set.gear.suit[set.gear.look] ?? worn().own ?? -1; // (-1: a goof in his own color)
+const outfit = () => ({ gun: set.gear.gun, look: set.gear.look, paint: PAINT[gunInk()][1], suit: PAINT[suitInk()]?.[1] ?? worn().hex, skin: SKIN[set.gear.skin] });
 // put it on
+let myCoat = null;
 function wear() {
   const G = set.gear, { paint, suit, skin } = outfit();
   junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms); seat = GUNS.find(g => g.id === G.gun).seat || [0, 0, 1]; gun.scale.setScalar(seat[2]);
-  you?.g.removeFromParent(); you = makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.ray = G.gun === 'zapper';
+  you?.g.removeFromParent(); you?.junk?.(); you = isGoof(G.look) ? makeGoof(G.look, suit, { gun: G.gun, paint, coat: myCoat ||= makeCoat(st, shine) }) : makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.ray = G.gun === 'zapper';
 }
 const feel = { kick: [0, 0], back: 0, up: 0, down: 0, tx: 0, ty: 0, aim: 0, sx: 0, sy: 0, spin: 0, spinV: 0, idle: 0, twirl: 0, jam: 0, dip: 0 };
 function moveGun(dt) {
@@ -406,7 +407,7 @@ function drawView(level, sc, from) {
   for (let i = 0; i < 2; i++) if (done[i]) { hole(i, off[i]); cuts[i].material = off[i] < FRONT + lens.near * 1.9 ? noseMat : depMat; R.render(cutScene[i], cam); }
   gates.forEach((g, i) => { g.face.visible = !done[i] && S.openPair(s); }); // (a door that isn't open yet is only paint)
   for (const m of mats) m.stencilRef = level;
-  manMat.colorWrite = manMat.depthWrite = level > 0; // you don't see your own body, only its shadow
+  manMat.colorWrite = manMat.depthWrite = level > 0; you.show?.(level > 0); // you don't see your own body, only its shadow
   (S.LV.wide ? isles : dressed)?.hide.look(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null, s.portals);
   R.render(scene, cam); passes++;
 }
@@ -428,7 +429,7 @@ function pose() {
     }
     if (act) { m.a.live(act, b); if (m.b.g.visible) m.b.live(act, b); } if (m.a.self) { m.a.self(s, b); if (m.b.g.visible) m.b.self(s, b); }
   });
-  airy += ((s.p.ground ? 0 : 1) - airy) * .16; const deep = you.live({ walk: s.p.walk, go: s.p.ground ? Math.min(1, Math.hypot(s.p.v[0], s.p.v[2]) / T.walk) : 0, air: airy, pitch: s.p.pitch, t: time.value, h: s.p.h }), Y = [0, Math.sin(s.p.yaw / 2), 0, Math.cos(s.p.yaw / 2)]; let mq = S.qMul(s.p.tilt, Y);
+  airy += ((s.p.ground ? 0 : 1) - airy) * .16; const deep = you.live({ walk: s.p.walk, go: s.p.ground ? Math.min(1, Math.hypot(s.p.v[0], s.p.v[2]) / T.walk) : 0, air: airy, pitch: s.p.pitch, t: time.value, h: s.p.h, kick: Math.min(1, feel.back / 1.5) }), Y = [0, Math.sin(s.p.yaw / 2), 0, Math.cos(s.p.yaw / 2)]; let mq = S.qMul(s.p.tilt, Y);
   if (s.p.flip) { const f = s.p.flip, k = Math.min(1, f.t / f.T), a = Math.PI * (k * k * (3 - 2 * k)), n = Math.sin(a); mq = S.qMul(mq, [f.ax[0] * n, f.ax[1] * n, f.ax[2] * n, Math.cos(a)]); } // heels over head
   man.quaternion.set(...mq); man.position.set(...S.add(e, S.qRot(mq, [0, -deep, 0])));
   if (door) { const D = S.LV.door; door.position.set((D.min[0] + D.max[0]) / 2, D.min[1] + s.door * (D.max[1] - D.min[1]), (D.min[2] + D.max[2]) / 2); }
@@ -452,7 +453,7 @@ function send() {
 function draw() {
   const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); const turn = !(out || prI) || !(frames++ & 1); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
   fillBoxes(); manPool.fill(man); send(); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
-    for (const m of mats) m.stencilRef = 0; if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
+    for (const m of mats) m.stencilRef = 0; you.show?.(true); if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
   if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you)
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
@@ -540,7 +541,8 @@ function react() {
     if (e.k === 'faint') { snd.play('faint'); }
     if (['bleat', 'meow', 'purr', 'hop', 'nudge', 'twitch'].includes(e.k)) snd.play(e.k, e.n || 0);
     if (e.k === 'jump') snd.play(e.light ? 'float' : 'jump'); if (e.k === 'click') { snd.play('click'); feel.jam = .22; }
-    if (e.k === 'kick') { snd.play('kick', e.left); feel.kick[0] = feel.kick[1] = 1; feel.back = 2.3; feel.up = 1.7; feel.spinV = 38; feel.dip = .5; kick = Math.max(kick, 7); blast(muzzle(0), e.d); } // (the ray gun in mid-air: it pushes back) if (e.k === 'card') snd.play('card', e.i); if (e.k === 'ding') snd.play('bell');
+    if (e.k === 'kick') { snd.play('kick', e.left); feel.kick[0] = feel.kick[1] = 1; feel.back = 2.3; feel.up = 1.7; feel.spinV = 38; feel.dip = .5; kick = Math.max(kick, 7); blast(muzzle(0), e.d); } // (the ray gun in mid-air: it pushes back)
+    if (e.k === 'card') snd.play('card', e.i); if (e.k === 'ding') snd.play('bell');
     if (e.k === 'say') { if (e.who === 'phone') snd.play('pickup'); say(e.who, e.mood, true, e.b, e.n); }
     if (e.k === 'padon') { snd.play('on'); if (e.all) { snd.play('door'); wide = true; } if (e.load === 'block' || e.load === 'fake') say(e.load, 'pad', false, e.b); }
     if (e.k === 'padoff') { snd.play('off'); if (wide) snd.play('door'); wide = false; }
@@ -706,10 +708,16 @@ function dress(on, from) {
 function racks(which) {
   rack = which; locker.show(which); const G = set.gear, isGun = which === 'gun', list = isGun ? GUNS : LOOKS, at = isGun ? G.gun : G.look; for (const [id, on] of [['tabGun', isGun], ['tabYou', !isGun]]) $(id).ariaSelected = on;
   const pick = f => { f(); locker.wear(outfit()); save(); racks(which); }, own = (box, items, now, paint, put) => { box.textContent = ''; items.forEach((it, i) => { const b = document.createElement('button'); b.className = 'dot'; b.role = 'radio'; b.ariaChecked = i === now; b.ariaLabel = it[0]; b.style.setProperty('--c', '#' + it[1].toString(16).padStart(6, '0')); b.onclick = () => pick(() => put(i)); box.append(b); }); };
-  $('styles').textContent = ''; for (const it of list) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = it.name; b.ariaPressed = it.id === at; b.onclick = () => pick(() => { if (isGun) G.gun = it.id; else G.look = it.id; }); $('styles').append(b); }
-  const roll = n => Math.random() * n | 0; $('any').onclick = () => pick(() => { if (isGun) { G.gun = GUNS[roll(GUNS.length)].id; G.paint[G.gun] = roll(PAINT.length); } else { G.look = LOOKS[roll(LOOKS.length)].id; G.suit[G.look] = roll(PAINT.length); } });
-  own($('colors'), PAINT, isGun ? gunInk() : suitInk(), 0, i => { if (isGun) G.paint[G.gun] = i; else G.suit[G.look] = i; }); own($('skins'), SKIN.map((c, i) => ['Skin tone ' + (i + 1), c]), G.skin, 0, i => { G.skin = i; }); $('skins').hidden = isGun || !LOOKS.find(l => l.id === G.look).face;
+  const row = $('styles'), had = row.classList.contains('faces') && !isGun; row.classList.toggle('faces', !isGun);
+  if (had) for (const b of row.children) { const on = b.dataset.id === at; b.ariaPressed = on; if (on && b.firstChild.ink !== facing(at)) b.firstChild.ink = ''; } // (they stay where you swiped them)
+  else { row.textContent = ''; for (const it of list) { const b = document.createElement('button'); if (isGun) { b.className = 'chip'; b.textContent = it.name; } else { b.className = 'face'; b.dataset.id = it.id; b.ariaLabel = it.name; const c = document.createElement('canvas'); c.width = 132; c.height = 160; c.ink = ''; b.append(c); } b.ariaPressed = it.id === at; b.onclick = () => pick(() => { if (isGun) G.gun = it.id; else G.look = it.id; }); row.append(b); } }
+  const w = $('who'), me = worn(); w.hidden = isGun; if (!isGun) { w.children[0].textContent = me.name; w.children[1].textContent = me.say || ''; w.children[2].textContent = me.does || ''; const b = row.querySelector('[aria-pressed=true]'); if (b) { const x = b.offsetLeft - row.offsetLeft, W = row.clientWidth; if (!had || x < row.scrollLeft + 10 || x + 76 > row.scrollLeft + W) row.scrollTo({ left: x - (W - 66) / 2, behavior: had && !calm.matches ? 'smooth' : 'auto' }); } }
+  const roll = n => Math.random() * n | 0; $('any').onclick = () => pick(() => { if (isGun) { G.gun = GUNS[roll(GUNS.length)].id; G.paint[G.gun] = roll(PAINT.length); } else { G.look = LOOKS[roll(LOOKS.length)].id; if (worn().hex && Math.random() < .5) delete G.suit[G.look]; else G.suit[G.look] = roll(PAINT.length); } });
+  const first = !isGun && me.hex ? [['His own color', me.hex]] : []; own($('colors'), [...first, ...PAINT], (isGun ? gunInk() : suitInk()) + first.length, 0, i => { if (isGun) G.paint[G.gun] = i; else if (first.length && !i) delete G.suit[G.look]; else G.suit[G.look] = i - first.length; }); own($('skins'), SKIN.map((c, i) => ['Skin tone ' + (i + 1), c]), G.skin, 0, i => { G.skin = i; }); $('skins').hidden = isGun || !me.face;
 }
+// one face for each picture we draw, until everybody has his. They wear the color you gave them
+const facing = id => `${id} ${set.gear.suit[id] ?? 'own'} ${set.gear.skin}`;
+function portraits() { if (rack !== 'you') return; for (const b of $('styles').children) { const c = b.firstChild, id = b.dataset.id, ink = facing(id); if (c.ink === ink) continue; c.ink = ink; const l = LOOKS.find(l => l.id === id); locker.portrait(c, id, PAINT[set.gear.suit[id] ?? l.own]?.[1] ?? l.hex, SKIN[set.gear.skin]); return; } }
 $('tabGun').onclick = () => racks('gun'); $('tabYou').onclick = () => racks('you'); $('gearDone').onclick = () => dress(false); $('gearBtn').onclick = () => dress(true, 'menu'); $('gearBtn2').onclick = () => dress(true, 'start');
 
 // look speed, set while you look around the room you're in
@@ -813,7 +821,7 @@ function pace(ms) { // drop sharpness if the phone can't keep up, and bring it b
 }
 function loop(now) {
   requestAnimationFrame(loop); const ms = last ? now - last : 16, t0 = performance.now(); last = now;
-  if (dressing) { const b = $('gearBar').getBoundingClientRect(), side = b.height > vh * .8; locker.tick(Math.min(.05, ms / 1000)); locker.draw(vw, vh, side ? { right: b.width, bottom: 0 } : { right: 0, bottom: b.height }); return; }
+  if (dressing) { const b = $('gearBar').getBoundingClientRect(), side = b.height > vh * .8; locker.tick(Math.min(.05, ms / 1000)); portraits(); locker.draw(vw, vh, side ? { right: b.width, bottom: 0 } : { right: 0, bottom: b.height }); return; }
   if (tuning) tick(Math.min(.05, ms / 1000));
   if (playing || tuning) idle = 0; else if ((idle += ms) > 2500 && ++skip % 3) return; // (behind a menu a third of the pictures is plenty, and your phone stays cool)
   if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += idle > 2500 ? .048 : .016;

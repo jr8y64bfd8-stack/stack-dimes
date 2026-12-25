@@ -235,6 +235,15 @@ const BREAKS = [
   ['a rat every second', 'under.js', 'next[k] += rnd(...mix[k]);', 'next[k] += 1;', 'under'],
   ['everything the phone slept through comes at once', 'under.js', 'if (next[k] < now) next[k] = now + dice();', '', 'under'],
   ['the music slider switches the drips off', 'sound.js', 'if (!(vol > 0)) {', 'if (!(vol > 0 && loud > 0)) {', 'under'],
+  ['a comment swallows a line of code', 'game.js', "\n    if (e.k === 'card')", " if (e.k === 'card')", 'under', 'somebody noticing'],
+  // the goofs
+  ['a goof floats above the floor', 'goofs.js', 'all.scale.setScalar(big);', 'all.scale.setScalar(big); all.position.y = .2;', 'goofs', 'stands on the floor'],
+  ['his hands stay where they are when he walks off', 'goofs.js', 'if (n < 0) n = bones.push(all[at]) - 1;', 'if (n < 0) n = bones.push(all[at]) - 1; n = 0;', 'goofs', 'nothing falls off'],
+  ['he blinks out at the edge of the screen', 'goofs.js', 'new THREE.Vector3(0, .62, 0), 1.15', 'new THREE.Vector3(0, .62, 0), .7', 'goofs', 'always fits'],
+  ['Repeat does not wait for Pete', 'goofs.js', 'act(s.t - .5, s.go, s.air)', 'act(s.t, s.go, s.air)', 'goofs', 'Repeat does'],
+  ['a goof is as heavy as a whole stop', 'goofs.js', 'fine = smooth;', 'fine = 1.2;', 'goofs', 'light enough'],
+  ['every goof does what the last one does', 'goofs.js', 'coat = makeCoat(), seed', 'coat = (makeGoof.all ||= makeCoat()), seed', 'goofs', 'move by themselves'],
+  ['Gil has no arms', 'gear.js', '  gil: () => ({ glove', '  gill: () => ({ glove', 'goofs', 'arms for every tool'],
   // the tests
   ['a room that no test player knows', 'levels.js', "name: 'Moving day'", "name: 'Moving night'", 'rooms', 'all 25 have']
 ];

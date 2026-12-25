@@ -1,7 +1,8 @@
-// Room for Trouble: the gear screen. You on a stand out in deep space, or your gun up close. Drag to turn it, tap to try it.
+// Room for Trouble: the gear screen. You on a stand out in deep space, or your gun up close. Drag to turn it, tap to try it. And everybody's portrait, for the buttons.
 import * as THREE from 'three';
 import { Pool, grp } from './parts.js';
 import { SHOT, makeGun, makeBody } from './gear.js';
+import { makeGoof, makeCoat, isGoof } from './goofs.js';
 
 export function makeLocker(R, env) {
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .02, 300), rand = (() => { let q = 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
@@ -19,16 +20,18 @@ export function makeLocker(R, env) {
   const stand = grp(sc), disc = new THREE.Mesh(new THREE.CylinderGeometry(.82, .9, .12, 56), new THREE.MeshStandardMaterial({ color: 0x323b4d, roughness: .5, metalness: .4, envMap: env, envMapIntensity: .7 })); disc.position.y = -.06; stand.add(disc);
   SHOT.forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(.84, .014, 8, 60, Math.PI * .96), new THREE.MeshBasicMaterial({ color: c })); m.rotation.set(Math.PI / 2, 0, i * Math.PI + .06); m.position.y = -.004; stand.add(m); });
   const dark = document.createElement('canvas'); dark.width = dark.height = 64; { const g = dark.getContext('2d'), f = g.createRadialGradient(32, 32, 2, 32, 32, 31); f.addColorStop(0, 'rgba(0,0,0,.75)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); } const shade = new THREE.Mesh(new THREE.PlaneGeometry(1.15, .95).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(dark), transparent: true, depthWrite: false })); shade.position.y = .003; stand.add(shade);
-  const key = new THREE.DirectionalLight(0xfff1dc, 2.3), rim = new THREE.DirectionalLight(0x8fb2ff, 2.1); key.position.set(2.4, 3.4, 4); rim.position.set(-3.2, 2.2, -3); sc.add(key, rim, new THREE.HemisphereLight(0xcdd8ff, 0x3a3350, .75));
+  const lamps = () => { const key = new THREE.DirectionalLight(0xfff1dc, 2.3), rim = new THREE.DirectionalLight(0x8fb2ff, 2.1); key.position.set(2.4, 3.4, 4); rim.position.set(-3.2, 2.2, -3); return [key, rim, new THREE.HemisphereLight(0xcdd8ff, 0x3a3350, .75)]; }; sc.add(...lamps());
+  // where the portraits get taken
+  const booth = new THREE.Scene(), eye = new THREE.PerspectiveCamera(15, 132 / 160, .1, 30), passe = makeCoat(m => m, env), snap = new Pool(new THREE.MeshStandardMaterial({ roughness: .72, metalness: 0, envMap: env, envMapIntensity: .55 }), 240), was = new THREE.Vector4(); booth.add(snap.mesh, ...lamps());
   const pool = new Pool(new THREE.MeshStandardMaterial({ roughness: .72, metalness: 0, envMap: env, envMapIntensity: .55 }), 240); sc.add(pool.mesh);
 
-  const turn = { gun: { y: .7, x: .22, v: 0 }, you: { y: Math.PI - .5, x: 0, v: 0 } }, shelf = grp(sc, 0, 1.18, 0), spin = grp(shelf), stage = grp(sc); let tab = 'gun', piece = null, toy = null, body = null, t = 0, idle = 9, mix = 0, hop = 0, next = 0; const f = { kick: [0, 0], spin: 0, spinV: 0 }, home = new THREE.Vector3(), room = [.36, .33]; // home: puts the middle of the tool in the middle of the picture. room: how much of the picture it needs
+  const turn = { gun: { y: .7, x: .22, v: 0 }, you: { y: Math.PI - .5, x: 0, v: 0 } }, shelf = grp(sc, 0, 1.18, 0), spin = grp(shelf), stage = grp(sc); const coat = makeCoat(m => m, env); let tab = 'gun', piece = null, toy = null, body = null, t = 0, idle = 9, mix = 0, hop = 0, next = 0; const f = { kick: [0, 0], spin: 0, spinV: 0 }, home = new THREE.Vector3(), room = [.36, .33]; // home: puts the middle of the tool in the middle of the picture. room: how much of the picture it needs
   const junk = o => o && o.traverse(q => q.geometry?.dispose());
   return {
     // put on what's picked: { gun, look, paint, suit, skin } with the colors already looked up
     wear(g) {
       junk(piece?.g); junk(toy?.g); piece?.g.removeFromParent(); body?.g.removeFromParent();
-      piece = makeGun(g.gun, g.paint); piece.g.position.set(0, 0, 0); piece.g.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(piece.g), size = box.getSize(new THREE.Vector3()); box.getCenter(home).negate(); room[0] = Math.max(.36, size.z * 1.25); room[1] = Math.max(.33, size.y * 1.5); piece.g.position.copy(home); spin.add(piece.g); body = makeBody(g.look, g.suit, g.skin, g.gun, g.paint); body.mini.visible = false; stage.add(body.g); toy = makeGun(g.gun, g.paint); toy.g.scale.setScalar(1.28); toy.g.position.set(...toy.hold.R.at.map(v => -v * 1.28)); toy.g.position.y += .02; body.hand.add(toy.g);
+      piece = makeGun(g.gun, g.paint); piece.g.position.set(0, 0, 0); piece.g.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(piece.g), size = box.getSize(new THREE.Vector3()); box.getCenter(home).negate(); room[0] = Math.max(.36, size.z * 1.25); room[1] = Math.max(.33, size.y * 1.5); piece.g.position.copy(home); spin.add(piece.g); body?.junk?.(); body = isGoof(g.look) ? makeGoof(g.look, g.suit, { gun: g.gun, mini: false, smooth: .85, coat }) : makeBody(g.look, g.suit, g.skin, g.gun, g.paint); if (body.mini) body.mini.visible = false; stage.add(body.g); toy = makeGun(g.gun, g.paint); const big = body.big || 1.28; toy.g.scale.setScalar(big); toy.g.position.set(...toy.hold.R.at.map(v => -v * big)); if (!body.big) toy.g.position.y += .02; body.hand.add(toy.g);
     },
     show(which) { if (which !== tab) idle = 9; tab = which; },
     drag(dx, dy) { const q = turn[tab]; q.y += dx * .011; q.v = dx * .011 * 60; q.x = Math.max(-.5, Math.min(1, q.x + dy * .006)); idle = 0; },
@@ -42,6 +45,12 @@ export function makeLocker(R, env) {
       let up = 0, roll = 0; if (hop) { hop += dt; const q = hop / .85; if (q >= 1) hop = 0; else { up = Math.sin(Math.PI * q) * .3; roll = (q * q * (3 - 2 * q)) * Math.PI * 2; } }
       const deep = body.live({ walk: 0, go: 0, air: up ? Math.min(1, up * 4) : 0, pitch: -.05 + Math.sin(t * .8) * .03, t, h: up ? 1.6 - Math.min(.5, up) : 1.6 }); body.g.rotation.set(0, 0, 0); stage.position.set(0, up + .9 * (1 - Math.cos(roll)) , 0); stage.rotation.set(0, turn.you.y, 0); body.g.position.set(0, .9 * (Math.cos(roll) - 1) * 0, 0); if (roll) { body.g.position.y = 0; body.g.rotation.x = roll; stage.position.y = up + .9 - .9 * Math.cos(roll); body.g.position.z = -.9 * Math.sin(roll); } shade.material.opacity = 1 - Math.min(.7, up * 1.2);
       stand.rotation.y = t * .12; world.rotation.y = Math.sin(t * .02) * .06;
+    },
+    // somebody's portrait, painted onto a button. It gets drawn in a corner of the screen first, right before the real picture goes over it
+    portrait(to, look, color, skin) {
+      const b = isGoof(look) ? makeGoof(look, color, { smooth: .5, coat: passe, seed: 2 }) : makeBody(look, color, skin, 'cans', 0), W = 66, H = 80, k = R.getPixelRatio(), full = R.domElement; if (b.mini) b.mini.visible = false; b.g.rotation.y = Math.PI - .42; booth.add(b.g); b.live({ t: 1.3, pitch: .02, h: 1.6 }); booth.updateMatrixWorld(true); snap.fill(isGoof(look) ? null : b.g);
+      eye.position.set(0, 1.15, 7.4); eye.lookAt(0, isGoof(look) ? .8 : .92, 0); R.getViewport(was); R.setViewport(0, 0, W, H); R.setScissor(0, 0, W, H); R.setScissorTest(true); R.setClearColor(0x2b4038); R.clear(true, true, true); R.render(booth, eye); R.setClearColor(0x24494a); R.setScissorTest(false); R.setViewport(was);
+      const g = to.getContext('2d'); g.clearRect(0, 0, to.width, to.height); g.drawImage(full, 0, full.height - H * k, W * k, H * k, 0, 0, to.width, to.height); b.g.removeFromParent(); b.junk?.();
     },
     // pad: how much of the screen the controls cover
     draw(vw, vh, pad) {

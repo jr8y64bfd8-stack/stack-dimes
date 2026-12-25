@@ -1,4 +1,4 @@
-// Room for Trouble: what you hold and what you look like. Two spray cans, five stranger tools, six looks, and the colors to paint them.
+// Room for Trouble: what you hold and what you look like. Two spray cans, five stranger tools, twelve goofs (goofs.js), six people in costumes, and the colors to paint them.
 import * as THREE from 'three';
 import { bit, grp, mir, rgb } from './parts.js';
 import { canLabel } from './paint.js';
@@ -8,7 +8,23 @@ export const PAINT = [['White', 0xe8e7e2], ['Charcoal', 0x3b424d], ['Red', 0xd94
 export const SKIN = [0xf7d6ba, 0xe7b48c, 0xc68a5e, 0x94603c, 0x5e3b27];
 // own: the color it comes in. face: you can see skin, so there's a skin tone to pick
 export const GUNS = [{ id: 'cans', name: 'Spray cans', own: 3, seat: [-.018, -.137, .6] }, { id: 'halo', name: 'Halo', own: 0 }, { id: 'torch', name: 'Torch', own: 2 }, { id: 'twin', name: 'Twin', own: 6 }, { id: 'zapper', name: 'Ray gun', own: 5 }, { id: 'chicken', name: 'Chicken', own: 4 }];
-export const LOOKS = [{ id: 'writer', name: 'Hoodie', own: 1, face: true }, { id: 'astro', name: 'Astronaut', own: 0 }, { id: 'mech', name: 'Mechanic', own: 6, face: true }, { id: 'welder', name: 'Welder', own: 8 }, { id: 'robot', name: 'Robot', own: 0 }, { id: 'dino', name: 'Dino', own: 5, face: true }];
+// the goofs. own: his color. say: what he is. does: the running gag. tall: how much bigger he gets out in the world, where he has to look you in the eye
+export const GOOFS = [
+  { id: 'nub', name: 'Nub', own: 0x5a93dd, tall: 1.4, say: 'A gumdrop with a serious underbite', does: 'Blinks one eye at a time. Waddles so hard he almost tips over.' },
+  { id: 'lefty', name: 'Lefty', own: 0x3f9a5c, tall: 1.3, say: 'A lost sock', does: 'One googly eye, one button. A toe keeps wiggling out of the hole.' },
+  { id: 'detour', name: 'Detour', own: 0xf0762c, tall: 1.36, say: 'Something living under a traffic cone', does: 'The cone is two sizes too big and wobbles a beat behind him.' },
+  { id: 'crumbs', name: 'Crumbs', own: 0x8793a6, tall: 1.18, say: 'A subway pigeon stuck in a slice of bread', does: 'Head bobs with every step. Eyes never look the same way.' },
+  { id: 'plunk', name: 'Plunk', own: 0xc8452f, tall: 1.25, say: 'A plunger, dragging toilet paper', does: 'The handle whips around when he runs. Squishes flat when he lands.' },
+  { id: 'moe', name: 'Moe Lar', own: 0xf3efe2, tall: 1.42, say: 'A tooth who has teeth', does: 'Walks on his own roots. Very proud of the gold one.' },
+  { id: 'hugs', name: 'Hugs', own: 0x5fae52, tall: 1.3, say: 'A cactus who just wants a hug', does: 'Holds his arms out every few seconds. Nobody ever comes.' },
+  { id: 'gil', name: 'Gil', own: 0xf28a2c, tall: 1.42, say: 'A goldfish driving a fishbowl', does: 'The water sloshes when he runs. The fish always faces the wrong way.' },
+  { id: 'spooks', name: 'Spooks', own: 0xf2c84b, tall: 1.4, say: 'A bedsheet ghost in big sneakers', does: 'Not scary. The sheet slips and he peeks out sideways.' },
+  { id: 'pete', name: 'Pete and Repeat', own: 0x8d69cf, tall: 1.18, say: 'Two heads, one brain', does: 'Whatever Pete does, Repeat does half a second later.' },
+  { id: 'pail', name: 'Pail', own: 0xd9412f, tall: 1.42, say: 'A kid with a bucket stuck on his head', does: 'The bucket slides around and he has to line the eyeholes back up.' },
+  { id: 'floatie', name: 'Floatie', own: 0x5fc3b9, tall: 1.26, say: 'Dressed for the pool, wrong stop', does: 'Flippers slap, the duck ring bounces, and he never takes it off.' }
+];
+// (a goof's own color isn't one of the nine. hex: that one)
+export const LOOKS = [...GOOFS.map(o => ({ id: o.id, name: o.name, hex: o.own, say: o.say, does: o.does, goof: true })), { id: 'writer', name: 'Hoodie', own: 1, face: true }, { id: 'astro', name: 'Astronaut', own: 0 }, { id: 'mech', name: 'Mechanic', own: 6, face: true }, { id: 'welder', name: 'Welder', own: 8 }, { id: 'robot', name: 'Robot', own: 0 }, { id: 'dino', name: 'Dino', own: 5, face: true }];
 
 // ---------- materials ----------
 export const MAT = {
@@ -175,16 +191,21 @@ const BUILD = {
 };
 
 // ---------- your hands on it ----------
+const bare = (c, fat, o = {}) => ({ glove: c, tips: tone(c, 1.1), cuff: c, band: c, sleeve: c, fat, ...o }); // no gloves, no sleeves, all him
 const SLEEVE = {
   writer: c => ({ glove: 0x26282b, tips: c.skin, cuff: tone(c.main, .8), band: tone(c.main, 1.3), sleeve: tone(c.main, 1.12), fat: 1.16 }),
   astro: c => ({ glove: 0x8b95a1, tips: 0x565f6b, cuff: STEEL, band: c.trim, sleeve: c.main, fat: 1.18 }),
   mech: c => ({ glove: 0xc58f4f, tips: 0x9a6b38, cuff: 0xe9e2d2, band: tone(c.main, .72), sleeve: c.main, fat: 1.02 }),
   welder: c => ({ glove: 0xd9a25a, tips: 0xc08a44, cuff: 0xd9a25a, band: 0x8a5a2c, sleeve: c.main, fat: 1.16, flare: 1.35 }),
   robot: c => ({ glove: 0x323944, tips: 0x9aa5b1, cuff: STEEL, band: 0x59f0d0, sleeve: c.main, fat: 1.0, hard: true }),
-  dino: c => ({ glove: tone(c.main, .92), tips: 0xfffaf0, cuff: tone(c.main, .8), band: c.trim, sleeve: c.main, fat: 1.2, claws: true })
+  dino: c => ({ glove: tone(c.main, .92), tips: 0xfffaf0, cuff: tone(c.main, .8), band: c.trim, sleeve: c.main, fat: 1.2, claws: true }),
+  // the goofs: soft fat arms, most of them all one color
+  nub: c => bare(c.main, 1.42, { band: tone(c.main, .78) }), pete: c => bare(c.main, 1.36, { band: tone(c.main, 1.3) }), floatie: c => bare(c.main, 1.36, { band: 0xf6c83e }), hugs: c => ({ ...bare(c.main, 1.44), spikes: 0xfff3cf }), detour: () => bare(0x3a3745, 1.34, { band: 0xf0762c }),
+  lefty: c => bare(0xf3eee0, 1.26, { cuff: c.main, band: c.main }), moe: c => bare(c.main, 1.24, { glove: 0xffffff, tips: 0xffffff, cuff: tone(c.main, .86), shell: true }), plunk: c => bare(c.main, 1.34, { cuff: tone(c.main, .74), shell: true }), crumbs: c => bare(tone(c.main, 1.12), 1.4, { glove: tone(c.main, .84), tips: tone(c.main, .62), cuff: c.main, band: tone(c.main, .62) }),
+  gil: () => ({ glove: 0x5b6675, tips: STEEL, cuff: 0x3a72c8, band: 0x59c7e8, sleeve: STEEL, fat: .96, hard: true }), spooks: c => ({ glove: 0xc68a5e, tips: tone(0xc68a5e, 1.12), cuff: tone(c.main, .84), band: tone(c.main, 1.6), sleeve: c.main, fat: 1.44, flare: 1.3 }), pail: c => ({ glove: 0xe7b48c, tips: tone(0xe7b48c, 1.12), cuff: tone(c.main, .78), band: 0xfffaf0, sleeve: c.main, fat: 1.34 })
 };
 export function makeArms(hold, look, main, skin) {
-  const c = { main, trim: trimFor(main), skin }, st = SLEEVE[look](c), g = new THREE.Group(), cloth = st.hard ? 'shell' : 'cloth';
+  const c = { main, trim: trimFor(main), skin }, st = SLEEVE[look](c), g = new THREE.Group(), cloth = st.hard || st.shell ? 'shell' : 'cloth';
   const arm = (h, s) => {
     const m = spot(...h.at, ...h.rot), W = new THREE.Vector3(), f = st.fat * (h.big || 1) ** .35, z = (h.big || 1), under = h.under;
     kit(g, k => {
@@ -199,6 +220,7 @@ export function makeArms(hold, look, main, skin) {
       const E = V(h.elbow), d = E.clone().sub(W).normalize(), at = q => W.clone().addScaledVector(d, q).toArray(), r = .05 * f;
       k.limb(at(-.004), at(.03), r * 1.0, r * 1.0, 1.04, st.glove, cloth); k.limb(at(.022), at(.05), r * 1.2 * (st.flare || 1), r * 1.2 * (st.flare || 1), st.flare ? .82 : 1, st.cuff, st.cuff === STEEL ? 'metal' : cloth); k.limb(at(.047), at(.32), r * 1.16, r * 1.16, 1.0 / 1.28, st.sleeve, cloth); k.hoop(at(.085), at(.1), r * 1.28, st.band, st.hard ? 'glow' : cloth); if (look === 'astro' || look === 'robot') k.hoop(at(.15), at(.165), r * 1.36, STEEL, 'metal');
       if (look === 'dino') for (let i = 0; i < 3; i++) k.put(new THREE.ConeGeometry(.011, .026, 4), c.trim, 'cloth', new THREE.Matrix4().setPosition(...at(.12 + i * .05)).multiply(spot(0, r * .72, 0)), true);
+      if (st.spikes) for (let i = 0; i < 26; i++) { const a = i * 2.4, q = new THREE.Vector3(Math.cos(a), Math.sin(a) + .5, 0).normalize(), o = V(at(.07 + i * .0085)).addScaledVector(q, r * (1.1 - i * .009)); k.rod(o.toArray(), o.clone().addScaledVector(q, .02).toArray(), .0016, .0003, st.spikes, 'shell', { sides: 4 }); }
     });
   };
   arm(hold.R, 1); if (hold.L) arm(hold.L, -1); return g;
@@ -255,7 +277,7 @@ const DRESS = {
   }
 };
 // small box versions of the guns, for when you're seen from across the room
-const MINI = {
+export const MINI = {
   cans: P => [...[-1, 1].map((x, i) => [x * .034, .06, -.07, .058, .12, .058, SHOT[i]]), ...mir([[.034, .125, -.07, .034, .02, .034, 0xc3c8cc]]), [0, .142, -.075, .1, .012, .055, P], [0, .0, -.03, .11, .016, .12, 0x222427], [0, -.05, .035, .04, .1, .05, 0x222427]],
   halo: P => [[0, .01, -.06, .07, .06, .24, P], [0, -.02, -.06, .05, .04, .22, DARK], [0, .01, -.2, .03, .03, .07, STEEL], [-.075, .01, -.23, .022, .12, .022, SHOT[0]], [.075, .01, -.23, .022, .12, .022, SHOT[1]], [0, .08, -.23, .13, .022, .022, STEEL], [0, -.06, -.23, .13, .022, .022, STEEL]],
   torch: P => [[0, 0, .0, .05, .05, .2, DARK], [0, 0, -.03, .058, .058, .04, P], [0, .01, -.14, .026, .026, .13, STEEL], [0, -.02, -.22, .045, .05, .06, 0xe39a63], [-.022, .045, .02, .035, .035, .1, SHOT[0]], [.022, .045, .02, .035, .035, .1, SHOT[1]]],

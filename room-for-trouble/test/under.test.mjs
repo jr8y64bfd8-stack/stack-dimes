@@ -1,6 +1,6 @@
 // What you hear when nothing happens (under.js, and who gets to play in sound.js): drips, trains and rats at the stops, music outside and
 // nowhere else. No speaker needed: this is a stand-in for the phone's audio that writes down what it's told to play, and when.
-import assert from 'node:assert/strict'; import { LINES, makeUnder } from '../under.js'; import { makeSound } from '../sound.js'; import { suite, dice, SEED } from './kit.mjs';
+import fs from 'node:fs'; import assert from 'node:assert/strict'; import { LINES, makeUnder } from '../under.js'; import { makeSound } from '../sound.js'; import { suite, dice, SEED } from './kit.mjs';
 const { test, end } = suite();
 
 class Audio {
@@ -37,4 +37,6 @@ test('music outside, and only there', () => { const { ac, snd, heard, go } = gam
   for (let line = 0; line < 5; line++) { snd.scene(line); go(30, () => assert(!snd.band, `music in line ${line + 1}`)); assert(snd.under.on && heard.length > 5, `line ${line + 1} is silent`); heard.length = 0; }
   snd.scene(null); go(12); assert(snd.band, 'no music outside'); assert(!snd.under.on, 'it still drips out there'); assert.equal(heard.length, 0); snd.scene(2); go(6); assert(!snd.band, 'the music came along'); assert(snd.under.on); });
 test('the sliders: music off means outside is quiet, sounds off means the drips are too', () => { const { snd, heard, go } = game(); snd.music(0); snd.scene(null); go(9); assert(!snd.band, 'music with the music off'); snd.scene(0); go(9); assert(snd.under.on, 'the music slider switched the drips off'); snd.volume(0); heard.length = 0; go(9); assert(!snd.under.on && !heard.length, 'it goes on with the sound off'); snd.volume(.5); go(4); assert(snd.under.on, 'and comes back'); });
+// (a comment in the wrong place once swallowed the bell of the high striker, and it stayed quiet for a day)
+test('nothing happens without somebody noticing', () => { const bare = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').split('\n').map(l => l.replace(/(^|\s)\/\/ ?\S.*$/, '')).join('\n'), game = bare('game.js'), all = new Set(); for (const f of fs.readdirSync(new URL('..', import.meta.url)).filter(f => f.endsWith('.js') && !['game.js', 'pa.js', 'sound.js'].includes(f))) for (const m of bare(f).matchAll(/\bk: '(\w+)'/g)) all.add(m[1]); assert(all.size > 60); for (const k of all) assert(game.includes(`'${k}'`), `game.js doesn't know what to do when there's a ${k}`); return all.size + ' things can happen'; });
 end();

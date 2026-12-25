@@ -2,7 +2,7 @@
 import { open, done } from './shots.mjs';
 const { b, p, errs } = await open(390, 760);
 const r = await p.evaluate(() => {
-  const t = __roomTest, S = t.S; t.go(); const c = document.getElementById('game'), g = c.getContext('webgl2'); const out = [];
+  const t = __roomTest, S = t.S; t.set.gear = { ...t.set.gear, look: 'writer' }; t.wear(); t.go(); /* in the hoodie. You see yourself through the other door, and this test turns your head without your body */ const c = document.getElementById('game'), g = c.getContext('webgl2'); const out = [];
   const grab = () => { t.draw(); const w = c.width, h = c.height, a = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, a); return a; };
   // from: where to shoot from. stand: where to wait for the doors to open. The camera outside can't see as close up as the one in a room, so there it gets its own check
   const near = [.0006, .005, .011, .014, .02, .024, .036, .1, .298], pairs = [['wall-wall', [1,0,.1], [-1,0,.2]], ['floor-wall', [.05,-1,0], [-1,0,.2]], ['wall-floor', [1,0,.1], [.05,-1,-.05]], ['ceiling-floor', [0,1,.1], [.2,-1,-.05]], ['floor-floor', [.05,-1,.2], [.3,-1,-.6]], ['ceiling-wall',[.1,1,0],[-1,0,.3]], ['outside, ground-ground', [-.35, -.6, -1], [.35, -.6, -1], [.01, .03, .06, .1]]];
