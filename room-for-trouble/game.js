@@ -403,7 +403,7 @@ function drawView(level, sc, from) {
   gates.forEach((g, i) => { g.face.visible = !done[i] && S.openPair(s); }); // (a door that isn't open yet is only paint)
   for (const m of mats) m.stencilRef = level;
   manMat.colorWrite = manMat.depthWrite = level > 0; // you don't see your own body, only its shadow
-  if (S.LV.wide) isles.cull(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null);
+  if (S.LV.wide) isles.cull(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null); else dressed?.hide.look(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null, s.portals);
   R.render(scene, cam); passes++;
 }
 let airy = 0, outAt = 0; // 0 standing, 1 in the air
@@ -441,7 +441,7 @@ function draw() {
   fillBoxes(); manPool.fill(man); if (!prI || !(frames++ & 1)) { R.shadowMap.needsUpdate = true; for (const m of mats) m.stencilRef = 0; if (out) { isles.showAll(); sky.g.visible = false; } dressed?.cast(true); R.render(scene, away); dressed?.cast(false); if (out) sky.g.visible = true; }
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
-  if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); R.setScissorTest(true); } // (what the wet floor sees. Not the things that are only there for you)
+  if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); R.setScissorTest(true); } // (what the wet floor sees. Not the things that are only there for you)
   R.setScissor(0, 0, vw, vh); R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
 }
 
