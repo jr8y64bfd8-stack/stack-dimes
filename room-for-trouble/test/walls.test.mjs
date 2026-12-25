@@ -1,5 +1,5 @@
 // what gets drawn: no two surfaces in the same place, and the far shadows still fit into this three.js. V=1 shows the numbers for every room
-import assert from 'node:assert/strict'; import * as S from '../sim.js'; import { LEVELS } from '../levels.js'; import { cutTiles } from '../walls.js'; import { suite } from './kit.mjs';
+import assert from 'node:assert/strict'; import * as S from '../sim.js'; import { LEVELS } from '../levels.js'; import { cutTiles } from '../walls.js'; import { suite, withThree } from './kit.mjs'; await withThree();
 const { test, end } = suite(); let was = 0; const bad = [];
 for (let n = 0; n < LEVELS.length; n++) {
   S.newState(n); const L = S.LV, open = q => L.air.some(b => S.inside(q, b)) && !S.inSolid(q), marks = [L.hall, ...L.hot, ...(L.paint || [])];
@@ -14,4 +14,10 @@ test('no two surfaces in the same place, in any room', () => { assert(!bad.lengt
 const { ShaderChunk, ShaderLib } = await import('../vendor/three.module.min.js'), found = [...ShaderChunk.lights_fragment_begin.matchAll(/getShadow\(\s*directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \]\s*\)/g)].length;
 const gone = [['vertexShader', ['color_vertex', 'common', 'shadowmap_vertex']], ['fragmentShader', ['common', 'shadowmap_pars_fragment', 'lights_fragment_begin']]].flatMap(([k, l]) => l.filter(n => !ShaderLib.lambert[k].includes(`#include <${n}>`)));
 test('the far shadows still fit into this three.js', () => { assert.equal(found, 1, found + ' places to put them'); assert(!gone.length, 'missing ' + gone); });
+// the five spots a soft shadow looks at, turned one by one (three.js) and all at once (cull.js)
+const { quickShadows } = await import('../cull.js');
+test('soft shadows look at the same five spots', () => {
+  const before = ShaderChunk.shadowmap_pars_fragment, was = [...before.matchAll(/vogelDiskSample\( (\d), 5, phi \) \* radius/g)].map(m => +m[1]); quickShadows(); const now = ShaderChunk.shadowmap_pars_fragment, got = [...now.matchAll(/turn \* vec2\( (-?[\d.]+), (-?[\d.]+) \)/g)].map(m => [+m[1], +m[2]]); assert.deepEqual(was, [0, 1, 2, 3, 4]); assert.equal(got.length, 5, 'nothing got swapped');
+  const [, cs, sn] = now.match(/float cs = (\w+)\( phi \) \* radius, sn = (\w+)\( phi \) \* radius; mat2 turn = mat2\( cs, sn, - sn, cs \);/) || []; assert.deepEqual([cs, sn], ['cos', 'sin']); for (const phi of [0, 1, 2.5, 4.4, 6]) for (const i of was) { const r = Math.sqrt((i + .5) / 5), a = i * 2.399963229728653 + phi, [x, y] = got[i], c = Math.cos(phi), s = Math.sin(phi); assert(Math.hypot(r * Math.cos(a) - (c * x - s * y), r * Math.sin(a) - (s * x + c * y)) < 1e-5, `spot ${i} moved`); }
+});
 end();

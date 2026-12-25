@@ -29,9 +29,9 @@ function skin(W, b, ax, sg, spot) {
 class Heap {
   constructor() { this.p = []; this.n = []; this.c = []; this.l = []; this.u = []; }
   quad(q, n, c, l, uv, back) { for (const o of back ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { this.p.push(q[o][0], q[o][1], q[o][2]); this.n.push(n[0], n[1], n[2]); this.c.push(c[o][0], c[o][1], c[o][2]); this.l.push(l[o][0], l[o][1], l[o][2]); this.u.push(uv[o][0], uv[o][1]); } }
-  shape() { // (colors squeezed into bytes: square root here, squared again in the shader)
-    const g = new THREE.BufferGeometry(), N = this.n.length, n8 = new Int8Array(N), c8 = new Uint8Array(N), l8 = new Uint8Array(N), byte = v => v >= 1 ? 255 : v <= 0 ? 0 : Math.sqrt(v) * 255 + .5; for (let i = 0; i < N; i++) { n8[i] = this.n[i] * 127; c8[i] = byte(this.c[i]); l8[i] = byte(this.l[i] / GLOW); }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n8, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(c8, 3, true)); g.setAttribute('lamp', new THREE.BufferAttribute(l8, 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); return g;
+  shape() { // (colors squeezed into bytes: square root here, squared again in the shader. Four bytes each, the last one empty: a phone's chip can't take three)
+    const g = new THREE.BufferGeometry(), N = this.n.length / 3, n8 = new Int8Array(N * 4), c8 = new Uint8Array(N * 4), l8 = new Uint8Array(N * 4), byte = v => v >= 1 ? 255 : v <= 0 ? 0 : Math.sqrt(v) * 255 + .5; for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) { const a = i * 3 + k, b = i * 4 + k; n8[b] = this.n[a] * 127; c8[b] = byte(this.c[a]); l8[b] = byte(this.l[a] / GLOW); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n8, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c8, 4, true)); g.setAttribute('lamp', new THREE.BufferAttribute(l8, 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); return g;
   }
 }
 

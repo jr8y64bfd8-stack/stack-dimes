@@ -148,6 +148,8 @@ const BREAKS = [
   ['a piece of the wall missing at the edge of the picture', 'cull.js', 'c * z + d < -h.r ||', 'c * z + d < -h.r * .5 ||', 'station', 'what gets left out'],
   ['a steel beam across a door', 'cull.js', 'r = h.r + 1.7', 'r = h.r * .6', 'station', 'what gets left out'],
   ['nothing ever left out', 'cull.js', 'h.m.visible = ok;', 'h.m.visible = true;', 'station', 'what gets left out'],
+  ['a stretch starts in the middle of four bytes', 'cull.js', 'even = n => n + n % 2 * 3', 'even = n => n', 'station', 'what gets left out'],
+  ['soft shadows look somewhere else', 'cull.js', 'a = i * 2.399963229728653;', 'a = i * 2;', 'walls', 'soft shadows'],
   ['half of what is made of the same stuff goes missing', 'cull.js', 'q.counts[k] += h.many; else', 'q.counts[k] += 0; else', 'station land'],
   ['a pack keeps drawing what you saw a moment ago', 'cull.js', 'for (const p of this.packs) none(p.now);\n    for (const h of this.list) {', 'for (const h of this.list) {', 'station land'],
   ['the train never opens', 'station.js', '(1 - shut) * (D - .035)', '0 * (D - .035)', 'station', 'the train opens'],

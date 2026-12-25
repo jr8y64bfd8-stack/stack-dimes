@@ -13,7 +13,7 @@ import { blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } 
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
 import { WORLD, FEATS, LIFT, begin, keep, call, lostOnes, homeCount } from './world.js';
-import { makeLand } from './land.js'; import { drawPacks } from './cull.js';
+import { makeLand } from './land.js'; import { drawPacks, quickShadows } from './cull.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
 import { kevinModel } from './folk.js';
@@ -45,7 +45,7 @@ const teach = again => { const n = S.LV.name; coach.left = set.left; coach.tap =
 // ---------- renderer ----------
 const canvas = $('game');
 let R;
-try { R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' }); drawPacks(R); }
+let gl, SPENT; try { R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' }); drawPacks(R); quickShadows(); gl = R.getContext(); SPENT = [gl.DEPTH, gl.STENCIL]; }
 catch (e) { $('err').hidden = false; $('err').textContent = "This browser couldn't start 3D. Close other tabs and reload."; $('play').textContent = 'No 3D here'; throw e; }
 R.autoClear = false; R.info.autoReset = false; R.setClearColor(0x24494a);
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
@@ -215,9 +215,9 @@ let door = null, doorB = null, caps = [], lamps = [], tells = [], jellies = [], 
 const FACES = { block: [[0, 0, 0, .74, .74, .04, O], [-.13, .07, .025, .09, .14, .02, DK], [.13, .07, .025, .09, .14, .02, DK], [0, -.1, .025, .13, .045, .02, DK]], heavy: [[0, -.12, 0, .74, .42, .05, DK], [0, .13, 0, .56, .12, .05, DK], ...mir([[.13, .26, 0, .07, .16, .05, DK]]), [0, .33, 0, .33, .07, .05, DK]] };
 function furnish() {
   if (dressed || S.LV.wide) { // fixtures.js made nearly everything already. Thick glass and seesaws are the same ones as anywhere
-    door = doorB = null; caps = []; lamps = []; tells = []; jellies = []; rides = S.LV.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); const glass = windowGlass({ ...stuff(st, R) }); if (S.LV.wide) { const f = paneField(S.LV.crack, S.LV.solid.filter(b => b.m === 'glass'), st, glass); world.add(f.g); panes = [f]; return; } panes = S.LV.crack0.filter(k => !k.kind).map(k => { const m = crackModel(k, st, glass, Math.sign(S.LV.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); return;
+    door = doorB = null; caps = []; lamps = []; tells = []; jellies = []; rides = S.LV.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); if (S.LV.wide) { const f = paneField(S.LV.crack, S.LV.solid.filter(b => b.m === 'glass'), st); world.add(f.g); panes = [f]; return; } const glass = windowGlass({ ...stuff(st, R) }); panes = S.LV.crack0.filter(k => !k.kind).map(k => { const m = crackModel(k, st, glass, Math.sign(S.LV.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); return;
   }
-  const L = S.LV, put = (m, sh = true) => { m.castShadow = m.receiveShadow = sh; world.add(m); return m; }, P = L.pads; door = doorB = null; caps = []; lamps = []; tells = (L.tell || []).map(q => { const g = put(part([[0, 0, .02, 1, 1, .04, 0x2f3640]])), lamp = part([[0, 0, .04, .9, .9, .03, 0x9a3b2a]]), face = part(FACES.block, 0, 0, .06); g.position.set(...[0, 1, 2].map(i => q.n[i] ? (q.n[i] > 0 ? q.min[i] : q.max[i]) : (q.min[i] + q.max[i]) / 2)); g.quaternion.setFromUnitVectors(V3([0, 0, 1]), V3(q.n)); face.scale.setScalar(.8); g.add(lamp, face); return { lamp, q }; }); jellies = []; rides = L.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = L.wide ? [(() => { const f = paneField(L.crack, L.solid.filter(b => b.m === 'glass'), st, glassMat); world.add(f.g); return f; })()] : L.crack.map(k => { const m = crackModel(k, st, glassMat, Math.sign(L.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); if (L.door2) doorB = put(contraryDoor(L.door2));
+  const L = S.LV, put = (m, sh = true) => { m.castShadow = m.receiveShadow = sh; world.add(m); return m; }, P = L.pads; door = doorB = null; caps = []; lamps = []; tells = (L.tell || []).map(q => { const g = put(part([[0, 0, .02, 1, 1, .04, 0x2f3640]])), lamp = part([[0, 0, .04, .9, .9, .03, 0x9a3b2a]]), face = part(FACES.block, 0, 0, .06); g.position.set(...[0, 1, 2].map(i => q.n[i] ? (q.n[i] > 0 ? q.min[i] : q.max[i]) : (q.min[i] + q.max[i]) / 2)); g.quaternion.setFromUnitVectors(V3([0, 0, 1]), V3(q.n)); face.scale.setScalar(.8); g.add(lamp, face); return { lamp, q }; }); jellies = []; rides = L.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = L.wide ? [(() => { const f = paneField(L.crack, L.solid.filter(b => b.m === 'glass'), st); world.add(f.g); return f; })()] : L.crack.map(k => { const m = crackModel(k, st, glassMat, Math.sign(L.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); if (L.door2) doorB = put(contraryDoor(L.door2));
   if (L.door) {
     const D = L.door, w = D.max[0] - D.min[0], h = D.max[1] - D.min[1]; door = put(part([[0, h / 2, 0, w, h, .22, 0xe8735a], [0, h / 2, .115, w - .3, h - .3, .03, 0xf28d74]]));
     P.forEach((q, i) => { const one = P.length < 2, z = one ? 1.05 : .62, x = one ? 0 : (i - (P.length - 1) / 2) * .8; lamps.push(part([[x, 1.45, .14, z, z, .03, 0x9a3b2a]])); door.add(lamps[i]); if (one) door.add(part(q.need > 1 ? FACES.heavy : FACES.block, 0, 1.45, .165)); });
@@ -354,7 +354,7 @@ const lens = new THREE.PerspectiveCamera(70, 1, .01, 60);
 let vw = 1, vh = 1, depthMax = 4, kick = 0;
 const PR = [Math.min(2, devicePixelRatio || 1), 1.6, 1.3, 1].filter((v, i, a) => i === 0 || v < a[0]); let prI = 0;
 function resize() {
-  vw = innerWidth; vh = innerHeight; R.setPixelRatio(PR[prI]); R.setSize(vw, vh, false); lens.aspect = handCam.aspect = vw / vh; handCam.updateProjectionMatrix(); layT = 1; if (!$('rooms').hidden) tiles(); // (sideways the map has longer rows)
+  vw = innerWidth; vh = innerHeight; R.setPixelRatio(PR[prI]); R.setSize(vw, vh, false); lens.aspect = handCam.aspect = vw / vh; handCam.updateProjectionMatrix(); layT = 1; idle = 0; if (!$('rooms').hidden) tiles(); // (sideways the map has longer rows)
 }
 const baseFov = () => vw < vh ? 86 : 64;
 
@@ -440,14 +440,24 @@ function pose() {
   const now = time.value; for (const f of tubes) f.m.live(f.a, Math.min(.05, Math.max(0, now - (f.was ?? now)))), f.was = now;
 }
 const away = new THREE.PerspectiveCamera(1, 1, .1, .2); away.position.set(0, 9000, 0); away.rotation.x = Math.PI / 2; away.updateMatrixWorld(); let frames = 0; // looks at nothing
+// A phone paints in small tiles and keeps them on the chip until the picture is done. Send it something new halfway through and it has to put
+// all of them away and fetch them again, which takes time and makes it warm. So whatever moved gets sent first: three.js does that when it
+// looks at a thing, even if the thing turns out to have nothing to draw
+const bus = new THREE.Scene(), empty = new THREE.MeshBasicMaterial(), sent = new WeakMap(); empty.visible = false; bus.matrixWorldAutoUpdate = false; let crew = null, moved = [];
+function send() {
+  if (!crew) { crew = []; scene.traverse(o => { if (o.isInstancedMesh) crew.push(o); }); } moved.length = 0;
+  for (const o of crew) { const v = o.instanceMatrix.version + (o.instanceColor ? o.instanceColor.version : 0) * 1e6; if (o.count && sent.get(o) !== v) { sent.set(o, v); moved.push(o); } } if (!moved.length) return;
+  const was = moved.map(o => [o.material, o.frustumCulled]); for (const o of moved) { o.material = empty; o.frustumCulled = false; } bus.children = moved; R.render(bus, away); moved.forEach((o, i) => { [o.material, o.frustumCulled] = was[i]; });
+}
 function draw() {
   const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); const turn = !(out || prI) || !(frames++ & 1); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
-  fillBoxes(); manPool.fill(man); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
+  fillBoxes(); manPool.fill(man); send(); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
     for (const m of mats) m.stencilRef = 0; if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
+  if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you)
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
-  if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); R.setScissorTest(true); } // (what the wet floor sees. Not the things that are only there for you)
   R.setScissor(0, 0, vw, vh); R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
+  gl.invalidateFramebuffer(gl.FRAMEBUFFER, SPENT); // the picture stays. How far away everything was doesn't have to be saved
 }
 
 // ---------- sound ----------
@@ -649,7 +659,7 @@ const bank = () => { if (room === OUT && s.out) saved.world = keep(s); }; // put
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
-  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
@@ -793,7 +803,7 @@ function tick(dt) {
   coach.frame(dt, Math.abs(inp.dyaw) + Math.abs(inp.dpitch)); doris.tick(dt, { busy: !!coach.now, moving: !!stick || !!eyeP || kx || ky || !s.p.ground }); showLanding(); embers(dt); react(); moveGun(dt); fittings(dt); hud(dt); moveBubbles(dt); inp.dyaw = inp.dpitch = 0; inp.jump = false;
   const sp = S.len(s.p.v), want = hands.speed < .8 ? -5 : Math.max(0, Math.min(12, (sp - 6) * .8)); kick = hands.calm ? 0 : kick + (want - kick) * Math.min(1, dt * 7);
 }
-let was = 0, useless = 0, pinned = 0, worst = 0, busy = 0; // busy: how long our own work took, out of the 16.7 ms there are for one picture
+let was = 0, useless = 0, pinned = 0, worst = 0, busy = 0, idle = 0, skip = 0; // busy: how long our own work took, out of the 16.7 ms there are for one picture
 function pace(ms) { // drop sharpness if the phone can't keep up, and bring it back when it can
   fN++; fT += ms; worst = Math.max(worst, ms); if (fT < 1000) return; const fps = fN * 1000 / fT; $('fps').textContent = `${Math.round(fps)} fps · ${(busy / fN).toFixed(1)} ms` + (worst > 45 ? ' · hitch ' + Math.round(worst) : '') + (prI ? ' · ' + PR[prI] + 'x' : ''); fN = fT = busy = worst = 0;
   if (pinned > 0) { pinned--; return; }
@@ -805,7 +815,8 @@ function loop(now) {
   requestAnimationFrame(loop); const ms = last ? now - last : 16, t0 = performance.now(); last = now;
   if (dressing) { const b = $('gearBar').getBoundingClientRect(), side = b.height > vh * .8; locker.tick(Math.min(.05, ms / 1000)); locker.draw(vw, vh, side ? { right: b.width, bottom: 0 } : { right: 0, bottom: b.height }); return; }
   if (tuning) tick(Math.min(.05, ms / 1000));
-  if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += .016;
+  if (playing || tuning) idle = 0; else if ((idle += ms) > 2500 && ++skip % 3) return; // (behind a menu a third of the pictures is plenty, and your phone stays cool)
+  if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += idle > 2500 ? .048 : .016;
   draw(); busy += performance.now() - t0;
 }
 teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; sumUp(); addEventListener('resize', resize); fittings(0); rehearse(); below = S.LV.drop || 0; s.p.e[1] -= below; draw();

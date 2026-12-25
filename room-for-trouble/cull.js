@@ -5,6 +5,13 @@
 // and a look only draws the stretches of it that matter, all at once. The pieces themselves never get drawn, they just know if they can be seen.
 import * as THREE from 'three';
 
+// Soft shadows look at five spots around each pixel, turned a bit differently every time. three.js turns them one by one, with a sine and a
+// cosine each. Turning all five at once is the same picture
+export function quickShadows() {
+  const C = THREE.ShaderChunk, was = C.shadowmap_pars_fragment, line = /(float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;)/; if (!line.test(was) || !was.includes('vogelDiskSample( 4, 5, phi ) * radius')) return console.warn('three.js words this differently now: soft shadows');
+  C.shadowmap_pars_fragment = was.replace(line, '$1 float cs = cos( phi ) * radius, sn = sin( phi ) * radius; mat2 turn = mat2( cs, sn, - sn, cs );').replace(/vogelDiskSample\( (\d), 5, phi \) \* radius/g, (_, i) => { const r = Math.sqrt((+i + .5) / 5), a = i * 2.399963229728653; return `turn * vec2( ${(r * Math.cos(a)).toFixed(6)}, ${(r * Math.sin(a)).toFixed(6)} )`; });
+}
+
 // cuts one big shape into pieces that lie close together. A piece bigger than `smallest` (meters) has no more than this many triangles. Corners that are the same get shared
 // (small pieces are good: they all get drawn in one go anyway, and less of what you can't see comes along)
 export function inPieces(g, most = 400, smallest = 1.5) {
@@ -40,9 +47,9 @@ export class Culler {
   pack(put) {
     const bins = new Map(); for (const h of this.list) { const m = h.m, k = [(h.two || [m.material]).map(q => q.id), m.renderOrder, m.receiveShadow, m.castShadow, h.max < 1e8, Object.keys(m.geometry.attributes)].join('|'); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(h); }
     for (const list of bins.values()) {
-      const { m, two, max } = list[0], src = m.geometry.attributes, corners = list.reduce((a, h) => a + h.m.geometry.attributes.position.count, 0), total = list.reduce((a, h) => a + h.m.geometry.index.count, 0), g = new THREE.BufferGeometry(), index = new (corners > 65535 ? Uint32Array : Uint16Array)(total); let v = 0, i = 0;
+      const { m, two, max } = list[0], src = m.geometry.attributes, corners = list.reduce((a, h) => a + h.m.geometry.attributes.position.count, 0), even = n => n + n % 2 * 3, total = list.reduce((a, h) => a + even(h.m.geometry.index.count), 0), g = new THREE.BufferGeometry(), index = new (corners > 65535 ? Uint32Array : Uint16Array)(total); let v = 0, i = 0;
       for (const n in src) g.setAttribute(n, new THREE.BufferAttribute(new src[n].array.constructor(corners * src[n].itemSize), src[n].itemSize, src[n].normalized)); g.setIndex(new THREE.BufferAttribute(index, 1));
-      for (const h of list) { const q = h.m.geometry, X = q.index.array, c = q.attributes.position.count; for (const n in src) { const to = g.attributes[n].array, s = src[n].itemSize; to.set(q.attributes[n].array, v * s); q.attributes[n].array = to.subarray(v * s, (v + c) * s); } for (let k = 0; k < X.length; k++) index[i + k] = X[k] + v; h.at = i; h.many = X.length; h.bytes = index.BYTES_PER_ELEMENT; v += c; i += X.length; } // (from here on a piece only borrows its corners from the pack)
+      for (const h of list) { const q = h.m.geometry, X = q.index.array, c = q.attributes.position.count; for (const n in src) { const to = g.attributes[n].array, s = src[n].itemSize; to.set(q.attributes[n].array, v * s); q.attributes[n].array = to.subarray(v * s, (v + c) * s); } for (let k = 0; k < X.length; k++) index[i + k] = X[k] + v; const all = even(X.length); index.fill(v, i + X.length, i + all); h.at = i; h.many = all; h.bytes = index.BYTES_PER_ELEMENT; v += c; i += all; } // (from here on a piece only borrows its corners from the pack. An odd one gets one more triangle, too flat to see: stretches have to start at a whole four bytes, or an iPhone makes its own copy of the list)
       g.computeBoundingSphere(); const packs = (two || [m.material]).map((mat, k) => {
         const mesh = put(g, mat, { renderOrder: two ? 1 - k : m.renderOrder, receiveShadow: m.receiveShadow, castShadow: m.castShadow }), p = { mesh, now: stretch(list.length), far: max > 1e8 }, use = q => { g.setDrawRange(0, q.sum); many = q; }, off = () => { many = null; }; mesh.onBeforeRender = () => use(p.now); mesh.onAfterRender = off;
         if (m.castShadow) { const cast = stretch(list.length); mesh.onBeforeShadow = (R, o, cam, sun) => { none(cast); SH.setFromProjectionMatrix(VP.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse)); for (const h of list) if (SH.intersectsSphere(h.m.geometry.boundingSphere)) more(cast, h); use(cast); }; mesh.onAfterShadow = off; } return p; });

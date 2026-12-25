@@ -62,11 +62,24 @@ export function crackModel(k, st, glass, out = 1) {
   return { g, k, top: thick?.top, hit: n => thick?.hit(n), live(dt = .016) { g.visible = !k.gone; thick?.live(dt); } };
 }
 
-// lots of panes at once, for outside. Two draws for the whole lot. clear: plain glass that never breaks
-export function paneField(list, clear, st, glass) {
-  crackModel.mat ??= st(new THREE.MeshBasicMaterial({ map: cracks(), transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, opacity: .9 })); const g = new THREE.Group(), all = [...list, ...clear], box = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glass, all.length), web = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), crackModel.mat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), w = new THREE.Vector3(); let gone = -1;
-  box.renderOrder = 3; web.renderOrder = 4; g.add(box, web);
-  return { g, live() { const n = list.filter(k => k.gone).length; if (n === gone) return; gone = n; all.forEach((k, i) => { const s = k.gone ? 0 : 1, d = [0, 1, 2].map(a => (k.max[a] - k.min[a]) * s), ax = d[0] < d[2] ? 0 : 2; v.set(...[0, 1, 2].map(a => (k.max[a] + k.min[a]) / 2)); box.setMatrixAt(i, M.compose(v, q.identity(), w.set(...d))); if (i < list.length) web.setMatrixAt(i, M.compose(v, q.setFromAxisAngle(up, ax ? 0 : Math.PI / 2), w.set(d[2 - ax], d[1], 1))); }); box.instanceMatrix.needsUpdate = web.instanceMatrix.needsUpdate = true; box.computeBoundingSphere(); web.computeBoundingSphere(); } };
+// old greenhouse glass, for outside: a breath of green, streaks of light, a dirty edge, and one crack that tells you it breaks.
+// All of that is one flat picture. Three layers of real glass, over the whole screen, was more work for a phone than everything behind it
+let old = null;
+function oldGlass() {
+  if (old) return old; const W = 512, H = 832, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); let q = 23; const r = (a = 0, b = 1) => a + (q = (q * 48271) % 2147483647) / 2147483647 * (b - a);
+  g.fillStyle = 'rgba(176,214,204,.13)'; g.fillRect(0, 0, W, H); g.save(); g.transform(1, 0, -.42, 1, 210, 0); for (const [x, w, a] of [[40, 86, .15], [140, 20, .19], [330, 44, .1]]) { const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, `rgba(236,248,255,${a})`); f.addColorStop(.75, `rgba(236,248,255,${a * .5})`); f.addColorStop(1, 'rgba(236,248,255,0)'); g.fillStyle = f; g.fillRect(x, 0, w, H); } g.restore();
+  for (let i = 0; i < 260; i++) { const e = r() < .55, x = e ? (r() < .5 ? r(0, 1) ** 2 * 90 : W - r(0, 1) ** 2 * 90) : r(0, W), y = e ? r(0, H) : H - r(0, 1) ** 2 * 190, s = r(7, 34), f = g.createRadialGradient(x, y, 0, x, y, s); f.addColorStop(0, `rgba(${r() < .6 ? '64,84,52' : '92,84,66'},${r(.1, .26)})`); f.addColorStop(1, 'rgba(70,84,56,0)'); g.fillStyle = f; g.fillRect(x - s, y - s, s * 2, s * 2); } // (moss)
+  for (let i = 0; i < 16; i++) { const x = r(20, W - 20), y = r(0, 260), l = r(60, 330), f = g.createLinearGradient(0, y, 0, y + l); f.addColorStop(0, 'rgba(220,236,228,0)'); f.addColorStop(1, 'rgba(220,236,228,.2)'); g.fillStyle = f; g.fillRect(x, y, r(1.5, 4), l); } // (rain, years ago)
+  g.lineCap = g.lineJoin = 'round'; const cx = 402, cy = 150, arms = Array.from({ length: 9 }, (_, i) => { const a = (i + r(0, .55)) / 9 * 6.283, l = r(70, 210), p = [[cx, cy]]; let x = cx, y = cy; for (let k = 0; k < 6; k++) { const b = a + r(-.4, .4); x += Math.cos(b) * l / 6; y += Math.sin(b) * l / 6; p.push([x, y]); } return p; }), line = (p, w, o) => { g.strokeStyle = `rgba(240,252,255,${o})`; g.lineWidth = w; g.beginPath(); p.forEach((v, i) => i ? g.lineTo(...v) : g.moveTo(...v)); g.stroke(); };
+  arms.forEach(p => line(p, 2.6, .85)); for (const k of [1, 3]) arms.forEach((p, i) => { if (r() < .8) line([p[k], arms[(i + 1) % 9][k]], 1.7, .6); }); g.strokeStyle = 'rgba(196,226,214,.5)'; g.lineWidth = 7; g.strokeRect(2, 2, W - 4, H - 4);
+  old = new THREE.CanvasTexture(c); old.colorSpace = THREE.SRGBColorSpace; old.anisotropy = 4; return old;
+}
+// lots of panes at once: one draw for the ones that break, one for the ones that don't
+export function paneField(list, clear, st) {
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), w = new THREE.Vector3(), g = new THREE.Group(), flat = { transparent: true, depthWrite: false }, size = k => [0, 1, 2].map(a => k.max[a] - k.min[a]), mid = k => v.set(...[0, 1, 2].map(a => (k.max[a] + k.min[a]) / 2)); let gone = -1;
+  const panes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), paneField.old ??= st(new THREE.MeshBasicMaterial({ ...flat, map: oldGlass(), color: 0xc8d4d8, side: THREE.DoubleSide, forceSinglePass: true })), list.length), roof = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), paneField.clear ??= st(new THREE.MeshBasicMaterial({ ...flat, color: 0x8fa8a6, opacity: .1 })), clear.length);
+  clear.forEach((k, i) => roof.setMatrixAt(i, M.compose(mid(k), q.identity(), w.set(...size(k))))); roof.computeBoundingSphere(); panes.renderOrder = roof.renderOrder = 3; g.add(roof, panes);
+  return { g, live() { const n = list.filter(k => k.gone).length; if (n === gone) return; gone = n; list.forEach((k, i) => { const d = size(k), ax = d[0] < d[2] ? 0 : 2, s = k.gone ? 0 : 1; panes.setMatrixAt(i, M.compose(mid(k), q.setFromAxisAngle(up, ax ? 0 : Math.PI / 2), w.set(d[2 - ax] * s, d[1] * s, 1))); }); panes.instanceMatrix.needsUpdate = true; panes.computeBoundingSphere(); } };
 }
 
 // the contrary door: shut while there's a block on the pad
