@@ -91,6 +91,7 @@ The page tests need Playwright: `npm i --no-save playwright && npx playwright in
 | `node test/tune.mjs` | Nothing before the first touch, then drips in the rooms and music outside, never both. The sliders | 40 s |
 | `node test/small.mjs` | Four screen sizes, two of them sideways: everything fits, every button can be reached, nothing on top of anything else | 1 min |
 | `node test/perfpage.mjs` | Memory thrown away and work done for each picture, in eight places | 4 min |
+| `node test/stuck.mjs` | Fingers the phone forgets, thumbs resting on the glass: the next swipe still turns your head and the next thumb still walks | 10 s |
 | `node test/crew.mjs` | The goofs outside, on the screen: you can see everybody, nothing stalls the first time you do, the toilet paper goes from his foot to yours, nobody talks over a card | 1 min |
 | `xvfb-run -a python3 test/safari.py` | Safari's engine: draws, plays nine rooms by touch, times the music (setup is at the top of the file) | 3 min |
 

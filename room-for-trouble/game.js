@@ -581,7 +581,7 @@ function embers(dt) {
 }
 
 // ---------- controls ----------
-const inp = { x: 0, y: 0, dyaw: 0, dpitch: 0, jump: false }, keys = new Set(); let playing = false, stick = null, eyeP = null;
+const inp = { x: 0, y: 0, dyaw: 0, dpitch: 0, jump: false }, keys = new Set(); let playing = false, stick = null, eyeP = null; const fingers = new Map(); // everybody who's touching: the one that walks (stick), the one that looks (eyeP) and whoever else is resting on the glass
 const rayFrom = (x, y) => { const v = new THREE.Vector3(x / vw * 2 - 1, 1 - y / vh * 2, .5).applyMatrix4(cams[0].projectionMatrixInverse).applyMatrix4(cams[0].matrixWorld).sub(V3(s.p.e)).normalize(); return [v.x, v.y, v.z]; };
 // swing the gun to where you tapped
 const swing = d => { const l = S.qRot(S.qConj(S.eyeQuat(s)), d); feel.tx = Math.max(-.55, Math.min(.55, Math.atan2(-l[0], -l[2]))); feel.ty = Math.max(-.5, Math.min(.6, Math.asin(l[1]))); feel.aim = .22; };
@@ -594,8 +594,8 @@ const touch = $('touch'), stickEl = $('stick'), knob = stickEl.firstElementChild
 // Looking around. A slow drag is exact. A quick swipe turns farther and coasts to a stop, so a quarter turn is one flick.
 // LOOK: how far you turn for each point your finger moves at 1.0x. FAR: how much more a really quick swipe adds. COAST: seconds it takes to settle
 const LOOK = .0056, FAR = 1.1, COAST = .075, owe = [0, 0], glide = [0, 0]; let tuning = false;
-function look(e) {
-  const p = eyeP, dx = e.clientX - p.x, dy = e.clientY - p.y, gap = Math.max(1, e.timeStamp - p.at), q = 1 - Math.exp(-gap / 25);
+function look(e, p) {
+  const dx = e.clientX - p.x, dy = e.clientY - p.y, gap = Math.max(1, e.timeStamp - p.at), q = 1 - Math.exp(-gap / 25);
   p.x = e.clientX; p.y = e.clientY; p.at = e.timeStamp; p.moved += Math.abs(dx) + Math.abs(dy); p.v += (Math.hypot(dx, dy) / gap * 1000 - p.v) * q; // finger speed, evened out
   if (p.moved < 3 && !p.button) return;
   const k = LOOK * set.sens * (set.boost ? 1 + FAR * Math.max(0, Math.min(1, (p.v - 300) / 1200)) : 1);
@@ -614,28 +614,37 @@ function setStick(e) {
   const g = Math.min(1, l / m), z = g < .16 ? 0 : (g - .16) / .84; inp.x = l ? dx / Math.min(l, m) * z : 0; inp.y = l ? -dy / Math.min(l, m) * z : 0; knob.style.transform = `translate(${dx}px,${dy}px)`;
 }
 const place = (x, y) => { stickEl.style.left = x - 56 + 'px'; stickEl.style.bottom = 'auto'; stickEl.style.top = y - 56 + 'px'; };
+const walkZone = e => !tuning && e.pointerType !== 'mouse' && (set.left ? e.clientX > vw * .55 : e.clientX < vw * .45) && e.clientY > vh * .3, walkWith = f => { stick = f; stickEl.classList.add('live'); place(f.x, f.y); };
 function endStick() { stick = null; inp.x = inp.y = 0; stickEl.classList.remove('live'); stickEl.style.cssText = ''; knob.style.transform = ''; }
-const finger = (e, button = false) => ({ id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: 0, t: e.timeStamp, at: e.timeStamp, v: 0, w: [0, 0], button, hit: button || tuning ? null : S.look(s, s.p.e, rayFrom(e.clientX, e.clientY))?.p, trip: s.trips });
+const finger = (e, button = false) => ({ id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, moved: 0, t: e.timeStamp, at: e.timeStamp, v: 0, w: [0, 0], button, mouse: e.pointerType === 'mouse', walks: !button && walkZone(e), hit: button || tuning ? null : S.look(s, s.p.e, rayFrom(e.clientX, e.clientY))?.p, trip: s.trips });
+// One finger looks at a time: the last one that came down or moved. So a thumb resting on the glass, or one the phone forgot about, never holds your head still
+const drop = f => { fingers.delete(f.id); if (f === stick) endStick(); if (f === eyeP) eyeP = [...fingers.values()].filter(o => o !== stick).pop() || null; }, handsOff = () => { if (stick) endStick(); eyeP = null; fingers.clear(); };
 touch.addEventListener('pointerdown', e => {
-  wake(); if (dressing) { e.preventDefault(); if (!eyeP) eyeP = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: e.timeStamp }; return; } if (!playing && !tuning) return; e.preventDefault(); try { touch.setPointerCapture(e.pointerId); } catch {}
-  if (!tuning && e.pointerType !== 'mouse' && (set.left ? e.clientX > vw * .55 : e.clientX < vw * .45) && e.clientY > vh * .3 && !stick) { stick = finger(e); stickEl.classList.add('live'); place(e.clientX, e.clientY); }
-  else if (!eyeP) { still(); eyeP = finger(e); }
+  wake(); if (dressing) { e.preventDefault(); eyeP = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: e.timeStamp }; return; } if (!playing && !tuning) return; e.preventDefault(); try { touch.setPointerCapture(e.pointerId); } catch {}
+  const f = finger(e); fingers.set(f.id, f); if (f.walks && !stick) walkWith(f); else { still(); eyeP = f; }
 });
-function move(e) { if (dressing) { if (eyeP && e.pointerId === eyeP.id) { const dx = e.clientX - eyeP.x, dy = e.clientY - eyeP.y; eyeP.x = e.clientX; eyeP.y = e.clientY; eyeP.moved += Math.abs(dx) + Math.abs(dy); if (eyeP.moved > 4) { locker.drag(dx, dy); $('gearTip').classList.add('done'); } } return; } if (stick && e.pointerId === stick.id) setStick(e); else if (eyeP && e.pointerId === eyeP.id) look(e); }
+// An iPhone can turn a touch into one of its own gestures and then never say that the finger left. Its list of touches knows better, so whoever isn't on it is gone
+function headcount(e) {
+  const on = [...e.touches], all = [...fingers.values()].filter(f => !f.mouse).reverse(), taken = new Set(all.map(f => f.touch)), had = stick; // (who is who: the touch closest to where he was last. The newest one picks first)
+  for (const f of all) if (f.touch === undefined) { let d = Infinity; for (const t of on) { const q = Math.hypot(f.cx - t.clientX, f.cy - t.clientY); if (q < d && !taken.has(t.identifier)) { d = q; f.touch = t.identifier; } } taken.add(f.touch); }
+  for (const f of all) if (!on.some(t => t.identifier === f.touch)) drop(f);
+  if (had && !stick) { const f = [...fingers.values()].find(f => f.walks && f.moved < 12); if (f) { if (f === eyeP) eyeP = null; walkWith(f); } } // (he came down while the one before him was still walking)
+}
+for (const k of ['touchstart', 'touchend', 'touchcancel']) addEventListener(k, headcount, { capture: true, passive: true });
+function move(e) { if (dressing) { if (eyeP && e.pointerId === eyeP.id) { const dx = e.clientX - eyeP.x, dy = e.clientY - eyeP.y; eyeP.x = e.clientX; eyeP.y = e.clientY; eyeP.moved += Math.abs(dx) + Math.abs(dy); if (eyeP.moved > 4) { locker.drag(dx, dy); $('gearTip').classList.add('done'); } } return; } const f = fingers.get(e.pointerId); if (!f) return; f.cx = e.clientX; f.cy = e.clientY; if (f === stick) return setStick(e); if (f !== eyeP && Math.hypot(e.clientX - f.x, e.clientY - f.y) > 2) eyeP = f; if (f === eyeP) look(e, f); }
 function up(e) {
   if (dressing) { if (eyeP && e.pointerId === eyeP.id) { const p = eyeP; eyeP = null; if (e.type === 'pointerup' && p.moved < 11 && e.timeStamp - p.t < 350) { const w = locker.next, k = locker.tap(); if (k) snd.play(k === 'shot' ? 'launch' : 'jump', w, set.gear.gun); if (k === 'flip') setTimeout(() => dressing && snd.play('land', .3), 830); } } return; }
   wake(); const now = e.timeStamp, quick = p => p && e.type === 'pointerup' && !p.button && now - p.t < 260 && p.moved < 11;
-  if (stick && e.pointerId === stick.id) { const p = stick; endStick(); if (quick(p)) tapAt(p.x0, p.y0, p); }
-  else if (eyeP && e.pointerId === eyeP.id) { const p = eyeP; eyeP = null; if (!quick(p)) flick(p, now); else if (!tuning) tapAt(p.x0, p.y0, p); }
+  const f = fingers.get(e.pointerId); if (!f) return; const looked = f === eyeP; drop(f); if (quick(f)) { if (!tuning) tapAt(f.x0, f.y0, f); } else if (looked) flick(f, now);
 }
 addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 // the buttons act on touch-down, and you can keep dragging from them to look
 for (const [id, act] of [['ba', () => fire(0)], ['bb', () => fire(1)], ['jump', () => { inp.jump = true; }], ['grab', () => S.grab(s)]]) {
   const b = $(id); b.addEventListener('pointerdown', e => {
     e.preventDefault(); wake(); if (!playing) return; act(); b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch {}
-    if (!eyeP) { still(); eyeP = finger(e, true); }
+    const f = finger(e, true); fingers.set(f.id, f); if (!eyeP) { still(); eyeP = f; }
   }); for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => b.classList.remove('down'));
-  b.addEventListener('click', e => { if (e.detail === 0) act(); });
+  b.addEventListener('click', e => { if (e.detail === 0) act(); }); for (const k of ['touchstart', 'touchmove']) b.addEventListener(k, e => e.preventDefault(), { passive: false }); // (or a swipe that starts on a button turns into one of the phone's own)
 }
 for (const k of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) touch.addEventListener(k, e => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
@@ -644,14 +653,14 @@ addEventListener('keydown', e => {
   if (!playing || e.repeat) return; keys.add(e.code); wake();
   if (e.code === 'Space') { e.preventDefault(); inp.jump = true; } if (e.code === 'KeyE') S.grab(s); if (e.code === 'Digit1' || e.code === 'KeyQ') fire(0); if (e.code === 'Digit2' || e.code === 'KeyR') fire(1);
 });
-addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); if (stick) endStick(); eyeP = null; });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); handsOff(); });
 
 // ---------- screens ----------
 const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats'], hudEl = document.querySelector('.hud');
 const show = id => {
   if (id) snd.hush(); $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
   if (id) aimDoor.visible = false; document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
-  if (stick) endStick(); eyeP = null; keys.clear(); if (id === 'rooms') tiles(); if (id === 'start' || id === 'menu') { base = id; sumUp(); } if (id === 'settings') { snd.warm(); nameTrack(); }
+  handsOff(); keys.clear(); if (id === 'rooms') tiles(); if (id === 'start' || id === 'menu') { base = id; sumUp(); } if (id === 'settings') { snd.warm(); nameTrack(); }
   for (const w of document.querySelectorAll('.warn')) w.hidden = memory.ok; const h = $(id).querySelector('h1'); $('veil').setAttribute('aria-label', h.textContent); h.tabIndex = -1; h.focus({ preventScroll: true }); $('veil').scrollTop = 0; // a screen reader starts at the top of the card
 };
 const sumUp = () => { const n = total(NAMES, saved); for (const k of ['roomsBtn', 'roomsBtn2']) $(k).innerHTML = 'All stops' + (n ? ` <small>${n} ${star(true)}</small>` : ''); };
@@ -713,8 +722,8 @@ for (const [id, to] of [['roomsBtn', 'rooms'], ['roomsBtn2', 'rooms'], ['setBtn'
 // your gear: pick a gun and an outfit, and paint them
 let locker = null, dressing = false, rack = 'gun', cameFrom = 'menu';
 function dress(on, from) {
-  if (on) { cameFrom = from; dressing = true; locker ??= makeLocker(R, shine); locker.wear(outfit()); $('veil').hidden = true; $('gearBar').hidden = $('gearTip').hidden = false; $('gearTip').classList.remove('done'); eyeP = null; racks(rack); }
-  else { dressing = false; $('gearBar').hidden = $('gearTip').hidden = true; eyeP = null; wear(); save(); for (const m of mats) m.stencilRef = 0; show(cameFrom); }
+  if (on) { cameFrom = from; dressing = true; locker ??= makeLocker(R, shine); locker.wear(outfit()); $('veil').hidden = true; $('gearBar').hidden = $('gearTip').hidden = false; $('gearTip').classList.remove('done'); handsOff(); racks(rack); }
+  else { dressing = false; $('gearBar').hidden = $('gearTip').hidden = true; handsOff(); wear(); save(); for (const m of mats) m.stencilRef = 0; show(cameFrom); }
 }
 function racks(which) {
   rack = which; locker.show(which); const G = set.gear, isGun = which === 'gun', list = isGun ? GUNS : LOOKS, at = isGun ? G.gun : G.look; for (const [id, on] of [['tabGun', isGun], ['tabYou', !isGun]]) $(id).ariaSelected = on;
@@ -732,7 +741,7 @@ function portraits() { if (rack !== 'you') return; for (const b of $('styles').c
 $('tabGun').onclick = () => racks('gun'); $('tabYou').onclick = () => racks('you'); $('gearDone').onclick = () => dress(false); $('gearBtn').onclick = () => dress(true, 'menu'); $('gearBtn2').onclick = () => dress(true, 'start');
 
 // look speed, set while you look around the room you're in
-function tune(on) { tuning = on; $('lookBar').hidden = !on; document.body.classList.toggle('tune', on); eyeP = null; still(); hudEl.inert = !on; if (on) { $('veil').hidden = true; ghost.visible = false; $('lookDone').focus({ preventScroll: true }); } else show('settings'); }
+function tune(on) { tuning = on; $('lookBar').hidden = !on; document.body.classList.toggle('tune', on); handsOff(); still(); hudEl.inert = !on; if (on) { $('veil').hidden = true; ghost.visible = false; $('lookDone').focus({ preventScroll: true }); } else show('settings'); }
 function sens(v) { set.sens = Math.round(Math.max(.4, Math.min(3, v)) * 10) / 10; $('sens').value = set.sens; $('sensV').textContent = $('lookV').textContent = set.sens.toFixed(1) + 'x'; }
 $('lookBtn').onclick = () => tune(true); $('lookDone').onclick = () => tune(false); $('slower').onclick = () => { sens(set.sens - .1); save(); }; $('faster').onclick = () => { sens(set.sens + .1); save(); };
 $('boost').checked = set.boost; $('boost').onchange = e => { set.boost = e.target.checked; save(); }; sens(set.sens);
@@ -843,5 +852,5 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); s
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;
 const test = window.__roomTest; // the automatic tests step the clock themselves
-if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
+if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);
