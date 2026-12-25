@@ -10,9 +10,9 @@ This repo is public. Anything the owner should hear privately goes to him in cha
 
 ## What it is
 
-A first-person puzzle game for iPhone, held upright. You put two linked portals onto any flat wall, floor or ceiling and use them to get yourself, and a talking block, where you need to be. 25 rooms, then a free roam world of floating islands. It's a web page now and headed for the App Store. No ads, accounts, tracking, picture files or sound files. The only files that aren't code are two fonts, both under the Open Font License (`fonts/`). "Room for Trouble" is a working title.
+A first-person puzzle game for iPhone, held upright. You spray two linked doors onto any flat wall, floor or ceiling and use them to get yourself, and a talking block, where you need to be. 25 rooms, then a free roam world of floating islands. It's a web page now and headed for the App Store. No ads, accounts, tracking, picture files or sound files. The only files that aren't code are three fonts, two under the Open Font License and one under Apache 2.0 (`fonts/`, licenses included). "Room for Trouble" is a working title. The code and this file call a door a portal and a stop a room.
 
-A new look was started: a grand hotel that drifted off into space and came apart. The owner isn't going on with it and is picking another place, so report what's broken in it, not what could be prettier. You carry the master key, and the portals are a yellow and a pink door. So far the key, the doors, the menus and rooms 1 to 5 have it. Rooms 6 to 25 and the outside still have the old walls and still say "portal" and "block".
+A new look is being built: an old subway line whose last stop drifted off into space. You carry two cans of paint. A door you spray is only paint until there's a second one, then both swing open. The way out is a train. The cans, the doors, the words and the menus have the new look everywhere, but room 1 is the only one that's built. Rooms 2 to 25 and the outside still have their old plain walls. The owner judges room 1 before the rest gets done, so report what's broken in the look, not what's missing.
 
 These are the owner's calls, so they aren't findings:
 - A portal can go anywhere there's a flat spot 1.2 m wide and 2 m tall. Raised strips, rails and beams are how rooms block them.
@@ -21,8 +21,8 @@ These are the owner's calls, so they aren't findings:
 - Flying rooms: go through a portal, then shoot another before you land.
 - The music is slow space ambient on purpose. No beat, no tune.
 - Tools and outfits only change looks.
-- In a hotel room, wallpaper, carpet and plaster take a door. Wood, brass and glass don't. Nobody paints that by hand: `hotel.js` asks the rules about every tile. A place where the look and the rules disagree is a finding.
-- What hangs on a wall is only for looks. It shrinks into the wall when a door needs the space, and comes back.
+- At a stop, tile, concrete and brick take a door. Steel, glass and the train don't. Nobody paints that by hand: `station.js` asks the rules about every tile. A place where the look and the rules disagree is a finding.
+- What hangs on a wall is only for looks. It shrinks into the wall when a door needs the space, and comes back. Posters and graffiti are flat, so a door goes right over them.
 - Every room, free roam and the fps counter are open while it's being tested. Free roam gets locked behind 15 rooms before release.
 
 ## Play first, read later
@@ -47,7 +47,7 @@ The rules need only Node:
 | Command | What it checks | Time |
 |---|---|---|
 | `node test/walls.test.mjs` | No two surfaces in the same place in any room (that flickers), and the far shadows still fit this three.js | 4 s |
-| `node test/hotel.test.mjs` | Rooms 1 to 5: a door fits exactly where there's paper, carpet or plaster. Everything hangs on something, and nothing hangs in anything else. In every room and outside: an open door never goes through a wall, a post or a pane | 20 s |
+| `node test/station.test.mjs` | The new look. In every room: steel is exactly where no door fits, and an open door never goes through a wall, a post or a pane. In room 1: everything hangs on something and not in anything else, posters lie flat and don't overlap, it's never pitch dark, the train opens and shuts when it should | 30 s |
 | `node test/spots.test.mjs` | Where a portal may open: never through glass or a wall, never outside the room | 1 min |
 | `node test/hands.test.mjs` | What a tap, a button and a swipe do, slow motion, calm mode | 1 s |
 | `node test/guide.test.mjs` | Which tip shows up outside, and when | 5 s |
@@ -58,7 +58,7 @@ The rules need only Node:
 | `node test/world.test.mjs` | Outside: every lost block, both hoop courses, falling off, 10 minutes of running around | 20 s |
 | `node test/roam.test.mjs` | Outside from the first step with thumbs only: six blocks brought home, then three in a row | 20 s |
 | `node test/rooms.test.mjs` | All 25 rooms played fairly several times over, what each character does, blind luck with a limit for each room, six minutes of nonsense in every room | 2 min |
-| `node test/breaks.mjs` | Breaks 111 rules one at a time in a copy. Every one has to be noticed. `COVER=1` also lists tests that no break ever trips | 6 min |
+| `node test/breaks.mjs` | Breaks 117 rules one at a time in a copy. Every one has to be noticed. `COVER=1` also lists tests that no break ever trips | 6 min |
 | `node test/hunter.mjs [room] [runs] [seed]` | A pushy player looking for shortcuts. Prints the moves if it finds one | 2 min for 40 runs a room |
 
 `player.mjs` is the player: a stick, swipes, buttons and taps, the same path the phone uses. A referee throws `CHEAT` if anything moves without one of those. `solve.mjs` has one fair way through every room, so it's one big spoiler.
@@ -76,7 +76,7 @@ The page tests need Playwright: `npm i --no-save playwright && npx playwright in
 | `node test/outlive.mjs` | Outside with thumbs: balloon, carry a block home, Call, fall off, close the page and come back | 25 s |
 | `node test/thumbs.mjs [room]` | All 25 rooms with touches in the real page | 4 min |
 | `node test/again.mjs` | Outside: keep a flight going for six trips | 10 s |
-| `node test/hang.mjs` | Room 1: the wallpaper has its pattern, a picture makes room for a door and comes back, the board along the floor stops at a door | 5 s |
+| `node test/hang.mjs` | Room 1: the wall has its tiles, the map makes room for a door and comes back, a pipe stops at a door and goes on above it | 10 s |
 | `node test/seam.mjs` | The picture just before and just after a portal should match | 5 s |
 | `node test/tune.mjs` | Music starts on the first touch, stays off when it's off, comes back when you raise it | 20 s |
 | `node test/small.mjs` | The smallest phone, held sideways | 5 s |
@@ -100,20 +100,22 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `lines.js` | What everybody says |
 | `game.js` | Drawing through portals, touch, menus |
 | `walls.js`, `land.js`, `sky.js`, `outside.js`, `props.js`, `parts.js` | Turning boxes into walls and islands, space, balloons, hoops and models |
-| `hotel.js`, `suites.js`, `prints.js` | The hotel look: its walls, light and furniture, how each room is dressed, and the patterns and pictures (painted when the game starts) |
-| `doors.js`, `hinge.js` | What a portal looks like, and which way it opens |
+| `station.js`, `stops.js`, `paint.js` | The new look: walls, lamps, the wet floor and the train, how each stop is dressed, and the tiles, signs and graffiti (painted when the game starts) |
+| `doors.js`, `hinge.js` | What a portal looks like (paint, then a slab of the wall on a hinge), and which way it opens |
 | `gear.js`, `locker.js` | Tools, outfits and the screen for picking them |
 | `sound.js`, `music.js`, `pads.js` | Sounds and music, made live |
 
 ## Where Claude is least sure
 
-1. **Speed outside on a real iPhone.** The last number from the owner's phone was 60 fps in room 12, three builds ago. There's no number for outside yet. The garbage is gone, but each portal you can see still draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms), and the 2048 shadow map redraws every frame until the game has turned the sharpness down, then every other one. The view from the start is about 143,000 triangles and 151 draws with no portals open, and about 262,000 and 243 with two.
-2. **The hotel rooms on a real iPhone.** Rooms 1 to 5 draw two to three times as many triangles as they used to (76,000 in room 5, about 141,000 with two doors open), and their walls read one more texture. No fps from a phone yet.
-3. **Whether you can tell where a door fits.** Paper yes, wood no: it's true everywhere, but nobody has said yet that they noticed.
+1. **Speed outside on a real iPhone.** The last number from the owner's phone was 60 fps in room 12, three builds ago. There's no number for outside yet. The garbage is gone, but each portal you can see still draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms), and the 2048 shadow map redraws every frame until the game has turned the sharpness down, then every other one. The view from the start is about 145,000 triangles and 149 draws with no portals open, and about 278,000 and 261 with two.
+2. **Room 1 on a real iPhone.** It draws about 57,000 triangles, 155,000 with two doors open, the tiles and the wet floor have their own shaders, and when a door goes up the floor takes a new picture of the room over six frames. A test page with the same tricks ran smoothly on the owner's phone. This room itself has no number yet.
+3. **Whether you can tell where a door fits.** Tile yes, steel no. Room 1 has hardly any steel, so nobody can say yet whether it reads.
 4. **Whether rooms 16 to 25 make sense to a person.** The bots were told the answers. 23 and 25 are the likeliest to feel random.
 5. **The first minute outside.** It has been rewritten (`guide.js`, bigger signs, a painted spot, an arrow home) but no new player has tried it.
 6. **Mid-air shots with real thumbs.** The slow motion was tuned with bots (`hands.js`).
 7. **Thick glass.** Five lamps on the pane are meant to say "faster". Do they?
+
+8. **Slots exactly as wide as a door.** A shot looks for a spot in steps of 10 cm, so where a door only fits if it's pushed right up against something, it opens by luck. No room needs one. The side walls of room 17 have the most of them, some other rooms have one or two (`takes()` in `sim.js` finds them all). They get closed or widened when those rooms get dressed.
 
 ## Where to push hardest
 
@@ -125,7 +127,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 6. **Saves.** Damaged, half missing, from the version before free roam, or blocked by the browser. Close the page in the middle of carrying a block home.
 7. **Comfort and access.** Motion sickness: tumbling, slow motion, the view that turns by itself. Does Reduce Motion do enough? Yellow against pink for color blind players, text size, contrast, menus with VoiceOver, left-handed play.
 8. **Sound.** Everything at full volume with the loudest track. Coming back from another app, a phone call, the silent switch.
-9. **The tests themselves.** `test/breaks.mjs` breaks 111 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
+9. **The tests themselves.** `test/breaks.mjs` breaks 117 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
 10. **Would you keep playing?** Where does it get boring, where does it get annoying, and is anything actually funny?
 
 ## Known gaps, no need to report
