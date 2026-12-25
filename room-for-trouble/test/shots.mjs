@@ -25,3 +25,5 @@ export async function open(w, h, { dpr = 1, live = false, seed = 0, reduce = fal
   return { b, p, errs };
 }
 export const done = () => srv.close();
+// some stops drop you in. This waits until you're standing
+export const land = p => p.evaluate(() => { const t = __roomTest; for (let i = 0; i < 500 && !(t.s.p.ground && t.s.time > .3); i++) t.tick(1 / 60); for (let i = 0; i < 40; i++) t.tick(1 / 60); t.draw(); });

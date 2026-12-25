@@ -96,6 +96,17 @@ export function makeSound(given) {
     ouch: () => { wind(5200, 2400, .5, .55, { type: 'highpass', atk: .01, room: .2 }); osc(300, 900, .3, .5, { type: 'triangle', atk: .02 }); osc(900, 420, .35, .3, { type: 'triangle', wait: .3, atk: .02 }); thump(80, .5, .2); }, // sizzle, then you leaving
     // glass: a hard crack, a rush of pieces, then bits still landing
     smash: () => { wind(5200, 1500, .16, 2, { type: 'bandpass', q: .5, atk: .001, room: .7 }); thump(70, .8, .35); for (let i = 0; i < 26; i++) { const t = .02 + (i / 26) ** 1.7 * .95, f = 900 + Math.random() * 1500; osc(f, f * .97, .05 + Math.random() * .1, .2 * (1 - i / 34), { type: 'triangle', wait: t, atk: .001, room: .5 }); wind(3600, 2200, .03, .42 * (1 - i / 32), { type: 'bandpass', q: 1.4, wait: t, atk: .001, room: .4 }); } },
+    // paper: one long rip, then it flaps a little
+    rip: v => { for (let i = 0; i < 9; i++) wind(rnd(2200, 3400), 1200, .035, (.55 + v * .5) * (1 - i / 14), { type: 'bandpass', q: .8, wait: i * .022, atk: .002, room: .3 }); thump(74, .5 + v * .3, .26); for (let i = 0; i < 5; i++) wind(900, 500, .06, .22 * (1 - i / 6), { wait: .3 + i * .1 + rnd(0, .03), atk: .015, room: .4 }); },
+    card: i => { knock(540, .34); wind(1600, 700, .06, .36, { atk: .002 }); const f = 262 * 2 ** ([0, 4, 7][i % 3] / 12); osc(f, f, .5, .26, { type: 'triangle', wait: .03, atk: .004, room: .7 }); osc(f * 2, f * 2, .3, .08, { wait: .03, atk: .004, room: .7 }); }, // a judge holds up a number
+    crunch: v => { for (let i = 0; i < 8; i++) { knock(rnd(120, 230), (.5 + v * .3) * (1 - i / 10), { wait: i * .03 + rnd(0, .02) }); wind(1500, 420, .07, .5 * (1 - i / 10), { wait: i * .035, atk: .002 }); } thump(62, .6, .3); },
+    // something that hasn't worked in years, working
+    clunk: v => { clank(118 * rnd(), .35 + v * .4, .3); thump(66, .4, .2); }, bang: v => { clank(150, .8, .7); clank(97, .6, .9, { wait: .02 }); thump(52, .9, .4); wind(2400, 500, .12, .8, { atk: .001, room: .6 }); },
+    flaps: () => { for (let i = 0; i < 26; i++) knock(rnd(620, 980), .1 + .05 * Math.sin(i), { wait: .12 + i * .034 + rnd(0, .01), room: .2 }); knock(420, .3, { wait: 1.05 }); osc(392, 392, .7, .2, { type: 'triangle', wait: 1.1, atk: .004, room: .8 }); osc(523, 523, .9, .2, { type: 'triangle', wait: 1.24, atk: .004, room: .8 }); },
+    vend: () => { for (const [t, f] of [[.25, 1500], [.33, 1900], [.39, 1650], [.52, 2100], [.6, 1500]]) for (const m of [1, 2.7]) osc(f * m, f * m * .99, .18, .09 / m, { type: 'triangle', wait: t, atk: .001, room: .5 }); clank(140, .5, .3, { wait: .7 }); thump(70, .6, .3, { wait: .74 }); },
+    fuse: () => { for (let i = 0; i < 7; i++) wind(4200, 2600, .03, .7, { type: 'bandpass', q: 1.5, wait: i * .05 + rnd(0, .02), atk: .001 }); for (let i = 0; i < 5; i++) { clank(210 + i * 18, .24, .3, { wait: .35 + i * .17 }); osc(120, 120, .3, .16, { type: 'sawtooth', wait: .35 + i * .17, atk: .02 }); } },
+    // Doris: ding, dong
+    pa: () => { for (const [f, t] of [[587, 0], [466, .26]]) for (const [m, a] of [[1, .16], [2, .05], [3.01, .02]]) osc(f * m, f * m, .8, a, { type: 'sine', wait: t, atk: .006, room: .9 }); },
     tink: v => { for (const [m, a] of [[1, .5], [1.51, .3], [2.32, .2]]) osc(760 * m, 750 * m, .3, a * (.5 + v * .5), { type: 'triangle', atk: .001, room: .5 }); wind(3000, 1600, .03, .5, { type: 'bandpass', atk: .001 }); },
     lamp: n => { const f = 262 * 2 ** ([0, 3, 5, 7, 12][n] / 12); osc(f, f, .22, .2, { type: 'triangle', wait: .06 + n * .09, atk: .004, room: .5 }); knock(f * 1.4, .1, { wait: .06 + n * .09 }); }, // one more lamp on the thick glass, one step higher
     slam: v => { thump(48, .7 + v * .4, .45); knock(150, .9); knock(108, .8, { wait: .015 }); wind(1300, 260, .16, .6, { atk: .001, room: .5 }); osc(210, 330, .3, .3, { type: 'triangle', wait: .03, atk: .01 }); }, // a big plank slapping down
@@ -141,11 +152,11 @@ export function makeSound(given) {
     wake() { if (!ac) try { ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)(); build(); } catch { ac = null; return; } if (ac.state !== 'running') ac.resume?.().catch(() => {}); if (!given) { loops(); conduct(); } },
     play: (k, a = 0, b) => { if (live() && SET[k]) SET[k](a, b); },
     // grumbling in no language at all: a buzzy throat through two mouth shapes, one blip per syllable
-    talk(text, pitch = 120, v = .5) {
+    talk(text, pitch = 120, v = .5, tin = false) { // tin: out of an old loudspeaker
       if (!live()) return; const n = Math.min(14, Math.max(3, Math.round(text.length / 3.2))), loud = text === text.toUpperCase() ? 1.35 : 1;
       for (let i = 0; i < n; i++) {
         const t = ac.currentTime + i * .098 * rnd(.85, 1.15), o = ac.createOscillator(), f = pitch * loud * (1 + Math.sin(i * 1.9) * .12) * rnd(.94, 1.06) * (i > n - 3 ? .88 : 1); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.06, t); o.frequency.exponentialRampToValueAtTime(f * .92, t + .09);
-        const e = env(t, .012, .1, v * loud, .25); for (const [hz, q, a] of [[330 + Math.random() * 380, 5, 1], [900 + Math.random() * 900, 7, .7]]) { const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = q; g.gain.value = a; o.connect(b); b.connect(g); g.connect(e); } o.start(t); o.stop(t + .2);
+        const e = env(t, .012, .1, v * loud, .25); for (const [hz, q, a] of tin ? [[700 + Math.random() * 260, 9, 1], [1500 + Math.random() * 900, 8, 1.1]] : [[330 + Math.random() * 380, 5, 1], [900 + Math.random() * 900, 7, .7]]) { const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = q; g.gain.value = a; o.connect(b); b.connect(g); g.connect(e); } o.start(t); o.stop(t + .2);
       }
     },
     volume(v) { vol = v; if (main) main.gain.setTargetAtTime(v, ac.currentTime, .03); },

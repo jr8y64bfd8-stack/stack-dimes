@@ -19,6 +19,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c0f0e;color:var(--in
 button{font:inherit;font-family:var(--label);font-weight:800;color:inherit;border:0;cursor:pointer;touch-action:none}.hud{font-family:var(--label);font-weight:800}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #hint{top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 140px);padding:10px 15px 8px;border-radius:7px;background:var(--green);color:var(--ink);box-shadow:var(--sign);text-align:center;font-size:16px;line-height:1.2}
+/* somebody pointing at things, for the first five stops */
+#coach{top:16px;left:50%;transform:translateX(-50%) rotate(-.8deg);width:max-content;max-width:calc(100% - 136px);padding:11px 15px 9px;border-radius:9px;background:var(--cream);color:var(--dark);box-shadow:0 0 0 4px var(--cream),0 7px 18px rgba(0,0,0,.6);text-align:center;font:400 19px/1.16 var(--big);z-index:2}#coach[hidden],#aim[hidden],#finger[hidden]{display:none}#coach span{display:block}
+#coach button{display:block;margin:4px auto -3px;padding:7px 12px 4px;border-radius:5px;background:none;color:#6b5a3a;font:800 13px/1 var(--label);text-decoration:underline;text-underline-offset:3px;pointer-events:auto}
+#aim{left:0;top:0;width:0;height:0}#aim i{position:absolute;left:-15px;top:-52px;width:30px;height:30px;background:var(--a);clip-path:polygon(50% 100%,0 38%,30% 38%,30% 0,70% 0,70% 38%,100% 38%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.8));animation:hop .7s ease-in-out infinite alternate}#aim.off i{top:-15px;animation:none}@keyframes hop{to{transform:translateY(10px)}}
+#finger{left:0;top:0;width:46px;height:58px;margin:-4px 0 0 -17px;fill:var(--cream);stroke:var(--dark);stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6));overflow:visible}#finger path{transform-origin:35% 5%}#finger.tap path{animation:fTap 1s ease-in-out infinite}#finger.look path{animation:fLook 1.9s ease-in-out infinite}#finger.walk path{animation:fWalk 1.6s ease-in-out infinite}
+@keyframes fTap{0%,100%{transform:translate(10px,14px) rotate(-8deg)}45%,60%{transform:none}}@keyframes fLook{0%,100%{transform:translateX(46px)}50%{transform:translateX(-46px)}}@keyframes fWalk{0%,15%{transform:none}60%,100%{transform:translateY(-34px)}}
+/* Doris */
+#pa{left:50%;top:76px;transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100% - 28px));padding:8px 14px 8px;border-radius:7px;background:#0d0b08;color:#ffb638;box-shadow:0 0 0 2px #3a352c,0 6px 16px rgba(0,0,0,.6);text-align:center;font:800 17px/1.2 var(--label);text-shadow:0 0 9px rgba(255,160,40,.55);opacity:0;transition:opacity .18s}#pa.on{opacity:1}#pa b{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;opacity:.6}#pa span{display:block}#pa span:empty{display:none}
 #fps{top:14px;left:12px;font:600 13px/1.35 system-ui,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.9);font-variant-numeric:tabular-nums;opacity:.8}
 #menuBtn{top:12px;right:12px;width:44px;height:44px;border-radius:8px;background:var(--green);box-shadow:var(--sign);rotate:2deg;pointer-events:auto;display:grid;place-items:center}
 #menuBtn i{width:18px;height:13px;border-block:3px solid var(--ink);position:relative}
@@ -102,7 +110,7 @@ h1.sub{font-size:31px}
 @media(max-height:640px){#veil{background:rgba(12,15,14,.82)}h1.plate{margin-bottom:12px}h1.plate small{font-size:16px;padding-top:7px}h1.plate span{font-size:40px;padding-bottom:10px}}
 @media(max-height:480px){#gearTip{right:350px}#gearBar{inset:0 0 0 auto;width:350px;padding:12px 16px;border-radius:0;overflow:auto}#styles{margin:8px 0 6px}.chip{min-height:44px}#gearBar .big{margin-top:8px;min-height:46px}#lookBar:not([hidden]){display:grid;grid-template-columns:auto 1fr;gap:4px 26px;align-items:center;padding:8px 18px 10px;max-width:640px}.lbTop{gap:12px;align-items:center}.lbRow{margin:0}.lbEnd{margin:0;justify-content:flex-end}.lbEnd p{flex:none}.lbEnd .big{min-height:44px}h1{font-size:30px}.pad{bottom:14px}#stick{bottom:18px}#veil{padding-bottom:14px}.card{width:min(560px,100%)}}
 @media(min-width:800px) and (pointer:fine){#stick{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#aim i,#finger path{animation:none!important}}
 </style>
 </head>
 <body>
@@ -111,6 +119,10 @@ h1.sub{font-size:31px}
 <div class="hud">
   <div id="fps">-- fps</div>
   <div id="hint" role="status"></div>
+  <div id="coach" role="status" hidden><span></span><button id="skip">I know this</button></div>
+  <div id="aim" aria-hidden="true" hidden><i></i></div>
+  <svg id="finger" viewBox="0 0 48 60" aria-hidden="true" hidden><path d="M17 3c3 0 5.2 2.2 5.2 5.2v16.6l1.8-.3c2.2-.4 4.2.7 5 2.6l2-.3c2.1-.2 3.9.9 4.6 2.8l1.4-.1c2.7 0 4.6 2 4.6 4.7v8.2C41.6 52 35 58 27 58h-3.2c-5.2 0-8.6-2.2-11.6-6.4L4 40c-1.5-2.1-1.1-4.7.8-6.100 1.900-1.400 4.500-1.100 6 .8l1 1.200V8.200C11.800 5.200 14 3 17 3z"/></svg>
+  <div id="pa" role="status"><b>Doris from Announcements</b><span></span><span></span></div>
   <button id="menuBtn" aria-label="Menu"><i></i></button>
   <div id="tally"><span aria-label="Blocks home"><i class="ib"></i><b id="tB"></b></span><span aria-label="Balloons popped"><i class="ip"></i><b id="tP"></b></span><span id="tH" aria-label="No door at home"><i class="io"></i><small id="tHt">None at home</small></span></div>
   <div id="way" hidden><i></i><b></b></div>
@@ -157,6 +169,7 @@ h1.sub{font-size:31px}
     <div id="hintList"></div>
     <button class="big" id="resume">Keep playing</button>
     <div class="pair"><button class="big alt" id="tell">Give me a hint</button><button class="big alt" id="todoBtn" hidden></button><button class="big alt" id="again">Start over</button></div>
+    <button class="big alt" id="teach" hidden>Show me how</button>
     <div class="pair"><button class="big alt" id="roomsBtn">All stops</button><button class="big alt" id="roamBtn" hidden>Free roam</button></div>
     <div class="pair"><button class="big alt" id="gearBtn">Your gear</button><button class="big alt" id="setBtn">Settings</button></div>
   </div>
@@ -177,6 +190,7 @@ h1.sub{font-size:31px}
     <div class="row">Track <span class="pickr"><button id="trackL" aria-label="Previous track">&#8249;</button><output id="trackV">Shuffle</output><button id="trackR" aria-label="Next track">&#8250;</button></span></div>
     <label class="row" for="vol">Sounds <input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
     <label class="row" for="mus">Music <input type="range" id="mus" min="0" max="1" step="0.05" value="0.6"></label>
+    <label class="row" for="doris">Announcements <input type="checkbox" id="doris" checked></label>
     <label class="row" for="tap">Tap a wall to place <input type="checkbox" id="tap" checked></label>
     <label class="row" for="left">Left-handed <input type="checkbox" id="left"></label>
     <h2>Motion</h2>

@@ -7,9 +7,9 @@ import * as S from '../sim.js'; import { LEVELS, THICK } from '../levels.js'; im
 // what each room is about. g.seen counts what happened during the run
 const did = (...ks) => g => ks.every(k => g.seen[k]);
 export const IDEA = {
-  'Mind the gap': g => g.s.trips > 0, 'Look up': g => g.s.trips > 0, 'Fall fast': g => g.s.trips > 0, 'Heavy lifting': g => g.s.trips > 0 && g.seen.padon, 'Boing': did('boing', 'warp'),
+  'Mind the gap': g => g.s.trips > 0, 'Look up': g => g.s.trips > 0, 'Fall fast': g => g.s.trips > 0, 'Heavy lifting': did('bang', 'padon', 'bodywarp'), 'Boing': did('boing', 'bang'),
   'Gertie': did('faint', 'padon', 'warp'), 'Duchess': did('purr', 'padon'), 'Flop': did('slapped', 'warp'), 'Tiny': g => g.seen.padon && g.seen.bodywarp, 'Everyone at once': did('purr', 'faint', 'warp'),
-  'Hot floor': g => g.air >= 1, 'Fall forever': g => g.s.top > 18, 'Keep going': g => g.air >= 2, 'Flop Airlines': g => g.seen.slapped && g.air >= 1, 'Frequent flyer': g => g.air >= 2,
+  'Hot floor': g => g.air >= 1, 'Fall forever': g => g.s.top > 18, 'Keep going': did('boing', 'warp', 'smash'), 'Flop Airlines': g => g.seen.slapped && g.air >= 1, 'Frequent flyer': g => g.air >= 2,
   'Step stool': did('stand'), 'Special delivery': did('padon'), 'Knock knock': g => g.broke?.hard >= THICK, 'Catapult': g => g.seen.launched, 'Good kitty': g => g.seen.padon && g.seen.door2 && (g.seen.nudge || g.cat),
   'Definitely a Block': g => g.seen.padon, 'Keep an eye on him': g => g.seen.padon && g.s.trips + g.s.shots > 0, 'Batter up': g => g.swung, 'Return to sender': did('launched', 'padon'), 'Moving day': g => g.broke?.hard >= THICK && g.seen.padon > 1
 };

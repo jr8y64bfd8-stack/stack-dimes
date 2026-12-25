@@ -86,7 +86,7 @@ export class Hands {
     const { s } = this, L = S.LV; this.looked = turned ? 0 : this.looked + dt; this.veer += turned; this.mark = null; let want = 1;
     if (L.wide) want = this.outside(dt, finger);
     else if (L.fly) want = this.room(dt, finger);
-    else { this.speed = 1; this.land = null; this.easeIn(dt); return; }
+    else { this.speed = 1; this.land = null; this.easeIn(dt); if (this.steer && s.ride && !finger && this.looked > .45 && Math.hypot(s.p.v[0], s.p.v[2]) > 3) this.toward(S.add(flat(s.p.v), [0, -.12, 0]), 1 - Math.exp(-4 * dt), -.6); return; } // (gum threw you: eyes on where you're going)
     if (want < .9 !== this.slowed) { this.slowed = want < .9; s.events.push({ k: this.slowed ? 'slow' : 'fast' }); }
     this.speed += (want - this.speed) * Math.min(1, dt * 13); this.easeIn(dt);
   }

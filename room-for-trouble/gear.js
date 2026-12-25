@@ -7,7 +7,7 @@ export const SHOT = [0xffd23f, 0xff4d94]; // the two door colors never change
 export const PAINT = [['White', 0xe8e7e2], ['Charcoal', 0x3b424d], ['Red', 0xd9412f], ['Orange', 0xf08a2c], ['Yellow', 0xf6c83e], ['Green', 0x57a64e], ['Blue', 0x3a72c8], ['Purple', 0x7d5bc4], ['Brown', 0x8f5e3b]];
 export const SKIN = [0xf7d6ba, 0xe7b48c, 0xc68a5e, 0x94603c, 0x5e3b27];
 // own: the color it comes in. face: you can see skin, so there's a skin tone to pick
-export const GUNS = [{ id: 'cans', name: 'Spray cans', own: 3, seat: [.05, -.036, .76] }, { id: 'halo', name: 'Halo', own: 0 }, { id: 'torch', name: 'Torch', own: 2 }, { id: 'twin', name: 'Twin', own: 6 }, { id: 'zapper', name: 'Ray gun', own: 5 }, { id: 'chicken', name: 'Chicken', own: 4 }];
+export const GUNS = [{ id: 'cans', name: 'Spray cans', own: 3, seat: [-.018, -.137, .6] }, { id: 'halo', name: 'Halo', own: 0 }, { id: 'torch', name: 'Torch', own: 2 }, { id: 'twin', name: 'Twin', own: 6 }, { id: 'zapper', name: 'Ray gun', own: 5 }, { id: 'chicken', name: 'Chicken', own: 4 }];
 export const LOOKS = [{ id: 'writer', name: 'Hoodie', own: 1, face: true }, { id: 'astro', name: 'Astronaut', own: 0 }, { id: 'mech', name: 'Mechanic', own: 6, face: true }, { id: 'welder', name: 'Welder', own: 8 }, { id: 'robot', name: 'Robot', own: 0 }, { id: 'dino', name: 'Dino', own: 5, face: true }];
 
 // ---------- materials ----------

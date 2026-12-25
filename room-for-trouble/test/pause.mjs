@@ -1,5 +1,5 @@
 // Pausing in mid-air, leaving the app, Reduce Motion, left-handed, and what a screen reader hears. In the real page.
-import { open, done } from './shots.mjs';
+import { open, done, land } from './shots.mjs';
 const ok = (n, c, x = '') => { console.log((c ? 'ok   ' : 'FAIL ') + n, x); if (!c) process.exitCode = 1; };
 const card = p => p.evaluate(() => [...document.querySelectorAll('.card')].filter(c => !c.hidden).map(c => c.id).join() || 'none'), up = p => p.evaluate(() => !document.getElementById('veil').hidden);
 const frames = (p, n) => p.evaluate(n => new Promise(r => { const go = () => n-- > 0 ? requestAnimationFrame(go) : r(); go(); }), n); // the page's own clock
@@ -22,7 +22,7 @@ const high = p => p.evaluate(() => __roomTest.s.p.e[1]);
 
   // left-handed
   await p.tap('#menuBtn'); await p.tap('#setBtn'); await p.check('#left'); await p.tap('#setBack'); await p.tap('#resume'); const mid = id => p.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.left + r.width / 2; }, id); ok('left-handed: buttons left, stick right', await mid('ba') < 198 && await mid('bb') < 198 && await mid('jump') < 230 && await mid('stick') > 198, [await mid('ba'), await mid('stick')].map(Math.round) + '');
-  const cdp = await p.context().newCDPSession(p); let clock = Date.now() / 1000; const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: clock += .05, touchPoints: pts }); const z0 = await p.evaluate(() => __roomTest.s.p.e[2]);
+  const cdp = await p.context().newCDPSession(p); let clock = Date.now() / 1000; const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: clock += .05, touchPoints: pts }); await land(p); const z0 = await p.evaluate(() => __roomTest.s.p.e[2]);
   await send('touchStart', [{ id: 1, x: 320, y: 600 }]); await send('touchMove', [{ id: 1, x: 320, y: 550 }]); await p.evaluate(() => { for (let i = 0; i < 30; i++) __roomTest.tick(1 / 60); }); await send('touchEnd', []); ok('and the right thumb walks', await p.evaluate(() => __roomTest.s.p.e[2]) < z0 - 1); ok('no errors', !errs.length, errs[0]); await b.close(); }
 
 // Reduce Motion: nothing turns, tumbles, zooms or rolls by itself, until you ask for it

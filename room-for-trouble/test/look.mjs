@@ -1,5 +1,5 @@
 // looking around with a finger: slow drags, quick swipes, coasting, taps while moving, and the look speed panel
-import { open, done } from './shots.mjs';
+import { open, done, land } from './shots.mjs';
 const { b, p, errs } = await open(393, 760); await p.addStyleTag({ content: '*{transition:none!important}' });
 let clock = Date.now() / 1000; const later = ms => { clock += ms / 1000; }; // the finger keeps its own time, so a slow test machine can't turn a quick swipe into a slow one
 const cdp = await p.context().newCDPSession(p), pts = new Map(), send = type => cdp.send('Input.dispatchTouchEvent', { type, timestamp: clock, touchPoints: [...pts].map(([id, [x, y]]) => ({ id, x, y })) });
@@ -14,7 +14,7 @@ const fast = await swipe(-150, 10, 12); ok('quick swipe turns farther', fast.all
 await st(() => { document.getElementById('boost').click(); }); const plain = await swipe(-150, 10, 12); ok('switch off: always exact', Math.abs(plain.all - .84) < .06, `150 points at ${plain.v}/s turned ${deg(plain.all)}`); await st(() => { document.getElementById('boost').click(); });
 { const y0 = 380; await down(1, 330, y0); for (let i = 1; i <= 8; i++) { later(12); await mv(1, 330 - i * 18, y0); await run(1); } await lift(1); await run(1); await down(1, 300, y0); const a = await yaw(); await run(20); ok('touching the screen stops the coast', Math.abs(await yaw() - a) < .004, deg(await yaw() - a)); await lift(1); }
 // tap while walking and turning
-{ await st(() => { __roomTest.load(0); __roomTest.go(); }); await run(3); const hit = await st(() => { const t = __roomTest, d = t.S.forward(t.s); return null; });
+{ await st(() => { __roomTest.load(0); __roomTest.go(); }); await land(p);
   later(500); await down(1, 80, 600); later(30); await mv(1, 80, 560); await run(12); later(200); await down(2, 300, 250); const want = await st(() => { const t = __roomTest, h = t.touched(); for (let i = 0; i < 9; i++) { t.s.p.yaw += .012; t.tick(1 / 60); } return h; }); later(150); await lift(2); await run(30); await lift(1);
   const got = await st(() => { const s = __roomTest.s, q = s.portals[0] || s.portals[1]; return q && { c: q.c, n: q.n }; }); const off = got && Math.hypot(...want.map((v, i) => got.n[i] ? 0 : v - got.c[i])); ok('a tap while walking and turning lands where you touched', !!got && off < .06, `${off?.toFixed(2)} m off, touched ${want.map(v => v.toFixed(1))}, portal ${got?.c.map(v => v.toFixed(1))}`); }
 // the panel

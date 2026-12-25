@@ -66,12 +66,14 @@ export function mendSave(d, rooms, bad = () => {}) {
     last = rooms.reduce((at, n, i) => best[n] ? i + 1 : at, 0);
   }
   const out = { ...d, v: Math.max(VERSION, inside(d.v, 0, 1e6) ? d.v : 0), best, last: Math.min(rooms.length - 1, last) };
+  if (d.taught !== undefined) out.taught = pickList(d.taught, isName, bad); // stops where nobody has to point at things anymore
   if (d.world !== undefined) out.world = mendWorld(d.world, bad);
   return out;
 }
 // mine is this tab's, theirs is what's stored. Where you are comes from mine, what you've done comes from both
 export const merge = (mine, theirs) => {
   const out = { ...theirs, ...mine, v: Math.max(mine.v, theirs.v), best: quicker(mine.best, theirs.best) };
+  if (mine.taught || theirs.taught) out.taught = union(mine.taught || [], theirs.taught || []);
   if (mine.world && theirs.world) out.world = mergeWorld(mine.world, theirs.world); else if (theirs.world || mine.world) out.world = mine.world || theirs.world;
   return out;
 };

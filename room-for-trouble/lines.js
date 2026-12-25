@@ -6,6 +6,8 @@ export const SAY = {
   block: {
     grab: ['Oh good. You again.', 'Mind the corners.', 'Is it pad time?', 'Lift with your legs.', 'Careful. I am load-bearing.', 'Where to?'],
     pad: ["I'm helping.", 'Best seat in the house.', "Don't mind me. Just being heavy.", 'This is my whole job.'],
+    stuck: ['HELLO? I am not a snack!', 'I am B4. Nobody ever presses B4.', 'Hit the machine! Not my face!', 'The chips are bullies.', 'It is very cold and very orange in here.', 'I can see you reading this.'],
+    out: ['FREEDOM. Also, ow.', 'I was B4. I was never B4 before.', 'Three years. Nobody wanted me.', 'I cost a dollar fifty, you know.'],
     warp: ['Did my face come out first?', "I left my stomach in the other one. I don't have one.", 'Again. Or not. Up to you.'],
     thrown: ['Rude.', 'Wheee. I guess.', "I'm a block, not a bird."],
     bonk: ['Sorry. Gravity.', 'Your head is very flat. I like it.'],
@@ -24,7 +26,13 @@ export const SAY = {
   gus: {
     first: ['Any minute now.', 'They said to wait here.', 'Is that the 8:15?'],
     wait: ['Any minute now.', 'I had a window seat once.', 'You get used to it.', 'My watch says it is Tuesday.', 'Nice paint. Is it dry?', 'I would sit down, but I am.'],
-    left: ['Oh. That is not my train.', 'I will get the next one.', 'Wave from the window!']
+    left: ['Oh. That is not my train.', 'I will get the next one.', 'Wave from the window!'],
+    up1: ['Which one of us is upside down?', 'Oh good. Somebody on the ceiling.'],
+    up2: ['The blood is going to my head. I have no blood.', 'My hat is very loyal.', 'You get a good view of the floor.', 'I dropped my change up. Down. I dropped it.'],
+    roast1: ['Marshmallow?'], roast2: ['It is a dry heat.', 'I used to have skin. It was a lot of work.', 'Medium rare. You, I mean.', 'Best seat in the house. It is on fire.'],
+    bag1: ['That is my bag up there.', 'They said it would go far.'], bag2: ['It had my good teeth in it.', 'It has been up there since Easter.', 'Do not worry. I packed light.'],
+    rush1: ['Is this the line?', 'We are in line. We do not know for what.'], rush2: ['No pushing. Thank you.', 'He was here first. He was here in 1978.', 'My legs are fine. I left one at home.'],
+    last1: ['I got a seat. By the window!', 'After you. No. After 47 years.'], last2: ['Hold on. This one IS my train.', 'Do you think there will be snacks?'], last3: ['WE ARE MOVING! IT MOVES!']
   },
   fake: {
     grab: ['Yes. Carry me. I am a block.', 'I weigh exactly one block.', 'Feel those corners. All of them.', 'I have always been a block.'],

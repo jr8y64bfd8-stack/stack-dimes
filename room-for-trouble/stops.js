@@ -7,13 +7,18 @@ import * as THREE from 'three';
 import * as S from './sim.js';
 import { grp, bit, mir } from './parts.js';
 import { Kit } from './gear.js';
-import { sparks, TUBE, AMBER, IRON, GREEN, RUST, ZINC, BLACK } from './station.js';
+import { sparks, frame, TUBE, AMBER, IRON, GREEN, RUST, ZINC, BLACK } from './station.js';
+import { BRUSH, RATIO } from './paint.js';
+import { dress } from './dress.js';
+import { card, kit, lens } from './fixtures.js';
+import { ART_OF } from './art.js';
+import { LEVELS } from './levels.js';
 const N = [0, 0, 1], B = [0, 0, -1], E = [1, 0, 0], W = [-1, 0, 0], UP = [0, 1, 0]; // which way a wall looks
 
 export const STOPS = {
   // two platforms and the tracks between them. The train is on the wrong side
   'Mind the gap': {
-    air: [.27, .295, .285], wall: t => t.mid[1] > 0 ? 'tile' : Math.abs(t.n[0]) > .5 && Math.abs(t.mid[2] + 3) < 2.5 && t.mid[1] < -.5 ? 'block' : 'conc',
+    cell: .25, air: [.27, .295, .285], wall: t => t.mid[1] > 0 ? 'tile' : Math.abs(t.n[0]) > .5 && Math.abs(t.mid[2] + 3) < 2.5 && t.mid[1] < -.5 ? 'block' : 'conc',
     mirror: { at: [0, 1.7, -3], low: -2, boxes: [[[-4, 0, -11], [4, 5, 6]], [[-4, -4, -6], [4, 5, 0]]], pools: [[.7, 2.6, 1.3, .8], [-1.7, 1.3, 1.2, .6], [.1, -7.7, 1.7, .8], [-1.3, -9.6, 1.4, .6], [1.6, -1.1, 1.7, .6], [-1.7, -4.9, 1.8, .6]] },
     furnish(r) {
       // the lamps: some work, one can't decide
@@ -42,20 +47,21 @@ export const STOPS = {
   }
 };
 
-// Gus. He's been waiting for this train for 47 years, and he's not getting on now
-function gus([x, y, z]) {
+// Gus. He's been waiting for this train for 47 years, and he's not getting on now.
+// yaw: which way he sits. over: upside down. hold: something for his other hand. first, wait, left: what he talks about
+function gus([x, y, z], { yaw: way = 0, over = false, hold = null, first = 'first', wait = 'wait', bye = 'left', near: close = 5.2 } = {}) {
   return (g, shape, T) => {
     const BO = 0xe9e2cc, SH = 0xc2b99e, DK = 0x1d1a18, HAT = 0x4a4038, RED = 0xb03a2a, me = grp(g, x, y, z), torso = grp(me, 0, .1, -.06), head = grp(torso, 0, .62, .02), jaw = grp(head, 0, .055, .0), arm = grp(torso, -.2, .5, .02), fore = grp(arm, -.03, -.27, .03);
     bit(me, [[0, .05, -.04, .28, .1, .2, BO], ...mir([[.09, .06, .14, .07, .07, .42, BO], [.09, .06, .35, .09, .09, .09, SH], [.09, -.19, .36, .06, .44, .06, BO], [.09, -.455, .42, .11, .08, .25, 0x5a3a28], [.09, -.4, .36, .09, .06, .1, 0x35507d]])]);
     bit(torso, [[0, .24, -.04, .065, .5, .065, SH], ...[0, 1, 2, 3].map(i => [0, .16 + i * .092, .015, .27 + i * .024, .042, .2, BO]), [0, .3, .12, .05, .36, .02, SH], [0, .5, 0, .4, .055, .11, BO], [0, .44, .128, .055, .26, .018, RED], [0, .555, .125, .07, .05, .03, RED], [.215, .34, .06, .055, .3, .06, BO], [.2, .16, .16, .05, .05, .24, BO], [.15, .15, .28, .09, .045, .09, SH]]); // (one arm lies in his lap)
     bit(head, [[0, .2, 0, .27, .23, .27, BO], [0, .1, .02, .2, .06, .2, BO], ...mir([[.065, .19, .133, .08, .085, .02, DK], [.075, .115, .1, .05, .03, .06, SH]]), [0, .12, .136, .03, .045, .012, DK], ...[-2, -1, 0, 1, 2].map(i => [i * .032, .072, .124, .024, .028, .012, 0xfffaf0]), [0, .31, .0, .4, .025, .42, HAT], [0, .37, 0, .28, .12, .29, HAT], [0, .335, 0, .29, .035, .3, 0x211c18]]);
     bit(jaw, [[0, -.02, .02, .19, .05, .19, SH], ...[-1.5, -.5, .5, 1.5].map(i => [i * .032, .014, .115, .024, .024, .012, 0xfffaf0])]); bit(arm, [[0, -.14, 0, .05, .28, .05, BO]]); bit(fore, [[0, 0, .13, .045, .045, .27, BO], [0, 0, .24, .075, .05, .06, 0xd8a524], [0, .03, .24, .05, .015, .045, 0xfffaf0], [0, 0, .31, .08, .04, .1, SH]]); // a gold watch. It stopped
-    const at = { c: [x, y + .55, z] }; let yaw = 0, pitch = 0, look = 6, up = 0, said = 0, near = false, left = false;
+    me.rotation.set(0, way, over ? Math.PI : 0, 'YZX'); if (hold) hold(me, bit, grp); const at = { c: [x, y + (over ? -.55 : .55), z] }; let yaw = 0, pitch = 0, look = 6, up = 0, said = 0, near = false, left = false;
     return (s, t, dt) => {
-      const e = S.sub(s.p.e, [x, y + 1, z]), far = S.len(e), k = 1 - Math.exp(-dt * 4); look -= dt; if (look < -2.6) look = 9 + Math.sin(t) * 3; const watch = look < 0; up += ((watch ? 1 : 0) - up) * k;
+      const e0 = S.sub(s.p.e, [x, y + (over ? -1 : 1), z]), far = S.len(e0), cw = Math.cos(way), sw = Math.sin(way), e = [(e0[0] * cw - e0[2] * sw) * (over ? -1 : 1), e0[1] * (over ? -1 : 1), e0[0] * sw + e0[2] * cw], k = 1 - Math.exp(-dt * 4); look -= dt; if (look < -2.6) look = 9 + Math.sin(t) * 3; const watch = look < 0; up += ((watch ? 1 : 0) - up) * k;
       const to = watch ? -.42 : far < 9 ? Math.max(-1.05, Math.min(1.05, Math.atan2(e[0], e[2]))) : Math.sin(t * .23) * .5, nod = watch ? .5 : far < 9 ? Math.max(-.35, Math.min(.35, -Math.atan2(e[1], Math.hypot(e[0], e[2])) * .7)) : .06; yaw += (to - yaw) * k; pitch += (nod - pitch) * k; head.rotation.set(pitch, yaw, 0, 'YXZ');
       arm.rotation.x = -.35 - up * .75; arm.rotation.z = up * .1; fore.rotation.set(-.1 - up * .75, up * .9, 0); const talk = T.talk?.('gus') > 0; jaw.position.y = .055 - (talk ? Math.abs(Math.sin(t * 17)) * .035 : 0); torso.rotation.x = Math.sin(t * .9) * .012;
-      said -= dt; if (far < 5.2 && said <= 0 && !s.won) { s.events.push({ k: 'say', who: 'gus', mood: near ? 'wait' : 'first', b: at }); near = true; said = 15; } if (s.won && !left) { left = true; s.events.push({ k: 'say', who: 'gus', mood: 'left', b: at }); }
+      said -= dt; if (far < close && said <= 0 && !s.won) { s.events.push({ k: 'say', who: 'gus', mood: near ? wait : first, b: at }); near = true; said = 15; } if (s.won && !left) { left = true; s.events.push({ k: 'say', who: 'gus', mood: bye, b: at }); }
     };
   };
 }
@@ -63,3 +69,142 @@ function gus([x, y, z]) {
 function duck([x, y, z]) {
   return (g, shape) => { const k = new Kit(); k.pin = [0, 0, 0, -1]; k.ball(0, .06, 0, .085, 0xffd23f, 'shell', { sx: 1, sy: .8, sz: 1.3, detail: 2 }); k.ball(0, .165, .06, .056, 0xffd23f, 'shell', { detail: 2 }); k.box(0, .155, .125, .05, .018, .05, 0xf08a2c, 'shell', { b: .006 }); k.box(0, .1, -.12, .05, .04, .05, 0xffd23f, 'shell', { b: .01, rx: .6 }); for (const s of [-1, 1]) k.ball(s * .03, .18, .102, .011, 0x1d1a18, 'dark', { detail: 1 }); const m = shape(k, g, [x, y, z]); m.position.set(x, y, z); return (s, t) => { m.rotation.set(Math.sin(t * 1.3) * .05, t * .12, Math.sin(t * 1.7 + 1) * .06); m.position.y = y + Math.sin(t * 1.5) * .008; }; };
 }
+
+// ---------- things that stand around ----------
+const CEIL = [0, -1, 0], TAU = Math.PI * 2, STAY = [0, 0, 0, -1], rnd = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const suitcase = (k, x, y, z, w, h, d, c, o = {}) => { k.box(x, y, z, w, h, d, c, 'cloth', { b: .04, ...o }); if (!o.rx && !o.rz) { for (const s of [-1, 1]) k.box(x + s * w * .3, y, z, .05, h + .01, d + .01, 0x3a2a1c, 'cloth', { b: .01, ry: o.ry }); k.box(x, y + h / 2 + .03, z, w * .3, .05, .05, 0x2a2018, 'dark', { b: .01, ry: o.ry }); } };
+const mattress = (k, x, y, z, w, d, c = 0xf0ead8) => { k.box(x, y, z, w, .24, d, c, 'cloth', { b: .07 }); for (let i = 1; i < 6; i++) k.box(x - w / 2 + i * w / 6, y, z, .03, .246, d - .1, i & 1 ? 0x6f9ad0 : 0xd88a9a, 'cloth'); };
+// a bench made of old wood. The way it faces is +z
+const bench = (r, base, w = 1.9) => r.with(base, STAY, k => { for (let i = 0; i < 4; i++) k.box(0, .46, -.18 + i * .125, w, .045, .105, i & 1 ? 0x7a5230 : 0x8a5e38, 'wood', { b: .01 }); for (let i = 0; i < 2; i++) k.box(0, .72 + i * .17, -.23, w, .12, .04, i & 1 ? 0x7a5230 : 0x8a5e38, 'wood', { b: .01 }); for (const x of [-w * .45, 0, w * .45]) { k.box(x, .22, 0, .06, .44, .42, r.ink.trim, 'shell', { b: .012 }); k.box(x, .7, -.24, .05, .5, .03, r.ink.trim, 'shell', { b: .008 }); } });
+const turned = (p, { yaw = 0, over = false } = {}) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, yaw, over ? Math.PI : 0, 'YZX')).setPosition(...p);
+// a number on a row of little wheels. to: what it hangs on
+function wheels(T, to, many, w, at, { x = 0, y = 0, z = 0 } = {}) { const all = Array.from({ length: many }, (_, i) => { const m = card(T, to, 'digits', w, { h: w * 1.3, at, bright: .9, cut: [0, 0, .1, 1], x: x + (i - (many - 1) / 2) * w * 1.04, y, z }); return { m, uv: m.geometry.attributes.uv, zero: Float32Array.from(m.geometry.attributes.uv.array), was: 0 }; }), step = (all[0].zero[2] - all[0].zero[0]); return n => { const s = String(Math.min(10 ** many - 1, Math.max(0, Math.floor(n)))).padStart(many, '0'); all.forEach((q, i) => { const d = +s[i]; if (d === q.was) return; q.was = d; for (let j = 0; j < 8; j += 2) q.uv.array[j] = q.zero[j] + step * d; q.uv.needsUpdate = true; }); }; }
+// three of them, and they hold up a card when you land
+const JUDGE = {
+  goat: h => bit(h, [[0, .1, 0, .24, .3, .22, 0xfbf4e6], [0, .02, .16, .2, .16, .16, 0xf0bfae], [0, .2, -.02, .28, .12, .22, 0xb9774a], ...mir([[.1, .14, .115, .05, .06, .02, 0xffe07a], [.1, .14, .127, .02, .05, .01, 0x211d1b], [.07, .34, -.04, .05, .16, .06, 0xc4ab7c], [.2, .1, -.02, .14, .06, .08, 0xb9774a]])]),
+  bird: h => bit(h, [[0, .12, 0, .34, .34, .3, 0x2b3c5e], ...mir([[.08, .16, .152, .11, .12, .02, 0xfffaf0], [.08, .15, .165, .04, .06, .01, 0x211d1b]]), [0, .06, .2, .14, .05, .14, 0xffa02e], [0, .3, 0, .36, .03, .36, 0x17181a], [0, .38, 0, .24, .14, .24, 0x17181a]]),
+  bone: h => bit(h, [[0, .14, 0, .27, .23, .27, 0xe9e2cc], [0, .03, .02, .2, .07, .2, 0xe9e2cc], ...mir([[.065, .13, .133, .08, .085, .02, 0x1d1a18]]), [0, .06, .136, .03, .045, .012, 0x1d1a18], ...[-1, 0, 1].map(i => [i * .05, .01, .124, .034, .03, .012, 0xfffaf0]), [.04, .27, .02, .3, .03, .3, 0xb03a2a]])
+};
+function judges([x, y, z], yaw, cards) {
+  return (g, shape, T) => {
+    const all = Object.keys(JUDGE).map((k, i) => { const me = grp(g, x + Math.cos(yaw) * (i - 1) * .92, y, z - Math.sin(yaw) * (i - 1) * .92); me.rotation.y = yaw; bit(me, [[0, .34, 0, .36, .5, .26, [0x6b4a7a, 0x22304c, 0x4a4038][i]], [0, .56, .12, .1, .14, .03, 0xf3eee0], [0, .5, .13, .05, .2, .02, 0xb03a2a]]); const h = grp(me, 0, .6, 0); JUDGE[k](h); const a = grp(me, .24, .5, .06); bit(a, [[0, .16, 0, .07, .34, .07, [0x6b4a7a, 0x22304c, 0xe9e2cc][i]]]); const q = new THREE.Group(); q.position.set(0, .52, .02); a.add(q); bit(q, [[0, 0, -.008, .35, .4, .012, 0xd8d2c0]]); card(T, q, cards[i], .33, { at: [x, y + 1, z], bright: .35 }); return { h, a, up: 0, late: .35 + i * .45 }; }); let t0 = -1, over = false;
+    const live = (s, t, dt) => { if (t0 >= 0) t0 += dt; all.forEach((o, i) => { const e = S.sub(s.p.e, [x, y + .8, z]), to = Math.max(-1.1, Math.min(1.1, Math.atan2(e[0] * Math.cos(yaw) - e[2] * Math.sin(yaw), e[0] * Math.sin(yaw) + e[2] * Math.cos(yaw)))); o.h.rotation.y += (to - o.h.rotation.y) * Math.min(1, dt * 5); o.h.rotation.x = Math.sin(t * .8 + i * 2) * .06; const want = t0 > o.late && t0 < 9 ? 1 : 0; o.up += (want - o.up) * Math.min(1, dt * 14); o.a.rotation.x = 1.9 - o.up * 1.9 + Math.sin(Math.min(1, o.up) * 9) * .04; o.a.visible = o.up > .02; if (t0 > o.late && !o.said) { o.said = true; s.events.push({ k: 'card', i }); } }); if (over && s.p.ground && t0 < 0) t0 = 0; };
+    live.poke = e => { if (e.k === 'smash' && e.kind === 'paper') over = true; }; return live;
+  };
+}
+// what they hold: a newspaper, a cup, a marshmallow on a stick
+const paper1 = me => bit(me, [[0, .52, .3, .5, .36, .02, 0xcfc7ae], [0, .6, .312, .4, .06, .005, 0x1b1714], [-.1, .47, .312, .2, .14, .005, 0x8a8474]]), cup = me => bit(me, [[.2, .3, .34, .1, .13, .1, 0xf3eee0], [.2, .37, .34, .08, .01, .08, 0x3a2418]]), stick = me => bit(me, [[.16, .3, .72, .025, .025, .86, 0x8a5e38], [.16, .31, 1.16, .1, .1, .11, 0xf8f2e6], [.16, .31, 1.2, .102, .06, .04, 0x8a5a2c]]);
+// the lights hang off the fuse box: a glimmer, and then all of them, one after the other
+function fuse() { let k = .035, t0 = -1; return (s, t, dt, set) => { const on = S.LV.bangs[0]?.on; if (!on) { t0 = -1; k = .035 + .012 * Math.sin(t * 1.7); } else { if (t0 < 0) t0 = t; const u = t - t0; k = u < 1.3 ? [.9, .1, .6, .08, .85, .2, 1][Math.floor(u / 1.3 * 7)] : 1; } set(k); }; }
+// the driver. It's a duck, with a hat on. It was always the duck
+function captain([x, y, z]) { return (g, shape) => { const k = new Kit(); k.pin = STAY; k.ball(0, .1, 0, .15, 0xffd23f, 'shell', { sy: .85, sz: 1.3, detail: 2 }); k.ball(0, .3, .08, .1, 0xffd23f, 'shell', { detail: 2 }); k.box(0, .285, .2, .09, .03, .09, 0xf08a2c, 'shell', { b: .01 }); for (const s of [-1, 1]) k.ball(s * .05, .33, .165, .018, 0x1d1a18, 'dark', { detail: 1 }); k.rod([0, .385, .07], [0, .45, .07], .1, .13, 0x22304c, 'cloth', { sides: 18 }); k.box(0, .385, .18, .17, .015, .1, 0x17181a, 'shell', { b: .005 }); k.ball(0, .42, .185, .022, 0xd8a524, 'metal', { detail: 1 }); const m = shape(k, g, [x, y, z]); m.position.set(x, y, z); return (s, t) => { m.rotation.set(Math.sin(t * 1.1) * .04, Math.sin(t * .5) * .35, 0); }; }; }
+// a pair of eyes in the dark. They're gone when the lights come on
+const eyes = (p, n) => (g, shape, T) => { const q = new THREE.Group(); q.position.set(...p); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n)); g.add(q); const m = card(T, q, 'eyes', .46, { bright: 1 }); return (s, t) => { const lit = S.LV.bangs[0]?.on, w = (t * .23 + p[0] * 3.7 + p[2]) % 1; m.visible = !lit && w > .16; m.scale.y = w < .2 || (w > .6 && w < .63) ? .12 : 1; }; };
+
+// ---------- the rest of the line ----------
+// name: as in levels.js. dress: what dress.js needs to know. duck: where it is this time. more(r, L, d): what only this stop has
+const stop = (name, { more, duck: at, dress: o, ...rest } = {}) => { const n = LEVELS.findIndex(l => l.name === name) + 1; if (!n) throw new Error('no such stop: ' + name); STOPS[name] = { ...rest, art: ink => ({ name: [936, 171, BRUSH.mosaic(name.toUpperCase(), 104, 19, 15, ink.mosaic)], num: [216, 216, BRUSH.mosaic(String(n), 27, 27, n > 9 ? 19 : 25, ink.mosaic)], ...ART_OF[name]?.(ink) }), furnish(r, L) { const d = dress(r, L, { seed: n, ...o }); if (at) r.movers.push(duck(at)); more?.(r, L, d); } }; };
+
+stop('Look up', { duck: [4.3, 7.9, 1.4], dress: { posters: [['kevin', .95], ['hair', .84], ['wayUp', .8]] },
+  more(r) { // somebody read the plans the wrong way up
+    r.tag('up', [-3.2, 2.35, -2.5], N, 1.7, { bright: .6 }); const O = { over: true }, C = 8, put = (x, z, f, yaw = 0) => r.with(turned([x, C, z], { over: true, yaw }), STAY, f);
+    bench(r, turned([-2.6, C, 3.3], O)); r.movers.push(gus([-2.4, C - .5, 3.42], { over: true, first: 'up1', wait: 'up2', near: 12 }));
+    put(3.5, 4.7, k => { k.rod([0, 0, 0], [0, .72, 0], .2, .24, 0x4a5a52, 'dark', { sides: 14 }); k.ring(0, .72, 0, .24, .025, IRON, 'dark', { rx: Math.PI / 2 }); k.box(.05, .78, .02, .16, .14, .1, 0xc8b890, 'cloth', { rz: .4 }); k.ball(-.08, .8, 0, .07, 0xffd23f, 'cloth', { detail: 1 }); });
+    put(1.2, 5.1, k => { k.rod([0, 0, 0], [0, .3, 0], .16, .2, 0x9a5a3a, 'shell', { sides: 12 }); const R = rnd(5); for (let i = 0; i < 13; i++) { const a = i * 2.4, l = .3 + R() * .3; k.limb([Math.cos(a) * .05, .3, Math.sin(a) * .05], [Math.cos(a) * .28, .3 + l, Math.sin(a) * .28], .05, .02, .5, i % 3 ? 0x3c8a4a : 0x5aa85a, 'cloth'); } });
+    put(3.2, 1.7, k => { for (const x of [-.45, .45]) k.box(x, .5, 0, .14, 1, .7, 0x8f979b, 'dark', { b: .03 }); for (let i = 0; i < 3; i++) k.rod([-.38, .82, 0], [.1, .82 + Math.cos(i * 2.1) * .3, Math.sin(i * 2.1) * .3], .022, .022, 0xc3c8c8, 'metal', { sides: 8 }); });
+    r.with(turned([-.2, C, 1.5], O), STAY, k => { for (const x of [-.75, .75]) k.rod([x, 0, 0], [x, 1.3, 0], .03, .03, IRON, 'dark', { sides: 8 }); k.box(0, 1.3, 0, 1.86, .6, .06, IRON, 'dark', { b: .012 }); }); r.card('floorsign', turned([-.2, C, 1.5], O), 1.8, 1.8 / RATIO('floorsign'), STAY, { y: 1.3, z: .04, bright: .15 }); r.card('floorsign', turned([-.2, C, 1.5], { over: true, yaw: Math.PI }), 1.8, 1.8 / RATIO('floorsign'), STAY, { y: 1.3, z: .04, bright: .15 });
+    for (const [x, z, a] of [[-4.2, 4.6, .4], [-3.9, 4, .1], [-4.1, 3.4, .3], [-3.5, 5.3, -.5]]) r.tag('paw', [x, C, z], CEIL, .16, { spin: a, lift: 1.5 }); r.tag('news', [-3.6, C, 2.4], CEIL, .5, { spin: 1 }); } });
+
+stop('Fall fast', { duck: [-3.5, -15.95, 1.5], dress: { posters: [['dive', .9, { near: [-4, 1.6, 3.4] }], ['fly', .8]], bulbs: 7 },
+  more(r) { for (const [key, y] of [['m4', -4], ['m8', -8], ['m12', -12], ['m16', -14.7]]) { r.tag(key, [2.4, y, -4], N, 2.2, { bright: .4 }); r.tag(key, [-4, y, -.4], E, 2.2, { bright: .4 }); } for (const y of [-3, -7, -11, -15]) { r.bulb([4, y, -1], W, { r: 1.7 }); r.bulb([-4, y + 1.6, -2.8], E, { r: 1.4 }); }
+    r.tag('x', [0, -16, -1], UP, 2.6, { bright: .3 }); for (const [key, x, z, a] of [['tue', -2.7, .85, .4], ['wed', 2.6, -2.7, -.3], ['goaty', 2.8, .85, 2]]) { r.tag('dent', [x, -16, z], UP, 1.15, { spin: a }); r.tag(key, [x, -16, z < 0 ? z + 1.1 : z - 1.15], UP, 1.1, { bright: .3 }); }
+    r.k.slab(2.9, 3, -8.4, 3.35, 3.78, -5.6, 0x5a3a24, 'wood'); r.k.slab(2.84, 3.78, -8.5, 3.45, 3.84, -5.5, 0x8a5e38, 'wood'); r.tag('judges', [2.895, 3.42, -7], W, 2, { lift: 1.2, bright: .15 }); r.movers.push(judges([3.66, 3.46, -7], -Math.PI / 2, ['s10', 's9', 's2'])); r.lamps.push({ p: [2.2, 6, -7], c: [1.3, 1.1, .7], r: 1.6 }); } });
+
+stop('Heavy lifting', { duck: [6.5, 0, -5.5], dress: { posters: [['feed', .84], ['lift', .84]] },
+  more(r) { r.tag('scale', [7, 3.5, -3.4], W, 2.5, { lift: 1.2 }); r.card('budget', frame([4.4, 4.05, -.843], N), .8, .8 / RATIO('budget'), STAY, { spin: .04, bright: .1 }); r.tag('b4', [-3.3, 1.75, -6], N, .84, { spin: -.05, lift: 1.1 });
+    let said = 1.5, n = 0; r.movers.push(() => (s, t, dt) => { const b = s.bodies[0]; if (!b?.hid || !s.p.ground || (said -= dt) > 0) return; said = n++ ? 7 : 5; s.events.push({ k: 'say', who: 'block', mood: 'stuck', b }); }); } });
+
+stop('Boing', { duck: [4.4, .02, -3.5], dress: { posters: [['nob', .9, { near: [-3, 1.6, 6] }], ['gummo', .84]], bulbs: 6 },
+  more(r, L) { r.tag('bigfall', [-5, 1.95, 2.1], E, 2.7, { bright: .5 }); r.tag('ow', [2.2, 14, 4.6], CEIL, 1, { bright: .5, spin: .2 }); r.tag('head', [1.1, 14, 4.9], CEIL, 1.1, { spin: -.1 }); r.tag('dent', [3.3, 14, 4.2], CEIL, 1.15, { spin: .7 });
+    const R = rnd(77), k = r.k; for (let i = 0; i < 26; i++) { const side = R() < .5, z = -3.6 + R() * 9, y = .5 + R() * 1.6; if (side) k.ball(R() < .5 ? -4.99 : 4.99, y, z, .035 + R() * .05, [0xff7fb0, 0xe85a94, 0xb9e07a][R() * 3 | 0], 'shell', { sx: .4, detail: 1 }); else k.ball(-4.6 + R() * 9.2, y, R() < .5 ? -3.99 : 5.99, .035 + R() * .05, [0xff7fb0, 0xe85a94, 0x8ad0e8][R() * 3 | 0], 'shell', { sz: .4, detail: 1 }); }
+    const g = L.jelly[0]; for (const [x, z, a] of [[g.min[0] + .4, 1.1, .1], [1.4, g.max[2] - .4, 1.7]]) k.pipe([[x, .5, z], [x + .5 * Math.cos(a), .28, z + .5 * Math.sin(a)], [x - 1.2 * Math.cos(a), .03, z + 1.2 * Math.sin(a)]], .035, 0xff7fb0, 'shell', 10); } });
+
+stop('Gertie', { duck: [6.4, 2.5, -5.5], dress: { names: 1 },
+  more(r) { // four signs, and she has read them all
+    r.enamel('ng1', [-6, 1.95, -6], N, 1.15); r.enamel('ng2', [-4.3, 2.35, -6], N, 1.5); r.enamel('ng3', [-2.5, 1.95, -6], N, 1.5); r.enamel('ng4', [-.6, 1.5, -6], N, 1.5); r.tag('days', [7, 2.5, 1.2], W, 2.4, { lift: 1.2, bright: .1 }); r.tag('gertie', [-7, 2.1, -3.2], E, 3.4, { spin: -.03, lift: 1.3 }); r.tag('baa', [2.4, 2.1, 6], B, 1.8, { spin: .05, lift: 1.3 });
+    const k = r.k, R = rnd(3); k.box(-6.4, .31, 5.55, 1, .6, .62, 0xd8b04a, 'cloth', { b: .05 }); for (const x of [-6.65, -6.15]) k.box(x, .31, 5.55, .03, .62, .64, 0x8a5a2c, 'cloth'); for (let i = 0; i < 26; i++) { const p = [-6.4 + (R() - .5) * 1.7, .02, 5.1 + (R() - .5) * 1.1]; k.rod(p, [p[0] + (R() - .5) * .3, .02 + R() * .03, p[2] + (R() - .5) * .3], .007, .007, 0xe0bc5c, 'cloth', { sides: 4 }); } r.tag('hay', [-6.35, 1.15, 6], B, .74, { spin: .05, lift: 1.1 }); } });
+
+stop('Duchess', { duck: [-4.6, 3.2, -5.1], dress: { names: 1 },
+  more(r) { ['jan', 'feb', 'mar', 'apr', 'may', 'jun'].forEach((key, i) => r.frame(key, [2.35 + (i % 3) * 1.12, i < 3 ? 3.35 : 1.95, -6], N, .78, { lift: 1.15 })); r.tag('boss', [4.395, .56, -1.6], W, 1.3, { lift: 1.2 }); r.enamel('gripe', [6, 2.15, .75], W, 1.3); r.tag('claw', [-6, 1.5, 1.1], E, 1, { lift: 1.2 }); r.tag('claw', [-2.6, 1.7, 6], B, 1.1, { lift: 1.2 }); r.frame('rules', [-6, 1.75, 3.2], E, .84, { lift: 1.15 });
+    const k = r.k; k.box(5.86, 1.5, .75, .26, .5, .62, 0x2b4f7c, 'shell', { b: .02 }); k.box(5.86, 1.76, .75, .27, .02, .36, BLACK, 'dark'); k.rod([5.72, 0, .75], [5.72, .55, .75], .19, .23, 0x4a5a52, 'dark', { sides: 14 }); // (the box has no bottom. The bin is right under it)
+    const R = rnd(4); for (let i = 0; i < 14; i++) k.box(3.9 + (R() - .5) * .7, .02, -1.4 + (R() - .5) * .9, .05 + R() * .07, .03, .05 + R() * .06, [0xf3eee0, 0x3fa0d8][i & 1], 'shell', { b: .008, ry: R() * 3, rz: (R() - .5) * .6 }); k.box(5.6, .98, -1.15, .13, .16, .13, 0xf3eee0, 'shell', { b: .03 }); k.box(5.1, .93, -2.1, .5, .05, .34, 0xf4efdc, 'cloth', { ry: .2 }); } });
+
+stop('Flop', { duck: [-5.6, 5.6, -5.6], dress: { posters: [['stand', .84, { near: [-6, 1.6, 0] }]], bulbs: 6 },
+  more(r) { r.tag('sale', [4.4, 1.15, -3.5], N, 1.6, { bright: .15, lift: 1.1 }); r.tag('sale', [-4.4, 1.2, -3.5], N, 1.5, { bright: .15, spin: .2 }); r.tag('greet', [2.2, 1.75, 6], B, 1.6, { lift: 1.2 }); const k = r.k; [0xf0ead8, 0xdfe8f0, 0xf0e2d0, 0xf0ead8].forEach((c, i) => mattress(k, 5 + (i & 1) * .05, .14 + i * .25, 5.35, 1.75, .95, c)); k.box(-5.7, 1, -2.6, .26, 2, 1.1, 0xf0ead8, 'cloth', { b: .08, rz: -.12 }); r.tag('price', [5.05, 1.62, 6], B, .74, { spin: -.05, lift: 1.1 }); for (const x of [-3, 0, 3]) { r.k.rod([x - .9, 5.45, -3.44], [x + .9, 5.45, -3.44], .02, .02, IRON, 'dark', { sides: 6 }); for (let i = 0; i < 6; i++) r.k.box(x - .75 + i * .3, 5.28, -3.44, .2, .3, .015, [0xd8301e, 0xffd23f, 0x2f7ac0][i % 3], 'cloth', { rz: Math.PI / 4 }); } } });
+
+stop('Tiny', { duck: [5.6, 0, 5.6], dress: { posters: [['hire', .84], ['dress', .84]], names: 1, clear: [[0, -4]] },
+  more(r) { r.sign('tick', [0, 4.6, -4], N, 2.4, 6.5); r.tag('herring', [3.2, 1.9, -6], N, 1.4, { lift: 1.2 }); r.tag('dial', [6, 2.95, 3.4], W, 2.3, { lift: 1.3, bright: .12 });
+    r.movers.push((g, shape) => { const p = new THREE.Group(); p.position.set(5.96, 2.95, 3.4); p.rotation.y = -Math.PI / 2; g.add(p); const q = new THREE.Group(); p.add(q); shape(kit(k => { k.box(.36, 0, .02, .86, .05, .02, 0xd8301e, 'shell', { b: .006 }); k.rod([0, 0, 0], [0, 0, .05], .09, .09, 0x17181a, 'dark', { sides: 14 }); }), q, [5.6, 2.95, 3.4]); let a = 0, v = 0; return (s, t, dt) => { const w = s.pads[0].things?.reduce((n, b) => n + b.m, 0) || 0, me = !w && s.pads[0].short ? 1 : 0, to = Math.min(1, w / 4 * .86 + me * .12); v += ((to - a) * 60 - v * 5) * dt; a += v * dt; q.rotation.z = -2.2 - Math.max(-.02, Math.min(1.03, a)) * 5; }; }); } });
+
+stop('Everyone at once', { duck: [6.5, 0, 6.5], dress: { posters: [['group', .84]], bulbs: 6, clear: [[0, -1.2]] },
+  more(r) { r.sign('peak', [0, 7.1, -1.2], N, 2.6, 9); r.tag('right', [-5, 1.3, -3.5], N, 1.5, { lift: 1.2 }); r.tag('crowd', [4.8, 1.3, -3.5], N, 1.4, { lift: 1.2 }); r.tag('one', [-3.4, 7.2, -6], N, .84, { spin: .04, lift: 1.1 }); // the queue. It hasn't moved
+    [-6.3, -5.3, -4.35].forEach((x, i) => { bench(r, turned([x, 5.6, -5.55]), .8); r.movers.push(gus([x, 6.1, -5.45], { first: 'rush1', wait: 'rush2', near: i ? 0 : 9, hold: i === 1 ? paper1 : i === 2 ? cup : null })); }) } });
+
+stop('Hot floor', { duck: [3.5, 3.06, -23.4], dress: { posters: [], names: 1, bulbs: 3, grime: 5 },
+  more(r) { r.tag('fixed', [-4, 4.95, -1.6], E, 2.6, { lift: 1.2, bright: .2 }); r.tag('therm', [4, 4.98, -.6], W, .5, { lift: 1.2, bright: .25 }); r.tag('mitten', [-4, 4.95, 1.9], E, .9, { spin: .02 }); r.tag('toast', [4, 4.95, 1.5], W, 1.3, { spin: -.03, lift: 1.1 }); r.tag('bare', [4, 7, 1.2], W, 1.05, { lift: 1.1 });
+    r.k.box(-3.2, 3.23, .45, .56, .46, .5, 0x8a5e38, 'wood', { b: .02 }); r.movers.push(gus([-3.2, 3.5, .5], { yaw: Math.PI, first: 'roast1', wait: 'roast2', near: 7, hold: stick })); const k = r.k; k.pipe([[-4, 5.4, -10.8], [-1.4, 5.05, -10.9], [1.4, 5.05, -10.9], [4, 5.4, -10.8]], .008, 0xd8d2c0, 'cloth', 24); [[-2.6, 0xd8301e], [-1.5, 0xf4efdc], [-.5, 0x2f7ac0], [.6, 0xffd23f], [1.7, 0x3c9a50], [2.7, 0xf4efdc]].forEach(([x, c]) => { const y = 4.98 + Math.abs(x) * .06; k.box(x, y - .2, -10.88, .14, .36, .05, c, 'cloth', { b: .02 }); k.box(x + .07, y - .36, -10.88, .24, .13, .05, c, 'cloth', { b: .02 }); }); } });
+
+stop('Fall forever', { duck: [-3.5, 4, 2.5], dress: { names: 1, bulbs: 4, grime: 5 },
+  more(r, L, d) { const hang = (key, w, near, o) => { const f = d.find(w, w / RATIO(key), { y: [1.6, 6], near, kinds: ['steel', 'tile', 'conc'], pad: .06 }); if (f) r.tag(key, f.p, f.n, w, o); }; hang('hold', 2.6, [4, 7.1, 1], { lift: 1.2, bright: .15 }); hang('queue', 2.3, [-4, 7.05, -1.5], { bright: .5 }); hang('music', .95, [4, 7.05, -2]); hang('air', 1.2, [-4, 7.1, -4], { spin: .03, lift: 1.1 }); r.tag('floors', [0, 5.02, 3], B, 2, { bright: .4 });
+    r.movers.push((g, shape, T) => { const q = new THREE.Group(); q.position.set(0, 4.52, 2.985); q.rotation.y = Math.PI; g.add(q); shape(kit(k => k.box(0, 0, .02, 1.75, .56, .05, 0x0d0b08, 'dark', { b: .02 })), q, [0, 4.5, 2.6]); const set = wheels(T, q, 4, .37, [0, 4.5, 2.6], { z: .05 }); let sum = 0; return (s, t, dt) => { if (s.p.v[1] < 0 && !s.p.ground) sum += -s.p.v[1] * dt / 3; set(sum); }; }); } });
+
+stop('Keep going', { duck: [8.9, 3.06, -27.4], dress: { posters: [], names: 1, bulbs: 5 },
+  more(r) { r.tag('knows', [4, 4.7, -3.2], W, 3.4, { bright: .5 }); r.tag('chew', [-4, 3.95, 1.4], E, 1.5, { lift: 1.2 }); r.tag('used', [4, 3.6, 1.7], W, .9, { spin: .04, lift: 1.1 }); r.tag('cost', [-4, 4, -1.6], E, .95); const k = r.k, R = rnd(12); for (let i = 0; i < 34; i++) { const z = 2.6 - R() * 17, s = R() < .5 ? -1 : 1; if (s > 0 && z < -8.8) continue; k.ball(s * 3.99, 1.6 + R() * 7, z, .04 + R() * .07, [0xff7fb0, 0xe85a94, 0xffa9cc][R() * 3 | 0], 'shell', { sx: .4, detail: 1 }); } } });
+
+stop('Flop Airlines', { duck: [-3.5, 9.06, -18.4], dress: { posters: [], names: 1, bulbs: 4, grime: 4 },
+  more(r) { r.tag('gate', [-4, 2.8, -1.8], E, 1.35, { lift: 1.3, bright: .15 }); r.tag('safety', [4, 2.75, .7], W, 1.9, { lift: 1.2, bright: .1 }); r.tag('bags', [4, 2.75, -2], W, 1.5, { lift: 1.2 }); r.tag('sock', [-4, 2.75, .4], E, .92); r.tag('flight', [4, 4.95, -.8], W, 2.5, { bright: .5 });
+    r.movers.push((g, shape) => { const p = new THREE.Group(); p.position.set(3.45, 1, -3.1); g.add(p); shape(kit(k => { k.rod([0, 0, 0], [0, 1.9, 0], .03, .025, 0xc3c8c8, 'metal', { sides: 8 }); k.ring(0, 1.8, 0, .14, .012, 0xc3c8c8, 'metal', { ry: Math.PI / 2, seg: 14 }); }), p, [3.2, 2, -2.6]); const seg = []; let at = new THREE.Group(); at.position.set(0, 1.8, 0); p.add(at); for (let i = 0; i < 4; i++) { shape(kit(k => k.rod([.02, 0, 0], [.3, 0, 0], .135 - i * .02, .115 - i * .02, i & 1 ? 0xf4efdc : 0xff6a2f, 'cloth', { sides: 12 })), at, [3.2, 2.6, -2.6]); seg.push(at); const q = new THREE.Group(); q.position.x = .29; at.add(q); at = q; } return (s, t) => { const hit = s.actors[0]?.hit > 0 ? 1 : 0; seg.forEach((o, i) => { o.rotation.z = -.3 + Math.sin(t * 3 - i * .8) * .16 + hit * .5; o.rotation.y = i ? Math.sin(t * 2.2 - i) * .14 : Math.PI / 2 + Math.sin(t * .7) * .5; }); }; }); } });
+
+stop('Frequent flyer', { duck: [18.4, 2.56, -11.4], dress: { posters: [], names: 1, bulbs: 6, grime: 5 },
+  more(r) { r.tag('conn', [4, 4.95, 1.4], W, 2.2, { lift: 1.3, bright: .15 }); r.tag('turn', [-1.4, 4.95, -12], N, 2.6, { bright: .6 }); r.tag('delay', [-4, 4.98, 1.4], E, .9); const k = r.k; suitcase(k, -3.5, 2.78, 2.5, .7, .5, .26, 0x8a3a2c, { ry: .3 }); suitcase(k, -3.55, 3.2, 2.52, .5, .34, .2, 0x2f5a7a, { ry: -.2 }); } });
+
+stop('Step stool', { duck: [11.4, 4.46, -5.5], dress: { posters: [['ooo', 1], ['stool', .84]], names: 1, bulbs: 5 },
+  more(r) { r.tag('five', [4, 1.35, 2.6], W, 1.1, { lift: 1.1, spin: -.02 }); r.tag('step', [3.1, 1.25, -2], N, 1.35, { lift: 1.2 }); const k = r.k; // Kevin's tools. He's just gone to get something
+    k.box(3.55, .2, 3.6, .3, .3, .62, 0xc23a2a, 'shell', { b: .03 }); k.pipe([[3.55, .35, 3.4], [3.55, .5, 3.45], [3.55, .5, 3.75], [3.55, .35, 3.8]], .014, 0xc3c8c8, 'metal', 10); k.rod([3.2, .05, 3.2], [2.95, .05, 3.75], .022, .022, 0xc3c8c8, 'metal', { sides: 8 }); k.box(3.22, .05, 3.13, .1, .05, .14, 0xc3c8c8, 'metal', { b: .01, ry: -.4 }); k.rod([3.6, 0, 4.4], [3.6, .13, 4.4], .055, .065, 0xf3eee0, 'shell', { sides: 14 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.rod([3.6, .13, 4.4], [3.6 + Math.cos(a) * .2, .0 + (i & 1) * .09, 4.4 + Math.sin(a) * .2], .002, .002, 0xe8e8e8, 'cloth', { sides: 3 }); }
+    for (let i = 0; i < 5; i++) { k.box(-3.62, .1 + i * .2, 5.6 - i * .3, .72, .2 + i * .4, .3, i & 1 ? 0x6f777b : 0x7f878b, 'dark', { b: .01 }); k.box(-3.62, .205 + i * .4, 5.6 - i * .3 + .13, .72, .02, .04, 0xd8a524, 'shell'); } } });
+
+stop('Special delivery', { duck: [-8.4, 12, 7.4], dress: { posters: [['mail', .84, { near: [-9, 13.6, 5] }], ['late', 1.2, { near: [-7, 13.6, 8] }]], names: 1, bulbs: 7, grime: 5 },
+  more(r, L, d) { r.tag('parcel', [4, 15.02, 4.6], W, 2.8, { lift: 1.2, bright: .15 }); { const f = d.find(1.6, 1.6 / RATIO('aim'), { y: [1.4, 2.6], near: [-9, 14, 5] }); if (f) r.tag('aim', f.p, f.n, 1.6, { bright: .5 }); } const k = r.k, R = rnd(8); for (let i = 0; i < 9; i++) { const x = -3.4 + R() * 6.8, s = .34 + R() * .3; k.box(x, 3.3 + s * .3, -20.2 + R() * .9, s, s * (.4 + R() * .5), s, [0xc99a5b, 0xb98a4e, 0xd6aa6c][i % 3], 'cloth', { b: .03, ry: R() * 3, rz: (R() - .5) * .5 }); } r.tag('frag', [2.6, 5.7, -21], N, 1.5, { spin: -.06, lift: 1.1 }); } });
+
+stop('Knock knock', { duck: [-4.6, 0, -5.6], dress: { posters: [['bell', .84]] },
+  more(r) { r.tag('closed', [0, 4.75, -6], N, 2.6, { lift: 1.25, bright: .12 }); r.tag('number', [2.75, 2, -6], N, 1.35, { lift: 1.2, bright: .15 }); r.tag('knock', [-2.5, 1.75, -6], N, 1.25, { spin: .04, lift: 1.15 }); const k = r.k; for (const x of [-3.7, 3.9]) { for (const z of [-4.6, -3]) { k.rod([x, 0, z], [x, .92, z], .03, .03, 0xc9a24a, 'metal', { sides: 10 }); k.rod([x, 0, z], [x, .03, z], .16, .13, 0xc9a24a, 'metal', { sides: 14 }); k.ball(x, .95, z, .05, 0xc9a24a, 'metal', { detail: 1 }); } k.pipe([[x, .86, -4.6], [x, .62, -3.8], [x, .86, -3]], .024, 0x8a2f3a, 'cloth', 14); } } });
+
+stop('Catapult', { duck: [-4.5, 7.06, -8.5], dress: { posters: [['bag', .84]], names: 1, bulbs: 6 },
+  more(r) { r.tag('bagg', [-5, 1.55, -2.4], E, 2.1, { lift: 1.2 }); r.tag('max', [-2.4, 1.6, -5.5], N, 1.5, { lift: 1.2 }); r.tag('stand', [2.6, 1.6, -5.5], N, 1.25, { spin: -.04, lift: 1.1 }); const k = r.k; // they went up. They stayed up
+    [[-3.4, -2.2, 0x8a3a2c, .4, .3], [3.1, 1.2, 0x2f5a7a, -.3, 1.1], [-2.8, 3.9, 0x4a6a3a, .2, 2], [3.6, -3.4, 0x7a5a2c, -.5, .6]].forEach(([x, z, c, a, b]) => { k.box(x, 10.22, z, .74, .54, .26, c, 'cloth', { b: .04, rz: a, ry: b }); k.box(x, 10.02, z, .2, .05, .05, 0x2a2018, 'dark', { rz: a, ry: b }); }); r.tag('mine', [5, 1.85, 3.9], W, 1.3, { spin: .05, bright: .3 });
+    r.movers.push(gus([4.55, .5, 5.3], { yaw: -2.4, first: 'bag1', wait: 'bag2', near: 7 })); r.k.box(4.55, .23, 5.35, .6, .46, .5, 0x8a5e38, 'wood', { b: .02, ry: .7 }); } });
+
+stop('Good kitty', { duck: [5.5, 0, 5.5], dress: { posters: [['boss', .95], ['chart', 1.5]], names: 1, clear: [[0, -1.4]] },
+  more(r) { r.sign('under', [0, 4.35, -1.4], N, 2.6, 5.5); r.tag('gates', [2.3, 1.95, -4], N, 1.5, { lift: 1.2 }); r.tag('mug', [6, 1.6, .5], W, 1.05, { spin: .04, lift: 1.1 }); const R = rnd(14), k = r.k; for (let i = 0; i < 22; i++) k.box(4 + (R() - .5) * 1.1, .02, -1.7 + (R() - .5) * 1.6, .05 + R() * .07, .03, .05 + R() * .06, [0xf3eee0, 0x3fa0d8, 0xd8301e][i % 3], 'shell', { b: .008, ry: R() * 3, rz: (R() - .5) * .6 }); } });
+
+stop('Definitely a Block', { duck: [-4.6, 4, -2.6], dress: { posters: [['seen', .84], ['quiz', .95]], names: 1 },
+  more(r) { r.tag('lost', [2.6, 2.7, -5], N, 2.3, { lift: 1.25, bright: .1 }); const k = r.k, X = 2.1, Z = 5.78, Y = 1.35; // the shelf
+    k.box(X, Y, Z, 3, .05, .4, 0x8a5e38, 'wood', { b: .01 }); for (const x of [X - 1.3, X + 1.3]) k.box(x, Y - .16, Z + .06, .05, .28, .26, IRON, 'dark'); for (let i = 0; i < 5; i++) { k.rod([X - 1.35 + i * .09, Y + .04, Z + .1], [X - 1.2 + i * .1, Y + .82, Z], .022, .012, [0x17181a, 0x2f5a7a, 0x8a2f3a, 0x3c6a4a, 0x17181a][i], 'cloth', { sides: 8 }); k.ring(X - 1.17 + i * .1, Y + .84, Z, .045, .01, 0x8a5a34, 'wood', { arc: 3.4, seg: 10 }); }
+    k.box(X - .45, Y + .06, Z, .09, .09, .3, 0xe9e2cc, 'shell', { b: .02 }); k.rod([X - .62, Y + .06, Z - .02], [X - .2, Y + .08, Z + .04], .032, .028, 0xe9e2cc, 'shell', { sides: 8 }); k.box(X - .14, Y + .08, Z + .02, .2, .08, .1, 0x5a3a28, 'cloth', { b: .02 }); // one leg, with its shoe on
+    k.ball(X + .35, Y + .2, Z, .15, 0x8a5a34, 'cloth', { detail: 1, sy: 1.1 }); k.ball(X + .35, Y + .43, Z - .01, .115, 0x9a6a42, 'cloth', { detail: 1 }); for (const s of [-1, 1]) { k.ball(X + .35 + s * .09, Y + .53, Z, .04, 0x8a5a34, 'cloth', { detail: 1 }); k.ball(X + .35 + s * .04, Y + .45, Z - .11, .013, 0x17181a, 'shell', { detail: 0 }); } k.box(X + 1.05, Y + .16, Z, .5, .28, .24, 0x4a6a3a, 'cloth', { b: .04 }); r.tag('umb', [X - 1.05, Y + 1.25, 6], B, .72, { lift: 1.1 }); r.tag('leg', [X - .15, Y + .72, 6], B, .66, { spin: .05, lift: 1.1 }); r.tag('bear', [X + .75, Y + .95, 6], B, .66, { spin: -.04, lift: 1.1 }); } });
+
+stop('Keep an eye on him', { duck: [-4.6, 0, -4.6], air: [.1, .115, .125], power: fuse(), dress: { posters: [['guard', .84]], names: 1, bulbs: 0, power: true },
+  more(r) { r.tag('lights', [-1.9, 2.3, -5], N, 1.7, { lift: 1.2, bright: .12 }); r.sign('watch', [0, 3.6, -1.4], N, 2.3, 5, { bright: .1 }); r.tag('back', [2.9, 2.2, -5], N, 1.5, { bright: .5 }); r.bulb([-5, 2.75, 1.6], E, { color: 0xff5a40, c: [2, .24, .14], r: 1.5, size: .6 }); r.bulb([8.6, 3.1, .8], N, { color: 0xff5a40, c: [1.6, .2, .12], r: 1.2, size: .5 }); r.bulb([-1, 2.15, -6.4], E, { color: 0xff5a40, c: [1.7, .3, .18], r: 1.3, size: .5 }); for (const [p, n] of [[[-1.2, 1.2, -4.96], N], [[4.96, 2.9, -2.2], W], [[-4.96, 3.6, -3.4], E], [[4.1, .7, -4.96], N], [[1.6, 4.1, 4.96], B]]) r.movers.push(eyes(p, n)); } });
+
+stop('Batter up', { duck: [-5.6, 0, -2.5], dress: { posters: [['star', .84]], names: 1 },
+  more(r) { r.tag('score', [2.6, 2.75, -3], N, 2.9, { lift: 1.2, bright: .15 }); r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 }); r.tag('nuts', [-6, 1.8, 2.4], E, 1.4, { lift: 1.2 }); r.sign('duckd', [-3, 3.05, -4.4], N, 1.5, 4); const k = r.k; for (const [x, y, z, a] of [[1.2, 1.2, 6, 0], [3.4, 2.4, 6, 1], [-.2, 3.2, 6, 2]]) r.tag('dent', [x, y, z], B, .8, { spin: a }); k.rod([5.75, 0, -2.6], [5.86, .86, -2.86], .03, .045, 0xc99a5b, 'wood', { sides: 10 }); k.rod([5.55, 0, -2.75], [5.8, .84, -2.9], .03, .045, 0x8a5e38, 'wood', { sides: 10 }); for (let i = 0; i < 5; i++) k.ball(5.1 + (i * .37 % .6), .05, -2.5 - (i * .53 % .4), .05, 0xf3eee0, 'shell', { detail: 1 }); } });
+
+stop('Return to sender', { duck: [4.4, 12.4, -5.5], dress: { posters: [['prize', .84], ['sit', 1.2]], names: 1, bulbs: 7 },
+  more(r) { r.sign('strike', [0, 4.1, 3.1], N, 2.4, 17); r.tag('meter', [1.68, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); r.tag('meter', [-1.62, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); // and a bell, right where he's going
+    r.movers.push((g, shape) => { const p = new THREE.Group(); p.position.set(0, 14.6, -5.7); g.add(p); shape(kit(k => { k.rod([0, 0, 0], [0, -.12, 0], .02, .02, IRON, 'dark', { sides: 6 }); k.ball(0, -.34, 0, .3, 0xe8b53a, 'metal', { sy: .8, detail: 2 }); k.rod([0, -.36, 0], [0, -.52, 0], .3, .4, 0xe8b53a, 'metal', { sides: 24 }); k.ball(0, -.58, 0, .07, 0x8a5a2c, 'metal', { detail: 1 }); }), p, [0, 14.2, -5]); let a = 0, v = 0, hit = false; const live = (s, t, dt) => { if (hit) { hit = false; v += 6; s.events.push({ k: 'ding' }); } v += (-a * 40 - v * 1.1) * dt; a += v * dt; p.rotation.z = a; }; live.poke = e => { if (e.k === 'padon') hit = true; }; return live; }); } });
+
+stop('Moving day', { duck: null, dress: { posters: [['rent', 1.1]], names: 1, number: true },
+  more(r, L, d) { r.sign('lastStop', [0, 7.4, -1.5], N, 2.8, 10); r.tag('bye', [-4.4, 1.9, -5], N, 1.8, { bright: .4 }); { const f = d.find(2.2, 2.2 / RATIO('view'), { y: [1.6, 3], near: [2, 2.4, 6] }); if (f) r.tag('view', f.p, f.n, 2.2, { bright: .4 }); } const k = r.k, box = (x, y, z, s, key, a = 0, c = 0xc99a5b) => { k.box(x, y + s * .4, z, s, s * .8, s * .8, c, 'cloth', { b: .02, ry: a }); k.box(x, y + s * .803, z, s * .16, .006, s * .8, 0xdccf9a, 'shell', { ry: a }); const m = new THREE.Matrix4().makeRotationY(a).setPosition(x, y + s * .42, z); r.card(key, m, s * .86, s * .86 / RATIO(key), STAY, { z: s * .405, lift: 1.05 }); };
+    box(4.4, 0, -4.4, .95, 'bx1', .1); box(5.35, 0, -4.45, .8, 'bx6', -.15, 0xb98a4e); box(4.75, .76, -4.5, .74, 'bx7', -.1, 0xd6aa6c); box(-5.5, 0, -4.4, .8, 'bx3', .2); box(-4.75, 0, -4.5, .62, 'bx2', -.2, 0xd6aa6c); box(-5.4, .64, -4.45, .66, 'bx8', .05, 0xb98a4e); box(2.2, 0, 5.5, .8, 'bx5', Math.PI + .2); box(3.15, 0, 5.45, .9, 'bx4', Math.PI - .1, 0xb98a4e);
+    // Gus has a seat. By the window. And look who's driving
+    const H = L.hall; r.movers.push(gus([.62, .5, H.min[2] + .42], { first: 'last1', wait: 'last2', bye: 'last3', near: 7 }), captain([-1.55, 1.02, H.min[2] + .32])); } });

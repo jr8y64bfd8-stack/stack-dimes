@@ -4,7 +4,7 @@ import * as S from './sim.js';
 import { around } from './bodies.js';
 import { makeSound } from './sound.js';
 import { SAY } from './lines.js';
-import { LEVELS } from './levels.js';
+import { LEVELS, airOf } from './levels.js';
 import { cutTiles } from './walls.js';
 import { part, dye, grp, bit, mir, blocks, Pool } from './parts.js';
 import { GUNS, LOOKS, PAINT, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js';
@@ -18,9 +18,12 @@ import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
 import { stuff, station } from './station.js';
 import { STOPS } from './stops.js';
+import { windowGlass } from './fixtures.js';
 import { makeDoors, DOOR, FRONT } from './doors.js';
 import { openSaves, MOTION } from './saves.js';
 import { Hands } from './hands.js';
+import { Coach, STEPS } from './coach.js';
+import { Announcer } from './pa.js';
 import { Guide, homePortal, COLORS } from './guide.js';
 const OUT = 'out'; // the room number for outside
 const { T } = S, $ = id => document.getElementById(id), COLOR = DOOR;
@@ -29,12 +32,13 @@ const { T } = S, $ = id => document.getElementById(id), COLOR = DOOR;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const memory = openSaves(() => localStorage, {
   rooms: LEVELS.map(l => l.name),
-  fresh: { sens: 1, boost: true, tap: true, vol: .6, music: .6, track: 'shuffle', left: false, flip: null, steer: null, sway: null, gear: null },
+  fresh: { sens: 1, boost: true, tap: true, doris: true, vol: .6, music: .6, track: 'shuffle', left: false, flip: null, steer: null, sway: null, gear: null },
   look: { guns: GUNS.map(g => g.id), looks: LOOKS.map(l => l.id), paints: PAINT.length, skins: SKIN.length, tracks: TRACKS.map(t => t.id) }
 });
 const { set, saved } = memory, save = () => memory.save(), moves = k => set[k] ?? !calm.matches;
 let room = saved.last, s = S.newState(room), guide = new Guide();
-const hands = new Hands(s);
+const hands = new Hands(s), coach = new Coach(), doris = new Announcer(); doris.on = set.doris;
+const teach = again => { const n = S.LV.name; coach.left = set.left; if (again) saved.taught = (saved.taught || []).filter(k => k !== n); coach.start(s, !S.LV.wide && !(saved.taught || []).includes(n)); }, taught = () => { if (!coach.list) return; coach.stop(); saved.taught = [...new Set([...(saved.taught || []), S.LV.name])]; save(); };
 
 // ---------- renderer ----------
 const canvas = $('game');
@@ -102,9 +106,9 @@ let plain = null; function plainMap() { // the tile of a room that isn't dressed
   const map = new THREE.CanvasTexture(tile); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return plain = map;
 }
 function buildRoom() {
-  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x0a0e24); furnish(); return; } const L = S.LV, C = L.look, H = STOPS[L.name], SOL = H ? S.SOLIDS.filter(b => !b.ghost) : S.SOLIDS, cell = H ? .25 : L.fly ? 1 : .5; R.setClearColor(H ? 0x050505 : C.wall); aimSun(L);
+  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x0a0e24); furnish(); return; } const L = S.LV, C = L.look, H = STOPS[L.name], SOL = H ? [...S.SOLIDS.filter(b => !b.ghost), ...L.rugs.filter(b => !b.soft).map(b => ({ ...b, prop: true, rug: true }))] : S.SOLIDS, cell = H ? H.cell || .5 : L.fly ? 1 : .5; R.setClearColor(H ? 0x050505 : C.wall); aimSun(L);
   const parts = { shell: { p: [], n: [], c: [], u: [] }, props: { p: [], n: [], c: [], u: [] } }, col = new THREE.Color(), memo = new Map();
-  const open = q => L.air.some(b => S.inside(q, b)) && !(H ? SOL.some(b => S.inside(q, b)) : S.inSolid(q));
+  const open = q => airOf(L).some(b => S.inside(q, b)) && !(H ? SOL.some(b => S.inside(q, b)) : S.inSolid(q));
   const shade = (v, n, t1, t2, mid) => {
     const key = v.map(x => Math.round(x * 50)).join() + n + (v[0] < mid[0]) + (v[1] < mid[1]) + (v[2] < mid[2]); let a = memo.get(key); if (a !== undefined) return a;
     const o = v.map((x, i) => x + (mid[i] - x) * .06 + n[i] * .015), list = SOL.filter(b => [0, 1, 2].every(i => b.min[i] < o[i] + 2.4 && b.max[i] > o[i] - 2.4)); let sum = 0;
@@ -115,7 +119,7 @@ function buildRoom() {
   for (const t of tiles) { // k: how much light gets to each corner. order: which way to split the square, so the shading runs smooth
     const { n, i, j, mid, at: q } = t, t1 = [0, 0, 0], t2 = [0, 0, 0]; t1[i] = 1; t2[j] = 1; const k = t.k = q.map(v => shade(v, n, t1, t2, mid)); t.order = (k[0] + k[2] > k[1] + k[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0]); if (t.sg < 0) t.order.reverse(); t.lit = S.inside(t.probe, L.hall, .01);
   }
-  if (H) { L.next = LEVELS[room + 1]?.name; dressed = station(L, H, tiles, open, { ...stuff(st, R), s, talk: who => talkT[who] || 0, calm: () => hands.calm }); world.add(dressed.g); furnish(); return; }
+  if (H) { L.next = LEVELS[room + 1]?.name; dressed = station(L, H, tiles, open, { ...stuff(st, R), n: room, s, talk: who => talkT[who] || 0, calm: () => hands.calm }); world.add(dressed.g); furnish(); return; }
   for (const { b, ax, n, probe, at: q, k, order, lit } of tiles) {
     const part = b.prop ? parts.props : parts.shell, hot = n[1] > .5 && L.hot.some(h => S.inside(probe, h, .02)), pale = !b.prop && L.paint?.some(h => S.inside(probe, h)), tone = lit ? 0xffe9a8 : hot ? (b.prop ? 0xc93a1c : 0xff6a30) : pale ? 0xffffff : L.fly && b.prop && n[1] > .5 && b.max[0] - b.min[0] > 2 && b.max[2] - b.min[2] > 2 ? C.floor : b.prop ? (n[1] > .5 ? 0xfff4dc : 0xf6e3bd) : n[1] > .5 ? C.floor : n[1] < -.5 ? C.ceiling : C.wall;
     for (const o of order) {
@@ -208,7 +212,9 @@ const glassMat = st(new THREE.MeshLambertMaterial({ color: 0xdff6ff, transparent
 let door = null, doorB = null, caps = [], lamps = [], tells = [], jellies = [], rides = [], panes = [];
 const FACES = { block: [[0, 0, 0, .74, .74, .04, O], [-.13, .07, .025, .09, .14, .02, DK], [.13, .07, .025, .09, .14, .02, DK], [0, -.1, .025, .13, .045, .02, DK]], heavy: [[0, -.12, 0, .74, .42, .05, DK], [0, .13, 0, .56, .12, .05, DK], ...mir([[.13, .26, 0, .07, .16, .05, DK]]), [0, .33, 0, .33, .07, .05, DK]] };
 function furnish() {
-  if (dressed) { door = doorB = null; caps = []; lamps = []; tells = []; jellies = []; rides = []; panes = []; return; }
+  if (dressed) { // fixtures.js made nearly everything already. Thick glass and seesaws are the same ones as anywhere
+    door = doorB = null; caps = []; lamps = []; tells = []; jellies = []; rides = S.LV.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = S.LV.crack0.filter(k => !k.kind).map(k => { const m = crackModel(k, st, windowGlass({ ...stuff(st, R) }), Math.sign(S.LV.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); return;
+  }
   const L = S.LV, put = (m, sh = true) => { m.castShadow = m.receiveShadow = sh; world.add(m); return m; }, P = L.pads; door = doorB = null; caps = []; lamps = []; tells = (L.tell || []).map(q => { const g = put(part([[0, 0, .02, 1, 1, .04, 0x2f3640]])), lamp = part([[0, 0, .04, .9, .9, .03, 0x9a3b2a]]), face = part(FACES.block, 0, 0, .06); g.position.set(...[0, 1, 2].map(i => q.n[i] ? (q.n[i] > 0 ? q.min[i] : q.max[i]) : (q.min[i] + q.max[i]) / 2)); g.quaternion.setFromUnitVectors(V3([0, 0, 1]), V3(q.n)); face.scale.setScalar(.8); g.add(lamp, face); return { lamp, q }; }); jellies = []; rides = L.rides.map(q => { const m = sawModel(q); world.add(m.g); return m; }); panes = L.wide ? [(() => { const f = paneField(L.crack, L.solid.filter(b => b.m === 'glass'), st, glassMat); world.add(f.g); return f; })()] : L.crack.map(k => { const m = crackModel(k, st, glassMat, Math.sign(L.start[k.ax] - k.min[k.ax]) || 1); world.add(m.g); if (m.top) world.add(m.top); return m; }); if (L.door2) doorB = put(contraryDoor(L.door2));
   if (L.door) {
     const D = L.door, w = D.max[0] - D.min[0], h = D.max[1] - D.min[1]; door = put(part([[0, h / 2, 0, w, h, .22, 0xe8735a], [0, h / 2, .115, w - .3, h - .3, .03, 0xf28d74]]));
@@ -321,6 +327,11 @@ function shatter(k, at, dir, v) {
   const w = [0, 1, 2].map(i => k.max[i] - k.min[i]), cols = [0xf2fbff, 0xcdeffd, 0xa9dcf0].map(h => new THREE.Color(h));
   for (let i = 0; i < 90 && live.length < 200; i++) { const p = [0, 1, 2].map(a => k.min[a] + Math.random() * w[a]), d = S.len(S.sub(p, at)), f = v * .55 * Math.exp(-d * .5); live.push({ p, v: S.add(S.mul(dir, f + Math.random() * 2), [(Math.random() - .5) * 4, Math.random() * 3.2, (Math.random() - .5) * 4]), t: 0, d: .7 + Math.random() * .8, k: cols[i % 3], s: [1 + Math.random() * 4, 1 + Math.random() * 4, .3], r: [Math.random() * 14 - 7, Math.random() * 14 - 7, Math.random() * 6] }); }
 }
+// paper and cardboard: light, so it flutters down. col: what was printed on it
+function rip(k, at, dir, v, col = [0xf4eedd, 0xe2d9c0, 0xd8a524], big = 1) {
+  const w = [0, 1, 2].map(i => k.max[i] - k.min[i]), cols = col.map(h => new THREE.Color(h));
+  for (let i = 0; i < 80 && live.length < 200; i++) { const p = [0, 1, 2].map(a => at[a] + (Math.random() - .5) * Math.min(w[a], a === 1 ? 2.2 : 1.6)), f = v * (.25 + Math.random() * .5); live.push({ p, v: S.add(S.mul(dir, f), [(Math.random() - .5) * 5, Math.random() * 3.4, (Math.random() - .5) * 5]), t: 0, d: 1.1 + Math.random() * 1.3, k: cols[i % cols.length], s: [(1 + Math.random() * 3) * big, (1 + Math.random() * 3) * big, .2], r: [Math.random() * 16 - 8, Math.random() * 16 - 8, Math.random() * 6], g: 3.2, drag: 2.2 }); }
+}
 const poof = (at, hex = 0xfff3dc, n = 16) => { const k = new THREE.Color(hex); for (let i = 0; i < n && live.length < 200; i++) { const a = Math.random() * 6.28; live.push({ p: S.add(at, [Math.cos(a) * .2, Math.random() * .4 - .2, Math.sin(a) * .2]), v: [Math.cos(a) * (1 + Math.random() * 2), 1 + Math.random() * 2, Math.sin(a) * (1 + Math.random() * 2)], t: 0, d: .35 + Math.random() * .3, k }); } };
 function drawFlying() {
   let n = 0, m = 0; const k = new THREE.Color();
@@ -329,7 +340,7 @@ function drawFlying() {
 }
 function moveBits(dt) {
   live = live.filter(b => (b.t += dt) < b.d);
-  live.forEach((b, i) => { b.v[1] -= 7 * dt; b.p = S.add(b.p, S.mul(b.v, dt)); const z = 1 - b.t / b.d; if (b.s) { const q = Math.min(1, z * 3); M4.compose(PIV.set(...b.p), Q.setFromEuler(EU.set(b.r[0] * b.t, b.r[1] * b.t, b.r[2])), SC.set(b.s[0] * q, b.s[1] * q, b.s[2] * q)); } else M4.makeScale(z, z, z).setPosition(...b.p); bits.setMatrixAt(i, M4); bits.setColorAt(i, b.k); });
+  live.forEach((b, i) => { b.v[1] -= (b.g ?? 7) * dt; if (b.drag) b.v = S.mul(b.v, Math.exp(-b.drag * dt)); b.p = S.add(b.p, S.mul(b.v, dt)); const z = 1 - b.t / b.d; if (b.s) { const q = Math.min(1, z * 3); M4.compose(PIV.set(...b.p), Q.setFromEuler(EU.set(b.r[0] * b.t, b.r[1] * b.t, b.r[2])), SC.set(b.s[0] * q, b.s[1] * q, b.s[2] * q)); } else M4.makeScale(z, z, z).setPosition(...b.p); bits.setMatrixAt(i, M4); bits.setColorAt(i, b.k); });
   bits.count = live.length; if (live.length) { bits.instanceMatrix.needsUpdate = true; bits.instanceColor.needsUpdate = true; }
 }
 
@@ -430,7 +441,7 @@ function draw() {
   fillBoxes(); manPool.fill(man); if (!prI || !(frames++ & 1)) { R.shadowMap.needsUpdate = true; for (const m of mats) m.stencilRef = 0; if (out) { isles.showAll(); sky.g.visible = false; } dressed?.cast(true); R.render(scene, away); dressed?.cast(false); if (out) sky.g.visible = true; }
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
-  if (dressed?.mirror) { const seen = ghost.visible; for (const m of mats) m.stencilRef = 0; ghost.visible = false; dressed.mirror.draw(R, scene); ghost.visible = seen; R.setScissorTest(true); } // (what the wet floor sees)
+  if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); R.setScissorTest(true); } // (what the wet floor sees. Not the things that are only there for you)
   R.setScissor(0, 0, vw, vh); R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
 }
 
@@ -470,9 +481,10 @@ function reactOut(e) {
   if (e.k === 'confetti') { poof(e.at, [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff][Math.random() * 5 | 0], 14); if (Math.random() < .3) snd.play('pop', 1 + Math.random() * 10 | 0); }
   if (e.k === 'feat') { toasts.push([e.name, e.what, e.id === 'all' ? 'course' : 'feat']); bank(); save(); }
 }
-const WHY = { flat: 'No room for a door there', glass: 'Paint runs right off glass', jelly: 'Too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
+const WHY = { paper: 'Paper will not hold a door', bang: 'Not on the machine', flat: 'No room for a door there', glass: 'Paint runs right off glass', jelly: 'Gum is too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
 function react() {
   for (const e of s.events) {
+    e.at ??= e.b?.c || s.bodies.find(o => o.name === e.who)?.c || s.p.e; doris.hear(e); dressed?.poke(e);
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
     if (e.k === 'launch') { snd.play('launch', e.which, set.gear.gun); feel.kick[e.which] = 1; feel.back = 1.5; feel.up = 1.5; feel.spinV = 26; kick = Math.max(kick, 3.5); const f = s.fly.find(f => f.which === e.which); if (f) { f.from = muzzle(e.which); puff(f.from, f.d, COLOR[e.which]); } }
@@ -482,11 +494,14 @@ function react() {
     if (e.k === 'bodywarp') { const wild = box && e.v > 15; if (!wild || (e.b.trips & 1)) snd.play('warp', wild ? .4 : 0); say(e.who, wild ? 'loop' : 'warp', false, e.b); }
     if (e.k === 'land') { snd.play('land', v); feel.dip = Math.min(1, v * 1.6); }
     if (e.k === 'thud') snd.play(e.who === 'cat' || e.who === 'carton' ? 'pat' : e.who === 'tiny' ? 'land' : 'thud', v);
-    if (e.k === 'boing') { snd.play('boing', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); dressed?.poke({ ...e, at: b ? b.c : s.p.e }); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
+    if (e.k === 'boing') { snd.play('boing', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
     if (e.k === 'windup' || e.k === 'miss') snd.play(e.k); if (e.k === 'miss') say('flop', 'miss');
     if (e.k === 'slapped') { snd.play('slapped'); if (!e.who) { feel.dip = 1; kick += 15; } }
     if (e.k === 'tink') { snd.play('tink', Math.min(1, e.v / 12)); if (box) say(e.who, 'tink', false, e.b); if (e.box.need) { panes.forEach(m => m.k === e.box && m.hit(e.lamps)); for (let i = 0; i < e.lamps; i++) snd.play('lamp', i); shout = `${['No lamps', 'One lamp', 'Two lamps', 'Three lamps', 'Four lamps'][e.lamps]}. It takes five`; shoutT = 2.4; } }
-    if (e.k === 'smash') { snd.play('smash'); shatter(e.box, e.at, e.dir, e.v); if (e.who === 'you') { feel.dip = 1; kick += 12; shout = pick(SAY.you.smash); shoutT = 1.8; } else if (box) say(e.who, 'smash', true, e.b); }
+    if (e.k === 'smash' && e.kind) { const box2 = e.kind === 'boxes'; snd.play(box2 ? 'crunch' : 'rip', v); rip(e.box, e.at, e.dir, e.v, box2 ? [0xc99a5b, 0xb98a4e, 0xd6aa6c] : undefined, box2 ? 2.2 : 1); if (e.who === 'you') { feel.dip = 1; if (e.kind !== 'sheet') { kick += 10; shout = pick(SAY.you.smash); shoutT = 1.6; } } else if (box) say(e.who, 'smash', true, e.b); }
+    if (e.k === 'bang') { snd.play('bang', v); snd.play({ board: 'flaps', vend: 'vend', fuse: 'fuse' }[e.box.look]); feel.dip = 1; if (e.who === 'you') kick += 9; if (e.all) { snd.play('door'); wide = true; } poof(e.at, 0xffe9a8, 14); }
+    if (e.k === 'clunk') { snd.play('clunk', v); if (e.who === 'you') { shout = 'Harder. Take a run at it'; shoutT = 1.8; } } if (e.k === 'out') { poof(e.b.c, 0xfff3dc, 18); say(e.who, 'out', true, e.b); }
+    if (e.k === 'smash' && !e.kind) { snd.play('smash'); shatter(e.box, e.at, e.dir, e.v); if (e.who === 'you') { feel.dip = 1; kick += 12; shout = pick(SAY.you.smash); shoutT = 1.8; } else if (box) say(e.who, 'smash', true, e.b); }
     if (e.k === 'slam') { snd.play('slam', Math.min(1, e.v / 18)); rides.forEach(m => m.q.at === e.at && m.hit()); poof(S.add(e.at, [0, .3, 0]), 0xe3cd9f, 12); }
     if (e.k === 'launched') { snd.play('boing', Math.min(1, e.v / 20)); if (!e.who) { feel.dip = 1; kick += 12; } else if (box) say(e.who, 'launched', true, e.b); }
     if (e.k === 'stand' && box) { snd.play('pat', .5); say(e.who, 'stand', false, e.b); }
@@ -504,11 +519,11 @@ function react() {
     if (e.k === 'butt') { snd.play('butt'); feel.dip = 1; kick += 9; }
     if (e.k === 'faint') { snd.play('faint'); }
     if (['bleat', 'meow', 'purr', 'hop', 'nudge', 'twitch'].includes(e.k)) snd.play(e.k, e.n || 0);
-    if (e.k === 'jump') snd.play('jump');
+    if (e.k === 'jump') snd.play('jump'); if (e.k === 'card') snd.play('card', e.i); if (e.k === 'ding') snd.play('bell');
     if (e.k === 'say') say(e.who, e.mood, true, e.b);
     if (e.k === 'padon') { snd.play('on'); if (e.all) { snd.play('door'); wide = true; } if (e.load === 'block' || e.load === 'fake') say(e.load, 'pad', false, e.b); }
     if (e.k === 'padoff') { snd.play('off'); if (wide) snd.play('door'); wide = false; }
-    if (e.k === 'win') { bankWin(); const at = s, ride = dressed && !hands.calm ? 1900 : 700; snd.play(dressed ? 'depart' : 'win'); if (dressed) setTimeout(() => { if (s === at) snd.play('win'); }, ride - 300); setTimeout(() => { if (s === at) showWin(); }, dressed ? ride : 500); } // at a stop, the train takes you a little way first
+    if (e.k === 'win') { taught(); bankWin(); const at = s, ride = dressed && !hands.calm ? 1900 : 700; snd.play(dressed ? 'depart' : 'win'); if (dressed) setTimeout(() => { if (s === at) snd.play('win'); }, ride - 300); setTimeout(() => { if (s === at) showWin(); }, dressed ? ride : 500); } // at a stop, the train takes you a little way first
     if (s.out) reactOut(e);
   }
   s.events.length = 0;
@@ -603,13 +618,14 @@ addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', ()
 const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats'], hudEl = document.querySelector('.hud');
 const show = id => {
   if (id) snd.hush(); $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
-  document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
+  if (id) aimDoor.visible = false; document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
   if (stick) endStick(); eyeP = null; keys.clear(); if (id === 'rooms') tiles(); if (id === 'start' || id === 'menu') base = id; if (id === 'settings') { snd.warm(); nameTrack(); }
   for (const w of document.querySelectorAll('.warn')) w.hidden = memory.ok; const h = $(id).querySelector('h1'); $('veil').setAttribute('aria-label', h.textContent); h.tabIndex = -1; h.focus({ preventScroll: true }); $('veil').scrollTop = 0; // a screen reader starts at the top of the card
 };
 let base = 'start'; // the screen that Back goes back to
-const go = () => { wake(); show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
-const pause = () => { const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
+let below = 0; // the first card shows the stop from where you'd stand, and not the shaft you're about to fall out of
+const go = () => { wake(); if (below) { s.p.e[1] += below; below = 0; } show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
+const pause = () => { const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; $('teach').hidden = out || !STEPS[S.LV.name] || !!coach.list; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
 // what you've done outside, and what's left to do
 function feats() {
   const n = homeCount(s), o = s.out, box = $('featList'); box.textContent = ''; $('todoBtn').textContent = `To do: ${o.feats.size} of ${FEATS.length}`; $('featSum').textContent = `${n} of ${lostOnes(s).length} blocks home, ${o.pops.size} of ${WORLD.balloons.length} balloons popped`;
@@ -621,16 +637,18 @@ const bank = () => { if (room === OUT && s.out) saved.world = keep(s); }; // put
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
-  bank(); pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); hands.start(s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); dj(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); hands.start(s); teach(); doris.start(n === OUT ? null : s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); dj(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
 const ready = new Set(); function rehearse() {
+  R.compile(scene, lens); R.compile(handScene, handCam); for (const c of cutScene) R.compile(c, lens); // (whatever's there and can't be seen yet)
   const kind = S.LV.wide ? 'outside' : dressed ? 'stop' : 'room'; if (ready.has(kind)) return; ready.add(kind);
+  const up = s.p.e; s.p.e = [up[0], up[1] - (S.LV.drop || 0), up[2]]; // (some stops start you high up in a shaft. This is about the room)
   const f = S.norm(flat(S.forward(s))), n = S.mul(f, -1), u = [0, 1, 0], r = S.cross(u, n), at = (a, b) => S.add(s.p.e, S.add(S.mul(f, b), S.mul(r, a))), was = [s.portals, s.fly, live, depthMax];
   s.portals = [-.7, .7].map(a => ({ c: at(a, 2.4), n, u, r, t: 1 })); s.fly = [{ which: 0, t: .1, T: .3, d: f, from: at(0, 1), to: at(0, 3) }]; live = []; puff(at(0, 1), f, 0xffffff); moveBits(0); for (let i = 0; i < 4; i++) doors.live(s, .3); basis(s.portals[0], 1, ghost.matrix); ghost.visible = true;
   depthMax = 0; draw(); depthMax = was[3]; draw(); cuts[0].material = noseMat; R.render(cutScene[0], cams[0]); // once with something in the way of both, once looking through them, and once with your nose at one
-  [s.portals, s.fly, live, depthMax] = was; ghost.visible = false; moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
+  [s.portals, s.fly, live, depthMax] = was; s.p.e = up; ghost.visible = false; moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
 }
 let named = false; function nameIt() { named = true; $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); }
 const restart = () => { if (room === OUT) { bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
@@ -645,7 +663,7 @@ function showWin() {
 }
 function tiles() { for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; const up = Math.floor(i / 5), back = up & 1, last = i === LEVELS.length - 1; b.className = 'tile' + (i === room ? ' at' : '') + (t ? ' done' : '') + (i ? '' : ' first') + (last ? back ? ' last back' : ' last' : i % 5 === 4 ? ' turn ' + (back ? 'l' : 'r') : '') + (i && i % 5 === 0 ? ' from ' + (back ? 'r' : 'l') : ''); b.style.gridArea = `${up + 1}/${back ? 5 - i % 5 : i % 5 + 1}`; b.innerHTML = '<b></b><i></i>'; b.children[0].textContent = i + 1; b.children[1].textContent = t ? clock(t) : 'new'; b.setAttribute('aria-label', `Stop ${i + 1}, ${l.name}. ${t ? 'Best time ' + clock(t) : 'Not finished yet'}`); if (i === room) b.setAttribute('aria-current', 'true'); b.onclick = () => { load(i); go(); }; el.append(b); }); } }
 $('play').onclick = go; $('resume').onclick = go; $('again').onclick = restart; $('replay').onclick = restart; $('menuBtn').onclick = pause; $('missBtn').onclick = () => { load(open()[0] ?? 0); go(); }; $('nextBtn').onclick = e => { if (room + 1 >= LEVELS.length) return walkOut(e); load(room + 1); go(); }; $('roamBtn').onclick = $('roamBtn2').onclick = walkOut; $('callBtn').onclick = () => { wake(); if (playing && s.out) call(s); };
-$('tell').onclick = () => { told++; tellHint(); };
+$('tell').onclick = () => { told++; tellHint(); }; $('teach').onclick = () => { teach(true); go(); };
 for (const [id, to] of [['roomsBtn', 'rooms'], ['roomsBtn2', 'rooms'], ['setBtn', 'settings'], ['setBtn2', 'settings'], ['todoBtn', 'feats']]) $(id).onclick = () => { wake(); show(to); }; $('roomsBack').onclick = $('setBack').onclick = $('featsBack').onclick = () => show(base); $('roamBtn').hidden = $('roamBtn2').hidden = false;
 // your gear: pick a gun and an outfit, and paint them
 let locker = null, dressing = false, rack = 'gun', cameFrom = 'menu';
@@ -667,7 +685,7 @@ function tune(on) { tuning = on; $('lookBar').hidden = !on; document.body.classL
 function sens(v) { set.sens = Math.round(Math.max(.4, Math.min(3, v)) * 10) / 10; $('sens').value = set.sens; $('sensV').textContent = $('lookV').textContent = set.sens.toFixed(1) + 'x'; }
 $('lookBtn').onclick = () => tune(true); $('lookDone').onclick = () => tune(false); $('slower').onclick = () => { sens(set.sens - .1); save(); }; $('faster').onclick = () => { sens(set.sens + .1); save(); };
 $('boost').checked = set.boost; $('boost').onchange = e => { set.boost = e.target.checked; save(); }; sens(set.sens);
-$('tap').checked = set.tap;
+$('tap').checked = set.tap; $('doris').checked = set.doris; $('doris').onchange = e => { set.doris = doris.on = e.target.checked; if (!doris.on) doris.now = doris.next = null; save(); };
 // what moves by itself. Until you touch a switch it does what the phone's Reduce Motion setting says
 const motion = () => { s.flips = moves('flip'); hands.steer = moves('steer'); hands.calm = !moves('sway'); for (const k of MOTION) $(k).checked = moves(k); };
 for (const k of MOTION) $(k).onchange = e => { set[k] = e.target.checked; motion(); save(); }; calm.addEventListener?.('change', motion); motion();
@@ -690,18 +708,37 @@ const ac = () => snd.awake; // has the phone let us make a sound yet?
 function flip(k) { const all = ['shuffle', ...TRACKS.map(t => t.id)]; set.track = all[(all.indexOf(set.track) + k + all.length) % all.length]; wake(); dj(); save(); }
 $('trackL').onclick = () => flip(-1); $('trackR').onclick = () => flip(1); if (set.track !== 'shuffle' && !TRACKS.some(t => t.id === set.track)) set.track = 'shuffle';
 
-let hintNow = '', ghostT = 0, heldT = 0;
+let hintNow = null, ghostT = 0, heldT = 0;
 function hud(dt) {
   const can = S.canGrab(s), b = $('grab'); b.classList.toggle('show', !!(s.held || can)); const w = s.held ? 'Drop' : 'Grab'; if (b.textContent !== w) b.textContent = w;
   document.body.classList.toggle('hold', !!s.held); const y = s.held ? 'Throw' : 'Yellow'; if ($('ba').textContent !== y) $('ba').textContent = y;
   $('cross').classList.toggle('k', !!hands.next);
   shoutT -= dt; const L = S.LV; if (L.wide) tally(dt); const i = L.wide ? -1 : !room ? (s.trips ? 3 : s.portals[0] && s.portals[1] ? 2 : s.shots ? 1 : 0) : s.time < 2.4 ? -1 : Math.floor((s.time - 2.4) / 6.5), h = shoutT > 0 ? shout : L.wide ? guide.line(s, hands, dt) : s.held && s.time < 200 && (heldT += dt) < 5 ? 'Tap to throw. Drop sets it down' : L.say[i] || (s.time > 75 && s.time < 83 && !s.won ? 'Stuck? There are hints in the menu' : '');
-  if (h !== hintNow) { hintNow = h; $('hint').textContent = h; $('hint').style.visibility = h ? 'visible' : 'hidden'; }
+  const say2 = coach.list && !(shoutT > 0) ? '' : h; if (say2 !== hintNow) { hintNow = say2; $('hint').textContent = say2; $('hint').style.visibility = say2 ? 'visible' : 'hidden'; layT = 1; } showCoach(dt); showDoris();
   if ((ghostT -= dt) <= 0) { // where would a shot at the middle of the screen land?
     ghostT = .09; const a = S.aim(s, hands.next, s.p.e, S.forward(s)); ghost.visible = !!a.spot && a.hit.dist > .6 && !s.held && !spot.visible; if (L.fly && a.hit) hands.next = hands.colorFor(a.hit.n); if (a.spot) { basis(a.spot, 1, ghost.matrix); ghost.material.color.setHex(COLOR[hands.next]); }
   }
 }
 
+// the coach: a card with one thing to do, a finger that shows how, and something pointing at where
+const aimV = new THREE.Vector4(), aimDoor = new THREE.Mesh(ghost.geometry, ghost.material.clone()); aimDoor.material.onBeforeCompile = ghost.material.onBeforeCompile; st(aimDoor.material); aimDoor.matrixAutoUpdate = false; aimDoor.renderOrder = 8; aimDoor.visible = false; scene.add(aimDoor); let coachAt = '', aimT = 0, layT = 0;
+function onScreen(p) { aimV.set(...p, 1).applyMatrix4(cams[0].matrixWorldInverse); const back = aimV.z > 0; aimV.applyMatrix4(cams[0].projectionMatrix); const w = Math.abs(aimV.w || 1); return { x: aimV.x / w * vw / 2, y: -aimV.y / w * vh / 2, back }; } // from the middle, in points
+function showCoach(dt) {
+  const n = shoutT > 0 || s.time < 2.2 ? null : coach.now, card = $('coach'), key = n ? n.step + n.text : ''; if (key !== coachAt) { coachAt = key; card.hidden = !n; if (n) { card.firstElementChild.textContent = n.text; snd.play('pat', .3); } layT = 1; }
+  const arrow = $('aim'), hand = $('finger'); let show = '', at = null; if (n) { const b = id => { const r = $(id).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    if (n.do === 'look') { show = 'look'; at = [vw * (set.left ? .27 : .73), vh * .5]; } else if (n.do === 'walk') { show = 'walk'; at = b('stick'); } else if (n.do === 'drop' && s.held && (!n.at || Math.hypot(n.at[0] - s.p.e[0], n.at[2] - s.p.e[2]) < 1.9)) { show = 'tap'; at = b('grab'); } }
+  const p = n?.at && !at ? onScreen(n.at) : null, taps = n && (n.do === 'door' || n.do === 'grab'); let off = false; if (p) { const X = vw / 2 - 34, top = vh / 2 - 130, low = vh / 2 - (vh > 500 ? 190 : 60); off = p.back || Math.abs(p.x) > X || -p.y > top || p.y > low; if (p.back) { p.x = -p.x || 1; p.y = -p.y; } if (off) { const k = 1 / Math.max(Math.abs(p.x) / X, p.y < 0 ? -p.y / top : p.y / low, 1e-3); p.x *= k; p.y *= k; } if (taps && !off) { show = 'tap'; at = [vw / 2 + p.x, vh / 2 + p.y]; } }
+  arrow.hidden = !p || (taps && !off); if (!arrow.hidden) { arrow.classList.toggle('off', off); arrow.style.transform = `translate(${vw / 2 + p.x}px,${vh / 2 + p.y}px) rotate(${off ? Math.atan2(-p.x, p.y) : 0}rad)`; }
+  if (hand.dataset.how !== show) { hand.dataset.how = show; hand.toggleAttribute('hidden', !show); hand.setAttribute('class', show); } if (at) hand.style.transform = `translate(${at[0]}px,${at[1]}px)`;
+  if ((aimT -= dt) <= 0) { aimT = .2; let spot = null; if (n?.do === 'door' && n.at) { const d = S.sub(n.at, s.p.e), a = S.aim(s, hands.next, s.p.e, S.norm(d)); if (a.spot && S.len(S.sub(a.spot.c, n.at)) < 1.4) spot = a.spot; } aimDoor.visible = !!spot; if (spot) { basis(spot, 1, aimDoor.matrix); aimDoor.material.color.setHex(COLOR[hands.next]); } } if (aimDoor.visible) aimDoor.material.opacity = .55 + .4 * Math.sin(time.value * 5);
+}
+$('skip').onclick = () => { wake(); taught(); aimDoor.visible = false; };
+// Doris, on her sign
+let dorisAt = '', dorisPart = 0; function showDoris() {
+  if (layT && dorisAt) { layT = 0; const under = !$('coach').hidden ? $('coach') : hintNow ? $('hint') : null; $('pa').style.top = Math.max(vh > 500 ? 70 : 14, under ? under.getBoundingClientRect().bottom + 13 : 0) + 'px'; } // (under whatever else is up there)
+  const t = doris.text, el = $('pa'), k = doris.part; if (t === dorisAt) return; dorisAt = t; el.classList.toggle('on', !!t); if (!t) { dorisPart = 0; return; } const H = doris.now.halves, n = doris.now; H.forEach((h, i) => { const o = el.children[Math.min(i, 1) + 1], w = n.t < h.at ? '' : h.text.slice(0, Math.ceil((n.t - h.at) * 46)); o.textContent = i > 1 ? H[1].text + (w ? ' ' + w : '') : w; }); if (H.length < 2) el.children[2].textContent = '';
+  if (k !== dorisPart) { if (!dorisPart) { snd.play('pa'); layT = 1; } dorisPart = k; const say = H[k - 1].text; setTimeout(() => snd.talk(say, 232, .17, true), k === 1 ? 420 : 0); }
+}
 // outside: which way home is, while you're carrying somebody. On the screen if you can see it, at the edge if you can't
 const wayV = new THREE.Vector4(); let wayAt = '';
 function showWay() {
@@ -726,7 +763,7 @@ function tick(dt) {
   turnHead(dt);
   if (tuning) { s.p.yaw += inp.dyaw; s.p.pitch = Math.max(-1.5, Math.min(1.5, s.p.pitch + inp.dpitch)); moveGun(dt); inp.dyaw = inp.dpitch = 0; return; } // setting the look speed: the room holds still, only your head moves
   hands.frame(dt, { x: stick ? inp.x : kx, y: stick ? inp.y : ky, dyaw: inp.dyaw, dpitch: inp.dpitch, jump: inp.jump }, !!eyeP); snd.time(hands.speed); if ((songT += dt) > 380) dj();
-  showLanding(); embers(dt); react(); moveGun(dt); fittings(dt); hud(dt); moveBubbles(dt); inp.dyaw = inp.dpitch = 0; inp.jump = false;
+  coach.frame(dt, Math.abs(inp.dyaw) + Math.abs(inp.dpitch)); doris.tick(dt, { busy: !!coach.now, moving: !!stick || !!eyeP || kx || ky || !s.p.ground }); showLanding(); embers(dt); react(); moveGun(dt); fittings(dt); hud(dt); moveBubbles(dt); inp.dyaw = inp.dpitch = 0; inp.jump = false;
   const sp = S.len(s.p.v), want = hands.speed < .8 ? -5 : Math.max(0, Math.min(12, (sp - 6) * .8)); kick = hands.calm ? 0 : kick + (want - kick) * Math.min(1, dt * 7);
 }
 let was = 0, useless = 0, pinned = 0, worst = 0;
@@ -744,10 +781,10 @@ function loop(now) {
   if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += .016;
   draw();
 }
-wear(); buildRoom(); stock(); dj(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; addEventListener('resize', resize); fittings(0); rehearse(); draw();
+teach(); doris.start(s); wear(); buildRoom(); stock(); dj(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; addEventListener('resize', resize); fittings(0); rehearse(); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;
 const test = window.__roomTest; // the automatic tests step the clock themselves
-if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, levels: LEVELS, guide: () => guide, hands, saved, memory, set, snd, wear, dress, racks, locker: () => locker, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
+if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);

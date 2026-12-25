@@ -1,0 +1,92 @@
+// Room for Trouble: Doris from Announcements. She has worked here for a very long time, and nothing down here is ever wrong.
+//
+// No page and no drawing. hear() gets everything that happens, tick() gets the time, and now is what she's saying.
+// A line has two halves with a | between them. She stops there, and that's where the joke is. Add, cut or rewrite freely.
+// She never talks over a hint, never says the same thing twice in a row, and leaves you alone for a while in between.
+import * as S from './sim.js';
+
+export const LINES = {
+  // what she says when you turn up
+  enter: {
+    'Mind the gap': ['The elevator is out of order.|You may have noticed.', 'You again. The elevator is still broken.|It is mostly shaft.'],
+    'Look up': ['This platform was installed upside down.|Kevin has been told.', 'Passengers for the train, please look up.|Further up.'],
+    'Fall fast': ['Please do not run into the advertising.|It was very expensive.', 'The next jump will be judged.|Smile.'],
+    'Heavy lifting': ['The vending machine has eaten a passenger.|He is fine. He is square.', 'Snacks are out of order.|So is the snack.'],
+    'Boing': ['The escalator has been replaced by chewing gum.|You are welcome.', 'Please do not bounce on the gum.|I can see you bouncing.'],
+    'Gertie': ['There are no goats on this line.|Please ignore the goat.', 'We have asked the goat to leave.|She has asked us to leave.'],
+    'Duchess': ['The station master is on a break.|She has been since March.', 'Employee of the month is the cat.|Again.'],
+    'Flop': ['Our new greeter is very friendly.|Stand well back.', 'Mattress sale today.|Bring your own landing.'],
+    'Tiny': ['Tickets will be checked at this stop.|He can not read. Do not tell him.', 'Penguins ride free.|He made that rule himself.'],
+    'Everyone at once': ['Rush hour has begun.|All five of you, please stand clear.', 'This stop is busy today.|By our standards.'],
+    'Hot floor': ['The heating has been fixed.|That is all we can say about the heating.', 'Passengers may feel warm.|Passengers may also feel fire.'],
+    'Fall forever': ['Your fall is important to us.|Please stay on the line.', 'You are number one in the queue.|It is a deep queue.'],
+    'Keep going': ['Chewing gum costs this city millions.|So now we use it.', 'Please keep both feet off the floor.|The floor asked.'],
+    'Flop Airlines': ['This is an airport now.|We do not want to talk about it.', 'Now boarding all rows.|There is one row. It is you.'],
+    'Frequent flyer': ['Your connection is around the corner.|At speed.', 'Please have your boarding pass ready.|And your knees.'],
+    'Step stool': ['The escalator is out of order.|Kevin is five minutes away.', 'Kevin says five minutes.|He said that last year.'],
+    'Special delivery': ['Parcels are now delivered by throwing.|It saves a stamp.', 'Please throw responsibly.|He can hear you.'],
+    'Knock knock': ['The ticket window is closed.|It is also four inches thick.', 'Please knock.|Harder.'],
+    'Catapult': ['Your luggage will be handled.|We mean that.', 'Do not stand on the scale.|Do not stand on the other end either.'],
+    'Good kitty': ['The cat has been promoted.|She is in charge of both gates.', 'All complaints go to the cat.|She pushes them off the desk.'],
+    'Definitely a Block': ['Lost property has two blocks today.|One of them signed himself in.', 'If you lost a block, please describe him.|He will be listening.'],
+    'Keep an eye on him': ['The lights are off to save money.|So far we have saved four dollars.', 'The night guard is a block.|We think.'],
+    'Batter up': ['The staff softball team trains here.|Flop is the whole team.', 'Please mind the batter.|He does not mind you.'],
+    'Return to sender': ['Ring the bell and win a prize.|The prize is leaving.', 'The high striker is tested daily.|By whoever is here.'],
+    'Moving day': ['This is the last stop.|Please take everything. We mean everything.', 'We are moving out today.|Do not ask where.']
+  },
+  drop: ['We felt that up here.|The floor would like a word.', 'That was quite a drop.|Ten out of ten. Knees, four.', 'Please use the stairs.|There are no stairs.', 'Somebody has landed.|We can tell by the crack.', 'Passengers must not arrive from above.|This is the third time today.'],
+  splat: ['That was a wall.|It was there yesterday, too.', 'The wall is not an exit.|Several people have checked.', 'Please do not hug the walls.|They have asked us.', 'You hit that wall quite well.|It is sending a bill.', 'A reminder that walls are hard.|All of them.'],
+  again: ['That wall again.|You two should get dinner.', 'We could move the wall.|We will not.'],
+  paper: ['That billboard was rented until May.|It is a door now.', 'Thank you for your interest in advertising.|Most people just look.', 'What an expensive hole.|It looks exactly like you.', 'The advertiser has called.|They want to hire you.'],
+  glass: ['That window was load-bearing.|Probably.', 'Somebody has broken a window.|We are looking at somebody.'],
+  board: ['The next train is now.|It was always going to be now.', 'The board is fixed.|Please stop fixing things.'],
+  vend: ['Your change has been returned.|He is your change.', 'The machine works now.|It feels bad about it.'],
+  fuse: ['Somebody has found the lights.|We were happier before.'],
+  ding: ['We have a winner.|The prize is the next train.', 'Somebody rang the bell.|He is very proud of himself.'],
+  burn: ['The floor is a little warm today.|Everybody says so.', 'Please do not sit on the heating.|You sat on the heating.', 'Passengers have asked if the floor is lava.|It is not. Lava is cheaper.', 'If you smell toast, that is normal.|It is you.', 'The heating is working.|We can hear that it is working.'],
+  gum: ['That is a lot of bounces.|The record is held by a goat.', 'Please stop bouncing.|Fine. One more.', 'If you feel sick, use the bag provided.|There is no bag.'],
+  loop: ['You seem to be going around in circles.|Tall ones.', 'Still falling?|Take a magazine.', 'You have now fallen past me nine times.|Hello.'],
+  fling: ['That passenger was not wearing a helmet.|Neither was the wall.', 'For your safety, please do not fly.|Never mind.'],
+  paint: ['You have painted a lot of doors.|There used to be one. We liked it.', 'The paint budget is for the year.|It is still Thursday.', 'Somebody will have to clean this.|Kevin. In five minutes.'],
+  idle: ['You have stopped moving.|So has the train. Out of respect.', 'Take your time.|The next one is in 47 years.', 'Kevin from Escalators is on his way.|He is five minutes away.', 'If you see something, say something.|We would love the company.', 'A duck has been seen near the tracks.|Do not follow the duck.', 'This is a test of the speakers.|The speakers passed.', 'Lost: one skeleton. Tall, patient.|Last seen waiting.', 'Kevin called. He took the stairs.|He is five minutes away.', 'A reminder that there are no mice here.|They left. They had standards.', 'Smoking is not allowed.|If you are smoking, please step off the heating.', 'Doris from Announcements is me.|I just like hearing it.'],
+  // stuck: the second half is one of the stop's own hints
+  stuck: ['A passenger has asked for help.|It was not you, but:', 'We do not give advice.|Off the record:', 'Kevin left a note about this one.|It says:', 'Last time I say this.|Until next time:'],
+  win: ['Mind the gap.|Also mind the other gap.', 'Doors closing.|The ones we made, anyway.', 'Thank you for riding with us.|You had no choice.', 'This train is not on the map.|The map is not on speaking terms.', 'You have left a hole in our station.|Several, actually.'],
+  quick: ['That was fast.|I had a whole speech.', 'Already?|I was still clearing my throat.'],
+  end: ['That was the last stop.|I do not know what I do now.|Hello?']
+};
+// how soon she may speak again, in seconds, and which things she'd interrupt herself for
+const REST = 11, LOUD = new Set(['board', 'vend', 'fuse', 'ding', 'paper', 'win', 'quick', 'end', 'enter']);
+
+export class Announcer {
+  // seen: what she has said since the game started, so a list runs out before it starts over
+  constructor(seen = {}, dice = Math.random) { this.seen = seen; this.dice = dice; this.on = true; this.start(null); }
+  start(s) { this.s = s; this.now = null; this.next = s ? { k: 'enter', wait: S.LV?.drop ? .25 : 2.7 } : null; this.rest = 0; this.still = 0; this.walls = 0; this.hops = 0; this.told = 0; this.t = 0; this.burnt = 0; this.shots = 0; }
+  pick(k) { // the next one from a list, in an order nobody can guess, without repeats
+    const list = k === 'enter' ? LINES.enter[S.LV.name] : LINES[k]; if (!list) return null; const id = k === 'enter' ? 'enter ' + S.LV.name : k; let left = this.seen[id]; if (k === 'enter') { const n = this.seen[id] = (this.seen[id] ?? -1) + 1; return list[n % list.length]; }
+    if (!left?.length) { const last = left?.last; left = list.map((_, i) => i); for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(this.dice() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; } if (left.length > 1 && left.at(-1) === last) left.unshift(left.pop()); this.seen[id] = left; } const i = left.pop(); left.last = i; return list[i];
+  }
+  // say something from a list. extra: another half to put after it
+  say(k, extra = '', wait = .5) { if (!this.on || !this.s) return false; if ((this.rest > 0 || this.now || this.next) && !LOUD.has(k)) return false; if (this.next && LOUD.has(this.next.k) && k !== 'win' && k !== 'quick' && k !== 'end') return false; this.next = { k, wait, extra }; return true; }
+  hear(e) {
+    const s = this.s; if (!s) return; const you = e.who === 'you' || !e.who;
+    if (e.k === 'land' && e.v > 15 && s.time > 1) this.say('drop'); if (e.k === 'splat' && e.v > 11) { this.walls++; this.say(this.walls % 3 === 0 ? 'again' : 'splat'); }
+    if (e.k === 'smash' && you && e.who === 'you') { if (e.kind === 'paper') this.say('paper', '', 1.1); else if (!e.kind) this.say('glass'); } if (e.k === 'bang') this.say({ board: 'board', vend: 'vend', fuse: 'fuse' }[e.box.look] || 'board', '', .9);
+    if (e.k === 'ding') this.say('ding', '', 1.4); if (e.k === 'ouch' && this.burnt++ % 2 === 0) this.say('burn', '', 1.3); if (e.k === 'boing' && e.who === 'you') { if (++this.hops % 7 === 0) this.say('gum', '', .2); } if (e.k === 'land' || e.k === 'win') this.hops = 0; if (e.k === 'slapped' && !e.who) this.say('fling', '', .9);
+    if (e.k === 'shoot' && ++this.shots % 26 === 25) this.say('paint'); if (e.k === 'warp' && s.trips % 12 === 9) this.say('loop', '', .1); if (e.k === 'win') { this.now = null; this.next = null; this.say(S.LV.name === 'Moving day' ? 'end' : s.time < 12 ? 'quick' : 'win', '', .35); }
+  }
+  // busy: somebody else is explaining something right now, so she waits
+  tick(dt, { busy = false, moving = true } = {}) {
+    const s = this.s; if (!s) return; this.t += dt; this.rest = Math.max(0, this.rest - dt); this.still = moving ? 0 : this.still + dt;
+    if (this.now) { const n = this.now; n.t += dt; if (n.t > n.T) { this.now = null; this.rest = REST; } return; }
+    if (this.next) { if (busy && this.next.k !== 'enter' && !LOUD.has(this.next.k)) { this.next = null; return; } if ((this.next.wait -= dt) > 0) return; const { k, extra } = this.next; this.next = null; const text = this.pick(k); if (text) this.now = timing(k, extra ? text + '|' + extra : text); return; }
+    if (busy || this.rest > 0 || s.won) return; const hints = S.LV.hints || [];
+    if (this.t > 80 + this.told * 75 && this.told < hints.length) { this.say('stuck', hints[this.told++]); return; } // (you've been here a while)
+    if (this.still > 17) { this.still = 0; this.say('idle'); }
+  }
+  // what's readable right now: the halves so far, letter by letter
+  get text() { const n = this.now; if (!n) return ''; const out = []; for (const h of n.halves) { if (n.t < h.at) break; out.push(h.text.slice(0, Math.ceil((n.t - h.at) * SPEED))); } return out.join(' '); }
+  get part() { const n = this.now; return n ? n.halves.filter(h => n.t >= h.at).length : 0; }
+}
+export const SPEED = 46; // letters a second
+function timing(k, text) { let t = 0; const halves = text.split('|').map((h, i) => { const at = t; t += h.length / SPEED + (i ? .55 : .85); return { text: h.trim(), at }; }); return { k, halves, t: 0, T: t + 1.5 + halves.at(-1).text.length * .042 }; }
