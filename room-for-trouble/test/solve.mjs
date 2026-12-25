@@ -42,8 +42,8 @@ const lure = (g, goat, P, shot, max = 70) => {
 };
 // stand between Flop and the portal on the low wall, and let him swing
 const slapped = (g, wallX, z) => { const flop = g.who('flop'), n = g.s.trips; g.go(wallX - .6, z + 2.6, { near: .2 }); g.walk(wallX - .62, z, { near: .12, max: 4, face: [0, 2, -8], stop: () => g.s.trips > n }); return g.until(() => g.s.trips > n, 4, () => (g.at[0] > flop.at[0] + 1.7 && flop.mode !== 'wind' ? g.toward(flop.at[0], z, .5) : {})); };
-// bouncing: on the way up, fly into the broken board and on to the ledge behind it
-export const boardHit = g => { let up = false; g.need(g.until(() => g.p.ground && g.feet > 6.9, 14, () => { up = g.p.v[1] > 0 && (up || g.p.v[1] > 14); if (up || (g.at[1] > 8.6 && g.at[2] < -3)) return g.at[1] > 5 ? { ...g.toward(0, -6), ...g.swipe([0, g.at[1], -8]) } : {}; return g.p.ground ? {} : g.toward(0, 2, Math.min(1, Math.hypot(g.at[0], g.at[2] - 2))); }), 'never got up to the ledge'); if (!g.seen.bang) { g.go(0, -6.8, { near: .3, max: 4, stop: () => g.seen.bang }); g.walk(0, -4.4, { near: .1, max: 2, stop: () => g.seen.bang }); } g.need(g.seen.bang, 'the board is still broken'); };
+// bouncing: on the way up, fly into the broken board. Tells you if that was the first hit or the last one
+export const boardHit = (g, max = 14) => { let up = false; const hits = () => (g.seen.half || 0) + (g.seen.bang || 0), n = hits(); g.until(() => hits() > n || (g.p.ground && g.feet > 6.9), max, () => { if (g.p.v[1] > 14) up = true; else if (g.p.ground || (g.p.v[1] < 0 && g.at[1] < 7)) up = false; if (up || (g.at[1] > 8.6 && g.at[2] < -3)) return g.at[1] > 5 ? { ...g.toward(0, -6), ...g.swipe([0, g.at[1], -8]) } : {}; return g.p.ground ? {} : g.toward(0, 2, Math.min(1, Math.hypot(g.at[0], g.at[2] - 2))); }); return hits() > n ? (g.seen.bang ? 'on' : 'half') : g.feet > 6.9 ? 'over' : 'missed'; };
 // flying up out of the floor: steer for the ledge until you're standing on it
 const ledge = (g, x, z, high, max = 5) => g.until(() => g.p.ground && g.feet > high, max, () => ({ ...g.toward(x, z), ...g.swipe([x, g.at[1], z - 1]) }));
 
@@ -59,8 +59,12 @@ export const SOLVE = {
     const b = g.body('block'); g.wait(.3); g.need(b.off, 'he should be stuck in the machine'); g.walk(-1.5, -5, { stop: () => g.seen.bang, max: 4 }); g.need(g.seen.bang && !b.off, 'the machine never gave him up'); g.go(-1.5, -2.6, { near: .4 }); g.still(b); g.portal(0, [4.7, 7.5, -3.6]); g.portal(1, [-3.4, 0, .6]); g.take(b); g.dropIn(1, [1, 0]);
     g.need(g.until(() => pad(g), 4), 'block missed the pad, it is at ' + f1(b.c)); g.go(-5.5, -1.5, { near: .4 }); g.go(-5.5, -5); g.exit();
   },
-  'Boing'(g, { x = 0, z = 2 } = {}) { // (the fall you come in with would do it, if you're quick. This is the way for everybody else)
-    g.until(() => g.s.time > .5 && g.p.ground, 25, () => (g.at[0] > -3.4 ? g.toward(-4, 2.4) : {})); g.settle(); g.portal(0, [x, 14, z]); g.portal(1, [-3.7, 0, 2.4]); g.into(1); boardHit(g); g.exit();
+  'Boing'(g, { x = 0, z = 2 } = {}) { // (the fall you come in with is good for one of the two hits, if you're quick. This is the way for everybody else)
+    g.until(() => g.s.time > .5 && g.p.ground, 25, () => (g.at[0] > -3.4 ? g.toward(-4, 2.4) : {})); g.settle(); g.portal(0, [x, 14, z]); g.portal(1, [-3.7, 0, 2.4]); const hits = () => (g.seen.half || 0) + (g.seen.bang || 0); let got = '';
+    for (let i = 0; i < 8 && !(g.seen.bang && g.feet > 6.9); i++) {
+      if (g.feet > 6.9) { const n = hits(); g.go(0, -6.6, { near: .3, max: 4 }); g.walk(0, -4.3, { near: .1, max: 3, stop: () => hits() > n || g.feet < 6 }); g.until(() => g.p.ground, 4); continue; } // up on the platform, behind the board
+      g.go(-2.9, 4.9, { near: .4, max: 5 }); g.into(1); got = boardHit(g); g.until(() => g.p.ground, 5);
+    } g.need(g.seen.bang && g.feet > 6.9, 'never got up to the ledge with the board fixed, last try: ' + got); g.exit();
   },
 
   // ---------- the troublemakers ----------
@@ -146,7 +150,7 @@ export const SOLVE = {
   },
   // The way through that the audit found: the pen can't be looked into, so the real block goes in alone, from the ceiling
   'Moving day'(g) {
-    const k = g.body('fake'), b = g.body('block'), pen = mid(S.LV.pads[0]), [x, z] = mid(S.LV.pads[1]); g.wait(.4); loopAt(g, k, [0, 0, 1], [0, 10, 1], [-6, 5.2, -3]);
+    const k = g.body('fake'), b = g.body('block'), pen = mid(S.LV.pads[0]), [x, z] = mid(S.LV.pads[1]); g.until(() => g.s.time > .5 && g.p.ground, 8); g.settle(); loopAt(g, k, [0, 0, 1], [0, 10, 1], [-6, 5.2, -3]);
     g.go(2.4, -1, { near: .3 }); g.portal(0, [pen[0], 10, pen[1]]); g.portal(1, [-1.8, 0, -1.6]); g.go(4.5, -2.8, { near: .4 }); g.take(b); g.go(3.5, -2, { near: .4 }); g.dropIn(1, [1, 0]); g.need(g.until(() => pad(g), 5), 'the real one is not on the pad in the pen, it is at ' + f1(b.c));
     g.go(4.6, z - .3, { near: .4 }); g.go(7.4, z - .6, { near: .3 }); g.portal(0, [x, 1, 6]); g.go(4.4, z - .6, { near: .4 }); g.go(0, 0, { near: .4 }); g.portal(1, [0, 1, 6]);
     if (k.c[0] > 5.6 && k.c[2] < -.5) g.go(4.5, -3, { near: .4 }); g.take(k); if (g.at[0] > 5.5 && g.at[2] < 0) g.go(4.5, -3, { near: .4 }); g.go(3.6, 1.6, { near: .5 }); g.go(4.8, z, { near: .3 }); g.put(x, z, [-1.6, 0]); g.need(pad(g, 1), 'he is not on the second pad, he is at ' + f1(k.c)); g.need(g.s.padOn, 'the first pad came off');

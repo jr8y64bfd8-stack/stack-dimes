@@ -38,8 +38,10 @@ export const LINES = {
   splat: ['That was a wall.|It was there yesterday, too.', 'The wall is not an exit.|Several people have checked.', 'Please do not hug the walls.|They have asked us.', 'You hit that wall quite well.|It is sending a bill.', 'A reminder that walls are hard.|All of them.'],
   again: ['That wall again.|You two should get dinner.', 'We could move the wall.|We will not.'],
   paper: ['That billboard was rented until May.|It is a door now.', 'Thank you for your interest in advertising.|Most people just look.', 'What an expensive hole.|It looks exactly like you.', 'The advertiser has called.|They want to hire you.'],
+  boxes: ['Those boxes were marked fragile.|So were you.', 'Somebody packed those for a week.|It was me.'],
   glass: ['That window was load-bearing.|Probably.', 'Somebody has broken a window.|We are looking at somebody.'],
   board: ['The next train is now.|It was always going to be now.', 'The board is fixed.|Please stop fixing things.'],
+  half: ['The train is now five minutes away.|So is Kevin.', 'It says five minutes.|Everything here takes five minutes.'],
   vend: ['Your change has been returned.|He is your change.', 'The machine works now.|It feels bad about it.'],
   fuse: ['Somebody has found the lights.|We were happier before.'],
   ding: ['We have a winner.|The prize is the next train.', 'Somebody rang the bell.|He is very proud of himself.'],
@@ -56,7 +58,7 @@ export const LINES = {
   end: ['That was the last stop.|I do not know what I do now.|Hello?']
 };
 // how soon she may speak again, in seconds, and which things she'd interrupt herself for
-const REST = 11, LOUD = new Set(['board', 'vend', 'fuse', 'ding', 'paper', 'win', 'quick', 'end', 'enter']);
+const REST = 11, LOUD = new Set(['board', 'half', 'vend', 'fuse', 'ding', 'paper', 'win', 'quick', 'end', 'enter']);
 
 export class Announcer {
   // seen: what she has said since the game started, so a list runs out before it starts over
@@ -71,7 +73,7 @@ export class Announcer {
   hear(e) {
     const s = this.s; if (!s) return; const you = e.who === 'you' || !e.who;
     if (e.k === 'land' && e.v > 15 && s.time > 1) this.say('drop'); if (e.k === 'splat' && e.v > 11) { this.walls++; this.say(this.walls % 3 === 0 ? 'again' : 'splat'); }
-    if (e.k === 'smash' && you && e.who === 'you') { if (e.kind === 'paper') this.say('paper', '', 1.1); else if (!e.kind) this.say('glass'); } if (e.k === 'bang') this.say({ board: 'board', vend: 'vend', fuse: 'fuse' }[e.box.look] || 'board', '', .9);
+    if (e.k === 'smash' && you && e.who === 'you') { if (e.kind === 'paper') this.say('paper', '', 1.1); else if (e.kind === 'boxes') this.say('boxes', '', 1.2); else if (!e.kind) this.say('glass'); } if (e.k === 'half') this.say('half', '', 1.1); if (e.k === 'bang') this.say({ board: 'board', vend: 'vend', fuse: 'fuse' }[e.box.look] || 'board', '', .9);
     if (e.k === 'ding') this.say('ding', '', 1.4); if (e.k === 'ouch' && this.burnt++ % 2 === 0) this.say('burn', '', 1.3); if (e.k === 'boing' && e.who === 'you') { if (++this.hops % 7 === 0) this.say('gum', '', .2); } if (e.k === 'land' || e.k === 'win') this.hops = 0; if (e.k === 'slapped' && !e.who) this.say('fling', '', .9);
     if (e.k === 'shoot' && ++this.shots % 26 === 25) this.say('paint'); if (e.k === 'warp' && s.trips % 12 === 9) this.say('loop', '', .1); if (e.k === 'win') { this.now = null; this.next = null; this.say(S.LV.name === 'Moving day' ? 'end' : s.time < 12 ? 'quick' : 'win', '', .35); }
   }

@@ -69,11 +69,11 @@ export const LEVELS = [
   { name: 'Boing', who: null, teach: 'Gum', drop: 22,
     start: [1.6, .55, 1.6, 0], look: { wall: 0xf0c987, floor: 0xb98a4b, ceiling: 0xfbe8c6 },
     air: [box(-5, 0, -4, 5, 14, 6), box(-5, 7, -7.4, 5, 14, -4), box(-1, 7, -10.4, 1, 9.6, -7.4)], chute: box(.7, 14, .7, 2.5, 25, 2.5),
-    add: [...stripsX(-7.4, 7, 14, [-4.25, -3, -1.9, 1.65, 2.75, 4]), ...stripsZ(-5, -1, 3.4, 14, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsZ(5, 1, 3.4, 14, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsX(5.75, 3.4, 14, [-4, -2.8, -1.6, -.4, .8, 2, 3.2, 4.3]), ...stripsX(-4, 2.2, 7, [-4, -2.8, -1.6, -.4, .8, 2, 3.2, 4.3]), ...beams(-5, 5, 14, [-6.3, -5, -3.8, -2.6, -1.4, -.2])],
-    jelly: [box(-2.5, 0, -.5, 2.5, .55, 4.5)], bangs: [{ ...box(-1.6, 7.7, -4.56, 1.6, 9.8, -4.36), n: [0, 0, 1], need: 3, soft: true, look: 'board' }],
+    add: [...stripsX(-7.4, 7, 14, [-4.25, -3, -1.9, 1.65, 2.75, 4]), ...stripsX(-7.4, 10.6, 14, [-.65, .4]), ...stripsZ(-5, -1, 3.4, 14, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsZ(5, 1, 3.4, 14, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsX(5.75, 3.4, 14, [-4, -2.8, -1.6, -.4, .8, 2, 3.2, 4.3]), ...stripsX(-4, 2.2, 6.7, [-4, -2.8, -1.6, -.4, .8, 2, 3.2, 4.3]).map(b => ({ ...b, slip: [2, 1] })), ...beams(-5, 5, 14, [-6.3, -5, -3.8, -2.6, -1.4, -.2])],
+    jelly: [{ ...box(-2.5, 0, -.5, 2.5, .55, 4.5), most: 19.6 }], bangs: [{ ...box(-1.6, 7.7, -4.2, 1.6, 9.8, -4), n: [0, 0, 1], need: 3, hits: 2, soft: true, look: 'board' }], // (it hangs right over the edge on purpose. Whoever gets in over the top and fixes it from behind goes through it, and down)
     door: box(-1, 7, -7.9, 1, 9.6, -7.65), hall: box(-1, 7, -10.4, 1, 9.6, -7.4), goal: box(-1, 7, -10.4, 1, 9.6, -8.7),
-    say: ['Gum gives back what you put in', 'The board up there is broken. It wants a hit'],
-    hints: ['A little hop gets you a little bounce. A big fall gets you a big one.', 'Where is the highest flat spot over the gum?', 'One door on the ceiling over the gum, one on the floor next to it. Step in, and on the way up steer into the broken board.'] },
+    say: ['Gum gives back what you put in', 'The board up there is broken. It wants a hit. Maybe two'],
+    hints: ['A little hop gets you a little bounce. A big fall gets you a big one.', 'Where is the highest flat spot over the gum?', 'One door on the ceiling over the gum, one on the floor next to it. Step in, and on the way up steer into the broken board. It takes two hits.'] },
 
   { name: 'Gertie', who: 'goat', teach: 'She faints',
     start: [-2, 0, 5, 0], look: { wall: 0xa9cf8e, floor: 0x6f9c5c, ceiling: 0xdcefcf },
@@ -233,9 +233,9 @@ export const LEVELS = [
     say: ['The pad is way up there. Too high to throw him', 'Somebody has to fall. He went last time'],
     hints: ['Set the block on the low end of the seesaw.', 'Now something heavy has to land on the high end. Look in the mirror.', 'One door on the flat spot over the high end, one on the floor beside you. Step in, come down hard, and he goes up.'] },
 
-  { name: 'Moving day', who: 'fake', nerve: 1.15, teach: 'Both of them',
+  { name: 'Moving day', who: 'fake', nerve: 1.15, teach: 'Both of them', drop: 15,
     start: [-1.6, 0, 5, -.4], look: { wall: 0xd9b0a0, floor: 0x9c6f60, ceiling: 0xf4ded6 },
-    air: [box(-6, 0, -5, 6, 10, 6), box(6, 0, -5, 11, 4, -1), box(6, 0, 1.8, 12, 4, 6), box(-1, 0, -17.1, 1, 2.6, -5)], lobby: box(-1, 0, -14.1, 1, 2.6, -5), crack: [pane(6, 0, -5, 6.12, 4, -1)],
+    air: [box(-6, 0, -5, 6, 10, 6), box(6, 0, -5, 11, 4, -1), box(6, 0, 1.8, 12, 4, 6), box(-1, 0, -17.1, 1, 2.6, -5)], lobby: box(-1, 0, -14.1, 1, 2.6, -5), chute: box(-2.6, 10, 4, -.6, 27, 6), crack: [pane(6, 0, -5, 6.12, 4, -1), boxes(-2.7, 0, 3.95, -.5, 1.25, 6)],
     pads: [box(-5.2, 0, 3.5, -3.8, .08, 4.9), box(9.2, 0, 3.2, 10.6, .08, 4.6)], add: [box(-3.2, 0, 2.6, -2.9, 7, 6), box(-6, 0, 2.3, -2.9, 7, 2.6)], bars: [box(-3.11, 7, 2.39, -2.99, 10, 6), box(-6, 7, 2.39, -3.11, 10, 2.51)], tell: [{ pad: 0, ...box(-4.95, 1.2, 2.24, -3.95, 2.2, 2.3), n: [0, 0, -1] }, { pad: 0, ...box(-2.9, 1.2, 3.7, -2.84, 2.2, 4.7), n: [1, 0, 0] }], // tell: a sign for a pad you can't see, with a lamp for when somebody's on it
     door: box(-1, 0, -14.6, 1, 2.6, -14.35), hall: box(-1, 0, -17.1, 1, 2.6, -14.1), goal: box(-1, 0, -17.1, 1, 2.6, -15.4),
     things: [{ kind: 'fake', at: [1.4, .31, 1.6] }, { kind: 'block', at: [8.6, .31, -3] }], back: [{ on: box(-6, 6.9, 2.2, -2.8, 9.7, 6), after: 4 }],

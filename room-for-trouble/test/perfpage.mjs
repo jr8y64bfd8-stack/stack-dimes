@@ -14,11 +14,12 @@ let on = !only; for (const [name, set, turn, after] of [['free roam, where you w
 }
 if (errs.length) { console.log('errors', errs.slice(0, 4)); process.exitCode = 1; } await b.close();
 // every shader has to be there before you play. Putting one together stops the picture for a moment, so not at your first shot and not at your first door
-if (!only || 'shaders'.includes(only)) {
-  const q = await open(396, 755), late = await q.p.evaluate(() => {
+if (!only || 'shaders'.includes(only)) for (const rooms of [[0, 1, 2, 3, 12], [7], [21]]) { // (the last two: straight to a stop from the list, with nothing seen before)
+  const q = await open(396, 755), late = await q.p.evaluate(rooms => {
     const t = __roomTest, S = t.S, G = WebGL2RenderingContext.prototype, link = G.linkProgram, out = []; let n = 0; G.linkProgram = function (...a) { n++; return link.apply(this, a); };
     const note = w => { if (n) out.push(`${n} at ${w}`); n = 0; }, run = (k, w) => { for (let i = 0; i < k; i++) { t.tick(1 / 60); t.time.value += 1 / 60; t.moveBits(1 / 60); if (i % 3 === 0) t.draw(); } note(w); };
-    for (const r of [0, 1, 2, 3, 12]) { t.load(r); t.go(); t.draw(); n = 0; for (let i = 0; i < 700 && !(t.s.p.ground && t.s.time > .3); i++) t.tick(1 / 60); run(12, 'the start of room ' + (r + 1)); for (let i = 0; i < 6; i++) { t.s.p.yaw += 1.05; t.draw(); } note('looking around in room ' + (r + 1)); for (const [i, yaw] of r === 12 ? [[0, .5], [1, -.5]] : [[0, 1.47], [1, -1.2]]) { t.s.p.yaw = yaw; run(2, 'turning around'); t.fire(i); run(i ? 60 : 24, `door ${i + 1} in room ${r + 1}`); } const s = t.s, A = s.portals[0]; if (!A) { out.push('no door in room ' + (r + 1)); continue; } for (const d of [.2, .03, .01]) { s.p.e = S.add(A.c, S.add(S.mul(A.n, d), [0, .6, 0])); s.p.yaw = Math.atan2(A.n[0], A.n[2]); s.p.v = [0, 0, 0]; t.draw(); note(`${d} m from a door`); } }
-    return out; });
-  console.log(late.length ? 'FAIL' : 'ok  ', 'no shader is late', late.join(', ')); if (late.length || q.errs.length) { console.log(q.errs.slice(0, 4)); process.exitCode = 1; } await q.b.close();
-} done();
+    for (const r of rooms) { t.load(r); t.go(); t.draw(); n = 0; for (let i = 0; i < 700 && !(t.s.p.ground && t.s.time > .3); i++) t.tick(1 / 60); run(12, 'the start of room ' + (r + 1)); for (let i = 0; i < 6; i++) { t.s.p.yaw += 1.05; t.draw(); } note('looking around in room ' + (r + 1)); for (const [i, yaw] of r === 12 ? [[0, .5], [1, -.5]] : [[0, 1.47], [1, -1.2]]) { t.s.p.yaw = yaw; run(2, 'turning around'); t.fire(i); run(i ? 60 : 24, `door ${i + 1} in room ${r + 1}`); } const s = t.s, A = s.portals[0]; if (!A) { out.push('no door in room ' + (r + 1)); continue; } for (const d of [.2, .03, .01]) { s.p.e = S.add(A.c, S.add(S.mul(A.n, d), [0, .6, 0])); s.p.yaw = Math.atan2(A.n[0], A.n[2]); s.p.v = [0, 0, 0]; t.draw(); note(`${d} m from a door`); } }
+    return out; }, rooms);
+  console.log(late.length ? 'FAIL' : 'ok  ', `no shader is late in room ${rooms.map(r => r + 1).join(', ')}`, late.join(', ')); if (late.length || q.errs.length) { console.log(q.errs.slice(0, 4)); process.exitCode = 1; } await q.b.close();
+}
+done();

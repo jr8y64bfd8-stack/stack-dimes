@@ -63,7 +63,7 @@ export let LV = null, SOLIDS = [];
 let FIXED = []; // glass, jelly, pads, seesaws and Flop: you bump into them, and a portal can't go on them
 let WIDE = null; // the big world outside: everything sorted into squares, so each question only looks at what's close by
 export function enter(n) {
-  LV = typeof n === 'number' ? LEVELS[n] : n; SOLIDS = solidsOf(LV); LV.pads ||= []; LV.hot ||= []; LV.rugs ||= []; LV.crack0 ||= LV.crack || []; LV.crack = [...LV.crack0]; LV.bangs ||= []; LV.shy = [LV.hall, LV.lobby, LV.chute].filter(Boolean); LV.low ??= LV.air ? Math.min(...LV.air.map(a => a.min[1])) - 4 : -14; for (const j of LV.jelly || []) j.jelly = true; for (const c of LV.crack) { c.crack = true; c.gone = false; c.tink = 0; const w = [0, 1, 2].map(i => c.max[i] - c.min[i]); c.ax = w.indexOf(Math.min(...w)); } for (const k of LV.bangs) { k.bang = true; k.on = false; k.tink = 0; k.ax = k.n.findIndex(v => Math.abs(v) > 0.5); } for (const g of LV.glass || []) g.pane = true; for (const b of LV.bars || []) b.thin = true; // (bars stop you and the blocks. A shot fits between them)
+  LV = typeof n === 'number' ? LEVELS[n] : n; SOLIDS = solidsOf(LV); LV.pads ||= []; LV.hot ||= []; LV.rugs ||= []; LV.crack0 ||= LV.crack || []; LV.crack = [...LV.crack0]; LV.bangs ||= []; LV.shy = [LV.hall, LV.lobby, LV.chute].filter(Boolean); LV.low ??= LV.air ? Math.min(...LV.air.map(a => a.min[1])) - 4 : -14; for (const j of LV.jelly || []) j.jelly = true; for (const c of LV.crack) { c.crack = true; c.gone = false; c.tink = 0; const w = [0, 1, 2].map(i => c.max[i] - c.min[i]); c.ax = w.indexOf(Math.min(...w)); } for (const k of LV.bangs) { k.bang = true; k.on = false; k.tink = k.hit = 0; k.ax = k.n.findIndex(v => Math.abs(v) > 0.5); } for (const g of LV.glass || []) g.pane = true; for (const b of LV.bars || []) b.thin = true; // (bars stop you and the blocks. A shot fits between them)
   for (const P of LV.pads) P.zone = { min: P.min, max: [P.max[0], P.max[1] + 0.32, P.max[2]] }; // what counts as on it
   for (const P of LV.pads) P.deep = { soft: true, min: [P.min[0], P.min[1] - 0.6, P.min[2]], max: P.max }; // (a pad reaches down into the floor for loose boxes, so nothing can sink between the two)
   LV.rides = (LV.saws || []).map(makeSaw);
@@ -184,13 +184,15 @@ function leaveHole(s, k, c, who) {
 
 // ---------- broken machines ----------
 // A departure board, a vending machine, a fuse box. They work again once something slams into them, you or a block. need: how hard, in m/s.
-// soft: it swings out of the way. gives: what was stuck inside comes out
+// soft: it swings out of the way. gives: what was stuck inside comes out. hits: how many it takes. Every one but the last throws you back
 function ram(s, c, half, v, dt, who, b) {
   if (!LV.bangs.length || len(v) < 2) return false; const m = { min: [0, 1, 2].map(i => c[i] - half[i] - 0.03 + Math.min(0, v[i] * dt)), max: [0, 1, 2].map(i => c[i] + half[i] + 0.03 + Math.max(0, v[i] * dt)) };
   for (const k of LV.bangs) {
-    if ((k.on && k.soft) || !overlaps(m, k)) continue; const hard = k.soft ? Math.abs(v[k.ax]) : -v[k.ax] * k.n[k.ax]; if (hard < 2) continue;
+    if ((k.on && k.soft) || !overlaps(m, k)) continue; const over = k.soft && v[1] < 0 && c[1] - half[1] > k.max[1] - 0.3, hard = over ? -v[1] : k.soft ? Math.abs(v[k.ax]) : -v[k.ax] * k.n[k.ax]; if (hard < 2) continue; // (over: you came down on top of it)
     if (k.on || hard < (k.need || 3.2)) { if (!(k.tink > s.time)) { k.tink = s.time + 0.5; s.events.push({ k: 'clunk', v: hard, box: k, who, b, at: [...c] }); } continue; }
-    k.on = true; if (k.soft) drop(k); s.padOn = allOn(s); s.bodies.forEach(wake); s.events.push({ k: 'bang', v: hard, box: k, who, b, at: [...c], all: s.padOn });
+    // more than one hit: the first ones throw you back. The last one from behind swings open under your hands, and out you go
+    if (k.hits > 1 && k.tink > s.time) continue; if (++k.hit < (k.hits || 1)) { k.tink = s.time + 0.45; const way = Math.sign(over ? k.n[k.ax] : -v[k.ax]); v[k.ax] = way * clamp(hard * 1.15, 3, 5.6); v[1] = Math.max(v[1], 3); s.events.push({ k: 'half', v: hard, box: k, who, b, at: [...c] }); return false; }
+    k.on = true; if (k.soft) { drop(k); if (v[k.ax] * k.n[k.ax] > 0 && !over) { v[k.ax] = k.n[k.ax] * 7; v[1] = 3.4; if (who === 'you') s.p.ground = false; } } s.padOn = allOn(s); s.bodies.forEach(wake); s.events.push({ k: 'bang', v: hard, box: k, who, b, at: [...c], all: s.padOn });
     if (k.gives) for (const o of s.bodies) if (o.it?.inside === LV.bangs.indexOf(k) && o.hid) { o.hid = o.off = false; o.c = [...k.out]; o.home = [...k.out]; o.good = [...k.out]; o.v = add(mul(k.n, 2.6), [0, 2.4, 0]); o.w = [3, 1, 2]; wake(o); s.events.push({ k: 'out', who: o.name, b: o }); }
     return !!k.soft;
   }
@@ -607,7 +609,7 @@ function stepPlayer(s, inp, dt) {
   p.e[1] += r.d;
   const was = p.ground; p.ground = false;
   if (r.hit && p.v[1] < 0 && r.box.jelly) {
-    const v = -p.v[1]; p.v[1] = clamp(v * 0.91, 5.2, 24); fling(p, r.box); s.ride = r.box.to ? r.box : null; p.air = 1; s.events.push({ k: 'boing', v, box: r.box, who: 'you' }); const dip = Math.min(0.55, v * 0.03, p.h * 0.4); p.h -= dip; p.e[1] -= dip;
+    const v = -p.v[1]; p.v[1] = clamp(v * 0.91, 5.2, r.box.most || 24); fling(p, r.box); s.ride = r.box.to ? r.box : null; p.air = 1; s.events.push({ k: 'boing', v, box: r.box, who: 'you' }); const dip = Math.min(0.55, v * 0.03, p.h * 0.4); p.h -= dip; p.e[1] -= dip;
   } else if (r.hit && r.by && p.v[1] > 2.5) { // coming up under something loose: it goes flying, you don't stop
     r.by.v = [r.by.v[0] + (Math.random() - 0.5) * 3, p.v[1] * 0.85, r.by.v[2] + (Math.random() - 0.5) * 3]; r.by.w = [Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4]; wake(r.by); s.events.push({ k: 'bonk', who: r.by.name }); p.v[1] *= 0.85;
   } else if (r.hit) {

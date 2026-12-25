@@ -14,6 +14,11 @@ const TRAIN = text => ({ do: 'go', text, at: () => mid(S.LV.goal), done: s => s.
 // hands full: every tap throws him, so put him down first
 const FREE = { do: 'drop', text: 'Hands full, so no doors. Press Drop', at: () => null, done: s => !s.held };
 
+const board = () => S.LV?.bangs?.[0] || {}, again = () => !!board().hit, up = s => feet(s) > 6.9 && s.p.e[2] < -4.1; // (again: it has had its first hit. up: you're on the platform behind it)
+// falling, and it won't be on the gum, or up on the platform
+const drops = (s, y) => { const v = s.p.v, t = (v[1] + Math.sqrt(Math.max(0, v[1] ** 2 + 2 * S.T.gravity * (feet(s) - y)))) / S.T.gravity; return [s.p.e[0] + v[0] * t, s.p.e[2] + v[2] * t]; };
+const missing = s => { const [x, z] = drops(s, .55); return (Math.abs(x) > 2.5 || z < -.6 || z > 4.6) && !(feet(s) > 7 && drops(s, 7)[1] < -4.1); };
+
 export const STEPS = {
   'Mind the gap': [LOOK, WALK,
     { do: 'door', text: 'Tap the wall over there. That makes a door', at: () => [-2.5, 1.07, -11], done: s => has(s, p => p.c[2] < -6) },
@@ -45,22 +50,25 @@ export const STEPS = {
     { do: 'into', if: boxed, text: 'Out you go', at: s => find(s, p => floor(p) && over(p)), done: s => !boxed(s) },
     TRAIN('The scale opens the train. Go')],
   'Boing': [
-    { do: 'steer', text: 'Stay over the gum', at: () => [0, .55, 2], if: s => !s.p.ground && !S.LV.bangs[0].on && s.p.v[1] < -3 && s.p.e[1] > 3 && s.p.e[2] > -4, done: () => false },
-    { do: 'fly', text: 'Push toward the red ring and fly into it', at: () => [0, 8.7, -4.4], if: (s, c) => c.flying && !S.LV.bangs[0].on && s.p.e[2] > -4.2, done: () => S.LV.bangs[0].on },
-    { do: 'door', text: 'Big drop, big bounce. Put a door on the ceiling over the gum', at: () => [0, 14, 2], late: 1.5, done: s => has(s, p => roof(p) && Math.abs(p.c[0]) < 2.4) || S.LV.bangs[0].on },
-    { do: 'door', text: 'And one on the floor', at: s => [s.p.e[0] < 0 ? -3.7 : 3.7, 0, clamp(s.p.e[2], -2.5, 4.5)], late: 1.5, done: s => (has(s, p => roof(p) && Math.abs(p.c[0]) < 2.4) && has(s, p => floor(p) && p.c[1] < .3)) || S.LV.bangs[0].on },
-    { do: 'into', text: 'Step in. On the way back up, fly into the board', at: s => find(s, p => floor(p) && p.c[1] < .3), done: () => S.LV.bangs[0].on },
+    { do: 'steer', text: 'Stay over the gum', at: () => [0, .55, 2], if: s => !s.p.ground && s.p.v[1] < -3 && s.p.e[1] > 3 && s.time > board().tink + 1 && missing(s), done: () => false },
+    { do: 'fly', text: () => (board().on ? 'Fly in there' : again() ? 'There it is again. Fly into it' : 'Push toward the red ring and fly into it'), at: () => [0, 8.7, -4], if: (s, c) => c.flying && s.p.e[2] > -3.9, done: () => false },
+    { do: 'back', if: (s, c) => up(s) && c.close && !board().on, text: 'Too close. Take a few steps back first', at: () => [0, 7.1, -6.5], done: () => false },
+    { do: 'ram', if: up, text: () => (again() ? 'Five minutes is not now. Again' : 'You are in. The train is waiting for that board. Run into it'), at: () => [0, 8.7, -4.1], done: () => board().on },
+    { do: 'door', text: () => (board().on ? 'It says NOW, and you are down here. Put a door on the ceiling over the gum' : again() ? 'It wants one more. For a big drop, put a door on the ceiling over the gum' : 'Big drop, big bounce. Put a door on the ceiling over the gum'), at: () => [0, 14, 2], late: 1.5, done: s => has(s, p => roof(p) && Math.abs(p.c[0]) < 2.4) || (board().on && up(s)) },
+    { do: 'door', text: 'And one on the floor', at: s => [s.p.e[0] < 0 ? -3.7 : 3.7, 0, clamp(s.p.e[2], -2.5, 4.5)], late: 1.5, done: s => (has(s, p => roof(p) && Math.abs(p.c[0]) < 2.4) && has(s, p => floor(p) && p.c[1] < .3)) || (board().on && up(s)) },
+    { do: 'into', text: () => (board().on ? 'Step in, and push forward on the way back up' : again() ? 'Step in and do that again' : 'Step in. On the way back up, fly into the board'), at: s => find(s, p => floor(p) && p.c[1] < .3), done: s => board().on && up(s) },
     { do: 'go', text: 'It says NOW. Better hurry', at: () => mid(S.LV.goal), done: s => s.won }]
 };
 
 export class Coach {
   // left: is the walking thumb the right one?
   constructor({ left = false } = {}) { this.left = left; this.list = null; }
-  start(s, on = true) { this.s = s; this.list = (on && STEPS[S.LV.name]) || null; this.turned = 0; this.walked = 0; this.landed = !S.LV.drop; this.did = new Set(); this.i = -1; this.t = 0; this.down = false; this.flying = false; this.was = null; }
+  start(s, on = true) { this.s = s; this.list = (on && STEPS[S.LV.name]) || null; this.turned = 0; this.walked = 0; this.landed = !S.LV.drop; this.did = new Set(); this.i = -1; this.t = 0; this.down = false; this.flying = this.close = false; this.was = null; }
   stop() { this.list = null; }
   // turned: how far the view moved, in radians
   frame(dt, turned = 0) {
-    const { s, list } = this; if (!list) return; this.turned += Math.abs(turned); const e = s.p.e; if (this.was && s.p.ground) this.walked += Math.min(.3, Math.hypot(e[0] - this.was[0], e[2] - this.was[2])); this.was = [...e]; if (s.p.ground || s.time > 2.6) this.landed = true; if (s.pads[0]?.on) this.down = true; if (!s.p.ground && s.p.v[1] > 13) this.flying = true; else if (s.p.ground || (s.p.v[1] < -2 && e[1] < 8)) this.flying = false; // (flying: on the way up from a big bounce)
+    const { s, list } = this; if (!list) return; this.turned += Math.abs(turned); const e = s.p.e; if (this.was && s.p.ground) this.walked += Math.min(.3, Math.hypot(e[0] - this.was[0], e[2] - this.was[2])); this.was = [...e]; if (s.p.ground || s.time > 2.6) this.landed = true; if (s.pads[0]?.on) this.down = true; if (s.p.ground) this.flying = false; else if (s.p.v[1] > 8) this.flying = feet(s) + s.p.v[1] ** 2 / (2 * S.T.gravity) > 7.6; // (flying: this bounce is big enough to get you up there)
+    if (up(s) && !board().on) { if (e[2] > -4.8 && Math.abs(s.p.v[2]) < 1 && s.time > board().tink + .5) this.close = true; else if (e[2] < -5.7) this.close = false; } else this.close = false; // (close: leaning on the board, where nothing will ever happen)
    
     let i = -1; if (this.landed && !s.won && !(s.burn > 0)) i = list.findIndex((k, n) => { if (k.if && !k.if(s, this)) return false; if (k.once && this.did.has(n)) return false; const ok = k.done(s, this); if (ok) this.did.add(n); return !ok; });
     if (i !== this.i) { this.i = i; this.t = 0; } else this.t += dt;

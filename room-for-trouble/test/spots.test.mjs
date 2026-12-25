@@ -34,7 +34,19 @@ test('a portal never slides through anything, and never opens outside the room',
     } } return shots + ' portals';
 });
 
+test('no doors in the train, in the corridor to it, or up the shaft you fell out of', () => {
+  let shots = 0, zones = 0; for (let n = 0; n < LEVELS.length; n++) { const L = LEVELS[n], s = S.newState(n); dice(SEED * 41 + n); for (const k of ['hall', 'lobby', 'chute']) { const Z = L[k]; if (!Z) continue; zones++; for (let i = 0; i < (QUICK ? 60 : 300); i++) {
+    const o = [0, 1, 2].map(q => rnd(Z.min[q] + .35, Z.max[q] - .35)); if (S.inSolid(o)) continue; stand(s, o); s.portals = [null, null]; const a = S.aim(s, 0, o, dir()); if (!a.hit || !S.inside(a.hit.p, Z, .03)) continue; shots++; assert(!a.spot || !S.inside(S.add(a.spot.c, S.mul(a.spot.n, .05)), Z), `stop ${n + 1}, ${L.name}: a door in the ${k} at ${f1(a.spot?.c || o)}`); } } }
+  assert(zones > 30 && shots > zones * 25, `${zones} places, ${shots} shots`); return `${zones} places, ${shots} shots`;
+});
+
 test('16 the strip under the second ledge does not open a hole in the wall', () => { const s = S.newState(15), o = [8.7, 3.86, -2.3]; stand(s, o); const a = S.aim(s, 0, o, S.norm([.39, .899, .198])); assert(a.hit && a.hit.n[1] < -.9, 'this shot should land on the underside of the strip'); assert(!a.spot, a.spot && 'it opened at ' + f1(a.spot.c)); });
+
+// no stop has one of these (station.test makes sure), so this is a room of its own
+test('a slot exactly as wide as a door still counts as a place for one', () => {
+  const box = (...v) => ({ min: v.slice(0, 3), max: v.slice(3) }), room = x => ({ name: 'A slot', start: [0, 0, 3, 0], air: [box(-4, 0, -4, 4, 5, 4)], add: [box(x - .25, 0, -4, x, 5, -3.8), box(x + S.T.portalW, 0, -4, x + S.T.portalW + .25, 5, -3.8)], hall: box(9, 0, 9, 10, 1, 10), goal: box(9, 0, 9, 10, 1, 10), say: [], hints: [] });
+  dice(SEED); for (let i = 0; i < 60; i++) { const x = rnd(-3, 1.5), s = S.newState(room(x)), p = [x + rnd(.05, S.T.portalW - .05), rnd(.2, 4.6), -4], k = S.takes(s, p, [0, 0, 1]); assert(k, `nothing at ${f1(p)}, the slot starts at ${x.toFixed(3)}`); assert(Math.abs(k.c[0] - x - S.T.portalW / 2) < .006, 'not in the slot: ' + f1(k.c)); }
+});
 
 test('it still slides past a rail', () => { const s = S.newState(2), o = [.4, 8.5, .05]; stand(s, o); const a = S.aim(s, 0, o, S.norm([0, 1, -.05])); assert(a.spot, 'nothing opened'); assert(S.len(S.sub(a.spot.c, a.hit.p)) > .6, 'it did not have to slide'); return `${f1(a.hit.p)} to ${f1(a.spot.c)}`; });
 

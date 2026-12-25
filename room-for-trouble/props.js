@@ -35,7 +35,7 @@ function cracks() {
   for (const [cx, cy, n, R] of [[250, 230, 13, 330], [120, 400, 7, 130], [420, 110, 7, 120]]) {
     const arms = Array.from({ length: n }, (_, i) => { const a = (i + r() * .6) / n * 6.283, p = [[cx, cy]]; let x = cx, y = cy, b = a; for (let k = 0; k < 7; k++) { b = a + (r() - .5) * .7; x += Math.cos(b) * R / 7 * (.7 + r() * .6); y += Math.sin(b) * R / 7 * (.7 + r() * .6); p.push([x, y]); } return p; });
     const line = (p, w, o) => { g.strokeStyle = `rgba(255,255,255,${o})`; g.lineWidth = w; g.beginPath(); p.forEach((v, i) => i ? g.lineTo(...v) : g.moveTo(...v)); g.stroke(); };
-    arms.forEach(p => { line(p, 3.4, .95); line(p.map(([x, y]) => [x + 2, y + 2]), 1.5, .5); }); for (const k of [1, 2, 4]) arms.forEach((p, i) => { if (r() < .82) line([p[k], arms[(i + 1) % n][k]], 2, .75); }); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); arms.forEach((p, i) => i ? g.lineTo(...p[1]) : g.moveTo(...p[1])); g.fill();
+    arms.forEach(p => { line(p, 3.4, .95); line(p.map(([x, y]) => [x + 2, y + 2]), 1.5, .5); }); for (const k of [1, 2, 4]) arms.forEach((p, i) => { if (r() < .82) line([p[k], arms[(i + 1) % n][k]], 2, .75); }); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); arms.forEach((p, i) => i ? g.lineTo(...p[1]) : g.moveTo(...p[1])); g.fill();
   }
   web = new THREE.CanvasTexture(c); web.colorSpace = THREE.SRGBColorSpace; web.wrapS = web.wrapT = THREE.RepeatWrapping; return web;
 }

@@ -500,6 +500,7 @@ function react() {
     if (e.k === 'tink') { snd.play('tink', Math.min(1, e.v / 12)); if (box) say(e.who, 'tink', false, e.b); if (e.box.need) { panes.forEach(m => m.k === e.box && m.hit(e.lamps)); for (let i = 0; i < e.lamps; i++) snd.play('lamp', i); shout = `${['No lamps', 'One lamp', 'Two lamps', 'Three lamps', 'Four lamps'][e.lamps]}. It takes five`; shoutT = 2.4; } }
     if (e.k === 'smash' && e.kind) { const box2 = e.kind === 'boxes'; snd.play(box2 ? 'crunch' : 'rip', v); rip(e.box, e.at, e.dir, e.v, box2 ? [0xc99a5b, 0xb98a4e, 0xd6aa6c] : undefined, box2 ? 2.2 : 1); if (e.who === 'you') { feel.dip = 1; if (e.kind !== 'sheet') { kick += 10; shout = pick(SAY.you.smash); shoutT = 1.6; } } else if (box) say(e.who, 'smash', true, e.b); }
     if (e.k === 'bang') { snd.play('bang', v); snd.play({ board: 'flaps', vend: 'vend', fuse: 'fuse' }[e.box.look]); feel.dip = 1; if (e.who === 'you') kick += 9; if (e.all) { snd.play('door'); wide = true; } poof(e.at, 0xffe9a8, 14); }
+    if (e.k === 'half') { snd.play('bang', v * .7); snd.play('flaps'); if (e.who === 'you') { feel.dip = 1; kick += 7; } poof(e.at, 0xffe9a8, 9); }
     if (e.k === 'clunk') { snd.play('clunk', v); if (e.who === 'you') { shout = 'Harder. Take a run at it'; shoutT = 1.8; } } if (e.k === 'out') { poof(e.b.c, 0xfff3dc, 18); say(e.who, 'out', true, e.b); }
     if (e.k === 'smash' && !e.kind) { snd.play('smash'); shatter(e.box, e.at, e.dir, e.v); if (e.who === 'you') { feel.dip = 1; kick += 12; shout = pick(SAY.you.smash); shoutT = 1.8; } else if (box) say(e.who, 'smash', true, e.b); }
     if (e.k === 'slam') { snd.play('slam', Math.min(1, e.v / 18)); rides.forEach(m => m.q.at === e.at && m.hit()); poof(S.add(e.at, [0, .3, 0]), 0xe3cd9f, 12); }
@@ -642,15 +643,15 @@ function load(n) { // walk into a room, or outside
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
 const ready = new Set(); function rehearse() {
-  R.compile(scene, lens); R.compile(handScene, handCam); for (const c of cutScene) R.compile(c, lens); // (whatever's there and can't be seen yet)
-  const kind = S.LV.wide ? 'outside' : dressed ? 'stop' : 'room'; if (ready.has(kind)) return; ready.add(kind);
+  R.compile(scene, lens); // (whatever this place has that nobody can see yet: a billboard behind you, the next door)
+  const kind = S.LV.wide ? 'outside' : dressed ? 'stop' : 'room'; if (ready.has(kind)) return; ready.add(kind); R.compile(handScene, handCam); for (const c of cutScene) R.compile(c, lens);
   const up = s.p.e; s.p.e = [up[0], up[1] - (S.LV.drop || 0), up[2]]; // (some stops start you high up in a shaft. This is about the room)
   const f = S.norm(flat(S.forward(s))), n = S.mul(f, -1), u = [0, 1, 0], r = S.cross(u, n), at = (a, b) => S.add(s.p.e, S.add(S.mul(f, b), S.mul(r, a))), was = [s.portals, s.fly, live, depthMax];
   s.portals = [-.7, .7].map(a => ({ c: at(a, 2.4), n, u, r, t: 1 })); s.fly = [{ which: 0, t: .1, T: .3, d: f, from: at(0, 1), to: at(0, 3) }]; live = []; puff(at(0, 1), f, 0xffffff); moveBits(0); for (let i = 0; i < 4; i++) doors.live(s, .3); basis(s.portals[0], 1, ghost.matrix); ghost.visible = true;
   depthMax = 0; draw(); depthMax = was[3]; draw(); cuts[0].material = noseMat; R.render(cutScene[0], cams[0]); // once with something in the way of both, once looking through them, and once with your nose at one
   [s.portals, s.fly, live, depthMax] = was; s.p.e = up; ghost.visible = false; moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
 }
-let named = false; function nameIt() { named = true; $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); }
+let named = false; function nameIt() { named = true; $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
 const restart = () => { if (room === OUT) { bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
 // the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
 function bankWin() { const nm = LEVELS[room].name; saved.best[nm] = Math.min(saved.best[nm] ?? Infinity, s.time); saved.last = Math.min(LEVELS.length - 1, room + 1); save(); }
