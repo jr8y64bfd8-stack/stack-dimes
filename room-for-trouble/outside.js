@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import * as S from './sim.js';
 import { part, grp, bit, mir, dye, Pool } from './parts.js';
 import { RING, BIG, BELL, lostOnes, homeCount } from './world.js';
+import { makeJudges, makeBoards } from './folk.js';
 
 const PARTY = [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff, 0xffa04d, 0x7fc8ff];
-export function makeOutside(W, st) {
+export function makeOutside(W, st, talk = () => 0) {
   const g = new THREE.Group(), glow = new Pool(st(new THREE.MeshBasicMaterial()), 420), lights = new THREE.Group(); glow.mesh.castShadow = glow.mesh.receiveShadow = false; glow.mesh.frustumCulled = false;
 
   const air = W.balloons.map((c, i) => { const k = PARTY[i % PARTY.length], m = bit(g, [[0, 0, 0, 1.02, .84, 1.02, k], [0, 0, 0, .8, 1.16, .8, k], [0, .02, 0, .84, .84, .84, k], [-.3, .28, .3, .2, .24, .2, 0xffffff], [0, -.66, 0, .18, .16, .18, k], [0, -1.35, 0, .035, 1.3, .035, 0xfff3dc]], ...c); m.at = c; return m; });
@@ -26,13 +27,13 @@ export function makeOutside(W, st) {
   const fins = [-1, 1].map(k => { const f = grp(spine[1], k * 6, -3, -3); bit(f, [[k * 3.6, 0, 0, 7.5, .9, 4.2, BD], [k * 8.4, 0, -1.4, 3.6, .7, 3, BL]]); return f; }), fluke = [-1, 1].map(k => { const f = grp(spine[6], 0, 0, -4.4); bit(f, [[k * 3, 0, -1, 6, .6, 3.6, BD], [k * 6.6, 0, -2.6, 2.6, .5, 2.8, BL]]); return f; });
 
   // a light in the sky over every block that's still lost, while they're calling back
-  const beamMat = st(new THREE.MeshBasicMaterial({ color: 0xffb566, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })), beams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), beamMat, 12); beams.frustumCulled = false; beams.count = 0; beams.renderOrder = 6;
+  const beamMat = st(new THREE.MeshBasicMaterial({ color: 0xffb566, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })), beams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), beamMat, W.seats.length); beams.frustumCulled = false; beams.count = 0; beams.renderOrder = 6;
   // and one over the seats while you're carrying somebody, so you know which way home is
   const homeMat = st(new THREE.MeshBasicMaterial({ color: 0x7ff0d8, transparent: true, opacity: .34, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })), home = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), homeMat); home.renderOrder = 6; home.frustumCulled = false; home.visible = false; let glowing = 0;
   // an empty seat has the outline of a block on it
   const E = .27, bars = []; for (const a of [-E, E]) for (const b of [-E, E]) bars.push([a, b, 0, .035, .035, E * 2 + .035, 0xfff3dc], [a, 0, b, .035, E * 2, .035, 0xfff3dc], [0, a, b, E * 2, .035, .035, 0xfff3dc]);
   const empty = W.seats.map(c => bit(g, bars, ...c));
-  const seats = W.seats.map((c, i) => { const k = i & 1 ? 0xe0a52e : 0xd9722e; bit(g, [[0, -.07, -.4, .76, .52, .07, k], [0, -.29, 0, .5, .05, .5, 0x3a3e40]], ...c); return bit(g, [[0, -.262, 0, .78, .07, .78, k]], ...c); }), M = new THREE.Matrix4(), v = new THREE.Vector3(), V = new THREE.Vector3(), q = new THREE.Quaternion(), wave = part([[0, 0, 0, 1, .12, .12, 0xffe08a], [0, 0, 0, .12, .12, 1, 0xffe08a]]), rim = [0, 1, 2, 3].map(() => { const m = part([[0, 0, 0, 1, .14, .14, 0xffe08a]]); lights.add(m); return m; }); let ding = 9, blink = 3;
+  const seats = W.seats.map((c, i) => { const k = i & 1 ? 0xe0a52e : 0xd9722e; bit(g, [[0, -.07, -.4, .76, .52, .07, k], [0, -.29, 0, .5, .05, .5, 0x3a3e40]], ...c); return bit(g, [[0, -.262, 0, .78, .07, .78, k]], ...c); }), M = new THREE.Matrix4(), v = new THREE.Vector3(), V = new THREE.Vector3(), q = new THREE.Quaternion(), wave = part([[0, 0, 0, 1, .12, .12, 0xffe08a], [0, 0, 0, .12, .12, 1, 0xffe08a]]), rim = [0, 1, 2, 3].map(() => { const m = part([[0, 0, 0, 1, .14, .14, 0xffe08a]]); lights.add(m); return m; }); let ding = 9, blink = 3; const judges = makeJudges(g), boards = makeBoards(lights);
   return {
     g, lights, glow, beams, home, ring() { ding = 0; },
     live(dt, s, t) {
@@ -47,7 +48,7 @@ export function makeOutside(W, st) {
       const full = homeCount(s); empty.forEach((m, i) => { m.visible = i >= full && !s.bodies.some(b => b.ride?.n === i + 1); });
       glowing += ((s.held?.it?.lost ? 1 : 0) - glowing) * Math.min(1, dt * 5); home.visible = glowing > .02; if (home.visible) { const far = Math.hypot(e[0], e[2] + 5), w = 5 + far * .012 + Math.sin(t * 2.4) * .3; home.position.set(0, 1.5, -7); home.scale.set(w, 190, w); homeMat.opacity = .34 * glowing * Math.min(1, Math.max(.15, (far - 6) / 14)); }
       seats.forEach((m, i) => dye(m, o.call > 0 ? 0xffd23f : i & 1 ? 0xe0a52e : 0xd9722e));
-      lights.updateMatrixWorld(true); glow.fill(lights);
+      judges(dt, s, t, talk('duck')); boards(s); lights.updateMatrixWorld(true); glow.fill(lights);
     }
   };
 }

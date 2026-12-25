@@ -54,8 +54,20 @@ export const LINES = {
   // stuck: the second half is one of the stop's own hints
   stuck: ['A passenger has asked for help.|It was not you, but:', 'We do not give advice.|Off the record:', 'Kevin left a note about this one.|It says:', 'Last time I say this.|Until next time:'],
   win: ['Mind the gap.|Also mind the other gap.', 'Doors closing.|The ones we made, anyway.', 'Thank you for riding with us.|You had no choice.', 'This train is not on the map.|The map is not on speaking terms.', 'You have left a hole in our station.|Several, actually.'],
+  // once Kevin has been to his escalator (outside), nobody is five minutes away anymore
+  after: ['Kevin has fixed the escalator.|I had forty more of those jokes.', 'The escalator is working.|Please stop asking me how.', 'Kevin is on his way home.|He will be there in 47 years.', 'It has been five minutes.|He did it. He actually did it.'],
   quick: ['That was fast.|I had a whole speech.', 'Already?|I was still clearing my throat.'],
   end: ['That was the last stop.|I do not know what I do now.|Hello?']
+};
+// Outside she only talks to whoever is on the roof of the express. One line for each place it goes by, in case somebody asks for a tour
+export const TOUR = {
+  roof: ['Somebody is on the roof.|We can hear your shoes.', 'There is no ticket for the roof.|Please hold on to nothing.', 'The roof is closed to passengers.|Hello, passenger.'],
+  whack: ['The express has hit a passenger.|The express is fine.', 'Please stay off the track.|And out of the windshield.'],
+  fixed: ['The escalator is working again.|We are all very confused.'],
+  'Home': ['That was the last stop.|We did not stop.'], 'The Needle': ['The tall one is The Needle.|People jump off it. On purpose.'], 'Track 2': ['This is Track 2.|There is no Track 1.'], 'The Lower Deck': ['Down there is The Lower Deck.|It used to be higher.'],
+  'The Deep End': ['The Deep End is open for swimming.|It is not water.'], 'The Twins': ['Those are The Twins.|They are not speaking.'], 'Goat Rock': ['Please do not wave at Goat Rock.|They charge.'], "Tiny's Place": ["Tiny's Place. Very exclusive.|Nobody has ever been in."],
+  'The Big Block': ['Please keep your voice down.|He thinks we are a mosquito.'], 'The Greenhouse': ['No throwing stones at The Greenhouse.|Or blocks. Or yourself.'], 'The Car Wash': ['The Car Wash, on laundry day.|Mind the underpants.'], 'The Well': ['Below us is The Well.|How far below, nobody has said.'],
+  'The Escalator': ['The escalator is out of order.|Kevin is five minutes away.'], 'The Court': ['The Court. Home team: nobody.|They are winning.']
 };
 // how soon she may speak again, in seconds, and which things she'd interrupt herself for
 const REST = 11, LOUD = new Set(['board', 'half', 'vend', 'fuse', 'ding', 'paper', 'win', 'quick', 'end', 'enter']);
@@ -64,7 +76,8 @@ export class Announcer {
   // seen: what she has said since the game started, so a list runs out before it starts over
   constructor(seen = {}, dice = Math.random) { this.seen = seen; this.dice = dice; this.on = true; this.start(null); }
   start(s) { this.s = s; this.now = null; this.next = s ? { k: 'enter', wait: S.LV?.drop ? .25 : 2.7 } : null; this.rest = 0; this.still = 0; this.walls = 0; this.hops = 0; this.told = 0; this.t = 0; this.burnt = 0; this.shots = 0; }
-  pick(k) { // the next one from a list, in an order nobody can guess, without repeats
+  pick(k) { const text = this.draw(k); return this.fixed && k !== 'after' && k !== 'half' && /five minutes away|is five minutes|Kevin says five/i.test(text || '') ? this.draw('after') : text; }
+  draw(k) { // the next one from a list, in an order nobody can guess, without repeats
     const list = k === 'enter' ? LINES.enter[S.LV.name] : LINES[k]; if (!list) return null; const id = k === 'enter' ? 'enter ' + S.LV.name : k; let left = this.seen[id]; if (k === 'enter') { const n = this.seen[id] = (this.seen[id] ?? -1) + 1; return list[n % list.length]; }
     if (!left?.length) { const last = left?.last; left = list.map((_, i) => i); for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(this.dice() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; } if (left.length > 1 && left.at(-1) === last) left.unshift(left.pop()); this.seen[id] = left; } const i = left.pop(); left.last = i; return list[i];
   }
@@ -77,9 +90,11 @@ export class Announcer {
     if (e.k === 'ding') this.say('ding', '', 1.4); if (e.k === 'ouch' && this.burnt++ % 2 === 0) this.say('burn', '', 1.3); if (e.k === 'boing' && e.who === 'you') { if (++this.hops % 7 === 0) this.say('gum', '', .2); } if (e.k === 'land' || e.k === 'win') this.hops = 0; if (e.k === 'slapped' && !e.who) this.say('fling', '', .9);
     if (e.k === 'shoot' && ++this.shots % 26 === 25) this.say('paint'); if (e.k === 'warp' && s.trips % 12 === 9) this.say('loop', '', .1); if (e.k === 'win') { this.now = null; this.next = null; this.say(S.LV.name === 'Moving day' ? 'end' : s.time < 12 ? 'quick' : 'win', '', .35); }
   }
+  // outside. She waits for nobody, but she does finish her sentence
+  tell(k) { const list = TOUR[k]; if (!this.on || !list || this.now) return false; const id = 'tour ' + k, n = this.seen[id] = (this.seen[id] ?? -1) + 1; this.now = timing(k, list[n % list.length]); return true; }
   // busy: somebody else is explaining something right now, so she waits
   tick(dt, { busy = false, moving = true } = {}) {
-    const s = this.s; if (!s) return; this.t += dt; this.rest = Math.max(0, this.rest - dt); this.still = moving ? 0 : this.still + dt;
+    const s = this.s; if (!s) { if (this.now && (this.now.t += dt) > this.now.T) this.now = null; return; } this.t += dt; this.rest = Math.max(0, this.rest - dt); this.still = moving ? 0 : this.still + dt;
     if (this.now) { const n = this.now; n.t += dt; if (n.t > n.T) { this.now = null; this.rest = REST; } return; }
     if (this.next) { if (busy && this.next.k !== 'enter' && !LOUD.has(this.next.k)) { this.next = null; return; } if ((this.next.wait -= dt) > 0) return; const { k, extra } = this.next; this.next = null; const text = this.pick(k); if (text) this.now = timing(k, extra ? text + '|' + extra : text); return; }
     if (busy || this.rest > 0 || s.won) return; const hints = S.LV.hints || [];

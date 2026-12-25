@@ -1,6 +1,6 @@
 # Audit brief: Room for Trouble
 
-For whoever didn't build it. Claude wrote this game in two days and tested it with bots, so assume Claude missed something. The owner has played the 25 rooms and free roam in their new look, and loves it. It plays better sideways, he says. He hasn't reported back on what's new since: the stars, buttons instead of taps, drips and trains instead of music in the rooms, and floating jumps with the ray gun outside.
+For whoever didn't build it. Claude wrote this game in two days and tested it with bots, so assume Claude missed something. The owner has played the 25 rooms and free roam in their new look, and loves it. It plays better sideways, he says. He hasn't reported back on what's new since: the stars, buttons instead of taps, drips and trains instead of music in the rooms, floating jumps with the ray gun outside, and five new places out there.
 
 It has been through this once: [Codex's review](../docs/audits/2026-12-24-codex-room-for-trouble.md) and [what was done about it](../docs/audits/2026-12-24-claude-room-for-trouble.md). Both give away how some rooms are solved, so read them after you've played.
 
@@ -12,7 +12,7 @@ This repo is public. Anything the owner should hear privately goes to him in cha
 
 A first-person puzzle game for iPhone, sideways or upright. You spray two linked doors onto any flat wall, floor or ceiling and use them to get yourself, and a talking block, where you need to be. Two buttons shoot, wherever you look. 25 rooms with three stars each (get out, be quick, don't waste paint), then a free roam world of floating islands. It's a web page now and headed for the App Store. No ads, accounts, tracking, picture files or sound files. The only files that aren't code are three fonts, two under the Open Font License and one under Apache 2.0 (`fonts/`, licenses included). "Room for Trouble" is a working title. The code and this file call a door a portal and a stop a room.
 
-All of it is an old subway line whose last stop drifted off into space. You carry two cans of paint. A door you spray is only paint until there's a second one, then both swing open. The way out is a train. Rooms 1 to 5 teach one thing at a time with a card, a finger and a dashed door. Some rooms drop you in from high up, chewing gum throws you where it's aimed, you can crash through billboards, and a few machines only work after a good hit. Doris from Announcements comments on what you do. Outside is the end of the line, in pieces: a street, a park, a club, a greenhouse, trains that park and one that never stops.
+All of it is an old subway line whose last stop drifted off into space. You carry two cans of paint. A door you spray is only paint until there's a second one, then both swing open. The way out is a train. Rooms 1 to 5 teach one thing at a time with a card, a finger and a dashed door. Some rooms drop you in from high up, chewing gum throws you where it's aimed, you can crash through billboards, and a few machines only work after a good hit. Doris from Announcements comments on what you do. Outside is the end of the line, in pieces: a street, a park, a club, a greenhouse, a pool of gelatin with three strict ducks, a car wash where trains hang out to dry, a basketball court, an escalator somebody was going to fix, trains that park and one that never stops. You can ride that one, on the roof.
 
 These are the owner's calls, so they aren't findings:
 - A portal can go anywhere there's a flat spot 1.2 m wide and 2 m tall. Raised strips, rails and beams are how rooms block them.
@@ -63,9 +63,10 @@ The rules need only Node:
 | `node test/blocks.test.mjs` | Rooms 16 to 25: what has to work and what must not. Throws at every angle, standing, running and jumping | 20 s |
 | `node test/perf.test.mjs` | How much memory the rules throw away, and that the same luck gives the same run | 4 s |
 | `node test/world.test.mjs` | Outside: every lost block, both hoop courses, falling off, 10 minutes of running around | 20 s |
-| `node test/roam.test.mjs` | Outside from the first step with thumbs only: six blocks brought home, then three in a row | 20 s |
+| `node test/roam.test.mjs` | Outside from the first step with thumbs only: ten blocks brought home, then three in a row | 45 s |
+| `node test/places.test.mjs` | The newest places outside, thumbs only: once around on the roof of the express, three diving boards, the Car Wash with nothing but the ray gun, both hoops, Kevin and his escalator | 15 s |
 | `node test/rooms.test.mjs` | All 25 rooms played fairly several times over, what each character does, blind luck with a limit for each room, six minutes of nonsense in every room | 2 min |
-| `node test/breaks.mjs` | Breaks 186 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
+| `node test/breaks.mjs` | Breaks 207 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
 | `node test/hunter.mjs [room] [runs] [seed]` | A pushy player looking for shortcuts. Prints the moves if it finds one | 2 min for 40 runs a room |
 
 `player.mjs` is the player: a stick, swipes, buttons and taps, the same path the phone uses. A referee throws `CHEAT` if anything moves without one of those. `solve.mjs` has one fair way through every room, so it's one big spoiler.
@@ -108,7 +109,8 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `saves.js` | Settings and progress: reading, mending, the second copy |
 | `lines.js` | What everybody says |
 | `game.js` | Drawing through portals, touch, menus |
-| `land.js`, `drift.js` | Outside: what covers the islands, and everything that stands on them |
+| `land.js`, `drift.js`, `fair.js` | Outside: what covers the islands, and everything that stands on them. `fair.js` has the five newest places |
+| `express.js`, `places.js`, `folk.js` | The train that never stops and how you ride it. What goes on at the newest places. The ducks, Kevin and the number boards |
 | `sky.js`, `outside.js`, `props.js`, `parts.js`, `walls.js` | Space, balloons and hoops, models, and plain walls for a room without a look |
 | `cull.js` | Leaves out what you can't see. A door is another look at the whole place, so that's most of the speed. Everything made of the same stuff is one shape (a pack), and only the stretches of it you can see get drawn, in one go |
 | `station.js`, `paint.js` | The look: walls, lamps, the wet floor and the train, and the tiles, signs and graffiti (painted when the game starts) |
@@ -121,16 +123,17 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 
 ## Where Claude is least sure
 
-1. **Speed outside on a real iPhone.** 45 to 54 fps with two doors open, the owner says. That was before everything made of the same stuff got glued together and drawn in one go. The view from the start is about 167,000 triangles and 45 draws now (it was 169) with no doors open, about 331,000 and 131 with two in front of you (it was 339), plus 41,000 triangles for the shadows in every other picture. Nobody has measured that on his phone yet. Each door you can see draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms).
-2. **Rooms 12, 14 and 17 on a real iPhone.** The lowest number the owner saw was 45 to 54 fps, in one of those three. Since then they cost about a quarter less to draw here. Room 1 ran at 58 to 60. The heaviest are 17 (84,000 triangles), 14 (82,000) and 12 (68,000), with 32 to 36 draws before you open a door (it was 63 to 69).
+1. **Speed outside on a real iPhone.** 45 to 54 fps with two doors open, the owner says. That was 167,000 triangles and 169 draws from the start, 331,000 and 339 with two doors in front of you. Since then everything made of the same stuff gets drawn in one go, and it's cut into much smaller pieces, so less of what you can't see comes along. Now it's 96,000 triangles and 38 draws, 172,000 and 116 with two doors (sideways 149,000 and 238,000), with five more places in it, plus 30,000 triangles and six draws for the shadows in every other picture. Nobody has measured that on his phone yet. Each door you can see draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms).
+2. **Rooms 12, 14 and 17 on a real iPhone.** The lowest number the owner saw was 45 to 54 fps, in one of those three. Since then they cost about a quarter less to draw here. Room 1 ran at 58 to 60. The heaviest are 17 (75,000 triangles), 12 and 14 (59,000 each), with 32 to 36 draws before you open a door (it was 63 to 69).
 3. **Whether you can tell where a door fits.** Tile and concrete yes, steel no. A test makes sure the look tells the truth. Nobody has checked yet if people read it that way.
 4. **Whether rooms 16 to 25 make sense to a person.** The bots were told the answers. 23 and 25 are the likeliest to feel random.
-5. **The first minute outside.** It has been rewritten (`guide.js`, bigger signs, a painted spot, an arrow home) and has a new look, but no new player has tried it. Floating jumps and the ray gun are new out there, too. Does the ray gun take the fun out of the doors?
-6. **Mid-air shots with real thumbs.** The slow motion was tuned with bots (`hands.js`), and with taps off you have to turn to the marker first.
-7. **Thick glass.** Five lamps on the pane are meant to say "faster". Do they?
-8. **The stars.** Somebody who knows the way has about twice as long as a bot takes. Too easy? Too hard? The goals are in `stars.js`.
-9. **The tutorial.** Bots that do what it says get out every time. That doesn't mean it's clear, or that it isn't in the way.
-10. **The jokes.** Nobody but Claude has read all of Doris's lines (`pa.js`). Say which ones to cut.
+5. **The newest places outside.** The view turns with the train, up to 28 degrees a second for a minute (not with "Turn the view" switched off, and Reduce Motion does that). Does that make anybody sick? Do people find the new islands, and work out what to do there without being told? Is the Car Wash fun to climb or just hard?
+6. **The first minute outside.** It has been rewritten (`guide.js`, bigger signs, a painted spot, an arrow home) and has a new look, but no new player has tried it. Floating jumps and the ray gun are new out there, too. Does the ray gun take the fun out of the doors?
+7. **Mid-air shots with real thumbs.** The slow motion was tuned with bots (`hands.js`), and with taps off you have to turn to the marker first.
+8. **Thick glass.** Five lamps on the pane are meant to say "faster". Do they?
+9. **The stars.** Somebody who knows the way has about twice as long as a bot takes. Too easy? Too hard? The goals are in `stars.js`.
+10. **The tutorial.** Bots that do what it says get out every time. That doesn't mean it's clear, or that it isn't in the way.
+11. **The jokes.** Nobody but Claude has read all of Doris's lines (`pa.js`) or the ducks' (`lines.js`). Say which ones to cut.
 
 ## Where to push hardest
 
@@ -142,7 +145,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 6. **Saves.** Damaged, half missing, from the version before free roam, or blocked by the browser. Close the page in the middle of carrying a block home.
 7. **Comfort and access.** Motion sickness: tumbling, slow motion, the view that turns by itself. Does Reduce Motion do enough? Yellow against pink for color blind players, text size, contrast, menus with VoiceOver, left-handed play.
 8. **Sound.** Everything at full volume with the loudest track. Do the drips and rats get on your nerves after ten minutes? Coming back from another app, a phone call, the silent switch.
-9. **The tests themselves.** `test/breaks.mjs` breaks 186 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
+9. **The tests themselves.** `test/breaks.mjs` breaks 207 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
 10. **Would you keep playing?** Where does it get boring, where does it get annoying, and is anything actually funny?
 
 ## Known gaps, no need to report

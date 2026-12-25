@@ -12,10 +12,11 @@ import { makeLocker } from './locker.js';
 import { blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
-import { WORLD, FEATS, begin, keep, call, lostOnes, homeCount } from './world.js';
+import { WORLD, FEATS, LIFT, begin, keep, call, lostOnes, homeCount } from './world.js';
 import { makeLand } from './land.js'; import { drawPacks } from './cull.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
+import { kevinModel } from './folk.js';
 import { stuff, station } from './station.js';
 import { STOPS } from './stops.js';
 import { windowGlass } from './fixtures.js';
@@ -85,7 +86,7 @@ function aimSun(L) { // fit the shadow picture tightly around the room, turned a
 let isles = null, sky = null, roam = null; const haze = new THREE.Fog(0x10151f, 60, 620), murk = new THREE.FogExp2(0x1a1d1a, .034), SUN_OUT = new THREE.Vector3(.46, .66, .60).normalize(), SX = new THREE.Vector3(0, 1, 0).cross(SUN_OUT).normalize(), SY = SUN_OUT.clone().cross(SX);
 function mood() { // the light, and how far you can see
   const out = !!S.LV.wide, inn = !out && !!STOPS[S.LV.name]; hemi.color.setHex(out ? 0xa6b6d8 : inn ? 0xeef6e6 : 0xffffff); hemi.groundColor.setHex(out ? 0x5c5046 : inn ? 0x8a8474 : 0xcfe0d8); hemi.intensity = out ? 1.5 : inn ? 1.55 : 2.35; sun.color.setHex(out ? 0xe6ecff : inn ? 0xf2ffe6 : 0xfff0cf); sun.intensity = out ? 2.3 : inn ? 1.2 : 1.5; scene.fog = out ? haze : inn ? murk : null; lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
-  if (out && isles) isles.wake(); if (out && !isles) { isles = makeLand(R, st, WORLD, SUN_OUT); sky = makeSky(R, st, SUN_OUT); isles.sky(sky.map); roam = makeOutside(WORLD, st); scene.add(isles.g, sky.g, roam.glow.mesh, roam.beams, roam.home); }
+  if (out && isles) isles.wake(); if (out && !isles) { isles = makeLand(R, st, WORLD, SUN_OUT); sky = makeSky(R, st, SUN_OUT); isles.sky(sky.map); roam = makeOutside(WORLD, st, who => talkT[who] || 0); scene.add(isles.g, sky.g, roam.glow.mesh, roam.beams, roam.home); }
   if (isles) { for (const o of [isles.g, sky.g, roam.glow.mesh, roam.beams]) o.visible = out; roam.home.visible = false; }
 }
 // the sharp shadows cover the ground around you. It moves in whole dots, so the edges hold still while you walk
@@ -196,7 +197,7 @@ function flopModel() { // the tube man
     arm.forEach((r, j) => r.forEach((o, i) => { const k = j ? 1 : -1, calm = j ? lazy : 1; o.rotation.z = k * (Math.sin(t * 10.5 - i * .85 + j * 2) * .42 + .25) * calm; o.rotation.y = Math.cos(t * 8.3 - i * .7 + j) * .35 * calm + (j ? wind * .5 - sw * .42 : 0); }));
   } };
 }
-const makeModel = b => ({ block: blockModel, carton: cartonModel, goat: goatModel, cat: catModel, tiny: tinyModel, fake: () => fakeModel(time, () => (talkT.fake || 0) > 0) })[b.name]();
+const makeModel = b => ({ block: blockModel, carton: cartonModel, goat: goatModel, cat: catModel, tiny: tinyModel, fake: () => fakeModel(time, () => (talkT.fake || 0) > 0), kevin: () => kevinModel(time, () => talkT.kevin || 0) })[b.name]();
 let models = [], tubes = []; // one for each loose box, plus a twin for whatever is half way through a portal
 function stock() { for (const m of models) scene.remove(m.a.g, m.b.g); models = s.bodies.map(b => { const m = { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
 const talkT = {}; // who is talking, and for how long
@@ -425,7 +426,7 @@ function pose() {
       const p = s.portals[i], d = S.dot(S.sub(b.c, p.c), p.n);
       if (d > 0 && d < b.rad + .05 && S.inRect(p, b.c, .1)) { m.b.g.visible = true; m.b.g.position.set(...S.mapPoint(p, s.portals[1 - i], b.c)); m.b.g.quaternion.set(...S.qMul(S.mapQuat(p, s.portals[1 - i]), b.q)); }
     }
-    if (act) { m.a.live(act, b); if (m.b.g.visible) m.b.live(act, b); }
+    if (act) { m.a.live(act, b); if (m.b.g.visible) m.b.live(act, b); } if (m.a.self) { m.a.self(s, b); if (m.b.g.visible) m.b.self(s, b); }
   });
   airy += ((s.p.ground ? 0 : 1) - airy) * .16; const deep = you.live({ walk: s.p.walk, go: s.p.ground ? Math.min(1, Math.hypot(s.p.v[0], s.p.v[2]) / T.walk) : 0, air: airy, pitch: s.p.pitch, t: time.value, h: s.p.h }), Y = [0, Math.sin(s.p.yaw / 2), 0, Math.cos(s.p.yaw / 2)]; let mq = S.qMul(s.p.tilt, Y);
   if (s.p.flip) { const f = s.p.flip, k = Math.min(1, f.t / f.T), a = Math.PI * (k * k * (3 - 2 * k)), n = Math.sin(a); mq = S.qMul(mq, [f.ax[0] * n, f.ax[1] * n, f.ax[2] * n, Math.cos(a)]); } // heels over head
@@ -460,8 +461,8 @@ const pick = a => a[Math.random() * a.length | 0], quiet = {};
 function say(who, mood, force, body, n) {
   const now = s.time, box = SAY[who], found = mood === 'grab' && body?.it?.lost && !body.met; if (!box || !box[mood] || (!force && !found && now < (quiet[who] || 0))) return;
   quiet[who] = now + 2.4; if (found) body.met = true; const text = found ? body.it.lost.found : n >= 0 ? box[mood][n % box[mood].length] : pick(box[mood]), old = bubbles.find(b => b.who === who && (!body || !b.body || b.body === body)); if (old) { old.el.remove(); bubbles.splice(bubbles.indexOf(old), 1); }
-  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny', phone: 'Phone' }[who]; el.lastChild.textContent = text; $('talk').append(el);
-  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118, phone: 344 }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
+  const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny', phone: 'Phone', duck: 'The small duck', kevin: 'Kevin' }[who]; el.lastChild.textContent = text; $('talk').append(el);
+  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118, phone: 344, duck: 392, kevin: 92 }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
 }
 const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there are more goats outside
 const bubbles = [], bv = new THREE.Vector4();
@@ -469,7 +470,7 @@ function moveBubbles(dt) {
   for (const k in talkT) talkT[k] -= dt;
   const spots = []; for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i], tube = b.who === 'flop' && tubes[0], body = tube ? { c: S.add(tube.a.at, [0, 1.9, 0]) } : b.who === 'big' ? { c: S.add(s.p.e, S.mul(S.forward(s), 4)) } : b.body || s.bodies.find(o => o.name === b.who); if (s.time > b.until || !body) { b.el.remove(); bubbles.splice(i, 1); continue; }
-    bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72 }[b.who] || 0), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
+    bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72, kevin: .62, duck: .3 }[b.who] || 0), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
     let x = bv.x / Math.abs(bv.w || 1), y = bv.y / Math.abs(bv.w || 1); if (bv.w < 0) { x = -Math.sign(x || 1); y = .1; }
     const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + (s.out ? 128 : 62) + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); if (s.out) { for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody)
   }
@@ -484,6 +485,10 @@ function reactOut(e) {
   if (e.k === 'zone' && !(seenAt[e.name] > s.time - 100)) { seenAt[e.name] = s.time; if (s.time > .6) { $('rName').textContent = e.first ? 'You found' : 'Welcome back to'; $('rWhat').textContent = e.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); if (e.first) snd.play('place'); } }
   if (e.k === 'confetti') { poof(e.at, [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff][Math.random() * 5 | 0], 14); if (Math.random() < .3) snd.play('pop', 1 + Math.random() * 10 | 0); }
   if (e.k === 'feat') { toasts.push([e.name, e.what, e.id === 'all' ? 'course' : 'feat']); bank(); save(); }
+  // the newer places
+  if (e.k === 'hopon') { snd.play('aboard'); feel.dip = 1; kick += 8; doris.tell('roof'); } if (e.k === 'hopoff') snd.play('alight'); if (e.k === 'clack') snd.play('rails'); if (e.k === 'tour') doris.tell(e.name === 'The Escalator' && s.out.feats.has('kevin') ? 'fixed' : e.name); if (e.k === 'whack') { snd.play('whack'); feel.dip = 1; kick += 18; doris.tell('whack'); }
+  if (e.k === 'splash') { const v = Math.min(1, e.v / 32); snd.play('splosh', v); for (let i = 0; i < 2 + v * 5; i++) poof(S.add(e.at, [Math.random() * 2 - 1, .3 + Math.random() * v, Math.random() * 2 - 1]), i & 1 ? 0xa4e85c : 0x7cc83e, 10); } if (e.k === 'mark') snd.play('squeak', e.n); if (e.k === 'squeak') snd.play('squeak', [1, 5, 11][e.i]);
+  if (e.k === 'swish') { snd.play('swish', e.hi); poof(e.at, 0xffa62e, 16); if (e.you) { shout = 'That is traveling'; shoutT = 2; } } if (e.k === 'wrench') { snd.play('wrench'); poof(e.at, 0xffd23f, 5); } if (e.k === 'lift') { snd.play('lift'); if (!e.b) { kick += 14; feel.dip = 1; } }
 }
 const WHY = { paper: 'Paper will not hold a door', bang: 'Not on the machine', flat: 'No room for a door there', glass: 'Paint runs right off glass', jelly: 'Gum is too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
 function react() {
@@ -498,7 +503,7 @@ function react() {
     if (e.k === 'bodywarp') { const wild = box && e.v > 15; if (!wild || (e.b.trips & 1)) snd.play('warp', wild ? .4 : 0); say(e.who, wild ? 'loop' : 'warp', false, e.b); }
     if (e.k === 'land') { snd.play('land', v); feel.dip = Math.min(1, v * 1.6); }
     if (e.k === 'thud') snd.play(e.who === 'cat' || e.who === 'carton' ? 'pat' : e.who === 'tiny' ? 'land' : 'thud', v);
-    if (e.k === 'boing') { snd.play('boing', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
+    if (e.k === 'boing') { if (!e.box.pool) snd.play('boing', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
     if (e.k === 'windup' || e.k === 'miss') snd.play(e.k); if (e.k === 'miss') say('flop', 'miss');
     if (e.k === 'slapped') { snd.play('slapped'); if (!e.who) { feel.dip = 1; kick += 15; } }
     if (e.k === 'tink') { snd.play('tink', Math.min(1, e.v / 12)); if (box) say(e.who, 'tink', false, e.b); if (e.box.need) { panes.forEach(m => m.k === e.box && m.hit(e.lamps)); for (let i = 0; i < e.lamps; i++) snd.play('lamp', i); shout = `${['No lamps', 'One lamp', 'Two lamps', 'Three lamps', 'Four lamps'][e.lamps]}. It takes five`; shoutT = 2.4; } }
@@ -534,7 +539,7 @@ function react() {
   }
   s.events.length = 0;
   if (s.p.ground && s.p.walk - stepped > 1.9) { stepped = s.p.walk; snd.play('step'); }
-  const near = S.openPair(s) ? Math.max(...s.portals.map(p => 1 - Math.min(1, S.len(S.sub(p.c, s.p.e)) / 5))) : 0; snd.air(s.p.ground ? 0 : S.len(s.p.v), near);
+  const near = S.openPair(s) ? Math.max(...s.portals.map(p => 1 - Math.min(1, S.len(S.sub(p.c, s.p.e)) / 5))) : 0; snd.air(s.on ? 13 + S.len(s.p.v) * .5 : s.p.ground ? 0 : S.len(s.p.v), near); // (on the roof of the train there's always wind)
 }
 
 // ---------- flying ----------
@@ -644,7 +649,7 @@ const bank = () => { if (room === OUT && s.out) saved.world = keep(s); }; // put
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
-  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; hands.start(s); teach(); doris.start(n === OUT ? null : s); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
@@ -704,7 +709,7 @@ $('lookBtn').onclick = () => tune(true); $('lookDone').onclick = () => tune(fals
 $('boost').checked = set.boost; $('boost').onchange = e => { set.boost = e.target.checked; save(); }; sens(set.sens);
 $('floaty').checked = set.floaty; $('floaty').onchange = e => { set.floaty = s.floaty = e.target.checked; save(); }; $('tapWall').checked = set.tapWall; $('doris').checked = set.doris; $('doris').onchange = e => { set.doris = doris.on = e.target.checked; if (!doris.on) doris.now = doris.next = null; save(); };
 // what moves by itself. Until you touch a switch it does what the phone's Reduce Motion setting says
-const motion = () => { s.flips = moves('flip'); hands.steer = moves('steer'); hands.calm = !moves('sway'); for (const k of MOTION) $(k).checked = moves(k); };
+const motion = () => { s.flips = moves('flip'); hands.steer = s.steer = moves('steer'); hands.calm = !moves('sway'); for (const k of MOTION) $(k).checked = moves(k); };
 for (const k of MOTION) $(k).onchange = e => { set[k] = e.target.checked; motion(); save(); }; calm.addEventListener?.('change', motion); motion();
 const howTo = () => { $('how').textContent = `${set.left ? 'Right thumb walks, left thumb looks.' : 'Left thumb walks, right thumb looks.'}${set.tapWall ? ' A tap on a wall shoots.' : ''}`; };
 const side = () => { document.body.classList.toggle('left', set.left); howTo(); if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = e.target.checked; side(); save(); }; side();
@@ -764,10 +769,10 @@ let dorisAt = '', dorisPart = 0; function showDoris() {
 // outside: which way home is, while you're carrying somebody. On the screen if you can see it, at the edge if you can't
 const wayV = new THREE.Vector4(); let wayAt = '';
 function showWay() {
-  const on = !!s.held?.it?.lost, far = Math.hypot(s.p.e[0], s.p.e[2] + 5), el = $('way'); el.hidden = !on || far < 13; if (el.hidden) return;
-  wayV.set(0, 3.4, -6, 1).applyMatrix4(cams[0].matrixWorldInverse); const back = wayV.z > 0; wayV.applyMatrix4(cams[0].projectionMatrix);
+  const kev = s.held?.name === 'kevin', on = kev || !!s.held?.it?.lost, far = kev ? Math.hypot(s.p.e[0] - LIFT[0], s.p.e[2] + 16) : Math.hypot(s.p.e[0], s.p.e[2] + 5), el = $('way'); el.hidden = !on || far < 13; if (el.hidden) return;
+  (kev ? wayV.set(LIFT[0], -9, -15, 1) : wayV.set(0, 3.4, -6, 1)).applyMatrix4(cams[0].matrixWorldInverse); const back = wayV.z > 0; wayV.applyMatrix4(cams[0].projectionMatrix);
   const k0 = (back ? -.5 : .5) / Math.abs(wayV.w || 1), x = wayV.x * k0 * vw, y = wayV.y * k0 * vh, wide = vw / 2 - 72, up = vh * .24, low = vh * .14; // how far from the middle it may sit
-  const out = back || Math.abs(x) > wide || y > up || y < -low, k = out ? 1 / Math.max(Math.abs(x) / wide, y > 0 ? y / up : -y / low, 1e-3) : 1, t = `Home ${Math.round(far)} m`, to = (v, a, b) => Math.max(a, Math.min(b, v * k));
+  const out = back || Math.abs(x) > wide || y > up || y < -low, k = out ? 1 / Math.max(Math.abs(x) / wide, y > 0 ? y / up : -y / low, 1e-3) : 1, t = `${kev ? 'Escalator' : 'Home'} ${Math.round(far)} m`, to = (v, a, b) => Math.max(a, Math.min(b, v * k));
   if (t !== wayAt) { wayAt = t; el.lastElementChild.textContent = t; } el.firstElementChild.style.transform = `rotate(${out ? Math.atan2(x, y) : Math.PI}rad)`; el.style.transform = `translate(${vw / 2 + to(x, -wide, wide)}px,${vh / 2 - to(y, -low, up)}px) translate(-50%,-50%)`;
 }
 let chips = '', toastT = 0, chipHome = null, keepT = 0, kept = ''; const toasts = [];
@@ -803,7 +808,7 @@ function loop(now) {
   if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += .016;
   draw(); busy += performance.now() - t0;
 }
-teach(); doris.start(s); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; sumUp(); addEventListener('resize', resize); fittings(0); rehearse(); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
+teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; sumUp(); addEventListener('resize', resize); fittings(0); rehearse(); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;

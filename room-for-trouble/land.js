@@ -66,7 +66,7 @@ export function makeLand(R, st, W, SUN, from = stuff(st, R), make = ground) {
   const all = new THREE.Group(), hide = new Culler(), T = { ...from }, aniso = Math.min(4, T.aniso), heaps = {}, mats = {}, tones = () => { T.mine.map = ownSigns(ART, T.aniso); T.mine.visible = true; }; tones();
   // everything that stands around. big: seen from anywhere. wall: that too, but it's flat against something, so its shadow doesn't matter.
   // small: only from up close. mid: in between. under: what sticks out of the islands' sides, one shop for each side
-  const shops = [], shop = (max, o = {}) => { const s = new Shop(); s.k.pin = [0, 0, 0, -1]; if (shops.length) s.used = shops[0].s.used; shops.push({ s, max, ...o }); return s; }, to = { big: shop(1e9, { cast: true }), wall: shop(1e9), mid: shop(95), small: shop(60), under: [[0, 1], [0, -1], [2, 1], [2, -1]].map(f => shop(110, { face: [...f, 1.6] })) }; drift(to, W); const lamps = shops.flatMap(q => q.s.lamps), light = lampLight(lamps, { walls: W.solids, air: [0, 0, 0] }), BASE = .92, lit = (v, n, out, fine, from) => { light(v, n, out, fine, from); for (let i = 0; i < 3; i++) out[i] = BASE + out[i] * .62; out[3] = 0; return out; };
+  const shops = [], shop = (max, o = {}) => { const s = new Shop(); s.k.pin = [0, 0, 0, -1]; if (shops.length) s.used = shops[0].s.used; shops.push({ s, max, ...o }); return s; }, to = { big: shop(1e9, { cast: true }), wall: shop(1e9), mid: shop(80), small: shop(52), under: [[0, 1], [0, -1], [2, 1], [2, -1]].map(f => shop(92, { face: [...f, 1.6] })) }; drift(to, W); const lamps = shops.flatMap(q => q.s.lamps), light = lampLight(lamps, { walls: W.solids, air: [0, 0, 0] }), BASE = .92, lit = (v, n, out, fine, from) => { light(v, n, out, fine, from); for (let i = 0; i < 3; i++) out[i] = BASE + out[i] * .62; out[3] = 0; return out; };
 
   // ---------- walls and ground, with soft shading in the corners ----------
   const hits = (o, d, list) => { let best = REACH; for (const b of list) { let t0 = 0, t1 = best, ok = true; for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < 1e-7) { if (o[i] <= b.min[i] || o[i] >= b.max[i]) { ok = false; break; } continue; } let a = (b.min[i] - o[i]) / d[i], c = (b.max[i] - o[i]) / d[i]; if (a > c) { const x = a; a = c; c = x; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) { ok = false; break; } } if (ok && t0 < best) best = t0; } return best; };
@@ -93,15 +93,15 @@ export function makeLand(R, st, W, SUN, from = stuff(st, R), make = ground) {
     }
   }
   let tris = 0; const add = (g, mat, o = {}) => { const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; Object.assign(m, o); all.add(m); tris += (g.index || g.attributes.position).count / 3; return m; }, piece = (g, mat, o) => Object.assign(new THREE.Mesh(g, mat), { receiveShadow: true, ...o }), solid = [];
-  for (const { kind, face, max, ...h } of Object.values(heaps).map(h => ({ kind: h.kind, face: h.face, max: h.max, h }))) { mats[kind] ||= make(st, kind, aniso); for (const g of inPieces(h.h.shape(), 1500, 14)) hide.add(piece(g, mats[kind]), { face, max }); }
+  for (const { kind, face, max, ...h } of Object.values(heaps).map(h => ({ kind: h.kind, face: h.face, max: h.max, h }))) { mats[kind] ||= make(st, kind, aniso); for (const g of inPieces(h.h.shape(), 250, 4)) hide.add(piece(g, mats[kind]), { face, max }); }
   // for the shadows plain boxes will do. They're only there while the shadows get drawn
   const caster = add(boxes(W.solids), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), { castShadow: true, receiveShadow: false, visible: false }); solid.push(caster);
 
   // ---------- everything that stands around ----------
   for (const { s, max, cast, face } of shops) {
-    if (Object.keys(s.k.bins).length) for (const g of inPieces(bake(s.k.one(), lit), 2200, 14)) hide.add(piece(g, T.whole, { castShadow: !!cast }), { max, face });
-    for (const [P, C] of s.raw || []) if (P.length) for (const g of inPieces(blades(P, C, lit), 1600, 9)) hide.add(piece(g, T.whole), { max: 42 }); // grass
-    for (const ours of [false, true]) { const o = written(s.quads.filter(d => isOwn(d.key) === ours), lit, 2.2); if (o) for (const g of inPieces(o, 700, 14)) hide.add(piece(g, ours ? T.mine : T.cards, { renderOrder: 2 }), { max: s === to.small ? 40 : 1e9, face }); }
+    if (Object.keys(s.k.bins).length) for (const g of inPieces(bake(s.k.one(), lit), 300, 4)) hide.add(piece(g, T.whole, { castShadow: !!cast }), { max, face });
+    for (const [P, C] of s.raw || []) if (P.length) for (const g of inPieces(blades(P, C, lit), 250, 4)) hide.add(piece(g, T.whole), { max: 42 }); // grass
+    for (const ours of [false, true]) { const o = written(s.quads.filter(d => isOwn(d.key) === ours), lit, 2.2); if (o) for (const g of inPieces(o, 100, 4)) hide.add(piece(g, ours ? T.mine : T.cards, { renderOrder: 2 }), { max: s === to.small ? 40 : 1e9, face }); }
   }
   hide.pack(add); solid.push(...hide.packs.filter(p => p.far && p.mesh.material === T.whole).map(p => p.mesh));
   const halos = shops.flatMap(q => q.s.halos); const soft = st(T.halo.clone()); Object.assign(soft.uniforms, T.halo.uniforms, { uFall: { value: 4.2 } }); if (halos.length) add(glows(halos), soft, { renderOrder: 7, frustumCulled: false, receiveShadow: false });

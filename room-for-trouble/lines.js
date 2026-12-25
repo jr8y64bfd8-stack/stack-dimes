@@ -3,7 +3,7 @@ export const SAY = {
   you: { ouch: ['HOT HOT HOT!', 'That was your butt.', 'Crispy.', 'The floor said no.', 'Ow. Ow. Ow.', 'Medium rare.'], smash: ['Oh no? OH YES.', 'I meant to do that.', 'Send me the bill.', 'Who needs a door?'],
     fall: ['There is no floor out here.', 'Down is just up, later.', 'You again?', 'Space is round. Ish.', 'Gravity: 1. You: 0.'] },
   // the phone booth outside. In this order, one for each call
-  phone: { hello: ['Is your planet running? Then you better go catch it.', 'Wrong number. Yours, not mine.', 'Put the goat on.', 'This is Tuesday. Why did everybody leave?', 'Do not turn around. ... Ha. You turned around.', 'Your train is here. Look up.', 'I have been on hold since 1979. You are not the pizza place.', 'Somebody lost twelve blocks out there. Are they yours?', 'Is this the last stop? Stay there. We are all coming.', 'Hello, this is you, from Thursday. Eat something.', 'Sorry. Butt dial.'] },
+  phone: { hello: ['Is your planet running? Then you better go catch it.', 'Wrong number. Yours, not mine.', 'Put the goat on.', 'This is Tuesday. Why did everybody leave?', 'Do not turn around. ... Ha. You turned around.', 'Your train is here. Look up.', 'I have been on hold since 1979. You are not the pizza place.', 'Somebody lost sixteen blocks out there. Are they yours?', 'Is this the last stop? Stay there. We are all coming.', 'Hello, this is you, from Thursday. Eat something.', 'Sorry. Butt dial.'] },
   big: { head: ['WHO IS ON MY HEAD.', 'IS IT RAINING.', 'I CAN FEEL FEET.'] },
   block: {
     grab: ['Oh good. You again.', 'Mind the corners.', 'Is it pad time?', 'Lift with your legs.', 'Careful. I am load-bearing.', 'Where to?'],
@@ -23,6 +23,24 @@ export const SAY = {
     home: ['HOME! I forgot I had one.', 'Best seat I ever sat.', 'I am never moving again.', 'You did it. We did it. Mostly you.', 'Is this one mine? It fits my whole bottom.'],
     party: ['Down in front!', 'We are doing a wave. You can not tell.', 'I told them about you.', 'Is there a show?', 'Sit up straight. You are a cube.', 'This is the good life.', 'Who brought snacks?'],
     fell: ['aaaAAAA- oh. Same place.', 'I saw the bottom. There is no bottom.', 'Can we not do that again?']
+  },
+  // three ducks with scorecards. Only the small one ever says why
+  duck: {
+    low: ['I have seen bathtubs with more courage.', 'Was that a dive or a delivery?', 'You fell in. That is not a sport.', 'My phone book does that better.', 'We said high board. That was a curb.'],
+    mid: ['It had a beginning.', 'Your knees applauded. We did not.', 'I blinked. I regret nothing.', 'Points for coming down.', 'Better. Than my cousin. He is bread.'],
+    high: ['Hm. I nearly felt something.', 'The gelatin is still thinking about it.', 'Do that again, but from space.', 'Fine. That one had height.'],
+    shot: ['Points deducted.', 'That is not how you get tens.', 'We are rubber. We remember.', 'My phone book felt that.'],
+    ten: ['QUACK.', 'I need a moment. Nobody look at me.', 'That. THAT. Is gelatin.']
+  },
+  // Kevin from Escalators. He is five minutes away
+  kevin: {
+    grab: ['Oh. A lift. How ironic.', 'I am on my way. Clearly.', 'Careful with the hat.', 'Is this the express?'],
+    wait: ['Five minutes.', 'I can see it from here.', 'Tell Doris I am nearly there.', 'I took the shortcut. In 1978.', 'You can not rush an escalator man.', 'I left right after lunch. Which lunch, I could not say.'],
+    near: ['This is not it.', 'Close. Four and a half minutes.', 'It is the one with the stairs on it.'],
+    thrown: ['OVERTIIIIME!', 'I AM EARLYYYY!'], warp: ['Now THAT is an escalator.', 'I would have to log that.'], fell: ['I dropped my lunch.', 'That was not on the work order.'], stand: ['The hat is not a step.'],
+    fix: ['Ah. There is your problem. It is broken.', 'Hold my toolbox.', 'Give me five minutes.'],
+    done: ['There. Five minutes. Like I said.', 'All done. Now I go home. See you in 47 years.'],
+    fast: ['Bit fast. I will come back Tuesday.', 'It is meant to do that.']
   },
   // Gus sits at the first stop. The train has been standing there for a while now
   gus: {

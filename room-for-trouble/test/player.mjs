@@ -47,7 +47,7 @@ export class Player {
     this.play(inp); this.jumping = false; this.listen(); this.watch?.(this); this.sign(); return this;
   }
   heard() { return this.s.events; }
-  listen() { for (const e of this.heard()) { this.seen[e.k] = (this.seen[e.k] || 0) + 1; if (e.k === 'smash' && !e.kind) this.broke = e; if (e.k === 'tink') { this.tink = e; this.best = Math.max(this.best || 0, e.v); } if (process.env.V && !['thud', 'say', 'land', 'jump', 'tink'].includes(e.k)) console.log('     ', this.s.time.toFixed(2), e.k, e.who || '', e.v ? e.v.toFixed(1) : ''); } this.heard().length = 0; }
+  listen() { for (const e of this.heard()) { this.seen[e.k] = (this.seen[e.k] || 0) + 1; this.ear?.(e); if (e.k === 'smash' && !e.kind) this.broke = e; if (e.k === 'tink') { this.tink = e; this.best = Math.max(this.best || 0, e.v); } if (process.env.V && !['thud', 'say', 'land', 'jump', 'tink'].includes(e.k)) console.log('     ', this.s.time.toFixed(2), e.k, e.who || '', e.v ? e.v.toFixed(1) : ''); } this.heard().length = 0; }
   wait(sec, inp = {}) { for (let i = 0; i < sec / FRAME && !this.won; i++) this.frame(inp); return this; }
   // run until something is true. False if it never was
   until(ok, max = 6, inp = {}) { for (let i = 0; i < max / FRAME; i++) { if (ok()) return true; if (this.won) return ok(); this.frame(typeof inp === 'function' ? inp() : inp); } return ok(); }

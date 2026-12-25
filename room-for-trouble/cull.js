@@ -5,8 +5,9 @@
 // and a look only draws the stretches of it that matter, all at once. The pieces themselves never get drawn, they just know if they can be seen.
 import * as THREE from 'three';
 
-// cuts one big shape into pieces that lie close together, none of them with many more than this many triangles. Corners that are the same get shared
-export function inPieces(g, most = 2600, smallest = 3) {
+// cuts one big shape into pieces that lie close together. A piece bigger than `smallest` (meters) has no more than this many triangles. Corners that are the same get shared
+// (small pieces are good: they all get drawn in one go anyway, and less of what you can't see comes along)
+export function inPieces(g, most = 400, smallest = 1.5) {
   const P = g.attributes.position.array, T = P.length / 9, mid = new Float32Array(T * 3); for (let t = 0; t < T; t++) for (let i = 0; i < 3; i++) mid[t * 3 + i] = (P[t * 9 + i] + P[t * 9 + 3 + i] + P[t * 9 + 6 + i]) / 3;
   const out = [], cut = list => {
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], sum = [0, 0, 0]; for (let k = 0; k < list.length; k++) for (let i = 0; i < 3; i++) { const v = mid[list[k] * 3 + i]; sum[i] += v; if (v < lo[i]) lo[i] = v; if (v > hi[i]) hi[i] = v; } const w = lo.map((v, i) => hi[i] - v), ax = w.indexOf(Math.max(...w)), at = sum[ax] / list.length;
@@ -52,7 +53,7 @@ export class Culler {
   // max: from how far away it isn't worth drawing anymore. two: what it's made of [with a door near it, without]
   // face: [axis, sign, slack] if all of it looks the same way. From behind there's nothing to see of it. slack: how far it sticks out
   add(m, { max = 1e9, two = null, face = null } = {}) {
-    const s = m.geometry.boundingSphere; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, h = { m, c: s.center, r: s.radius, lo: b.min, hi: b.max, max, two, ax: -1, sg: 0, lim: 0, near: 1 }; if (face) { const p = m.geometry.attributes.position; [h.ax, h.sg] = face; h.lim = 1e9; for (let i = 0; i < p.count; i++) h.lim = Math.min(h.lim, h.sg * p.array[i * 3 + h.ax]); h.lim -= face[2] || 0; }
+    const s = m.geometry.boundingSphere; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, h = { m, c: s.center, r: s.radius, lo: b.min, hi: b.max, max, two, ax: -1, sg: 0, lim: 0, near: 1 }; if (face) { const p = m.geometry.attributes.position; [h.ax, h.sg] = face; h.lim = 1e9; for (let i = 0; i < p.count; i++) h.lim = Math.min(h.lim, h.sg * p.array[i * 3 + h.ax]); h.lim -= face[2] || 0; } if (two) m.material = two[1];
     this.list.push(h); return m;
   }
   // sc: the opening on screen. gate: the door we're looking out of. doors: where they are

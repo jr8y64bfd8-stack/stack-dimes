@@ -3,9 +3,12 @@
 // The one trick that makes free roam work is leaving a portal at home, so it gets taught where it helps:
 // first a block that's right in front of you, then the portal on the plaza, then everybody else.
 import * as S from './sim.js';
-import { PLAZA, homeCount } from './world.js';
+import { PLAZA, NETS, LIFT, homeCount } from './world.js';
+import { due } from './express.js';
 
 export const COLORS = ['Yellow', 'Pink'];
+// the places where there's something to know: on the roof over Track 2, and on the boards at The Deep End
+const ROOF = { min: [4, 22.4, 99.6], max: [30.4, 28, 110.6] }, BOARDS = { min: [41.6, -5.2, 76], max: [56.4, 18, 84.4] };
 const SEATS = [0, 1.6, -6], onPlaza = (p, e = 0) => S.inside(p, PLAZA, e);
 // which portal was left at home. -1: none, or both
 export const homePortal = s => { const at = [0, 1].filter(i => s.portals[i] && onPlaza(s.portals[i].c, .5)); return at.length === 1 ? at[0] : -1; };
@@ -23,6 +26,8 @@ export class Guide {
     if (at >= 0) this.had = true; if (s.fly.length) this.fired = true;
     if (o.run) return `Hoop ${o.run.i + 1} of ${o.run.h.rings.length}`;
 
+    if (h?.name === 'kevin') return Math.hypot(s.p.e[0] - LIFT[0], s.p.e[2] + 15) < 14 && s.p.e[1] < 0 ? 'Set him down in front of the escalator' : 'Carry Kevin to the escalator';
+    if (h && !h.upright) { const t = NETS.some(n => Math.hypot(n.c[0] - s.p.e[0], n.c[2] - s.p.e[2]) < 9) && this.once('dunk', 'Jump, look up a bit and let go over the hoop', 9, dt); if (t) return t; }
     if (h?.it?.lost) {
       const name = h.it.lost.name; this.held += dt;
       if (onPlaza(h.c, -.4)) return 'Set him down';
@@ -36,6 +41,9 @@ export class Guide {
     if (hands.mark && s.flying && s.trips && !n && s.trips <= 6) return 'Shoot the marker to keep flying';
     if (S.len(s.p.v) > 26 && S.LV.peek && S.inside(s.p.e, S.LV.peek, .5)) return 'Now. Shoot the pale wall';
 
+    if (!s.on && S.inside(s.p.e, ROOF)) { const n = Math.ceil(due(s.p.e, s.time)); if (n < 16 || n > 51) return n < 4 || n > 51 ? 'Now. Step onto the roof of the train' : `Train in ${n}. Step onto its roof when it goes by`; const t = this.once('train', 'The express goes by here. You can ride on its roof', 9, dt); if (t) return t; }
+    if (s.p.ground && !s.on && S.inside(s.p.e, BOARDS)) { const t = this.once('dive', 'The harder you land in the pool, the better the ducks like it', 9, dt); if (t) return t; }
+
     // the ray gun has a trick out here
     if (s.ray && (n || s.time > 9)) { const t = this.once('ray', 'Jump, then shoot down. The ray gun kicks', 10, dt); if (t) return t; }
     if (!s.ray && s.p.ground && (n > 0 ? s.time > 25 : s.time > 80)) { const t = this.once('gear', 'The ray gun can do more than doors out here. It is in Your gear', 8, dt); if (t) return t; }
@@ -47,7 +55,7 @@ export class Guide {
 
     // the first minute
     if (n === 0) {
-      const t = s.time; if (t < 5.5) return 'Twelve blocks got lost out here. Bring them home';
+      const t = s.time; if (t < 5.5) return 'Sixteen blocks got lost out here. Bring them home';
       const pip = s.bodies.find(b => b.it?.lost?.name === 'Pip'), d = pip ? S.len(S.sub(pip.c, s.p.e)) : 99;
       if (d < 4) return 'Press Grab to pick Pip up'; if (t < 26 && d < 45) return 'There is one. Walk over to him'; if (t < 60) return this.once('call', 'Call, and they shout back', 8, dt);
     }

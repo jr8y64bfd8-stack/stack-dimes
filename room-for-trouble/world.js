@@ -3,9 +3,12 @@
 // No drawing. Sizes are in meters: x is left to right, y is up, minus z is straight ahead from where you walk out.
 import { carve, inside, inSolid, castWalls, add, sub, mul, dot, len, norm, T } from './sim.js';
 import { mendWorld } from './saves.js';
+import { carry, speedOf } from './express.js';
+import { play, fresh, settle, duckShot } from './places.js';
 
 export const FLOOR = -62; // below this you're falling off the world, and you come back out of the sky
-const solids = [], nop = [], props = [], hot = [], jelly = [], crack = [], glass = [], saws = [], things = [], zones = [], balloons = [], hoops = [], seats = [], signs = [], marks = [], skins = []; // marks: what the ground is paved with there. skins: the same for the inside of a place
+const solids = [], nop = [], props = [], hot = [], jelly = [], crack = [], glass = [], saws = [], things = [], balloons = [], hoops = [], seats = [], signs = [], marks = [], skins = []; // marks: what the ground is paved with there. skins: the same for the inside of a place
+export const zones = []; // every place that has a name
 let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 48271) % 2147483647; return a + seed / 2147483647 * (b - a); };
 const box = (x0, y0, z0, x1, y1, z1, m = 'stone', o) => { const b = { min: [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], max: [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)], m, ...o }; solids.push(b); return b; };
 const no = (x0, y0, z0, x1, y1, z1, m = 'rail') => { const b = { min: [x0, y0, z0], max: [x1, y1, z1], m }; nop.push(b); return b; }; // solid, but never takes a door: steel, glass, cloth. Without an m it's there, but drift.js draws it
@@ -26,6 +29,7 @@ function isle(name, rects, y, depth, { skin = 1.1, turf = 'turf' } = {}) {
 }
 // steps going up toward dir. x, z: middle of the bottom step's front edge
 function stairs(x, y, z, dir, n, w = 4, rise = .34, run = .5, m = 'stone') { for (let i = 0; i < n; i++) { const a = i * run, b = n * run, h = y + (i + 1) * rise; if (dir === 'n') box(x - w / 2, y, z - a - run, x + w / 2, h, z - a, m); else if (dir === 's') box(x - w / 2, y, z + a, x + w / 2, h, z + a + run, m); else if (dir === 'e') box(x + a, y, z - w / 2, x + a + run, h, z + w / 2, m); else box(x - a - run, y, z - w / 2, x - a, h, z + w / 2, m); } }
+const dig = c => { for (let i = solids.length - 1; i >= 0; i--) { const b = solids[i], cut = carve(b, c); if (cut.length !== 1 || cut[0] !== b) solids.splice(i, 1, ...cut.map(q => ({ ...b, min: q.min, max: q.max }))); } }; // a hole
 const tree = (x, y, z, h = 3, k = 0) => post('tree', x, y, z, h, { k });
 const lamp = (x, y, z, h = 3.6, o = {}) => post('lamp', x, y, z, h, { r: .12, ...o });
 const crystal = (x, y, z, s = 1, k = 0, up = 1) => { if (up > 0) no(x - .4 * s, y, z - .4 * s, x + .4 * s, y + 1.25 * s, z + .4 * s, null); put('tubes', x, y, z, { s, k, up }); }; // lamps that came down and never went out
@@ -41,7 +45,7 @@ const lost = (name, at, found) => things.push({ kind: 'block', at: [at[0], at[1]
 // ---------- Home ----------
 isle('Home', [[-34, -30, 34, 30], [-30, -46, 24, -30], [-44, -14, -34, 16], [34, -20, 46, 10], [-16, 30, 18, 42]], 0, 34);
 box(-9, 0, -4, 9, .14, 14, 'deck'); box(-7, 0, -11, 7, .5, -4, 'stone'); box(-7, .5, -11, 7, 1, -6.3, 'stone'); box(-7, 1, -11, 7, 1.5, -8.6, 'stone'); // the plaza and its three rows of seats
-for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) seats.push([(i - 1.5) * 3.2, .5 + r * .5 + .3, -5.15 - r * 2.3]);
+[5, 5, 6].forEach((n, r) => { for (let i = 0; i < n; i++) seats.push([(i - (n - 1) / 2) * (n > 5 ? 2.35 : 2.7), .5 + r * .5 + .3, -5.15 - r * 2.3]); });
 export const PLAZA = { min: [-9.3, -.2, -4.2], max: [9.3, 2.4, 14.3] };
 no(-7.3, 0, 35.45, 7.3, 3.2, 38.35, null); put('car', 0, 0, 36.9, { long: 14.6, doors: 1 }); // the train you came with. It isn't going anywhere
 // the ground plan: a platform, a street from there to the plaza, another one in front of the shops, and park on both sides
@@ -56,7 +60,7 @@ weeds(-33, -12, -13.4, 29, 0, 520); weeds(13.4, -3, 33, 29, 0, 420); weeds(-34, 
 lost('Pip', [2.6, 0, 22.6], 'Oh thank goodness. A person with arms.'); // the first one is right in front of you
 balloon(-4, 7, -14); balloon(12, 5, 16); balloon(-30, 9, 20);
 
-sign(-3.2, 0, 25.4, .2, 'LOST:|12 BLOCKS', 1.7); no(-4.6, 0, 25.24, -1.8, 1, 25.76, null); sign(4.6, 0, 15.2, -.16, 'BLOCKS GO HERE|(THEY LIKE IT)', 1.9); sign(-4, .14, 9.4, .1, 'LEAVE A DOOR HERE|QUICK WAY HOME', 1.9); put('sketch', -4, .14, 11.4); no(-7.5, 0, 33.5, -7.38, 3.2, 33.62, null); no(-4.02, 0, 33.5, -3.9, 3.2, 33.62, null); put('last', -5.7, 0, 33.56); // (somebody already drew where the door goes, just the right size)
+sign(-3.2, 0, 25.4, .2, 'LOST:|16 BLOCKS', 1.7); no(-4.6, 0, 25.24, -1.8, 1, 25.76, null); sign(4.6, 0, 15.2, -.16, 'BLOCKS GO HERE|(THEY LIKE IT)', 1.9); sign(-4, .14, 9.4, .1, 'LEAVE A DOOR HERE|QUICK WAY HOME', 1.9); put('sketch', -4, .14, 11.4); no(-7.5, 0, 33.5, -7.38, 3.2, 33.62, null); no(-4.02, 0, 33.5, -3.9, 3.2, 33.62, null); put('last', -5.7, 0, 33.56); // (somebody already drew where the door goes, just the right size)
 
 // the arches, with the Needle on top of them, and the Fin
 box(-28, 0, -42, 21, 6, -22, 'cliff'); [-24.6, -18.4, -12.2, -6.2, 6.2, 12.2, 17.8].forEach((x, i) => { no(x - 1.7, 0, -22, x + 1.7, 3.1, -21.92, null); put('arch', x, 0, -22, { i }); }); put('viaduct', 0, 6, -22); stairs(0, 0, -13.2, 'n', 18, 5, 1 / 3, .49);
@@ -78,11 +82,11 @@ balloon(34, 6, -6); balloon(44, 9, 12);
 
 // the playground: a seesaw, a bell, and blocks to throw
 saws.push({ at: [15, 0, 22], ax: 0, L: 3, W: .95, down: 1, to: [17.4, 4, 22] }); things.push({ kind: 'block', at: [12, .31, 26] }, { kind: 'block', at: [18, .31, 18.4] }); no(16.6, 7.4, 21.2, 18.2, 8.6, 22.8, null); no(17.3, 8.6, 21.9, 17.5, 11, 22.1, null); no(17.3, 0, 24.4, 17.5, 11, 24.6, null); no(17.3, 10.8, 21.9, 17.5, 11, 24.6, null); put('bell', 17.4, 0, 22);
-sign(20.6, 0, 26.6, -.5, 'RING ME');
+sign(20.6, 0, 26.6, -.5, 'RING ME'); sign(16.6, 0, 40.4, -.75, 'THE DEEP END|DOWN THERE', 1.1); sign(-14.6, 0, 40.4, .75, 'TRACK 2|UP THERE', 1.1);
 export const BELL = { min: [16.3, 6.8, 20.9], max: [18.5, 7.6, 23.1] };
 
 // a hole in the ground, and what's at the bottom of it
-for (const c of [{ min: [18, -10, 8.5], max: [22, 1, 12.5] }, { min: [10, -16, 2], max: [27, -9, 17] }]) for (let i = solids.length - 1; i >= 0; i--) { const b = solids[i], cut = carve(b, c); if (cut.length !== 1 || cut[0] !== b) solids.splice(i, 1, ...cut.map(q => ({ ...b, min: q.min, max: q.max }))); }
+dig({ min: [18, -10, 8.5], max: [22, 1, 12.5] }); dig({ min: [10, -16, 2], max: [27, -9, 17] });
 box(8, -17.5, 0, 29, -16, 19, 'deep'); box(8, -16, 0, 10, -9, 19, 'deep'); box(27, -16, 0, 29, -9, 19, 'deep'); box(10, -16, 0, 27, -9, 2, 'deep'); box(10, -16, 17, 27, -9, 19, 'deep'); skins.push({ box: { min: [10, -16, 2], max: [27, -9, 17] }, top: 'slab', side: 'tile', under: 'conc' }, { box: { min: [18, -9, 8.5], max: [22, -.05, 12.5] }, side: 'block' }); put('oldstop', 18.5, -16, 9.5); crate('bench', 21, -16, 2.9, 2.2, .5, .6); no(18, 0, 8.3, 22.4, 1.05, 8.4, null); no(18, 0, 12.6, 22.4, 1.05, 12.7, null); no(22.3, 0, 8.3, 22.4, 1.05, 12.7, null); put('entrance', 20.2, 0, 10.5); for (const z of [8.1, 12.9]) post('globe', 17.8, 0, z, 3, { r: .12, green: 1 });
 for (const [x, z, s, k, u] of [[11.4, 3.6, 1.6, 0, 1], [25.6, 4, 1.3, 1, 1], [12, 15.6, 1.2, 2, 1], [25, 15.4, 1.8, 0, 1], [15, 6, 1.1, 2, -1], [23.6, 6.4, 1.3, 0, -1], [13, 13, 1, 1, -1]]) crystal(x, u > 0 ? -16 : -9, z, s, k, u);
 sign(16.2, 0, 13.8, .3, 'HOLE.|(DEEP)'); lost('Murk', [14, -16, 5], 'Finally. A light. Are you the light?'); things.push({ kind: 'fake', at: [23, -15.69, 13] }); zones.unshift({ name: 'The Old Stop', box: { min: [10, -16.5, 2], max: [27, -8.5, 17] } });
@@ -114,7 +118,7 @@ box(8, 10, -124, 9.2, 22, -114, 'stone'); box(7.88, 12, -123.6, 8, 21.6, -114.4,
 
 // ---------- The Well: down is fast ----------
 isle('The Well', [[-94, -52, -66, -24], [-100, -44, -94, -32]], -4, 14, { turf: 'pave' });
-for (let i = solids.length - 1; i >= 0; i--) { const b = solids[i], cut = carve(b, { min: [-83, -60, -41], max: [-77, 5, -35] }); if (cut.length !== 1 || cut[0] !== b) solids.splice(i, 1, ...cut.map(q => ({ ...b, min: q.min, max: q.max }))); }
+dig({ min: [-83, -60, -41], max: [-77, 5, -35] });
 box(-85, -42, -43, -83, -4.6, -33, 'deep'); box(-77, -42, -43, -75, -4.6, -33, 'deep'); box(-83, -42, -43, -77, -4.6, -41, 'deep'); box(-83, -42, -35, -77, -4.6, -33, 'deep'); box(-85, -44, -43, -75, -42, -33, 'deep'); box(-77, -38, -40, -75.6, -35.4, -36, 'dark'); skins.push({ box: { min: [-83, -42, -41], max: [-77, -4.02, -35] }, side: 'tile', top: 'slab' }); put('shaft', -80, -42, -38);
 for (const [x, z] of [[-84.6, -42.6], [-75.8, -42.6], [-84.6, -33.8], [-75.8, -33.8]]) box(x, -4, z, x + .4, 20, z + .4, 'dark'); box(-85, 20, -43, -75, 21, -33, 'dark'); box(-92, -4, -42, -90, 32, -34, 'stone'); box(-90, 18, -41.8, -89.9, 32, -34.2, 'pale'); put('billboard', -89.9, 18, -38, { w: 7.6, h: 14, yaw: Math.PI / 2 }); for (const a of [-4.4, 4.4]) for (const b of [-4.4, 4.4]) no(-80.15 + a, 21, -38.15 + b, -79.85 + a, 23.8, -37.85 + b, null); put('headframe', -80, -4, -38); sign(-73.6, -4, -32, .9, 'WELL.|WELL. WELL.'); lost('Plunk', [-78.2, -42, -36.2], 'I counted the bounces. Eleven. I am fine.');
 crystal(-68.4, -4, -26.5, 1.3, 0); tree(-90, -4, -28, 4, 1); lamp(-72, -4, -46, 3.8, { yaw: 2.2 }); lamp(-88, -4, -49, 3.8, { yaw: 2.6 }); lamp(-70, -4, -29, 3.8, { yaw: .8 }); crate('bench', -87.6, -4, -30.4, 2.2, .5, .6); balloon(-80, 25, -38); balloon(-60, 6, -38); balloon(-96, 4, -20);
@@ -133,8 +137,54 @@ let scraps = 0;
 for (const [x, y, z, w, h, d, m] of [[-50, 4, -50, 5, 2, 5, 1], [44, 6, -48, 6, 2, 5, 1], [30, 12, -70, 5, 2, 6], [-48, 10, -86, 6, 2, 6, 1], [56, 0, 30, 6, 2, 6, 1], [76, -4, 44, 5, 2, 5], [-58, -10, 34, 7, 2, 7, 1], [-46, -14, 58, 5, 2, 5], [24, 26, -150, 7, 2, 7, 1], [-26, 34, -172, 8, 2, 8, 1], [34, 18, -128, 5, 2, 5], [52, 28, -20, 6, 2, 6, 1]]) { rubble(x, y, z, w, h, d); if (m) { const X = x + w * .1, Z = z - d * .22; monolith(X, y, Z); put('scrap', X, y, Z, { w: 2.4, h: 4.2, d: 1, i: scraps++ }); } }
 lamp(-60, -10, 36, 3.4, { yaw: 1 }); lamp(54.2, 0, 31.4, 3.4, { yaw: 1 }); lamp(41.8, 6, -46.4, 3.4); lamp(32, 12, -71.6, 3.4); lamp(-23, 34, -169.4, 3.4); lamp(49.8, 28, -21.8, 3.4, { yaw: 2 }); crystal(-50, 10, -84.4, 1.2, 2); crystal(26, 26, -148, 1.4, 0); balloon(-58, -4, 34); balloon(30, 18, -70); balloon(-26, 42, -172); balloon(52, 35, -20);
 
+// ---------- Track 2. The express comes by all day. It has never stopped ----------
+// (new places go down here, so what somebody already found or popped keeps its number)
+isle('Track 2', [[-5, 95, 35, 110.1], [2, 86.6, 28, 95]], 19, 16, { turf: 'deck' });
+box(6.4, 19, 97, 23.4, 27.6, 98.2, 'tile'); box(4, 22.2, 100, 30, 22.6, 110.1, 'stone'); stairs(-1.4, 19, 103.4, 'e', 11, 3.2, 3.6 / 11, .491); // a wall to aim at from home, and a roof over the platform, half a step above the roof of the train
+for (const x of [6.5, 13, 21, 27.5]) for (const z of [101.2, 108.4]) no(x - .13, 19, z - .13, x + .13, 22.2, z + .13, null); put('track2', 0, 19, 0, { x: [6.5, 13, 21, 27.5], z: [101.2, 108.4] }); put('track', -18, 18.28, 112, { to: 42 });
+crate('vent', 23.6, 22.6, 102.4, 2, 1.4, 1.6); export const CLOCK = [29.6, 25.1, 105]; no(29.4, 22.6, 103, 29.8, 26, 107, null); put('clock', 29.6, 22.6, 105); // counts down to the next train
+sign(-3, 19, 100.4, -1.2, 'NO STAIRS TO|THE ROOF', 1.2); sign(9, 22.6, 109.2, Math.PI, 'DO NOT RIDE|ON THE ROOF', 1.3); sign(33, 19, 106, -Math.PI / 2, 'NEXT STOP:|NO'); crate('bench', 10, 19, 106.6, 2.2, .5, .6, { yaw: Math.PI }); crate('bench', 17, 19, 106.6, 2.2, .5, .6, { yaw: Math.PI }); crate('bin', 13, 19, 106.6, .6, .95, .6); crate('papers', 4.4, 19, 99.4, .6, 1.1, .5); lamp(-3.6, 19, 108.6, 3.8, { yaw: 2 }); lamp(33.4, 19, 97, 3.8, { yaw: -.8 }); lamp(3.4, 19, 88, 3.6, { yaw: .6 }); lamp(26.6, 19, 88, 3.6, { yaw: -.6 }); crate('bench', 9, 19, 90, 2.2, .5, .6); crate('bin', 11, 19, 90, .6, .95, .6); sign(20.4, 19, 88.6, .4, 'HOME IS|DOWN THERE');
+lost('Standby', [14.6, 19, 108.5], 'It never stops. I have waved. I have waved SO much.'); balloon(15, 31, 112); balloon(-12, 24, 104);
+
+// ---------- The Deep End. It's gelatin. The ducks are very strict ----------
+isle('The Deep End', [[34, 60, 66, 92]], -10, 20, { turf: 'deck' });
+export const POOL = { min: [41, -14.2, 69], max: [57, -10.25, 80], pool: true }; dig({ min: POOL.min, max: [57, -9, 80] }); jelly.push(POOL); skins.push({ box: { min: POOL.min, max: [57, -10.02, 80] }, side: 'tile' }); pave('walk', 39.13, 67.13, 58.93, 81.93, -10); put('pool', 49, -10.25, 74.5, { box: POOL }); for (const z of [71.1, 77.9]) for (const e of [-.3, .3]) no(56.65, -10.25, z + e - .05, 57.65, -9.05, z + e + .05, null);
+box(40, -10, 84, 45, 19, 85.6, 'tile'); box(45, -10, 84, 53, 19, 85.6, 'pale'); box(53, -10, 84, 58, 19, 85.6, 'tile'); [[43.2, -5, 77.6], [49, 4, 77.2], [54.8, 15, 76.6]].forEach(([x, y, z], i) => { no(x - 1.2, y - .16, z, x + 1.2, y, 84, null); put('plank', x, y, z, { z1: 84, i }); }); // three boards, one worse than the other
+box(45.5, 24.5, 69.5, 52.5, 25.5, 76.5, 'stone'); put('slabup', 49, 24.5, 73, { w: 7, d: 7 }); put('deepend', 49, -10, 84); // and a lid to fall out of
+export const DUCKS = [[45.6, -10, 64, 2.3], [49, -10, 64, 1.75], [52.3, -9.45, 64, 1.1]]; for (const [x, y, z, h] of DUCKS) no(x - h * .32, -10, z - h * .36, x + h * .32, y + h, z + h * .36, null); no(44, -10, 65.1, 54, -9.05, 65.9, null); put('desk', 49, -10, 65.5);
+sign(37, -10, 66.4, .5, 'NO RUNNING|FALLING IS FINE', 1.2); sign(61.6, -10, 72, -1.1, 'LIFEGUARD ON|BREAK (1981)', 1.1); for (const [x, z] of [[62.4, 76], [62.4, 78.6], [36, 77]]) crate('lounger', x, -10, z, 2, .45, .8, { yaw: x > 50 ? Math.PI : 0 }); for (const [x, z, a] of [[36, 62, .8], [64, 62, -.8], [36, 88, 2.2], [64, 86, -2.2]]) lamp(x, -10, z, 3.8, { yaw: a }); crate('bin', 59.6, -10, 66.4, .6, .95, .6);
+lost('Cliff', [54.8, 15, 77.3], 'I was going to jump. Any minute now. Since Tuesday.'); balloon(49, 8, 70); balloon(60, 20, 80); balloon(38, -2, 72);
+
+// ---------- The Car Wash. Everything gets hung up to dry, and you can climb it: jump, and let the ray gun kick you ----------
+isle('The Car Wash', [[-104, -131, -64, -101]], 3, 18, { turf: 'pave' }); pave('road', -100, -124, -70, -106, 3);
+const PEGS = [[-78, 14, -123], [-92, 22, -113], [-78, 30, -123], [-86, 38, -113]]; // the cars on the lines: middle, roof, and which line
+for (const x of [-101, -69]) box(x - .9, 3, -118.9, x + .9, 45, -117.1, 'brick'); for (const [x, y, z] of PEGS) no(x - 7.3, y - 3.18, z - 1.42, x + 7.3, y, z + 1.42, null); no(-95.3, 3, -113.42, -80.7, 6.18, -110.58, null); put('car', -88, 3, -112, { long: 14.6 }); PEGS.forEach(([x, y, z]) => put('car', x, y - 3.18, z, { long: 14.6 })); put('lines', -85, 3, -118, { pegs: PEGS, x: [-101, -69] });
+for (const [, y] of PEGS) for (const x of [-101, -69]) no(x - .22, y + 1.68, -124.4, x + .22, y + 2.12, -111.6, null); box(-73.4, 44.6, -123, -65.4, 45.2, -113, 'stone'); no(-70, 44.98, -139.4, -68.4, 45.2, -123, null); put('gangplank', -69.2, 45.2, -139.4, { z1: -123 }); // the nest up top, and a plank over the track
+export const NEST = { min: [-73.4, 45, -123], max: [-65.4, 49, -113] }; put('carwash', -85, 3, -104.6); for (const x of [-93.2, -76.8]) no(x - .3, 3, -104.9, x + .3, 9.6, -104.3, null); no(-93.5, 9.6, -105, -76.5, 12.4, -104.2, null); for (const [x, z] of [[-98, -108], [-98, -111.4], [-73, -108], [-73, -111.4]]) no(x - .8, 3, z - .8, x + .8, 6.6, z + .8, null);
+sign(-96.6, 3, -103.6, .3, 'JUMP. SHOOT|DOWN. REPEAT', 1.2); sign(-66.6, 45.2, -121.8, -.3, 'WALK THE|PLANK', 1.1); box(-73.4, 45.2, -123, -70.4, 50, -122.2, 'tile'); lamp(-101.6, 3, -104, 4, { yaw: 2.2 }); lamp(-66.4, 3, -104, 4, { yaw: -2.2 }); lamp(-66.6, 3, -128.6, 4, { yaw: -.8 }); lamp(-101.6, 3, -128.6, 4, { yaw: .8 }); lamp(-72.7, 45.2, -113.7, 3.2, { yaw: 2.4 }); crate('bin', -90.6, 3, -103.4, .6, .95, .6); crystal(-66.3, 45.2, -118, .9, 1);
+lost('Lint', [-67.4, 45.2, -115], 'I was in a pocket. Then it was laundry day.'); balloon(-85, 34, -118); balloon(-100, 18, -108); balloon(-68, 50, -132);
+
+// ---------- The Court. The neighborhood kids kept raising the hoop ----------
+isle('The Court', [[-107, 11, -74, 40]], 5, 16, { turf: 'pave' }); pave('road', -104, 17, -77, 32, 5); put('court', -90.5, 5, 24.5, { w: 27, d: 15 });
+box(-105.6, 5, 14, -104.4, 13, 21.4, 'stone'); // a wall to play ball against, and to put a door on
+export const NETS = [{ c: [-79.3, 8.05, 24.5], hi: false }, { c: [-101.6, 25, 24.5], hi: true }], RIM = .68; // two hoops. One of them is a bit much
+NETS.forEach(({ c: [x, y, z], hi }) => { const k = hi ? -1 : 1, X = x + k * 2.6; no(X - .14, 5, z - .14, X + .14, y + .9, z + .14, null); no(x + k * .98 - .06, y - .1, z - 1.2, x + k * .98 + .06, y + 1.5, z + 1.2, null); for (const e of [-1, 1]) no(Math.min(x - k * (RIM + .06), x + k * .92), y - .06, z + e * (RIM + .05) - .05, Math.max(x - k * (RIM + .06), x + k * .92), y + .06, z + e * (RIM + .05) + .05, null); no(x - k * (RIM + .05) - .05, y - .06, z - RIM - .1, x - k * (RIM + .05) + .05, y + .06, z + RIM + .1, null); put('hoop', x, y, z, { k, foot: 5, hi }); });
+box(-102.4, 32, 23.3, -100.8, 32.6, 25.7, 'stone'); put('lid', -101.6, 32, 24.5); // just big enough for one door
+no(-92.6, 5, 38.6, -88.4, 12, 39, null); put('score', -90.5, 5, 38.8); sign(-97.4, 5, 15.6, .5, 'REGULATION|HEIGHT', 1.1); sign(-82.6, 5, 15.8, -.5, 'NO DUNKING|(PLEASE)', 1.1); for (const [x, z, a] of [[-105.4, 38, 2.4], [-75.6, 38, -2.4], [-75.6, 12.6, -.8], [-105.4, 12.6, .8]]) lamp(x, 5, z, 4.6, { yaw: a }); crate('bench', -84, 5, 34.6, 2.2, .5, .6); crate('bench', -96, 5, 34.6, 2.2, .5, .6); crate('bin', -87.4, 5, 34.6, .6, .95, .6); crate('hydrant', -78, 5, 13, .44, .8, .44);
+lost('Dribbles', [-90.5, 5, 24.5], 'They bounced me all summer. I do not bounce.'); things.push({ kind: 'block', at: [-83, 5.31, 28] }); balloon(-90, 16, 24); balloon(-72, 10, 30); balloon(-104, 30, 34);
+
+// ---------- The Escalator, and the man who was going to fix it ----------
+isle('The Escalator', [[-97, -20, -83, -2]], -12, 12, { turf: 'pave' });
+for (let i = 0; i < 18; i++) no(-91.3, -12, -15 + i * .42, -88.7, -12 + (i + 1) * .34, -14.58 + i * .42, null); no(-91.3, -12, -7.44, -88.7, -5.88, -5.2, null); for (const x of [-91.6, -88.7]) { for (let i = 0; i < 18; i += 2) no(x, -12, -15 + i * .42, x + .3, -11 + (i + 2) * .34, -14.16 + i * .42, null); no(x, -12, -7.44, x + .3, -4.9, -5.2, null); } put('escalator', -90, -12, -15, { n: 18, rise: .34, run: .42 });
+export const FOOT = { min: [-91.6, -12.1, -17.2], max: [-88.4, -10.6, -14.2] }, HALT = [-87.6, -11.7, -15.6], LIFT = [-90, 5, 24.5]; // where Kevin has to be, where he stands afterwards, and where it takes you when it works
+box(-96.8, -12, -19.6, -95.8, -7.6, -15.6, 'tile'); put('service', -95.8, -12, -17.6); sign(-93.4, -12, -16.4, .5, 'OUT OF ORDER|SINCE 1978', 1.1); lamp(-95.6, -12, -13.6, 3.8, { yaw: .8 }); lamp(-84.6, -12, -4, 3.8, { yaw: -2.2 }); crate('bin', -85.4, -12, -18, .6, .95, .6); crystal(-95, -12, -4, 1.1, 2); balloon(-90, 0, -2);
+export const KEVIN = [-42.7, 0, 12.6]; things.push({ kind: 'kevin', at: [KEVIN[0], .29, KEVIN[2]], yaw: .9 }); put('slime', 0, 0, 0, { way: [[-9.5, 33], [-12.6, 30.6], [-15.4, 25], [-17.4, 17], [-22, 11], [-28, 8.6], [-31.4, 10.8], [-34.6, 11.6], [-38.6, 11.4], KEVIN.filter((_, i) => i !== 1)] }); sign(-41, 0, 15.2, .9, 'ESCALATOR:|5 MINUTES');
+
+// a few more little rocks on the way there
+for (const [x, y, z, w, h, d] of [[-62, -4, 14, 6, 2, 6], [-60, 10, -96, 5, 2, 5], [30, 4, 78, 5, 2, 5], [-28, 8, 88, 5, 2, 5], [70, -4, 74, 5, 2, 5]]) rubble(x, y, z, w, h, d); lamp(-62, -4, 14, 3.4, { yaw: 1 }); lamp(-60, 10, -96, 3.4); lamp(30, 4, 78, 3.4); lamp(-28, 8, 88, 3.4); balloon(-62, 3, 14); balloon(-28, 15, 88);
+
 // the express goes around and around, past everybody
-put('express', 0, 0, 0, { stops: [[-150, 14, 60], [-76, 24, 100], [20, 18, 112], [104, 8, 108], [176, 22, 60], [172, 44, -46], [118, 40, -128], [44, 48, -170], [0, 52, -172], [-52, 46, -160], [-122, 34, -118], [-156, 20, -40]] });
+put('express', 0, 0, 0);
 const TOP = 36; // as fast as anybody goes out here
 // ---------- hoops: fly through every one without touching down ----------
 // from: where you leave the wall. v: how you're moving. The hoops sit on the path that makes
@@ -144,8 +194,9 @@ course('Well Done', [-89.9, 27.5, -38], [36, 0, 0], [.3, .6, .9, 1.2, 1.48], 'Fa
 export const RING = 2.1; // half as wide as the opening
 
 // ---------- little things worth doing ----------
-export const FEATS = [['first', 'House guest', 'Bring a lost block home'], ['all', 'Block party', 'Bring all twelve home'], ['herd', 'Nap time', 'Four goats asleep at once'], ['jump', 'The Long Jump', 'Five hoops off the Needle'], ['well', 'Well Done', 'Five hoops out of the Well'], ['bell', 'Ding', 'Ring the bell with a block'], ['glass', 'Open concept', 'Break all the glass'], ['club', 'On the list', "Get into Tiny's Place"], ['head', 'Hat', 'Stand on the Big Block'], ['pop', 'Party pooper', 'Pop every balloon'], ['fast', 'Escape velocity', 'Go 80 mph'], ['fall', 'Frequent faller', 'Fall off five times'], ['fake', 'Plus one', 'Bring home a fake block']];
-const say = (s, who, mood, b) => s.events.push({ k: 'say', who, mood, b }), feat = (s, id) => { if (s.out.feats.has(id)) return; s.out.feats.add(id); const f = FEATS.find(q => q[0] === id); s.events.push({ k: 'feat', id, name: f[1], what: f[2] }); };
+export const FEATS = [['first', 'House guest', 'Bring a lost block home'], ['all', 'Block party', 'Bring all sixteen home'], ['herd', 'Nap time', 'Four goats asleep at once'], ['jump', 'The Long Jump', 'Five hoops off the Needle'], ['well', 'Well Done', 'Five hoops out of the Well'], ['bell', 'Ding', 'Ring the bell with a block'], ['glass', 'Open concept', 'Break all the glass'], ['club', 'On the list', "Get into Tiny's Place"], ['head', 'Hat', 'Stand on the Big Block'], ['pop', 'Party pooper', 'Pop every balloon'], ['fast', 'Escape velocity', 'Go 80 mph'], ['fall', 'Frequent faller', 'Fall off five times'], ['fake', 'Plus one', 'Bring home a fake block'],
+  ['ride', 'Fare evasion', 'Ride the express around'], ['tens', 'Perfect tens', 'Make three ducks happy'], ['dry', 'Hung out to dry', 'Up the Car Wash, no doors'], ['dunk', 'Slam dunk', 'A block in the low hoop'], ['sky', 'From downtown', 'A block in the high hoop'], ['kevin', 'Five minutes', 'Take Kevin to work']];
+export const say = (s, who, mood, b) => { s.events.push({ k: 'say', who, mood, b }); }, feat = (s, id) => { if (s.out.feats.has(id)) return; s.out.feats.add(id); const f = FEATS.find(q => q[0] === id); s.events.push({ k: 'feat', id, name: f[1], what: f[2] }); };
 const vol = z => (z.box.max[0] - z.box.min[0]) * (z.box.max[1] - z.box.min[1]) * (z.box.max[2] - z.box.min[2]);
 const PLUS = [9.4, .3, -6.6], sit = [0, 1, 0, 0]; // the extra seat, and which way everyone faces
 export const lostOnes = s => s.bodies.filter(b => b.it?.lost), homeCount = s => { let n = 0; for (const b of s.bodies) if (b.homed && b.it?.lost) n++; return n; };
@@ -155,10 +206,10 @@ const NAMES = things.filter(t => t.lost).map(t => t.lost.name), IDS = FEATS.map(
 // walk out. stored: what's been done before. It can be damaged or from another version, so only names we know get a seat
 export function begin(s, stored) {
   const w = mendWorld(stored), home = w.home.filter(n => NAMES.includes(n)).slice(0, seats.length);
-  s.out = { feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, phone: 2, rang: false, rings: 0, calls: w.seen.length + w.pops.length + w.falls, was: [...s.p.e], falls: w.falls };
+  s.out = { feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, phone: 2, rang: false, rings: 0, calls: w.seen.length + w.pops.length + w.falls, was: [...s.p.e], falls: w.falls, ...fresh() };
   for (const b of lostOnes(s)) { const n = home.indexOf(b.it.lost.name), at = w.moved[b.it.lost.name]; if (n < 0) { if (at && !inSolid(at) && castWalls(at, [0, -1, 0], 3)) { b.c = [...at]; b.good = [...at]; } continue; } b.homed = n + 1; b.off = b.nograb = true; b.c = [...seats[n]]; b.q = [...sit]; b.seat = [...b.c]; }
   if (w.plus) { const a = s.actors.find(a => a.kind === 'fake'); if (a) { a.mode = 'home'; a.b.homed = a.b.off = a.b.nograb = true; a.b.c = [...PLUS]; a.b.q = [...sit]; a.b.seat = [...PLUS]; } }
-  return s;
+  settle(s); return s;
 }
 // where you left the ones you've picked up. If you were carrying him when the game closed, he's where you last stood on solid ground
 const spots = s => {
@@ -171,6 +222,7 @@ export const call = s => { if (s.out.call > 0) return false; s.out.call = 7.5; s
 
 // does this shot pass through a balloon on its way?
 function shot(s, f, o, d, far) {
+  duckShot(s, o, d, far);
   let best = null; balloons.forEach((c, i) => { if (s.out.pops.has(i)) return; const v = sub(c, o), t = dot(v, d); if (t < 0 || t > far) return; const miss = len(sub(v, mul(d, t))); if (miss < .85 + t * .012 && (!best || t < best.t)) best = { t, i, c }; }); // the farther away, the more forgiving
   if (best) { f.pop = best.i; f.to = best.c; f.T = Math.min(.5, .05 + best.t / 160); }
 }
@@ -201,15 +253,16 @@ function tick(s, dt) {
   o.phone -= dt; const d = Math.hypot(p.e[0] - PHONE[0], p.e[2] - PHONE[2]), here = Math.abs(p.e[1] - T.eye - PHONE[1]) < 1.4;
   if (o.rang && here && d < 1.4) { o.rang = false; o.phone = 40; s.events.push({ k: 'say', who: 'phone', mood: 'hello', n: o.calls++, b: { c: [PHONE[0], PHONE[1] + 2.2, PHONE[2]] } }); }
   else if (o.phone <= 0) { o.rang = d < EARSHOT && Math.abs(p.e[1] - PHONE[1]) < 12; o.rings = o.rang ? o.rings + 1 : 0; o.phone = o.rings === 5 ? 32 : 3.8; if (o.rings === 5) o.rings = 0; if (o.rang) s.events.push({ k: 'ring', v: 1 - d / EARSHOT }); }
-  let z = null; for (const q of zones) if ((!z || q.big < z.big) && inside(p.e, q.box)) z = q; // the smallest place you're in
+  let z = null; if (!s.on) for (const q of zones) if ((!z || q.big < z.big) && inside(p.e, q.box)) z = q; // the smallest place you're in
   if (z && z.name !== o.zone && (p.ground || z.name === 'The Well')) { o.zone = z.name; const first = !o.seen.has(z.name); o.seen.add(z.name); s.events.push({ k: 'zone', name: z.name, first }); if (z.name === 'The Big Block' && p.e[1] > BIG.c[1] + .29 * BIG.S) { feat(s, 'head'); s.events.push({ k: 'say', who: 'big', mood: 'head' }); } }
   if (inside(p.e, CLUB)) feat(s, 'club'); if (len(p.v) > 35.4) feat(s, 'fast');
   if (s.falls > (o.f0 || 0)) { o.f0 = s.falls; if (++o.falls >= 5) feat(s, 'fall'); }
+  play(s, dt); // what goes on at the newer places
   let naps = 0; for (const a of s.actors) if (a.kind === 'goat' && a.mode === 'out') naps++; if (naps >= 4) feat(s, 'herd'); if (!o.feats.has('glass') && crack.every(isOpen)) feat(s, 'glass');
 }
 
 export const WORLD = {
-  name: 'Outside', wide: true, solids, solid: nop, props, hot, pads: [], jelly, crack, glass, saws, things, zones, balloons, hoops, seats, signs, marks, skins, lit, rugs: [], tick, shot, pop,
+  name: 'Outside', wide: true, solids, solid: nop, props, hot, pads: [], jelly, crack, glass, saws, things, zones, balloons, hoops, seats, signs, marks, skins, lit, rugs: [], tick, shot, pop, carry, pace: s => speedOf(s.on.i, s.time),
   plaza: PLAZA, start: [0, 0, 32, 0], sky: 62, void: FLOOR, range: 330, top: TOP, faint: 16, back: [], look: { wall: 0x0b1022, floor: 0x7cc79a, ceiling: 0x7d74ad },
   // falling forever in the Well: time slows a little where you can see out
   peek: { min: [-83, -5, -41], max: [-77, 20, -35] }

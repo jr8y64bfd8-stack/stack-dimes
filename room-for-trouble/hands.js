@@ -129,7 +129,7 @@ export class Hands {
     const { s } = this, p = s.p, L = S.LV, v = S.len(p.v); let want = 1;
     if (p.ground) { this.trip = s.trips; this.slowT = 1.6; this.landT = 0; }
     const shot = s.trips !== this.trip; if (this.lastTrip !== s.trips) { this.lastTrip = s.trips; this.slowT = Math.min(1.6, this.slowT + .9); }
-    if (!s.flying && !(p.light && s.kicks < T.kicks)) { this.land = null; return want; } // (kicking yourself around with the ray gun: you want to know where that ends, too)
+    if (s.on || (!s.flying && !(p.light && s.kicks < T.kicks))) { this.land = null; return want; } // (kicking yourself around with the ray gun: you want to know where that ends, too)
     if ((this.landT -= dt) <= 0 || !this.land) { this.landT = .05; this.land = S.predict(s, 4); }
     const land = this.land;
     if (land.n && land.n[1] > .5 && land.portal < 0 && land.t > .18) {

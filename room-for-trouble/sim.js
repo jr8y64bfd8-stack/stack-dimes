@@ -473,7 +473,7 @@ export function wallsFor(s, pt, wide, into = -1) {
 }
 
 // ---------- state ----------
-const HALF = { block: [0.3, 0.3, 0.3], carton: [0.36, 0.27, 0.36] }, MASS = { block: 1, carton: 0.3 };
+const HALF = { block: [0.3, 0.3, 0.3], carton: [0.36, 0.27, 0.36], kevin: [0.27, 0.28, 0.36] }, MASS = { block: 1, carton: 0.3, kevin: 0.8 };
 export const VIEW = [0.5, 0.93]; // how wide and tall you can see, as slopes. The game sets the real ones for your screen
 export function newState(n) {
   if (n !== undefined) enter(n);
@@ -481,7 +481,7 @@ export function newState(n) {
   // (blocks look at whoever walks in)
   for (const o of LV.things || []) { const t = o.yaw === undefined && (o.kind === 'block' || o.kind === 'fake') ? { ...o, yaw: Math.atan2(o.at[0] - x, o.at[2] - z) } : o; if (HALF[t.kind]) { const b = makeBody(t.kind, t.at, HALF[t.kind], MASS[t.kind], t.yaw || 0); b.it = t; if (t.inside !== undefined) b.off = b.hid = true; bodies.push(b); } else { const a = makeActor(t.kind, t.at, t.yaw, t.run); actors.push(a); if (a.b) bodies.push(a.b); } }
   const s = {
-    portals: [null, null], walls: null, events: [], shots: 0, jumps: 0, trips: 0, time: 0, top: 0, won: false, door: 0, door2: 1, pads: LV.pads.map(() => ({ on: false, t: 0, load: null })), padOn: false, fly: [], flips: true, floaty: true, ray: false, kicks: T.kicks, // (floaty: jumps float outside. ray: you're holding the ray gun)
+    portals: [null, null], walls: null, events: [], shots: 0, jumps: 0, trips: 0, time: 0, top: 0, won: false, door: 0, door2: 1, pads: LV.pads.map(() => ({ on: false, t: 0, load: null })), padOn: false, fly: [], flips: true, floaty: true, ray: false, kicks: T.kicks, on: null, deck: null, // (floaty: jumps float outside. ray: you're holding the ray gun)
     p: { e: [x, y + T.eye + (LV.drop || 0), z], v: [0, 0, 0], h: T.eye, yaw, pitch: 0, tilt: [0, 0, 0, 1], ground: !LV.drop, air: LV.drop ? 1 : 0, walk: 0, bonk: 0, light: false, own: true, from: 0 }, // light: floating. own: you left the ground by yourself. from: how high that was
     actors, bodies, held: null, moved: false, view: VIEW
   };
@@ -504,7 +504,7 @@ function solidsFor(s, bare) {
 const ARM = 1.6, CLOSE = [];
 function solidsHere(s) {
   const p = s.p, [x, y, z] = p.e, lo = y - p.h - ARM, hi = y + ARM, here = k => k.max[0] > x - ARM && k.min[0] < x + ARM && k.max[2] > z - ARM && k.min[2] < z + ARM && k.max[1] > lo && k.min[1] < hi; let n = 0;
-  for (const k of s.burn > 0 ? near(p.e) : wallsFor(s, p.e, false, s.into)) if (here(k)) CLOSE[n++] = k; for (const k of extras(s)) if (here(k)) CLOSE[n++] = k;
+  for (const k of s.burn > 0 ? near(p.e) : wallsFor(s, p.e, false, s.into)) if (here(k)) CLOSE[n++] = k; for (const k of extras(s)) if (here(k)) CLOSE[n++] = k; if (s.deck) CLOSE[n++] = s.deck;
   let me = null; for (const b of s.bodies) {
     if (b.held || b.off || Math.abs(b.c[0] - x) > ARM + b.rad || Math.abs(b.c[2] - z) > ARM + b.rad || b.c[1] < lo - b.rad || b.c[1] > hi + b.rad) continue;
     me ||= bodyBox(p.e, p.h); const k = wrap(b, 0.93, b.hull ||= { min: [0, 0, 0], max: [0, 0, 0], body: b }); if (!overlaps(me, k, 1e-3)) CLOSE[n++] = k;
@@ -535,7 +535,7 @@ export function grab(s) {
 }
 export function letGo(s, dir, power) {
   const b = s.held; if (!b) return false; b.held = false; s.held = null; wake(b);
-  const hard = power > 4; b.v = add(s.p.v, [dir[0] * power, dir[1] * power + (hard ? 1.6 : 0.5), dir[2] * power]);
+  const hard = power > 4; b.v = add(s.on ? add(s.p.v, LV.pace(s)) : s.p.v, [dir[0] * power, dir[1] * power + (hard ? 1.6 : 0.5), dir[2] * power]);
   if (hard) b.w = add(b.w, mul(cross([0, 1, 0], dir), 5 + Math.random() * 4));
   s.events.push({ k: hard ? 'throw' : 'drop', who: b.name, b }); return true;
 }
@@ -579,7 +579,7 @@ export function step(s, inp, dt) {
 const beside = (c, q) => flatLen(c[0] - q.at[0], c[2] - q.at[2]) < q.L + 1; // anywhere near a seesaw?
 function onSaw(p) { for (const q of LV.rides) if (beside(p.e, q)) { const b = bodyBox(p.e, p.h + 0.1); for (const g of q.segs) if (overlaps(b, g)) return true; } return false; }
 function stepPlayer(s, inp, dt) {
-  const p = s.p; let list = solidsHere(s);
+  const p = s.p; s.deck = LV.carry ? LV.carry(s, dt) : null; let list = solidsHere(s); // (deck: the roof of a moving train, under your feet)
   if (s.burn > 0) { inp = { dyaw: inp.dyaw, dpitch: inp.dpitch }; if ((s.burn -= dt) <= 0) { p.e = [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.v = [0, 0, 0]; p.h = T.eye; p.yaw = LV.start[3]; p.pitch = 0; p.tilt = [0, 0, 0, 1]; p.flip = null; p.ground = true; s.events.push({ k: 'back' }); return; } }
   p.yaw += inp.dyaw || 0; p.pitch = clamp(p.pitch + (inp.dpitch || 0), -1.5, 1.5);
   if (p.tilt[3] < 1) {
@@ -694,7 +694,7 @@ function stepPlayer(s, inp, dt) {
   }
   if (p.ground) p.walk += flatLen(p.v[0], p.v[2]) * dt;
   if (LV.sky) { // outside there's no floor to the world: fall off and you come back down out of the sky, over the last place with solid ground all around it
-    p.calm = p.ground && !(s.burn > 0) && !onSaw(p) ? (p.calm || 0) + dt : 0; if (p.calm > 0.35 && s.time > (p.look || 0)) { p.look = s.time + 0.2; if ([[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([x, z]) => castWalls([p.e[0] + x, p.e[1] - 0.6, p.e[2] + z], [0, -1, 0], 3))) p.safe = [...p.e]; }
+    p.calm = p.ground && !s.on && !(s.burn > 0) && !onSaw(p) ? (p.calm || 0) + dt : 0; if (p.calm > 0.35 && s.time > (p.look || 0)) { p.look = s.time + 0.2; if ([[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([x, z]) => castWalls([p.e[0] + x, p.e[1] - 0.6, p.e[2] + z], [0, -1, 0], 3))) p.safe = [...p.e]; }
     if (p.e[1] < LV.void) { const a = p.safe || [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.e = [a[0], a[1] + LV.sky, a[2]]; p.v = [0, Math.max(-22, p.v[1]), 0]; thrown(p); s.falls = (s.falls || 0) + 1; s.events.push({ k: 'wrap' }); if (s.held) { s.held.c = add(p.e, [0, 0.2, 0]); s.held.v = [...p.v]; } }
   }
   if ((!LV.sky && p.e[1] < LV.low) || !Number.isFinite(p.e[0] + p.e[1] + p.e[2])) { p.e = [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.v = [0, 0, 0]; p.h = T.eye; }
