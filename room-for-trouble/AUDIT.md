@@ -1,10 +1,18 @@
 # Audit brief: Room for Trouble
 
-For whoever didn't build it. Claude wrote this game in two days and tested it with bots, so assume Claude missed something. The owner has played the 25 rooms and free roam in their new look, and loves it. It plays better sideways, he says. He likes the five new places outside, too, and wanted more funny posters and goofy things to do there, so now there are: the twelve goofs live out there. He hasn't reported back on them, on the stars or on the train you can ride.
+For whoever didn't build it. Claude wrote this game in two days and tested it with bots, so assume Claude missed something. The owner has played the 25 rooms and free roam in their new look, and loves it. It plays better sideways, he says. He likes the five new places outside, too, and wanted more funny posters and goofy things to do there, so now there are: the twelve goofs live out there. "Keep them all", he says. He hasn't reported back on the stars or on the train you can ride. His family plays it too.
 
 It has been through this once: [Codex's review](../docs/audits/2026-12-24-codex-room-for-trouble.md) and [what was done about it](../docs/audits/2026-12-24-claude-room-for-trouble.md). Both give away how some rooms are solved, so read them after you've played.
 
-**Review only.** Don't change game code. Write one report to `docs/audits/YYYY-MM-DD-<who>-room-for-trouble.md` on this branch, add one line to the HANDOFF.md log, and push only those two files. The owner decides what gets fixed and who fixes it.
+**Asked for a review or an audit?** Don't change game code. Write one report to `docs/audits/YYYY-MM-DD-<who>-room-for-trouble.md` on this branch, add one line to the HANDOFF.md log, and push only those two files. The owner decides what gets fixed and who fixes it.
+
+**Asked to check and fix?** Then this:
+- Make a branch of your own from `room-for-trouble`, like `codex/room-for-trouble-check`, and push only that one. No merging, no pull request into `main`. Claude goes through it and merges what holds up.
+- Claude is making the stops bigger at the same time, on `room-for-trouble`. So leave the size and the layout of the rooms alone: `air`, `add`, `start`, `hall` and `goal` in `levels.js`, and what gets built in `stops.js` and `station.js`. What's wrong there goes in the report, with the steps to see it.
+- One fix per commit, the smallest one that does it. Every bug gets a test that fails without the fix. A new rule gets a line in `test/breaks.mjs`.
+- Broken gets fixed. Boring, annoying, too easy or not funny goes in the report. Don't take out a joke, a goof, a room or a setting.
+- The same report as for a review, plus a list of what you fixed: what happened, why, the commit.
+- Funny ideas go in a file of their own, and nothing of it gets built. See "Funny stuff".
 
 This repo is public. Anything the owner should hear privately goes to him in chat, not in the report.
 
@@ -132,7 +140,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 
 ## Where Claude is least sure
 
-1. **Speed outside on a real iPhone.** 45 to 54 fps with two doors open, the owner says. That was 167,000 triangles and 169 draws from the start, 331,000 and 339 with two doors in front of you. Since then everything made of the same stuff gets drawn in one go, and it's cut into much smaller pieces, so less of what you can't see comes along. Now it's 96,000 triangles and 38 draws, 172,000 and 116 with two doors (sideways 149,000 and 238,000), with five more places in it, plus 30,000 triangles and six draws for the shadows in every other picture. With that he saw 55 to 60 fps sideways and 2 to 3 ms, 45 fps in the greenhouse, and the phone got a bit warm. Since then the greenhouse panes are one flat layer each instead of real glass, everything that moved goes to the phone before the first stroke instead of in the middle of the picture, and menus draw only every third picture once nothing happens. The goofs who live out there add about 5,000 triangles and four draws from the start (154,000 and 45 sideways), 16,000 and nine with two doors (255,000 and 144). Nobody has measured any of that on his phone yet. Each door you can see draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms).
+1. **Speed outside on a real iPhone.** 45 to 54 fps with two doors open, the owner says. That was 167,000 triangles and 169 draws from the start, 331,000 and 339 with two doors in front of you. Since then everything made of the same stuff gets drawn in one go, and it's cut into much smaller pieces, so less of what you can't see comes along. Now it's 96,000 triangles and 38 draws, 172,000 and 116 with two doors (sideways 149,000 and 238,000), with five more places in it, plus 30,000 triangles and six draws for the shadows in every other picture. With that he saw 55 to 60 fps sideways and 2 to 3 ms, 45 fps in the greenhouse, and the phone got a bit warm. Since then the greenhouse panes are one flat layer each instead of real glass, everything that moved goes to the phone before the first stroke instead of in the middle of the picture, and menus draw only every third picture once nothing happens. The goofs who live out there add about 5,000 triangles and four draws from the start (154,000 and 45 sideways), 16,000 and nine with two doors (255,000 and 144). He measured it: 45 to 48 fps at home, sideways, with the sharpness already at its lowest, 2.8 to 2.9 ms of our own work, and the longest picture took 50 and 63 ms. The phone is a little warm after ten minutes. Nothing here explains it, the versions before and after the goofs cost the same within 5%, so heat is the best guess: his screen has a step at 48. Tap the fps counter for a test that switches parts off one at a time (`speed.js`). What makes an iPhone warm in this game, and what could go without anybody missing it? Each door you can see draws the world again (`drawView` in game.js, up to 3 levels outside, 4 in rooms).
 2. **Rooms 12, 14 and 17 on a real iPhone.** The lowest number the owner saw was 45 to 54 fps, in one of those three. Since then they cost about a quarter less to draw here. Room 1 ran at 58 to 60. The heaviest are 17 (75,000 triangles), 12 and 14 (59,000 each), with 32 to 36 draws before you open a door (it was 63 to 69).
 3. **Whether you can tell where a door fits.** Tile and concrete yes, steel no. A test makes sure the look tells the truth. Nobody has checked yet if people read it that way.
 4. **Whether rooms 16 to 25 make sense to a person.** The bots were told the answers. 23 and 25 are the likeliest to feel random.
@@ -151,12 +159,22 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 2. **Shortcuts.** Try to beat every room without its idea: throwing, stacking, standing on characters, portals from odd angles, jumping at the right moment. A trick that takes thought is fine. A lucky one isn't. `test/hunter.mjs` finds none at the moment. It only knows the moves somebody taught it.
 3. **Dead ends.** Can you put the block, a character or yourself somewhere that needs Start over, in a room or outside?
 4. **Safari.** The game lives on iPhone. `test/safari.py` plays nine rooms in Safari's engine on Linux. That's not a phone. Take it further: sound, a long walk outside, and pictures side by side with Chromium.
-5. **Bad moments.** Pause in mid-air, in slow motion and halfway through a portal. Switch apps mid-flight. Turn the phone. Three fingers. Mash Yellow and Pink. Lose the 3D context.
+5. **Bad moments.** Pause in mid-air, in slow motion and halfway through a portal. Switch apps mid-flight. Turn the phone. Three fingers. A finger the phone forgets about (that one held the owner's view still for good, `test/stuck.mjs`): is there anything else that waits for something a phone may never say? Mash Yellow and Pink. Lose the 3D context.
 6. **Saves.** Damaged, half missing, from the version before free roam, or blocked by the browser. Close the page in the middle of carrying a block home.
 7. **Comfort and access.** Motion sickness: tumbling, slow motion, the view that turns by itself. Does Reduce Motion do enough? Yellow against pink for color blind players, text size, contrast, menus with VoiceOver, left-handed play.
 8. **Sound.** Everything at full volume with the loudest track. Do the drips and rats get on your nerves after ten minutes? Coming back from another app, a phone call, the silent switch.
 9. **The tests themselves.** `test/breaks.mjs` breaks 239 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
 10. **Would you keep playing?** Where does it get boring, where does it get annoying, and is anything actually funny?
+
+## Funny stuff
+
+The owner wants to laugh more. Write `docs/audits/YYYY-MM-DD-<who>-room-for-trouble-funny.md`, best first, nothing built:
+
+1. **Up to 20 ideas.** For each one: where it is, what you do, what happens, why it's still funny the third time, how much work (an hour, a day, more) and which files. At least half of them in the 25 stops, that's where people start. Things that happen because of what you do beat things you read.
+2. **Lines that don't work.** From `lines.js`, `pa.js`, `posters.js`, `stops.js` and `art.js`: the old line, and a better one or "cut it".
+3. **The one bit you'd build first,** and how you'd know that it works.
+
+What fits here: bad timing, people who take one thing way too seriously, signs that are too honest, a plan that goes exactly as far as it shouldn't, blocks and goofs flying where they don't want to go. Kids play it. So nothing mean, nothing gross, no real people, no brands, no memes that are old in a year, nothing borrowed from another game.
 
 ## Known gaps, no need to report
 
