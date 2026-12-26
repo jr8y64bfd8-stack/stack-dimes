@@ -452,7 +452,7 @@ function send() {
   const was = moved.map(o => [o.material, o.frustumCulled]); for (const o of moved) { o.material = empty; o.frustumCulled = false; } bus.children = moved; R.render(bus, away); moved.forEach((o, i) => { [o.material, o.frustumCulled] = was[i]; });
 }
 function draw() {
-  const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); const turn = !(out || prI) || !(frames++ & 1); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
+  const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); const turn = !trial?.still && (!(out || prI) || !(frames++ & 1)); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
   fillBoxes(); manPool.fill(man); send(); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
     for (const m of mats) m.stencilRef = 0; you.show?.(2); crowd?.pick(null); if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
   if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you)
@@ -465,7 +465,7 @@ function draw() {
 // ---------- sound ----------
 const snd = makeSound(); snd.volume(set.vol); snd.music(set.music);
 // another app, a call, the lock screen: put everything away and stop the clock, so you don't come back in the middle of a fall
-document.addEventListener('visibilitychange', () => { snd.rest(document.hidden); if (!document.hidden) return; if (playing && !s.won) pause(); else { bank(); save(); } });
+document.addEventListener('visibilitychange', () => { snd.rest(document.hidden); if (!document.hidden) return; if (trial) return trial.stop(); if (playing && !s.won) pause(); else { bank(); save(); } });
 const wake = () => snd.wake(); for (const k of ['click', 'touchend']) addEventListener(k, wake, { capture: true, passive: true });
 let shout = '', shoutT = 0, stepped = 0, wide = false; // wide: the door is open
 const pick = a => a[Math.random() * a.length | 0], quiet = {};
@@ -581,7 +581,7 @@ function embers(dt) {
 }
 
 // ---------- controls ----------
-const inp = { x: 0, y: 0, dyaw: 0, dpitch: 0, jump: false }, keys = new Set(); let playing = false, stick = null, eyeP = null; const fingers = new Map(); // everybody who's touching: the one that walks (stick), the one that looks (eyeP) and whoever else is resting on the glass
+const inp = { x: 0, y: 0, dyaw: 0, dpitch: 0, jump: false }, keys = new Set(); let playing = false, stick = null, eyeP = null, trial = null; const fingers = new Map(); // everybody who's touching: the one that walks (stick), the one that looks (eyeP) and whoever else is resting on the glass
 const rayFrom = (x, y) => { const v = new THREE.Vector3(x / vw * 2 - 1, 1 - y / vh * 2, .5).applyMatrix4(cams[0].projectionMatrixInverse).applyMatrix4(cams[0].matrixWorld).sub(V3(s.p.e)).normalize(); return [v.x, v.y, v.z]; };
 // swing the gun to where you tapped
 const swing = d => { const l = S.qRot(S.qConj(S.eyeQuat(s)), d); feel.tx = Math.max(-.55, Math.min(.55, Math.atan2(-l[0], -l[2]))); feel.ty = Math.max(-.5, Math.min(.6, Math.asin(l[1]))); feel.aim = .22; };
@@ -676,7 +676,7 @@ let folksUp = false; function feats() {
 }
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 let told = 0;
-const bank = () => { if (room === OUT && s.out) saved.world = keep(s); }; // put away what's been done outside
+const bank = () => { if (trial) return; if (room === OUT && s.out) saved.world = keep(s); }; // put away what's been done outside
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
@@ -793,7 +793,7 @@ function showCoach(dt) {
     if (n.do === 'look') { show = 'look'; at = side; } else if (n.do === 'walk') { show = 'walk'; at = b('stick'); } else if (n.do === 'drop' && s.held && (!n.at || Math.hypot(n.at[0] - s.p.e[0], n.at[2] - s.p.e[2]) < 1.9)) { show = 'tap'; at = b('grab'); }
     else if (by && n.do === 'door' && onIt) { show = 'tap'; at = b(n.which ? 'bb' : 'ba'); } else if (by && n.do === 'grab' && S.canGrab(s)) { show = 'tap'; at = b('grab'); } }
   const p = n?.at && !at ? onScreen(n.at) : null, taps = !by && n && (n.do === 'door' || n.do === 'grab'); let off = false; if (p) { const X = vw / 2 - 34, top = vh / 2 - 130, low = vh / 2 - (vh > 500 ? 190 : 60); off = p.back || Math.abs(p.x) > X || -p.y > top || p.y > low; if (p.back) { p.x = -p.x || 1; p.y = -p.y; } if (off) { const k = 1 / Math.max(Math.abs(p.x) / X, p.y < 0 ? -p.y / top : p.y / low, 1e-3); p.x *= k; p.y *= k; } if (taps && !off) { show = 'tap'; at = [vw / 2 + p.x, vh / 2 + p.y]; } if (by && n.do === 'door' && off) { show = 'look'; at = side; } }
-  arrow.hidden = !p || (taps && !off); if (!arrow.hidden) { arrow.classList.toggle('off', off); arrow.style.transform = `translate(${vw / 2 + p.x}px,${vh / 2 + p.y}px) rotate(${off ? Math.atan2(-p.x, p.y) : 0}rad)`; }
+  const gone = !p || (taps && !off); if (arrow.hidden !== gone) arrow.hidden = gone; if (!gone) { arrow.classList.toggle('off', off); arrow.style.transform = `translate(${vw / 2 + p.x}px,${vh / 2 + p.y}px) rotate(${off ? Math.atan2(-p.x, p.y) : 0}rad)`; }
   if (hand.dataset.how !== show) { hand.dataset.how = show; hand.toggleAttribute('hidden', !show); hand.setAttribute('class', show); } if (at) hand.style.transform = `translate(${at[0]}px,${at[1]}px)`;
   if ((aimT -= dt) <= 0) { aimT = .15; let spot = null; onIt = false; if (by && n?.do === 'door') { hands.next = n.which; onIt = coach.fits(S.aim(s, n.which, s.p.e, S.forward(s)).spot); } if (n?.do === 'door' && n.at) { const d = S.sub(n.at, s.p.e), a = S.aim(s, hands.next, s.p.e, S.norm(d)); if (a.spot && S.len(S.sub(a.spot.c, n.at)) < 1.4) spot = a.spot; } aimDoor.visible = !!spot; if (spot) { basis(spot, 1, aimDoor.matrix); aimDoor.material.color.setHex(COLOR[hands.next]); } } if (aimDoor.visible) aimDoor.material.opacity = .55 + .4 * Math.sin(time.value * 5);
 }
@@ -807,7 +807,7 @@ let dorisAt = '', dorisPart = 0; function showDoris() {
 // outside: which way home is, while you're carrying somebody. On the screen if you can see it, at the edge if you can't
 const wayV = new THREE.Vector4(); let wayAt = '';
 function showWay() {
-  const kev = s.held?.name === 'kevin', on = kev || !!s.held?.it?.lost, far = kev ? Math.hypot(s.p.e[0] - LIFT[0], s.p.e[2] + 16) : Math.hypot(s.p.e[0], s.p.e[2] + 5), el = $('way'); el.hidden = !on || far < 13; if (el.hidden) return;
+  const kev = s.held?.name === 'kevin', on = kev || !!s.held?.it?.lost, far = kev ? Math.hypot(s.p.e[0] - LIFT[0], s.p.e[2] + 16) : Math.hypot(s.p.e[0], s.p.e[2] + 5), el = $('way'); const no = !on || far < 13; if (el.hidden !== no) el.hidden = no; if (no) return;
   (kev ? wayV.set(LIFT[0], -9, -15, 1) : wayV.set(0, 3.4, -6, 1)).applyMatrix4(cams[0].matrixWorldInverse); const back = wayV.z > 0; wayV.applyMatrix4(cams[0].projectionMatrix);
   const k0 = (back ? -.5 : .5) / Math.abs(wayV.w || 1), x = wayV.x * k0 * vw, y = wayV.y * k0 * vh, wide = vw / 2 - 72, up = vh * .24, low = vh * .14; // how far from the middle it may sit
   const out = back || Math.abs(x) > wide || y > up || y < -low, k = out ? 1 / Math.max(Math.abs(x) / wide, y > 0 ? y / up : -y / low, 1e-3) : 1, t = `${kev ? 'Escalator' : 'Home'} ${Math.round(far)} m`, to = (v, a, b) => Math.max(a, Math.min(b, v * k));
@@ -839,8 +839,20 @@ function pace(ms) { // drop sharpness if the phone can't keep up, and bring it b
   if (fps < 50) { fast = 0; if (++slow >= (prI ? 2 : 1)) { slow = 0; if (prI < PR.length - 1) { was = fps; prI = Math.min(PR.length - 1, prI + (fps < 36 ? 2 : 1)); hold = Math.min(60, hold * 2); resize(); } else depthMax = Math.max(2, depthMax - 1); } }
   else { slow = 0; if (fps > 57 && prI && ++fast >= hold) { fast = 0; prI--; resize(); } }
 }
+// the speed test (speed.js): tap the counter. While it runs nothing gets saved
+let speedSecs = 2.5; const ask = (text, yes, no) => { $('speedT').textContent = text; $('speedGo').textContent = yes; $('speedNo').textContent = no; $('speedL').hidden = yes === 'Start'; $('speed').hidden = false; };
+$('fps').onclick = () => { if (trial || !playing) return; pause(); ask('Speed test: about 35 seconds, hands off. It turns parts of the game off, one at a time, to see what slows your phone down.', 'Start', 'Not now'); };
+$('speedNo').onclick = () => { $('speed').hidden = true; };
+$('speedGo').onclick = async () => {
+  wake(); const { speedTest, table } = await import('./speed.js'), was = [prI, pinned], note = $('speedN'); load(OUT); $('title').classList.remove('go'); named = true; show(null); playing = false; hudEl.inert = true; $('speed').hidden = true; note.hidden = false;
+  const G = { get s() { return s; }, gl, scene, sky: sky.g, hud: hudEl, snd, tick, draw, time, sharp: v => { const k = v ? 0 : PR.length - 1; if (k !== prI) { prI = k; resize(); } } };
+  trial = speedTest(G, { secs: speedSecs, tell: (i, n) => { note.textContent = `Speed test, ${i + 1} of ${n}. Hands off`; }, done: rows => {
+    load(OUT); trial = null; note.hidden = true; [prI, pinned] = was; resize(); pause(); if (!rows) return; // (you went to another app in the middle of it)
+    $('speedL').replaceChildren(...table(rows).map(r => { const l = document.createElement('tr'); l.append(...r.map(c => { const d = document.createElement(r[0] ? 'td' : 'th'); d.textContent = c; return d; })); return l; }));
+    ask(`Take a screenshot of this. (${vw} x ${vh}, sharp is ${PR[0]}x, open for ${Math.round(performance.now() / 60000)} min)`, 'Again', 'Done'); } });
+};
 function loop(now) {
-  requestAnimationFrame(loop); const ms = last ? now - last : 16, t0 = performance.now(); last = now;
+  requestAnimationFrame(loop); if (trial) return trial.step(now); const ms = last ? now - last : 16, t0 = performance.now(); last = now;
   if (dressing) { const b = $('gearBar').getBoundingClientRect(), side = b.height > vh * .8; locker.tick(Math.min(.05, ms / 1000)); portraits(); locker.draw(vw, vh, side ? { right: b.width, bottom: 0 } : { right: 0, bottom: b.height }); return; }
   if (tuning) tick(Math.min(.05, ms / 1000));
   if (playing || tuning) idle = 0; else if ((idle += ms) > 2500 && ++skip % 3) return; // (behind a menu a third of the pictures is plenty, and your phone stays cool)
@@ -852,5 +864,5 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); s
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;
 const test = window.__roomTest; // the automatic tests step the clock themselves
-if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
+if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, trial: () => trial, speed: v => { speedSecs = v; }, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);

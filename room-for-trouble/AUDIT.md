@@ -92,6 +92,7 @@ The page tests need Playwright: `npm i --no-save playwright && npx playwright in
 | `node test/small.mjs` | Four screen sizes, two of them sideways: everything fits, every button can be reached, nothing on top of anything else | 1 min |
 | `node test/perfpage.mjs` | Memory thrown away and work done for each picture, in eight places | 4 min |
 | `node test/stuck.mjs` | Fingers the phone forgets, thumbs resting on the glass: the next swipe still turns your head and the next thumb still walks | 10 s |
+| `node test/speedpage.mjs` | The speed test behind the fps counter puts everything back and saves nothing | 1 min |
 | `node test/crew.mjs` | The goofs outside, on the screen: you can see everybody, nothing stalls the first time you do, the toilet paper goes from his foot to yours, nobody talks over a card | 1 min |
 | `xvfb-run -a python3 test/safari.py` | Safari's engine: draws, plays nine rooms by touch, times the music (setup is at the top of the file) | 3 min |
 
@@ -126,6 +127,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `locals.js`, `crowd.js` | The goofs who live outside: what each of them does (no drawing), and how they're drawn: nobody before you're close, with fewer corners from farther away |
 | `posters.js` | The posters outside |
 | `sound.js`, `music.js`, `pads.js` | Sounds and music, made live |
+| `speed.js` | The speed test: tap the fps counter, and it plays the same few seconds outside with something else switched off every time. Goes when the counter goes |
 | `under.js` | Drips, trains, rats, pipes and lamps in the rooms, a different mix for every five |
 
 ## Where Claude is least sure
