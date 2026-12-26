@@ -122,7 +122,7 @@ export const LEVELS = [
     bars: [fence(-7.15, 0, -6, -6.85, .9, 6.15), fence(6.85, 0, -3, 7.15, .9, 6.15), fence(-6.85, 0, 5.85, 6.85, .9, 6.15), box(-20.08, 5, -6, -20, 5.95, 8.8), box(-20.08, 5, 11.2, -20, 5.95, 18), box(-20, 5, -6.08, -9, 5.95, -6), box(22, 0, 7, 22.08, 3.4, 10.6), box(-2, 0, 20, 1.6, 3.4, 20.08)],
     pads: [box(-4, 0, -1, -2.2, .08, .8), box(4, 0, 1.6, 5.4, .08, 3)], door: box(3, 2.5, -6.5, 5, 5.1, -6.25), hall: box(3, 2.5, -9.6, 5, 5.1, -6), goal: box(3, 2.5, -9.6, 5, 5.1, -8),
     things: [{ kind: 'goat', at: [-1.5, .51, -4.4], yaw: Math.PI }, { kind: 'block', at: [.5, .31, 4.6] }],
-    nosy: { out: [box(-20, 0, -6, -8.4, 3, 18), box(8, 0, -6, 20, 3, 18), box(-8.4, 0, 6.6, 8, 3, 18)], up: [box(-25, 5, -10.4, -20, 8.7, 18), box(-20, 5, -10.4, -9, 8.7, -6)], buy: box(17.4, 0, -4, 20, 3, 3.6), hall: [box(18.6, 0, 7, 22, 3.4, 10.6), box(-2, 0, 16.6, 1.6, 3.4, 20)] },
+    nosy: { out: [box(-20, 0, -6, -8.4, 3, 18), box(8, 0, -6, 17.2, 3, 18), box(-8.4, 0, 6.6, 8, 3, 16.4)], up: [box(-25, 5, -10.4, -20, 8.7, 18), box(-20, 5, -10.4, -9, 8.7, -6)], buy: box(17.4, 0, -4, 20, 3, 3.6), hall: [box(18.6, 0, 7, 22, 3.4, 10.6), box(-2, 0, 16.6, 1.6, 3.4, 20)] },
     say: ['Two pads. One block. One goat'],
     hints: ['Goats are heavy.', 'Doors scare her. Open one close by and she drops, stiff, for ten seconds.', 'Block on one pad, one door up by the way out. Then get her onto the other pad and open the second door right beside her. Jump in before she wakes up.'] },
 
