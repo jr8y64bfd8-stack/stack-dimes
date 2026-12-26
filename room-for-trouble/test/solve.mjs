@@ -56,11 +56,11 @@ export const SOLVE = {
     const up = g.until(() => g.s.trips && g.p.ground, 7, () => (g.s.trips ? { ...g.toward(0, -8), ...g.swipe([0, g.at[1] - .5, -9]) } : g.toward(k[0], k[2], g.p.ground ? 1 : .2))); g.need(up && g.feet > 2.9, 'fell short'); g.exit();
   },
   'Heavy lifting'(g) {
-    const b = g.body('block'); g.wait(.3); g.need(b.off, 'he should be stuck in the machine'); g.walk(-1.5, -5, { stop: () => g.seen.bang, max: 4 }); g.need(g.seen.bang && !b.off, 'the machine never gave him up'); g.go(-1.5, -2.6, { near: .4 }); g.still(b); g.portal(0, [4.7, 7.5, -3.6]); g.portal(1, [-3.4, 0, .6]); g.take(b); g.dropIn(1, [1, 0]);
+    const b = g.body('block'); g.wait(.3); g.need(b.off, 'he should be stuck in the machine'); g.walk(-1.5, -5, { stop: () => g.seen.bang, max: 4 }); g.need(g.seen.bang && !b.off, 'the machine never gave him up'); g.go(-1.5, -2.6, { near: .4 }); g.still(b); g.portal(0, [4.7, 11, -3.6]); g.portal(1, [-3.4, 0, .6]); g.take(b); g.dropIn(1, [1, 0]);
     g.need(g.until(() => pad(g), 4), 'block missed the pad, it is at ' + f1(b.c)); g.go(-5.5, -1.5, { near: .4 }); g.go(-5.5, -5); g.exit();
   },
   'Boing'(g, { x = 0, z = 2 } = {}) { // (the fall you come in with is good for one of the two hits, if you're quick. This is the way for everybody else)
-    g.until(() => g.s.time > .5 && g.p.ground, 25, () => (g.at[0] > -3.4 ? g.toward(-4, 2.4) : {})); g.settle(); g.portal(0, [x, 14, z]); g.portal(1, [-3.7, 0, 2.4]); const hits = () => (g.seen.half || 0) + (g.seen.bang || 0); let got = '';
+    g.until(() => g.s.time > .5 && g.p.ground, 25, () => (Math.abs(g.at[0] + 4) > .5 ? g.toward(-4, 2.4) : {})); g.settle(); g.portal(0, [x, 14, z]); g.portal(1, [-3.7, 0, 2.4]); const hits = () => (g.seen.half || 0) + (g.seen.bang || 0); let got = '';
     for (let i = 0; i < 8 && !(g.seen.bang && g.feet > 6.9); i++) {
       if (g.feet > 6.9) { const n = hits(); g.go(0, -6.6, { near: .3, max: 4 }); g.walk(0, -4.3, { near: .1, max: 3, stop: () => hits() > n || g.feet < 6 }); g.until(() => g.p.ground, 4); continue; } // up on the platform, behind the board
       g.go(-2.9, 4.9, { near: .4, max: 5 }); g.into(1); got = boardHit(g); g.until(() => g.p.ground, 5);

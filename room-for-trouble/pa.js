@@ -59,6 +59,18 @@ export const LINES = {
   quick: ['That was fast.|I had a whole speech.', 'Already?|I was still clearing my throat.'],
   end: ['That was the last stop.|I do not know what I do now.|Hello?']
 };
+// The stops are big enough to wander off in. The first time you go somewhere you have no business being, she has something to say about it.
+// Where that is: nosy in levels.js, with the same names
+export const NOSY = {
+  'Mind the gap': {
+    up: 'There is nothing up there.|We even put up a sign.', over: 'Nobody has been on that balcony in years.|It got very good reviews.', track: 'Please get off the tracks.|A train could come. Any decade now.',
+    tunnel: 'You are walking away from the train.|It has noticed.', gate: 'That gate is there for a reason.|Nobody remembers the reason.', end: 'You have found the end of the tunnel.|We turned off the light to save money.', hall: 'That hallway goes nowhere.|It is very popular.'
+  },
+  'Fall fast': { wait: 'That is the waiting room.|Please wait somewhere else.', shop: 'Falling insurance is sold out.|It was a busy Tuesday.', down: 'That train has been leaving for nine years.|It is very thorough.', gate: 'You are behind a gate now.|The gate would like an explanation.' },
+  'Heavy lifting': { belt: 'That luggage has been going around since March.|It seems happy.', train: 'That is not your train.|Nobody has told it yet.', shelf: 'We keep lost luggage for thirty days.|It has been nine years. We got attached.', hall: 'That way to the other terminal.|There is no other terminal.' },
+  'Boing': { stairs: 'This escalator is half finished.|You are on the good half.', machine: 'Please do not shake the gum machine.|That is how this happened.', hall: 'That way to the elevators.|You have met the elevators.', up: 'There is nothing at that end.|We looked. There was a sandwich.' },
+  'Look up': { side: 'This gallery is the right way up.|We are looking into it.', hall: 'That hallway is closed.|It was put in back to front.', other: 'That hallway is also closed.|It matches the other one.', back: 'You are standing on the ceiling.|Please wipe your feet.' }
+};
 // Outside she only talks to whoever is on the roof of the express. One line for each place it goes by, in case somebody asks for a tour
 export const TOUR = {
   roof: ['Somebody is on the roof.|We can hear your shoes.', 'There is no ticket for the roof.|Please hold on to nothing.', 'The roof is closed to passengers.|Hello, passenger.'],
@@ -70,7 +82,7 @@ export const TOUR = {
   'The Escalator': ['The escalator is out of order.|Kevin is five minutes away.'], 'The Court': ['The Court. Home team: nobody.|They are winning.']
 };
 // how soon she may speak again, in seconds, and which things she'd interrupt herself for
-const REST = 11, LOUD = new Set(['board', 'half', 'vend', 'fuse', 'ding', 'paper', 'win', 'quick', 'end', 'enter']);
+const REST = 11, LOUD = new Set(['board', 'half', 'vend', 'fuse', 'ding', 'paper', 'win', 'quick', 'end', 'enter', 'nosy']);
 
 export class Announcer {
   // seen: what she has said since the game started, so a list runs out before it starts over
@@ -96,10 +108,17 @@ export class Announcer {
   tick(dt, { busy = false, moving = true } = {}) {
     const s = this.s; if (!s) { if (this.now && (this.now.t += dt) > this.now.T) this.now = null; return; } this.t += dt; this.rest = Math.max(0, this.rest - dt); this.still = moving ? 0 : this.still + dt;
     if (this.now) { const n = this.now; n.t += dt; if (n.t > n.T) { this.now = null; this.rest = REST; } return; }
-    if (this.next) { if (busy && this.next.k !== 'enter' && !LOUD.has(this.next.k)) { this.next = null; return; } if ((this.next.wait -= dt) > 0) return; const { k, extra } = this.next; this.next = null; const text = this.pick(k); if (text) this.now = timing(k, extra ? text + '|' + extra : text); return; }
+    if (this.next) { if (busy && this.next.k !== 'enter' && !LOUD.has(this.next.k)) { this.next = null; return; } if ((this.next.wait -= dt) > 0) return; const { k, extra, own } = this.next; this.next = null; const text = own || this.pick(k); if (text) this.now = timing(k, extra ? text + '|' + extra : text); return; }
+    if (this.on && !s.won && this.snoop()) return;
     if (busy || this.rest > 0 || s.won) return; const hints = S.LV.hints || [];
     if (this.t > 80 + this.told * 75 && this.told < hints.length) { this.say('stuck', hints[this.told++]); return; } // (you've been here a while)
     if (this.still > 17) { this.still = 0; this.say('idle'); }
+  }
+  // have you ever been here before?
+  snoop() {
+    const all = NOSY[S.LV.name], where = S.LV.nosy; if (!all || !where) return false;
+    for (const k in where) { const id = `nosy ${S.LV.name} ${k}`; if (this.seen[id] || !all[k] || ![where[k]].flat().some(b => S.inside(this.s.p.e, b))) continue; this.seen[id] = true; this.next = { k: 'nosy', wait: .4, own: all[k] }; return true; }
+    return false;
   }
   // what's readable right now: the halves so far, letter by letter
   get text() { const n = this.now; if (!n) return ''; const out = []; for (const h of n.halves) { if (n.t < h.at) break; out.push(h.text.slice(0, Math.ceil((n.t - h.at) * SPEED))); } return out.join(' '); }

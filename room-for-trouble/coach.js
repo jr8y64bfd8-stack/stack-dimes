@@ -9,7 +9,7 @@
 // from: a place where you can see the spot, for when something is in the way. lost: what it says then.
 import * as S from './sim.js';
 
-const floor = p => p.n[1] > .5, roof = p => p.n[1] < -.5, has = (s, f) => s.portals.some(p => p && f(p)), find = (s, f) => s.portals.find(p => p && f(p))?.c, low = p => p.n[1] > .5 || (Math.abs(p.n[1]) < .5 && p.c[1] < 1.6), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), feet = s => s.p.e[1] - s.p.h;
+const floor = p => p.n[1] > .5, roof = p => p.n[1] < -.5, has = (s, f) => s.portals.some(p => p && f(p)), find = (s, f) => s.portals.find(p => p && f(p))?.c, low = p => p.n[1] > .5 || (Math.abs(p.n[1]) < .5 && p.c[1] < 1.4), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), feet = s => s.p.e[1] - s.p.h;
 const pit = s => feet(s) < -10 && s.p.ground, boxed = s => s.p.e[0] > 2.1 && s.p.e[2] < -.9 && feet(s) < 3, over = p => p.c[0] > 2.4 && p.c[2] < -1.2, scale = p => Math.abs(p.c[0] - 4.7) < 1.1 && Math.abs(p.c[2] + 3.6) < 1.1, ready = s => has(s, p => roof(p) && scale(p)) && has(s, p => floor(p) && !over(p));
 const LOOK = { do: 'look', once: true, text: c => `Slide your ${c.left ? 'left' : 'right'} thumb to look around`, done: (s, c) => c.turned > .75 || s.shots > 1 }, WALK = { do: 'walk', once: true, text: c => `Your ${c.left ? 'right' : 'left'} thumb walks`, done: (s, c) => c.walked > 1.1 || s.shots > 1 };
 const TRAIN = text => ({ do: 'go', text, at: () => mid(S.LV.goal), done: s => s.won }), mid = b => [0, 1, 2].map(i => (b.min[i] + b.max[i]) / 2);
@@ -19,6 +19,8 @@ const INK = ['Yellow', 'Pink'], ink = c => INK[c.which];
 const FREE = { do: 'drop', text: 'Hands full, so no doors. Press Drop', at: () => null, done: s => !s.held };
 
 // Mind the gap: down in the track bed, or on the other side. Doors over there, over here, and low enough down there to walk in
+// down: where to look from the track bed, next to a column and not behind one. Right under the edge you can't see the platform's ceiling, only the one way up over the tracks
+const down = s => { const x = clamp(s.p.e[0], -20.5, 20.5), a = Math.abs(x), post = [5.5, 9.9, 14.3, 18.7].find(p => Math.abs(a - p) < 1.3); return post ? Math.sign(x) * (post + (a < post ? -1.3 : 1.3)) : x; };
 const fell = s => feet(s) < -2, across = s => s.p.e[2] < -6 && feet(s) > -.5, there = p => p.c[2] < -6.1, here = p => p.c[2] > -.5 && p.c[1] > -.5 && low(p), hole = p => p.c[1] < -2.6;
 // Heavy lifting: you're behind the glass, with him, or without
 const behind = c => c[0] > 2.1 && c[2] < -.9 && c[1] < 3, both = s => boxed(s) && (!!s.held || (behind(s.bodies[0].c) && !s.pads[0].on)), alone = s => boxed(s) && !both(s);
@@ -34,16 +36,16 @@ const missing = s => { const [x, z] = drops(s, .55); return (Math.abs(x) > 2.5 |
 
 export const STEPS = {
   'Mind the gap': [LOOK, WALK,
-    { do: 'door', if: fell, text: c => (c.tap ? 'That was the gap. Tap the ceiling over there' : `That was the gap. Aim at the ceiling over there and press ${ink(c)}`), at: s => [clamp(s.p.e[0], -3, 3), 5, Math.max(-7.8, -1.6 * s.p.e[2] - 15.45)], from: s => [clamp(s.p.e[0], -3, 3), -4, -2], keep: hole, done: s => has(s, there) },
-    { do: 'door', if: fell, text: c => (c.tap ? 'And tap a wall down here' : `And one down here, with ${ink(c)}`), at: s => [s.p.e[0] < 0 ? -4 : 4, -2.93, clamp(s.p.e[2], -4.6, -1.4)], keep: there, done: s => has(s, there) && has(s, hole) },
+    { do: 'door', if: fell, text: c => (c.tap ? 'That was the gap. Tap the ceiling over there' : `That was the gap. Aim at the ceiling over there and press ${ink(c)}`), at: s => (s.p.e[2] > -4.6 ? [down(s), 5, -8.4] : [down(s), 10, -6.7]), from: s => [down(s), -4, -2], keep: hole, done: s => has(s, there) },
+    { do: 'door', if: fell, text: c => (c.tap ? 'And tap a wall down here' : `And one down here, with ${ink(c)}`), at: s => [clamp(s.p.e[0], -21, 21), -2.93, s.p.e[2] < -3 ? 0 : -6], keep: there, done: s => has(s, there) && has(s, hole) },
     { do: 'into', if: fell, text: 'Walk in. Up you go', at: s => find(s, hole), done: () => false },
-    { do: 'door', text: c => (c.tap ? 'Tap the wall over there. That makes a door' : `Look at that wall over there and press ${ink(c)}. That makes a door`), at: () => [-2.5, 1.07, -11], keep: here, done: s => across(s) || has(s, there) },
-    { do: 'door', text: c => (c.tap ? 'Now tap a wall over here' : `Now one over here, with ${ink(c)}`), at: () => [-4, 1.07, 2], keep: there, done: s => across(s) || (has(s, there) && has(s, here)) },
+    { do: 'door', text: c => (c.tap ? 'Tap the wall over there. That makes a door' : `Look at that wall over there and press ${ink(c)}. That makes a door`), at: () => [-2.5, 1.07, -11], from: () => [-1, 0, 2.6], keep: here, done: s => across(s) || has(s, there) },
+    { do: 'door', text: c => (c.tap ? 'Now tap a wall over here' : `Now one over here, with ${ink(c)}`), at: () => [-4, 1.07, 2], from: () => [-1, 0, 2.6], keep: there, done: s => across(s) || (has(s, there) && has(s, here)) },
     { do: 'into', text: 'Walk in this one. Come out of that one', at: s => find(s, here), done: across },
     TRAIN('There is your train. Get on')],
   'Look up': [
-    { do: 'door', text: c => (c.tap ? 'Doors go on ceilings, too. Tap the one up there' : `Doors go on ceilings, too. Look up there and press ${ink(c)}`), at: () => [0, 8, -4.2], late: 2, keep: p => floor(p) && p.c[1] < 1, done: s => has(s, p => roof(p) && p.c[2] < -2.5) },
-    { do: 'door', text: c => (c.tap ? 'And one on the floor' : `And one on the floor, with ${ink(c)}`), at: s => [clamp(s.p.e[0], -4, 4), 0, clamp(s.p.e[2] - 1.9, -1.2, 4.6)], late: 1.5, keep: p => roof(p) && p.c[2] < -2.5, done: s => has(s, p => roof(p) && p.c[2] < -2.5) && has(s, p => floor(p) && p.c[1] < 1) },
+    { do: 'door', text: c => (c.tap ? 'Doors go on ceilings, too. Tap the one up there' : `Doors go on ceilings, too. Look up there and press ${ink(c)}`), at: () => [0, 8, -4.6], from: () => [0, 0, 9], late: 2, keep: p => floor(p) && p.c[1] < 1, done: s => has(s, p => roof(p) && p.c[2] < -2.5) },
+    { do: 'door', text: c => (c.tap ? 'And one on the floor' : `And one on the floor, with ${ink(c)}`), at: s => [clamp(s.p.e[0], -3, 3), 0, clamp(s.p.e[2] - 1.9, -1.2, 12)], late: 1.5, keep: p => roof(p) && p.c[2] < -2.5, done: s => has(s, p => roof(p) && p.c[2] < -2.5) && has(s, p => floor(p) && p.c[1] < 1) },
     { do: 'into', text: 'Step in. You will fall up', at: s => find(s, floor), done: s => feet(s) > 4.3 },
     TRAIN('All aboard')],
   'Fall fast': [
@@ -58,11 +60,11 @@ export const STEPS = {
     { do: 'ram', text: 'Somebody is stuck in there. Run into the machine', at: () => [-1.5, 1.2, -5.1], done: () => S.LV.bangs[0].on },
     { do: 'grab', if: s => both(s) && !s.held, text: 'You are both in there. Pick him up', at: s => s.bodies[0].c, done: () => false },
     { do: 'drop', if: both, text: 'You are both in there. Fine. Put him on the scale', at: () => [4.7, .08, -3.6], done: () => false },
-    { do: 'door', if: alone, text: 'Now you are in there. Put a door on the ceiling out there', at: s => [clamp(s.p.e[0] - (s.p.e[0] - 2.15) / .54, -3, 1), 7.5, clamp(s.p.e[2], -4.6, -1.5)], from: () => [5, 0, -1.9], keep: p => floor(p) && over(p), done: s => has(s, p => roof(p) && !over(p)) },
+    { do: 'door', if: alone, text: 'Now you are in there. Put a door on the ceiling out there', at: s => [clamp(s.p.e[0] - (s.p.e[0] - 2.15) / .34, -8, 1), 11, clamp(s.p.e[2], -4.6, -1.5)], from: () => [5, 0, -1.9], keep: p => floor(p) && over(p), done: s => has(s, p => roof(p) && !over(p)) },
     { do: 'door', if: alone, text: 'And one by your feet', at: s => [clamp(s.p.e[0] + (s.p.e[0] > 4.6 ? -1.6 : 1.6), 3, 6.2), 0, -1.9], keep: p => roof(p) && !over(p), done: s => has(s, p => roof(p) && !over(p)) && has(s, p => floor(p) && over(p)) },
     { do: 'into', if: alone, text: 'Out you go', at: s => find(s, p => floor(p) && over(p)), done: () => false },
     { ...FREE, if: s => s.held && !ready(s) },
-    { do: 'door', text: 'He goes on the scale. The glass stops short of the ceiling, so start up there', at: () => [4.7, 7.5, -3.6], from: () => [-1.6, 0, 1.4], late: 2.5, keep: p => floor(p) && !over(p), done: (s, c) => has(s, p => roof(p) && scale(p)) || c.down },
+    { do: 'door', text: 'He goes on the scale. The glass stops short of the ceiling, so start up there', at: () => [4.7, 11, -3.6], from: () => [-1.6, 0, 1.4], late: 2.5, keep: p => floor(p) && !over(p), done: (s, c) => has(s, p => roof(p) && scale(p)) || c.down },
     { do: 'door', text: 'And one on the floor, for him', at: s => [clamp(s.p.e[0] + (s.p.e[0] > -2.6 ? -1.8 : 1.8), -5.5, .8), 0, clamp(s.p.e[2] - .6, -3.4, 4.6)], late: 1.5, keep: p => roof(p) && scale(p), done: (s, c) => ready(s) || c.down },
     { do: 'into', if: s => !s.held && behind(s.bodies[0].c), text: 'He missed the scale. Go in after him', at: s => find(s, p => floor(p) && !over(p)), done: (s, c) => c.down },
     { do: 'grab', text: c => (c.tap ? 'Now tap him to pick him up' : 'Go to him and press Grab'), at: s => s.bodies[0].c, done: (s, c) => !!s.held || c.down },

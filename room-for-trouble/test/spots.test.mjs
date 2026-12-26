@@ -48,7 +48,7 @@ test('a slot exactly as wide as a door still counts as a place for one', () => {
   dice(SEED); for (let i = 0; i < 60; i++) { const x = rnd(-3, 1.5), s = S.newState(room(x)), p = [x + rnd(.05, S.T.portalW - .05), rnd(.2, 4.6), -4], k = S.takes(s, p, [0, 0, 1]); assert(k, `nothing at ${f1(p)}, the slot starts at ${x.toFixed(3)}`); assert(Math.abs(k.c[0] - x - S.T.portalW / 2) < .006, 'not in the slot: ' + f1(k.c)); }
 });
 
-test('it still slides past a rail', () => { const s = S.newState(2), o = [.4, 8.5, .05]; stand(s, o); const a = S.aim(s, 0, o, S.norm([0, 1, -.05])); assert(a.spot, 'nothing opened'); assert(S.len(S.sub(a.spot.c, a.hit.p)) > .6, 'it did not have to slide'); return `${f1(a.hit.p)} to ${f1(a.spot.c)}`; });
+test('it still slides past a rail', () => { const B = (...v) => ({ min: v.slice(0, 3), max: v.slice(3) }), s = S.newState({ name: 'three rails under a ceiling', start: [0, 0, 3, 0], look: {}, say: [], air: [B(-4, 0, -4, 4, 10, 5), B(-1, 0, -7, 1, 2.6, -4)], add: [-2.2, -1, .2].map(z => B(-4, 9.7, z, 4, 10, z + .25)), hall: B(-1, 0, -7, 1, 2.6, -4), goal: B(-1, 0, -7, 1, 2.6, -5.3) }), o = [.4, 8.5, .05]; stand(s, o); const a = S.aim(s, 0, o, S.norm([0, 1, -.05])); assert(a.spot, 'nothing opened'); assert(S.len(S.sub(a.spot.c, a.hit.p)) > .6, 'it did not have to slide'); return `${f1(a.hit.p)} to ${f1(a.spot.c)}`; });
 
 test('outside it never slides through a wall either', () => {
   const s = S.newState(W.WORLD); W.begin(s); dice(SEED * 53); let shots = 0, moved = 0; const all = [...S.SOLIDS, ...S.extras(s, .95)], big = S.SOLIDS.filter(b => [0, 1, 2].filter(k => b.max[k] - b.min[k] > 1).length > 1);

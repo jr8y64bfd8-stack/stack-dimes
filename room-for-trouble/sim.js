@@ -67,7 +67,7 @@ export let LV = null, SOLIDS = [];
 let FIXED = []; // glass, jelly, pads, seesaws and Flop: you bump into them, and a portal can't go on them
 let WIDE = null; // the big world outside: everything sorted into squares, so each question only looks at what's close by
 export function enter(n) {
-  LV = typeof n === 'number' ? LEVELS[n] : n; SOLIDS = solidsOf(LV); LV.pads ||= []; LV.hot ||= []; LV.rugs ||= []; LV.crack0 ||= LV.crack || []; LV.crack = [...LV.crack0]; LV.bangs ||= []; LV.shy = [LV.hall, LV.lobby, LV.chute].filter(Boolean); LV.low ??= LV.air ? Math.min(...LV.air.map(a => a.min[1])) - 4 : -14; for (const j of LV.jelly || []) j.jelly = true; for (const c of LV.crack) { c.crack = true; c.gone = false; c.tink = 0; const w = [0, 1, 2].map(i => c.max[i] - c.min[i]); c.ax = w.indexOf(Math.min(...w)); } for (const k of LV.bangs) { k.bang = true; k.on = false; k.tink = k.hit = 0; k.ax = k.n.findIndex(v => Math.abs(v) > 0.5); } for (const g of LV.glass || []) g.pane = true; for (const b of LV.bars || []) b.thin = true; // (bars stop you and the blocks. A shot fits between them)
+  LV = typeof n === 'number' ? LEVELS[n] : n; SOLIDS = solidsOf(LV); LV.pads ||= []; LV.hot ||= []; LV.rugs ||= []; LV.crack0 ||= LV.crack || []; LV.crack = [...LV.crack0]; LV.bangs ||= []; LV.shy = [LV.hall, LV.lobby, LV.chute, ...(LV.steel || []).map(b => ({ ...b, plate: true }))].filter(Boolean); LV.low ??= LV.air ? Math.min(...LV.air.map(a => a.min[1])) - 4 : -14; for (const j of LV.jelly || []) j.jelly = true; for (const c of LV.crack) { c.crack = true; c.gone = false; c.tink = 0; const w = [0, 1, 2].map(i => c.max[i] - c.min[i]); c.ax = w.indexOf(Math.min(...w)); } for (const k of LV.bangs) { k.bang = true; k.on = false; k.tink = k.hit = 0; k.ax = k.n.findIndex(v => Math.abs(v) > 0.5); } for (const g of LV.glass || []) g.pane = true; for (const b of LV.bars || []) b.thin = true; // (bars stop you and the blocks. A shot fits between them)
   for (const P of LV.pads) P.zone = { min: P.min, max: [P.max[0], P.max[1] + 0.32, P.max[2]] }; // what counts as on it
   for (const P of LV.pads) P.deep = { soft: true, min: [P.min[0], P.min[1] - 0.6, P.min[2]], max: P.max }; // (a pad reaches down into the floor for loose boxes, so nothing can sink between the two)
   LV.rides = (LV.saws || []).map(makeSaw);
@@ -351,7 +351,8 @@ export function aim(s, which, o, d) {
 // Could a portal cover this spot on this surface? The drawing asks: tile where one fits, steel where none does.
 // Hands back the middle of one that does, so the spot next door can try the same one first
 export function takes(s, p, n, tryFirst = null) {
-  const q = nearby(s, p, n), flat = Math.abs(n[1]) > 0.5, W = T.portalW / 2, H = T.portalH / 2;
+  const flat = Math.abs(n[1]) > 0.5, W = T.portalW / 2, H = T.portalH / 2; for (const b of LV.shy) if (inside([p[0] + n[0] * 0.02, p[1] + n[1] * 0.02, p[2] + n[2] * 0.02], b)) return null; // (every door over this spot would be in there)
+  const q = nearby(s, p, n);
   for (const u of flat ? [[0, 0, -1], [1, 0, 0]] : [[0, 1, 0]]) {
     const r = cross(u, n);
     if (tryFirst) { const d = sub(p, tryFirst.c); if (Math.abs(dot(d, n)) < 1e-3 && dot(tryFirst.u, u) > 0.9 && dot(tryFirst.n, n) > 0.9 && Math.abs(dot(d, r)) <= W && Math.abs(dot(d, u)) <= H) return tryFirst; }
@@ -409,7 +410,7 @@ export function launch(s, which, o, d, far) { // far: how long the trip looks, i
   s.events.push({ k: 'launch', which, ok: !!a.spot }); return !!a.spot;
 }
 // why a shot opened nothing, so the game can tell you: glass, jelly, a door, something soft, the way out, or no flat spot big enough
-const whyNot = ({ hit }) => { if (!hit) return 'sky'; const b = hit.box; return !hit.blocked ? (LV.shy.some(k => inside(hit.p, k, 0.05)) ? 'hall' : 'flat') : b.bang ? 'bang' : b.kind ? 'paper' : b.crack || b.pane ? 'glass' : b.jelly ? 'jelly' : b.shut ? 'door' : 'soft'; };
+const whyNot = ({ hit }) => { if (!hit) return 'sky'; const b = hit.box; return !hit.blocked ? (LV.shy.some(k => !k.plate && inside(hit.p, k, 0.05)) ? 'hall' : 'flat') : b.bang ? 'bang' : b.kind ? 'paper' : b.crack || b.pane ? 'glass' : b.jelly ? 'jelly' : b.shut ? 'door' : 'soft'; };
 export function shoot(s, which, o, d) {
   const a = aim(s, which, o, d);
   if (!a.spot) { s.events.push({ k: 'fizzle', which, at: a.hit && a.hit.first, why: whyNot(a) }); return false; }

@@ -2,11 +2,15 @@
 // Where two boxes share the same surface (a bar whose top is level with the floor), only the bigger one draws it.
 // Two surfaces in exactly the same place flicker against each other, because the phone can't tell which one is in front.
 const E = 1e-4;
+// lines from the middle outward, both ways. step(distance): how far to the next one
+const ruler = (step, lo, hi) => { const v = [0]; for (const [end, s] of [[hi, 1], [-lo, -1]]) for (let d = 0; d < end;) v.push(s * (d += step(d + E))); return v; };
 
-// boxes: everything solid. open(point): is this spot in the room and not inside something? cell: tile size.
+// boxes: everything solid. open(point): is this spot in the room and not inside something?
+// cell: tile size. One number, or one for each direction (x, y, z), or a function that says how big they get that far from the middle:
+// down a long tunnel nobody can count tiles. Every box uses the same lines, so two walls that touch always match up.
 // marks: areas that get their own color (hot floor, launch wall, the lit hall), so tiles stop at their edges
 export function cutTiles(boxes, open, cell, marks = []) {
-  const out = [];
+  const out = [], lines = [0, 1, 2].map(q => typeof cell[q] === 'function' && ruler(cell[q], Math.min(...boxes.map(b => b.min[q])), Math.max(...boxes.map(b => b.max[q]))));
   boxes.forEach((b, k) => {
     for (let ax = 0; ax < 3; ax++) for (const sg of [1, -1]) {
       const i = (ax + 1) % 3, j = (ax + 2) % 3, at = sg > 0 ? b.max[ax] : b.min[ax], size = (b.max[i] - b.min[i]) * (b.max[j] - b.min[j]);
@@ -15,7 +19,7 @@ export function cutTiles(boxes, open, cell, marks = []) {
       // the same surface, drawn by a bigger box (or an earlier one the same size)
       const twins = boxes.filter((o, m) => { if (m === k || !near.includes(o) || Math.abs((sg > 0 ? o.max[ax] : o.min[ax]) - at) > .002) return false; const z = (o.max[i] - o.min[i]) * (o.max[j] - o.min[j]); return z > size + E || (Math.abs(z - size) <= E && m < k); });
       const cuts = q => {
-        const lo = b.min[q], hi = b.max[q], v = [lo, hi]; for (let x = Math.ceil((lo + E) / cell) * cell; x < hi - E; x += cell) v.push(x);
+        const lo = b.min[q], hi = b.max[q], v = [lo, hi], w = cell[q] || cell; if (lines[q]) { for (const x of lines[q]) if (x > lo + E && x < hi - E) v.push(x); } else for (let x = Math.ceil((lo + E) / w) * w; x < hi - E; x += w) v.push(x);
         for (const o of edges) for (const x of [o.min[q], o.max[q]]) if (x > lo + E && x < hi - E) v.push(x);
         return v.sort((x, y) => x - y).filter((x, n, a) => !n || x - a[n - 1] > .002);
       };

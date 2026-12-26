@@ -3,6 +3,7 @@
 import { carve } from './sim.js';
 const box = (x0, y0, z0, x1, y1, z1) => ({ min: [x0, y0, z0], max: [x1, y1, z1] });
 // hall: the train out. No door goes on it, and none on pads, glass, gum or machines either. lobby: a corridor in front of it, same rule.
+// steel: whatever is in one of these is steel plate, so no door goes on it. range: how far a shot carries, if it's more than 60 m. nosy: places Doris has something to say about (pa.js)
 // drop: you start this many meters up and fall in. chute: the shaft you come down. No doors in there either. jelly: gum. to, up: the spot it throws you at, and how high over it
 // bangs: broken machines. They work again once something slams into them. Every pad and every machine has to be on before the train opens
 // raised strips: a portal needs a flat spot 1.2 wide and 2 tall, so strips a meter apart leave nowhere for one
@@ -23,6 +24,10 @@ const wallZ = (x, face, z0, z1, y0, y1) => every(z0, z1).map(z => box(face > 0 ?
 const roof = (y, x0, x1, z0, z1) => every(z0, z1).map(z => box(x0, y - .25, z, x1, y, z + .25)); // under a ceiling
 const ridges = (y, x0, x1, z0, z1) => every(z0, z1).map(z => box(x0, y, z, x1, y + .2, z + .25)); // on a floor
 
+// stairs along x, from the floor at y0 up to y1. Every step is low enough to just walk up
+const stairsX = (x0, x1, z0, z1, y0, y1) => { const n = Math.ceil((y1 - y0) / .3), w = (x1 - x0) / n, h = (y1 - y0) / n; return Array.from({ length: n }, (_, i) => box(+(x0 + i * w).toFixed(3), y0, z0, +(x0 + (i + 1) * w).toFixed(3), +(y0 + (i + 1) * h).toFixed(3), z1)); };
+const stairsZ = (x0, x1, z0, z1, y0, y1) => { const n = Math.ceil((y1 - y0) / .3), w = (z1 - z0) / n, h = (y1 - y0) / n; return Array.from({ length: n }, (_, i) => box(x0, y0, +Math.min(z0 + i * w, z0 + (i + 1) * w).toFixed(3), x1, +(y0 + (i + 1) * h).toFixed(3), +Math.max(z0 + i * w, z0 + (i + 1) * w).toFixed(3))); }; // the same along z, going from z0 to z1
+
 // thick glass, in m/s straight into the pane. A standing throw is 9.5, a running one 14, one fall from a high ceiling 18.
 // So nobody gets through by hand: it takes falling twice, or Flop with a full swing (25)
 export const THICK = 21;
@@ -34,44 +39,73 @@ const ghost = (...b) => ({ ...box(...b), ghost: true });
 const paper = (need, ...b) => ({ ...box(...b), kind: 'paper', need }), sheet = (word, ...b) => ({ ...box(...b), kind: 'sheet', need: 2, word }), boxes = (...b) => ({ ...box(...b), kind: 'boxes', need: 3.2 });
 
 export const LEVELS = [
-  { name: 'Mind the gap', who: null, teach: 'Doors', drop: 10,
+  { name: 'Mind the gap', who: null, teach: 'Doors', drop: 10, range: 110,
     start: [0, 0, 3.4, 0], look: { wall: 0x8fcabf, floor: 0x5f9a97, ceiling: 0xc4e6dc },
-    air: [box(-4, 0, 0, 4, 5, 6), box(-4, -4, -6, 4, 5, 0), box(-4, 0, -11, 4, 5, -6), box(-1, 0, -14, 1, 2.6, -11)], chute: box(-.8, 5, 2.6, .8, 15, 4.2),
-    hall: box(-1, 0, -14, 1, 2.6, -11), goal: box(-1, 0, -14, 1, 2.6, -12.3), add: [ghost(1.5, 0, -11, 3.5, .5, -10.48), ghost(2, .5, -11, 2.7, 1.5, -10.5)], // a bench, and somebody on it
+    // 44 m of platform on both sides of the tracks, with a low ceiling. Over the tracks it's open all the way up. A gallery on top of each platform, stairs to the near one, and a tunnel at both ends
+    air: [box(-22, 0, 1.2, 22, 5, 9), box(-22, -4, -6, 22, 10, 0), box(-22, 0, 0, 22, 10, 1.2), box(-22, 0, -7.2, 22, 10, -6), box(-22, 0, -11, 22, 5, -7.2), box(-1, 0, -14, 1, 2.6, -11),
+      box(-22, 5.6, 1.2, -1.4, 8.6, 5.2), box(1.4, 5.6, 1.2, 22, 8.6, 5.2), box(-3.2, 5.6, 4.6, 3.2, 8.6, 6.6), box(12.5, 5, 7.2, 22, 8.6, 9), box(18.8, 5.6, 5.2, 22, 8.6, 7.2), box(-22, 5.6, -11, 22, 8.6, -7.2),
+      box(22, -4, -5.4, 84, .8, -.6), box(-84, -4, -5.4, -22, .8, -.6), box(-52, 0, 4, -22, 3.2, 7.4)], chute: box(-.8, 5, 2.6, .8, 15, 4.2),
+    hall: box(-1, 0, -14, 1, 2.6, -11), goal: box(-1, 0, -14, 1, 2.6, -12.3),
+    add: [ghost(1.5, 0, -11, 3.5, .5, -10.48), ghost(2, .5, -11, 2.7, 1.5, -10.5), // a bench, and somebody on it
+      ghost(-11.2, 0, 8.44, -9.2, .5, 9), ghost(-19, 0, 8.44, -17, .5, 9), ghost(-18.2, 0, -11, -16.2, .5, -10.44), ghost(15.4, 0, -11, 17.4, .5, -10.44), ghost(7.1, 0, 7.7, 9.7, 2.6, 9), // more benches, and a shop
+      box(-4.5, 0, .9, -4, 3, 3.5), box(4, 0, 1.7, 4.5, 3, 4.3), // two walls that stand by themselves, close enough to paint on
+      ...[-18.7, -14.3, -9.9, -5.5, 5.5, 9.9, 14.3, 18.7].flatMap(x => [box(x - .35, 0, 1.2, x + .35, 8.6, 1.9), box(x - .35, 0, -7.9, x + .35, 8.6, -7.2)]), ...stairsX(12.5, 18.8, 7.2, 9, 0, 5.6)],
+    bars: [box(-22, 5.6, 1.22, -1.4, 6.6, 1.28), box(1.4, 5.6, 1.22, 22, 6.6, 1.28), box(-22, 5.6, -7.28, 22, 6.6, -7.22), box(30, -4, -5.4, 30.08, .8, -.6), box(-30.08, -4, -5.4, -30, .8, -.6), box(-26.08, 0, 4, -26, 3.2, 7.4)],
+    nosy: { up: box(-22, 5.6, 1.2, 22, 8.6, 9), over: box(-22, 5.6, -11, 22, 8.6, -7.2), track: [box(8, -4, -6, 22, -1, 0), box(-22, -4, -6, -8, -1, 0)], tunnel: [box(22, -4, -5.4, 30, .8, -.6), box(-30, -4, -5.4, -22, .8, -.6)], end: [box(74, -4, -5.4, 84, .8, -.6), box(-84, -4, -5.4, -74, .8, -.6)], gate: [box(30, -4, -5.4, 74, .8, -.6), box(-74, -4, -5.4, -30, .8, -.6)], hall: box(-52, 0, 4, -22, 3.2, 7.4) },
     say: ['Spray a door on the wall over there', 'Now one on a wall near you', 'Walk in one, come out the other'],
     hints: ['The gap is too wide to jump. You have a better way across.', 'Paint one door on a wall on the far side.', 'Paint the other on any wall beside you, then walk in.'] },
 
   { name: 'Look up', who: null, teach: 'Floors and ceilings',
-    start: [0, 0, 4.6, 0], look: { wall: 0xe9b98c, floor: 0xb87f5c, ceiling: 0xf7dcc0 },
-    air: [box(-5, 0, -2.5, 5, 8, 6), box(-5, 4.5, -6, 5, 8, -2.5), box(-1, 4.5, -9, 1, 7.1, -6)],
-    add: [...stripsX(-6, 4.5, 8, [-4.25, -3, -1.9, 1.65, 2.75, 4]), ...stripsZ(-5, -1, 4.5, 8, [-5.1, -4, -2.9, -1.8, -.7, .4]), ...stripsZ(5, 1, 4.5, 8, [-5.1, -4, -2.9, -1.8, -.7, .4]), ghost(-3.7, 6.3, 2.8, -1.5, 8, 3.8)], // somebody on a bench, upside down
+    start: [0, 0, 12, 0], look: { wall: 0xe9b98c, floor: 0xb87f5c, ceiling: 0xf7dcc0 },
+    // the whole station got put in upside down, so the platform is on the ceiling, with a track on both sides and a train on one of them. The shelf runs along three walls. Two hallways lead off under it
+    air: [box(-20, 0, -2.5, 20, 8, 20), box(-20, 4.5, -6, 20, 8, -2.5), box(-1, 4.5, -9, 1, 7.1, -6), box(-14.2, 8, -2.5, -9.8, 9.8, 20), box(9.8, 8, -2.5, 14.2, 9.8, 20), box(-7.6, 0, -40, -4.4, 3, -2.5), box(4.4, 0, -40, 7.6, 3, -2.5)],
+    add: [...stripsX(-6, 4.5, 8, [-4.25, -3, -1.9, 1.65, 2.75, 4]), box(-20, 4, -2.5, -16.5, 4.5, 20), box(16.5, 4, -2.5, 20, 4.5, 20), ...[-16.8, 16.8].flatMap(x => [2.5, 7.5, 12.5, 17.5].map(z => box(x - .3, 0, z - .3, x + .3, 8, z + .3))), ...[-8.8, 8.8].flatMap(x => [4, 9.5, 15].map(z => box(x - .35, 0, z - .35, x + .35, 8, z + .35))),
+      ghost(-3.7, 6.3, 5.8, -1.5, 8, 6.8), ghost(-13.5, 5.7, -2.4, -10.5, 9.8, 19.9), ghost(4.6, 5.4, 14.6, 7.2, 8, 16), ghost(-12.9, 0, 15.1, -11.1, .5, 16.9), ...[[-4.4, 7], [4.4, 4.4], [-12, 8.4], [12, 6.6], [-5, 15.6], [4.6, 11.4], [-12.4, 1.4], [12.4, 14]].map(([x, z]) => ghost(x - .8, 0, z - .12, x + .8, 1, z + .12))], // somebody on a bench, upside down. A train. A shop. A fan, and lamps that hang up from the floor
+    steel: [box(-20.1, 4.6, -6.1, 20.1, 7.9, -2.4), box(-20.1, 4.6, -2.4, -19.9, 7.9, 20.1), box(19.9, 4.6, -2.4, 20.1, 7.9, 20.1), box(-14.3, 8.1, -2.6, -9.7, 9.9, 20.1), box(9.7, 8.1, -2.6, 14.3, 9.9, 20.1)],
+    bars: [box(-16.58, 4.5, -2.5, -16.5, 5.5, 20), box(16.5, 4.5, -2.5, 16.58, 5.5, 20), box(-16.5, 4.5, -2.6, -5, 5.5, -2.52), box(5, 4.5, -2.6, 16.5, 5.5, -2.52), box(-7.6, 0, -7.08, -4.4, 3, -7), box(4.4, 0, -7.08, 7.6, 3, -7)],
     hall: box(-1, 4.5, -9, 1, 7.1, -6), goal: box(-1, 4.5, -9, 1, 7.1, -7.3),
+    nosy: { side: [box(-20, 4.5, 2, -16.5, 8, 20), box(16.5, 4.5, 2, 20, 8, 20)], hall: box(-7.6, 0, -7, -4.4, 3, -2.5), other: box(4.4, 0, -7, 7.6, 3, -2.5), back: box(-20, 0, 16, 20, 4, 20) },
     say: ['The way out is up there', 'Doors fit on floors and ceilings too'],
     hints: ['Those raised strips leave no flat spot for a door. What else is up there?', 'The ceiling above the shelf is flat.', 'One on the ceiling above the shelf, one on the floor by you. Step in and fall up.'] },
 
-  { name: 'Fall fast', who: null, teach: 'Speed',
+  { name: 'Fall fast', who: null, teach: 'Speed', range: 110,
     start: [0, 0, 3.6, 0], look: { wall: 0x9db4dd, floor: 0x6b7fb3, ceiling: 0xcfdcf5 },
-    air: [box(-4, 0, 2, 4, 10, 5), box(-4, -16, -4, 4, 10, 2), box(-4, 3, -9, 4, 10, -4), box(-1, 3, -12, 1, 5.6, -9)],
-    add: [...stripsX(-9, 3, 10, [-3.2, -2.1, -1.25, 1, 2, 3]), ...railsX(-9, -1, -1, 1, [5.7, 7.85]), ...stripsZ(-4, -1, 2, 10, [-8.1, -7, -5.9, -4.8, -3.7, -2.6, -1.5, -.4, .7]), ...stripsZ(4, 1, 2, 10, [-8.1, -7, -5.9, -4.8, -3.7, -2.6, -1.5, -.4, .7]), ...beams(-4, 4, 10, [-8.2, -7, -5.8, -4.6, -3.4, -2.2, -1, .2]), ghost(2.9, 3, -8.4, 3.75, 4.35, -5.6)], // three judges at a table
-    crack: [paper(6, -4, 3, -4.1, 4, 10, -4.04)], hall: box(-1, 3, -12, 1, 5.6, -9), goal: box(-1, 3, -12, 1, 5.6, -10.3),
+    // a pit as wide as a street, three billboards on the other side of it, and nothing but air over it. A waiting room at both ends of your side, and at the bottom the deep line, with a tunnel each way
+    air: [box(-15, 0, 2, 15, 10, 5), box(-15, -16, -4, 15, 19, 2), box(-15, 3, -9, 15, 10, -4), box(-1, 3, -12, 1, 5.6, -9), box(15, 0, -3, 32, 5.1, 5), box(-32, 0, -3, -15, 5.1, 5), box(32, 0, -.4, 64, 3.2, 3), box(-64, 0, -.4, -32, 3.2, 3), box(15, -16, -3.4, 76, -11.4, 1.4), box(-76, -16, -3.4, -15, -11.4, 1.4)],
+    add: [box(-5.2, 3, -4.6, -4.6, 10, -3.86), box(4.6, 3, -4.6, 5.2, 10, -3.86), ghost(5.6, 3, -8.4, 6.45, 4.35, -5.6), // three judges at a table
+      ...[-27.5, -21.5, 21.5, 27.5].map(x => box(x - .35, 0, .65, x + .35, 5.1, 1.35)), ghost(18.6, -16, -2.45, 32.6, -11.9, .45), ghost(22.9, 0, 3.7, 25.7, 2.6, 5), ghost(-25.6, 0, 4.44, -23.6, .5, 5), ghost(-20.4, 0, 4.44, -18.4, .5, 5), ghost(17.2, 0, -3, 19.2, .5, -2.44)], // columns, a train that isn't leaving, a shop, benches
+    steel: [box(-15.1, 3.1, -9.1, 15.1, 10.1, -4.15), box(-15.1, 10.1, -4.1, 15.1, 19.1, 2.1)],
+    bars: [box(34, 0, -.4, 34.08, 3.2, 3), box(-34.08, 0, -.4, -34, 3.2, 3), box(-23.08, -16, -3.4, -23, -11.4, 1.4)],
+    crack: [paper(6, -4.6, 3, -4.1, 4.6, 10, -4.04), { ...paper(6, -15, 3, -4.1, -5.2, 10, -4.04), art: 'ad2' }, { ...paper(6, 5.2, 3, -4.1, 15, 10, -4.04), art: 'ad4' }], hall: box(-1, 3, -12, 1, 5.6, -9), goal: box(-1, 3, -12, 1, 5.6, -10.3),
+    nosy: { wait: box(-32, 0, -3, -17, 5.1, 5), shop: box(17, 0, -3, 32, 5.1, 5), down: [box(12, -16, -4, 20, -11, 2), box(-23, -16, -4, -12, -11, 2)], gate: box(-76, -16, -3.4, -23.2, -11.4, 1.4) },
     say: ['Too far and too high to walk', 'You keep your speed through a door'],
     hints: ['The faster you go in, the faster you come out.', 'It is a long way down. What if there was a door at the bottom?', 'Stand at the edge and look straight down: one goes at the bottom of the pit. The other as high as you can on the wall behind you. Then jump in.'] },
 
-  { name: 'Heavy lifting', who: null, teach: 'The block and glass',
-    start: [-1.5, 0, 4.4, 0], look: { wall: 0xb9a3d8, floor: 0x8069ad, ceiling: 0xe2d6f3 },
-    air: [box(-7, 0, -6, 7, 7.5, 6), box(-6.5, 0, -9, -4.5, 2.6, -6)], bangs: [{ ...box(-2.2, 0, -6, -.8, 2.1, -5.1), n: [0, 0, 1], need: 3.2, gives: true, out: [-1.5, .5, -4.5], look: 'vend' }],
+  { name: 'Heavy lifting', who: null, teach: 'The block and glass', range: 90,
+    start: [-1.5, 0, 8, 0], look: { wall: 0xb9a3d8, floor: 0x8069ad, ceiling: 0xe2d6f3 },
+    // the luggage hall. The scale stands behind glass on the right, the way out is on the left. A train on the far right that isn't yours, a belt that goes around, and shelves full of what nobody picked up
+    air: [box(-20, 0, -6, 14, 11, 16), box(-6.5, 0, -9, -4.5, 2.6, -6), box(14, -1.1, -14, 17.6, 4, 24), box(14, 4, -6, 17.6, 11, 16), box(-54, 0, 11, -20, 3.2, 14.4)],
+    add: [box(7, 0, -6, 7.35, 4.6, -.85), ...[[-10.4, -1], [-10.4, 13.4], [10, 2.4], [10, 10.4]].map(([x, z]) => box(x - .35, 0, z - .35, x + .35, 11, z + .35)),
+      ghost(14.15, -1.1, -9.1, 17.05, 3.2, 19.1), ghost(-16.4, 0, 5.4, -7.6, 1.3, 9.4), ghost(-20, 0, -5.4, -18.7, 5.2, -.6), ghost(-20, 0, .2, -18.7, 5.2, 5), ghost(-15.6, 0, -6, -10.8, 5.2, -4.7), ghost(1.6, 0, 14.7, 4.2, 2.6, 16), ghost(-5.4, 0, 15.44, -3.4, .5, 16)],
+    bars: [box(-22.08, 0, 11, -22, 3.2, 14.4)], bangs: [{ ...box(-2.2, 0, -6, -.8, 2.1, -5.1), n: [0, 0, 1], need: 3.2, gives: true, out: [-1.5, .5, -4.5], look: 'vend' }],
     glass: [box(2, 0, -6, 2.15, 4.6, -1), box(2, 0, -1, 7, 4.6, -.85)],
     pads: [box(3.7, 0, -4.6, 5.7, .08, -2.6)], door: box(-6.5, 0, -6.5, -4.5, 2.6, -6.25), hall: box(-6.5, 0, -9, -4.5, 2.6, -6), goal: box(-6.5, 0, -9, -4.5, 2.6, -7.3),
     things: [{ kind: 'block', at: [-1.5, .9, -5.55], inside: 0 }],
+    nosy: { belt: box(-18, 0, 4, -6.6, 5, 11), train: box(11.4, 0, -6, 14, 5, 16), shelf: [box(-20, 0, -6, -16, 5, 4), box(-16, 0, -4.7, -10.8, 5, -2.4)], hall: box(-22, 0, 11, -20, 3, 14.4) },
     say: ['He is stuck in the machine. Run into it', 'The pad opens the train. He is heavy enough'],
     hints: ['The machine wants a bump. A run-up does it.', 'Glass stops you, the block and your paint, but it does not reach the ceiling.', 'One door on the ceiling over the pad, one on the floor by you. Then pick him up and drop him in.'] },
 
-  { name: 'Boing', who: null, teach: 'Gum', drop: 22,
+  { name: 'Boing', who: null, teach: 'Gum', drop: 22, range: 80,
     start: [1.6, .55, 1.6, 0], look: { wall: 0xf0c987, floor: 0xb98a4b, ceiling: 0xfbe8c6 },
-    air: [box(-5, 0, -4, 5, 14, 6), box(-5, 7, -7.4, 5, 14, -4), box(-1, 7, -10.4, 1, 9.6, -7.4)], chute: box(.7, 14, .7, 2.5, 25, 2.5),
-    add: [...stripsX(-7.4, 7, 14, [-4.25, -3, -1.9, 1.65, 2.75, 4]), ...stripsX(-7.4, 10.6, 14, [-.65, .4]), ...stripsZ(-5, -1, 3.4, 14, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsZ(5, 1, 3.4, 14, [-6.1, -5, -3.9, -2.8, -1.7, -.6, .5, 1.6, 2.7, 3.8, 4.9]), ...stripsX(5.75, 3.4, 14, [-4, -2.8, -1.6, -.4, .8, 2, 3.2, 4.3]), ...stripsX(-4, 2.2, 6.7, [-4, -2.8, -1.6, -.4, .8, 2, 3.2, 4.3]).map(b => ({ ...b, slip: [2, 1] })), ...beams(-5, 5, 14, [-6.3, -5, -3.8, -2.6, -1.4, -.2])],
+    // the escalator hall, but both escalators stop halfway up. Gum does the rest
+    air: [box(-16, 0, -4, 16, 14, 14), box(-16, 7, -7.4, 16, 14, -4), box(-1, 7, -10.4, 1, 9.6, -7.4), box(16, 7, -7.4, 48, 10.2, -4.2), box(-48, 7, -7.4, -16, 10.2, -4.2), box(-48, 0, 9.4, -16, 3.2, 12.8)], chute: box(.7, 14, .7, 2.5, 25, 2.5),
+    add: [...[-9.4, 9.4].flatMap(x => [...stairsZ(x - 1.1, x + 1.1, 8, 2.5, 0, 3.19), box(x - 1.1, 5.9, -4, x + 1.1, 6.98, -3.1), ...[0, 1, 2, 3, 4].flatMap(i => [-1, 1].map(s => ghost(x + s * 1.2 - .1, 0, 8 - (i + 1) * 1.1, x + s * 1.2 + .1, .6 + (i + 1) * .638, 8 - i * 1.1)))]),
+      ...[[-13.4, .6], [13.4, .6], [-5.6, 10], [5.6, 10]].map(([x, z]) => box(x - .35, 0, z - .35, x + .35, 14, z + .35)), ghost(-14.8, 0, 5.2, -11.6, 5.6, 8.4), ghost(11.6, 0, 11.3, 14.2, 2.6, 12.6), ghost(-1, 0, 13.44, 1, .5, 14), ...[-6.9, 6.9].map(x => ghost(x - .7, 0, 8.6, x + .7, 1.9, 8.86))], // steps, and the sides of them. Columns, the machine the gum came out of, a shop, a bench, two signs
+    steel: [box(-16.1, 7.1, -7.5, 16.1, 13.9, -4), box(-16.1, 2.2, -4.1, 16.1, 6.9, -3.9), box(-16.1, 3.4, -4, -15.9, 14.1, 14.1), box(15.9, 3.4, -4, 16.1, 14.1, 14.1), box(-16.1, 3.4, 13.9, 16.1, 14.1, 14.1), box(-16.1, 13.9, -7.5, 16.1, 14.1, .05)],
+    bars: [box(-16, 7, -4.1, -5, 8, -4.02), box(5, 7, -4.1, 16, 8, -4.02), box(19, 7, -7.4, 19.08, 10.2, -4.2), box(-19.08, 7, -7.4, -19, 10.2, -4.2), box(-18.08, 0, 9.4, -18, 3.2, 12.8)],
     jelly: [{ ...box(-2.5, 0, -.5, 2.5, .55, 4.5), most: 19.6 }], bangs: [{ ...box(-1.6, 7.7, -4.2, 1.6, 9.8, -4), n: [0, 0, 1], need: 3, hits: 2, soft: true, look: 'board' }], // (it hangs right over the edge on purpose. Whoever gets in over the top and fixes it from behind goes through it, and down)
     door: box(-1, 7, -7.9, 1, 9.6, -7.65), hall: box(-1, 7, -10.4, 1, 9.6, -7.4), goal: box(-1, 7, -10.4, 1, 9.6, -8.7),
+    nosy: { stairs: [box(-10.5, 2.2, 2, -8.3, 6, 5.4), box(8.3, 2.2, 2, 10.5, 6, 5.4)], machine: box(-16, 0, 3.6, -10.6, 5, 10), hall: box(-18, 0, 9.4, -15.4, 3.2, 12.8), up: [box(10, 7, -7.4, 19, 10, -4.1), box(-19, 7, -7.4, -10, 10, -4.1)] },
     say: ['Gum gives back what you put in', 'The board up there is broken. It wants a hit. Maybe two'],
     hints: ['A little hop gets you a little bounce. A big fall gets you a big one.', 'Where is the highest flat spot over the gum?', 'One door on the ceiling over the gum, one on the floor next to it. Step in, and on the way up steer into the broken board. It takes two hits.'] },
 

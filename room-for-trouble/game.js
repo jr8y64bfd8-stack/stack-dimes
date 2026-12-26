@@ -111,15 +111,18 @@ function buildRoom() {
   if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x080b12); furnish(); return; } const L = S.LV, C = L.look, H = STOPS[L.name], SOL = H ? [...S.SOLIDS.filter(b => !b.ghost), ...L.rugs.filter(b => !b.soft).map(b => ({ ...b, prop: true, rug: true }))] : S.SOLIDS, cell = H ? H.cell || .5 : L.fly ? 1 : .5; R.setClearColor(H ? 0x050505 : C.wall); aimSun(L);
   const parts = { shell: { p: [], n: [], c: [], u: [] }, props: { p: [], n: [], c: [], u: [] } }, col = new THREE.Color(), memo = new Map();
   const open = q => airOf(L).some(b => S.inside(q, b)) && !(H ? SOL.some(b => S.inside(q, b)) : S.inSolid(q));
-  const shade = (v, n, t1, t2, mid) => {
+  // how open it is around a corner: 28 looks in all directions, up to 2.4 m. list: what's close enough to be in the way
+  const around = ({ at: q, n, ax }) => { const lo = [0, 1, 2].map(i => Math.min(q[0][i], q[2][i]) - 2.4), hi = [0, 1, 2].map(i => Math.max(q[0][i], q[2][i]) + 2.4), y = q[0][ax] + n[ax] * .015; return SOL.filter(b => (n[ax] > 0 ? b.max[ax] > y : b.min[ax] < y) && b.min[0] < hi[0] && b.max[0] > lo[0] && b.min[1] < hi[1] && b.max[1] > lo[1] && b.min[2] < hi[2] && b.max[2] > lo[2]); };
+  const shade = (v, n, t1, t2, mid, list) => {
     const key = v.map(x => Math.round(x * 50)).join() + n + (v[0] < mid[0]) + (v[1] < mid[1]) + (v[2] < mid[2]); let a = memo.get(key); if (a !== undefined) return a;
-    const o = v.map((x, i) => x + (mid[i] - x) * .06 + n[i] * .015), list = SOL.filter(b => [0, 1, 2].every(i => b.min[i] < o[i] + 2.4 && b.max[i] > o[i] - 2.4)); let sum = 0;
+    const o = v.map((x, i) => x + (mid[i] - x) * .06 + n[i] * .015); let sum = 0;
     for (const [x, y, z] of RAYS) sum += Math.min(1, hitWithin(o, t1[0] * x + t2[0] * y + n[0] * z, t1[1] * x + t2[1] * y + n[1] * z, t1[2] * x + t2[2] * y + n[2] * z, 2.4, list) / 2.4);
     a = .5 + .5 * Math.pow(sum / RAYS.length, .8); memo.set(key, a); return a;
   };
   const tiles = cutTiles(SOL, open, cell, [L.hall, ...L.hot, ...(L.paint || [])]);
   for (const t of tiles) { // k: how much light gets to each corner. order: which way to split the square, so the shading runs smooth
-    const { n, i, j, mid, at: q } = t, t1 = [0, 0, 0], t2 = [0, 0, 0]; t1[i] = 1; t2[j] = 1; const k = t.k = q.map(v => shade(v, n, t1, t2, mid)); t.order = (k[0] + k[2] > k[1] + k[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0]); if (t.sg < 0) t.order.reverse(); t.lit = S.inside(t.probe, L.hall, .01);
+    const { n, i, j, mid, at: q } = t, t1 = [0, 0, 0], t2 = [0, 0, 0]; t1[i] = 1; t2[j] = 1; const list = around(t), k = t.k = list.length ? q.map(v => shade(v, n, t1, t2, mid, list)) : [1, 1, 1, 1]; // (in the middle of a big wall there's nothing around)
+    t.order = (k[0] + k[2] > k[1] + k[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0]); if (t.sg < 0) t.order.reverse(); t.lit = S.inside(t.probe, L.hall, .01);
   }
   if (H) { L.next = LEVELS[room + 1]?.name; dressed = station(L, H, tiles, open, { ...stuff(st, R), n: room, s, talk: who => talkT[who] || 0, calm: () => hands.calm, rumble: () => snd.rumble }); world.add(dressed.g); furnish(); return; }
   for (const { b, ax, n, probe, at: q, k, order, lit } of tiles) {
@@ -455,7 +458,7 @@ function draw() {
   const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); const turn = !trial?.still && (!(out || prI) || !(frames++ & 1)); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
   fillBoxes(); manPool.fill(man); send(); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
     for (const m of mats) m.stencilRef = 0; you.show?.(2); crowd?.pick(null); if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
-  if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you)
+  if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh, man, manPool.mesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you, and not you: the picture stays when you walk on)
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
   R.setScissor(0, 0, vw, vh); R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
@@ -758,7 +761,7 @@ $('mus').value = set.music; $('mus').oninput = e => { set.music = +e.target.valu
 // what you hear while nothing happens: drips, trains and rats at the stops, music outside and only there.
 // Left on shuffle the track changes every time you go out, and every few minutes
 const MIX = ['whale', 'drift', 'light', 'choir', 'ice', 'dark']; let song = '', songT = 0;
-const hear = () => { snd.scene(room === OUT ? null : Math.floor(room / 5)); dj(room === OUT); };
+const hear = () => { snd.scene(room === OUT ? null : Math.floor(room / 5), room !== OUT && S.LV.air.reduce((a, b) => a + (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) * (b.max[2] - b.min[2]), 0) > 5000); dj(room === OUT); };
 function dj(next = false) {
   let id = set.track; if (id === 'shuffle') id = MIX.includes(song) && !next ? song : MIX[(MIX.indexOf(song) + 1) % MIX.length];
   if (id !== song) { song = id; songT = 0; snd.track(id); } nameTrack();

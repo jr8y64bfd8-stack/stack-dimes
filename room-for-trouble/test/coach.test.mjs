@@ -1,6 +1,6 @@
 // The tutorial (coach.js) and the announcer (pa.js). Somebody who has never seen the game does exactly what the coach says, and nothing else,
 // and has to get out of the first five stops that way.
-import assert from 'node:assert/strict'; import * as S from '../sim.js'; import { LEVELS } from '../levels.js'; import { Coach, STEPS } from '../coach.js'; import { Announcer, LINES } from '../pa.js'; import { Player, FRAME, f1 } from './player.mjs'; import { suite, dice, SEED, QUICK } from './kit.mjs';
+import assert from 'node:assert/strict'; import * as S from '../sim.js'; import { LEVELS, airOf } from '../levels.js'; import { Coach, STEPS } from '../coach.js'; import { Announcer, LINES, NOSY } from '../pa.js'; import { Player, FRAME, f1 } from './player.mjs'; import { suite, dice, SEED, QUICK } from './kit.mjs';
 const { test, end } = suite();
 
 // a spot right in front of the train, and whether you're lined up with it
@@ -30,6 +30,9 @@ test('lined up right: the coach can tell', () => { const g = new Player('Mind th
 const free = s => { S.LV.bangs[0].on = true; const b = s.bodies[0]; b.off = b.hid = false; b.v = [0, 0, 0]; return b; }, stand = (s, e) => { s.p.e = e; s.p.v = [0, 0, 0]; }, TROUBLE = [
   ['Mind the gap', 'you fell in the gap', /That was the gap/, s => stand(s, [1, -2.4, -3])],
   ['Mind the gap', 'you fell in the gap and stand right under the edge', /That was the gap/, s => stand(s, [1, -2.4, -5.6])],
+  ['Mind the gap', 'you fell in right by a column', /That was the gap/, s => stand(s, [5.6, -2.4, -3])],
+  ['Mind the gap', 'you fell in at the far end', /That was the gap/, s => stand(s, [19.4, -2.4, -5.5])],
+  ['Mind the gap', 'you walked into the tunnel', /Step over here first/, s => stand(s, [-27, -2.4, -3])],
   ['Fall fast', 'you are at the bottom, under the edge', /so you can see the ceiling/, s => stand(s, [-.9, -14.4, 1.6])],
   ['Heavy lifting', 'you stand right by the glass', /Something is in the way/, s => { free(s).c = [-3, .31, 2]; stand(s, [1.6, 1.6, -3.2]); }],
   ['Heavy lifting', 'he missed the scale', /He missed the scale/, s => { free(s).c = [3, .31, -5.2]; stand(s, [0, 1.6, 2]); }],
@@ -42,11 +45,16 @@ test('left-handed: the thumbs change sides', () => { const c = new Coach({ left:
 test('it only teaches the first five, and it can be told to go away', () => { for (const [i, l] of LEVELS.entries()) { const s = S.newState(i), c = new Coach(); s.p.ground = true; c.start(s); c.frame(FRAME); assert.equal(!!c.now, i < 5, `stop ${i + 1}, ${l.name}`); c.stop(); c.frame(FRAME); assert(!c.now); } });
 
 // ---------- Doris ----------
-const beats = l => l.split('|'), ALL = [...Object.values(LINES.enter).flat(), ...Object.entries(LINES).filter(([k]) => k !== 'enter').flatMap(([, v]) => v)];
+const beats = l => l.split('|'), ALL = [...Object.values(LINES.enter).flat(), ...Object.entries(LINES).filter(([k]) => k !== 'enter').flatMap(([, v]) => v), ...Object.values(NOSY).flatMap(o => Object.values(o))];
 test('every stop has its own way of being announced', () => { for (const l of LEVELS) assert(LINES.enter[l.name]?.length >= 2, l.name); assert.equal(Object.keys(LINES.enter).length, LEVELS.length); });
 test('every line has a pause in it, and both halves fit on the sign', () => { for (const l of ALL) { const b = beats(l); assert(b.length >= 2 && b.length <= 3, l); for (const h of b) assert(h.length <= 62 && h === h.trim(), `"${h}" is ${h.length} letters`); } assert.equal(new Set(ALL).size, ALL.length, 'the same line twice'); return ALL.length + ' lines'; });
 const run = (a, sec, o) => { const said = []; let was = null; for (let i = 0; i < sec * 60; i++) { a.tick(1 / 60, o); if (a.now && a.now !== was) said.push(a.now.halves.map(h => h.text).join('|')); was = a.now; } return said; };
 test('she never talks all the time, and never says the same thing twice in a row', () => { dice(SEED); const seen = {}, a = new Announcer(seen), s = S.newState(0), said = []; a.start(s); let talking = 0; for (let i = 0; i < 60 * 240; i++) { if (i % 90 === 0) a.hear({ k: 'splat', v: 14 }); s.time += 1 / 60; const was = a.now; a.tick(1 / 60, { moving: true }); if (a.now) talking++; if (a.now && a.now !== was) said.push(a.now.halves[0].text); } assert(said.length > 6, 'she said ' + said.length + ' things'); for (let i = 1; i < said.length; i++) assert(said[i] !== said[i - 1], said[i]); const part = talking / (60 * 240); assert(part < .42, `${Math.round(part * 100)}% of the time`); return `${said.length} things in 4 minutes, talking ${Math.round(part * 100)}% of the time`; });
+test('wander off and she has something to say about it, once', () => {
+  for (const [name, all] of Object.entries(NOSY)) assert(LEVELS.some(l => l.name === name), name + ' is not a stop'); let n = 0;
+  for (const [i, L] of LEVELS.entries()) { if (!L.nosy) { assert(!NOSY[L.name], L.name + ' has lines and no places'); continue; } assert.deepEqual(Object.keys(L.nosy).sort(), Object.keys(NOSY[L.name] || {}).sort(), L.name);
+    for (const [k, where] of Object.entries(L.nosy)) for (const b of [where].flat()) { n++; dice(SEED + n); const s = S.newState(i), a = new Announcer(); a.start(s); let at = null; for (let j = 0; j < 4000 && !at; j++) { const e = [0, 1, 2].map(q => b.min[q] + Math.random() * (b.max[q] - b.min[q])), h = S.castWalls(e, [0, -1, 0], 6)?.t; if (h > 1.5 && h < 1.75 && airOf(L).some(q => S.inside(e, q, -.3)) && !S.inSolid(e)) at = e; } assert(at, `${L.name}: nobody can stand in ${k}`);
+      run(a, 12, { moving: true }); s.p.e = at; const said = run(a, 9, { moving: true, busy: true }); assert.deepEqual(said, [NOSY[L.name][k]], `${L.name}, ${k}`); s.p.e = [...L.start.slice(0, 3)]; s.p.e[1] += 1.6; run(a, 2, {}); s.p.e = at; assert(!run(a, 9, { moving: true, busy: true }).length, 'she says it again'); } } assert(n >= 20, 'only ' + n); return n + ' places'; });
 test('a list runs out before it starts over', () => { dice(SEED); const a = new Announcer(); a.start(S.newState(0)); const got = Array.from({ length: LINES.idle.length }, () => a.pick('idle')); assert.equal(new Set(got).size, LINES.idle.length); });
 test('she waits while somebody explains something, but not for a big moment', () => { dice(SEED); const a = new Announcer(); a.start(S.newState(4)); run(a, 9, { busy: true }); a.rest = 0; a.hear({ k: 'splat', v: 15 }); assert.equal(run(a, 3, { busy: true }).length, 0); a.hear({ k: 'bang', v: 9, box: { look: 'board' } }); assert.equal(run(a, 3, { busy: true }).length, 1); });
 test('stuck for a while: the stop\'s own hints, one after the other', () => { dice(SEED); const s = S.newState(7), a = new Announcer(); a.start(s); const said = run(a, 400, { moving: true }), h = LEVELS[7].hints; assert(h.every(x => said.some(t => t.endsWith(x))), 'not every hint came up'); assert(said.findIndex(t => t.endsWith(h[0])) < said.findIndex(t => t.endsWith(h[1]))); });

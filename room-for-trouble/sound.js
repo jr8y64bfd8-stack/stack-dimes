@@ -5,20 +5,20 @@ const LOW = .84; // everything sits this much lower than the first Deep set
 
 // given: somewhere else to play, with nothing going on by itself (the tests). pads: the music's tones, if you have them already. tell: see under.js
 export function makeSound(given, { pads = null, tell = null } = {}) {
-  let ac = given || null, dry, wet, main, noise, air = null, hum = null, vol = .6, band = null, stage = null, tones = pads, loud = 0, bend = 1, open = 0, under = null, line = null, moved = false; // line: which five stops you're in. null: outside, and that's the only place with music
+  let ac = given || null, dry, wet, main, noise, air = null, hum = null, vol = .6, band = null, stage = null, tones = pads, loud = 0, bend = 1, open = 0, under = null, line = null, moved = false, echo = [], tail = null, big = false; // line: which five stops you're in. null: outside, and that's the only place with music
 
   function build() {
-    const squash = ac.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 5; squash.attack.value = .004; squash.release.value = .18;
+    const squash = tail = ac.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 5; squash.attack.value = .004; squash.release.value = .18;
     main = ac.createGain(); main.gain.value = vol; squash.connect(main);
     // big hits round off here instead of crackling in the speaker
     const pre = ac.createGain(), soft = ac.createWaveShaper(), N = 2049, c = new Float32Array(N); pre.gain.value = 1 / 3; for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * 3, m = Math.abs(x); c[i] = Math.sign(x) * (m < .6 ? m : .6 + .36 * Math.tanh((m - .6) / .36)); } soft.curve = c; soft.oversample = '2x'; main.connect(pre); pre.connect(soft); soft.connect(ac.destination); stage = ac.createGain(); stage.gain.value = loud / .6; stage.connect(pre); // the music skips the squash, so a shot doesn't make it pump
     dry = ac.createGain(); dry.gain.value = 1.5; dry.connect(squash);
-    // a medium stone room, darker as it fades
-    const n = Math.floor(ac.sampleRate * 1.6), ir = ac.createBuffer(2, n, ac.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n, k = .42 - .36 * t; lp += (Math.random() * 2 - 1 - lp) * k; d[i] = i < 300 ? 0 : lp * Math.pow(1 - t, 3); } }
-    const rev = ac.createConvolver(); rev.buffer = ir; wet = ac.createGain(); wet.gain.value = 1; wet.connect(rev); rev.connect(squash);
+    // a stone room, darker as it fades. The big halls ring for longer, and the first echo takes a moment to come back
+    const stone = (sec, gap) => { const n = Math.floor(ac.sampleRate * sec), skip = Math.floor(ac.sampleRate * gap), ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n, k = .42 - .36 * t; lp += (Math.random() * 2 - 1 - lp) * k; d[i] = i < skip ? 0 : lp * Math.pow(1 - t, 3); } } const rev = ac.createConvolver(); rev.buffer = ir; return rev; };
+    echo = [stone(1.6, .006), stone(2.8, .032)]; wet = ac.createGain(); wet.gain.value = 1; ring();
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
+  const ring = () => { if (!wet) return; for (const e of echo) e.disconnect(); wet.disconnect(); const e = echo[big ? 1 : 0]; wet.connect(e); e.connect(tail); }; // (one at a time: each of them is work for the phone)
   if (ac) build();
 
   const env = (t, atk, dur, v, room, to = dry) => {
@@ -192,7 +192,7 @@ export function makeSound(given, { pads = null, tell = null } = {}) {
     get awake() { return !!ac; },
     warm() { if (line === null) brew(); }, // somebody opened the settings: have the tones ready before the slider moves
     // where you are: 0 to 4 for the five lines of stops, null for outside. Every stop drips somewhere else
-    scene(k) { line = k; moved = true; conduct(); },
+    scene(k, hall = false) { line = k; moved = true; if (hall !== big) { big = hall; ring(); } conduct(); }, // hall: it's a big one, so it echoes like one
     plan(until) { conduct(until); }, // (for listening to it without waiting)
     get under() { return under; }, get rumble() { return under?.on ? under.passing() : 0; }, // rumble: is a train going by behind the wall? 0 to 1
     // phones only allow sound after a touch
