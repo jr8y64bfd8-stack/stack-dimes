@@ -179,7 +179,7 @@ export const LEVELS = [
     steel: [box(-20.1, 2.2, -3.6, 20.1, 5.5, -3.4), box(-20.1, 5.7, -6.1, 20.1, 9.1, -3.4), box(-20.1, 9.1, -3.6, 20.1, 11.1, -3.4), box(-20.1, 2.2, -3.6, -19.9, 11.1, 20.1), box(19.9, 2.2, -3.6, 20.1, 11.1, 20.1), box(-20.1, 2.2, 19.9, 20.1, 11.1, 20.1), box(-20.1, 3.1, 20, 20.1, 7.5, 25.1), box(-20.1, 10.9, -3.6, 20.1, 11.1, 20.1)],
     bars: [fence(-7.15, 0, -3.5, -6.85, .9, 7.15), fence(6.85, 0, -3.5, 7.15, .9, .6), fence(6.85, 0, 5.4, 7.15, .9, 7.15), fence(-6.85, 0, 6.85, 6.85, .9, 7.15), box(-20, 5.6, -3.58, -7.4, 6.55, -3.5), box(7.4, 5.6, -3.58, 20, 6.55, -3.5), box(-20, 3, 20, -4.4, 3.95, 20.08), box(-2, 3, 20, 20, 3.95, 20.08), box(22, 0, 8, 22.08, 3.4, 11.6), box(-22.08, 0, 8, -22, 3.4, 11.6)],
     things: [{ kind: 'flop', at: [4, 0, 3] }, { kind: 'goat', at: [2.5, .51, -1.8], yaw: 1 }, { kind: 'carton', at: [-2.6, .28, 4.6] }, { kind: 'cat', at: [-6, .32, -2], yaw: 3 }],
-    nosy: { out: [box(-20, 0, -3.5, -8, 3, 18), box(8, 0, -3.5, 20, 3, 18), box(-8, 0, 8.3, 8, 3, 18)], desk: box(-3.4, 0, 9.6, 3.4, 3, 16.4), up: box(-20, 3, 20, 20, 7.4, 25), hall: [box(18.6, 0, 8, 22, 3.4, 11.6), box(-22, 0, 8, -18.6, 3.4, 11.6)] },
+    nosy: { out: [box(-18.4, 0, -3.5, -8, 3, 18), box(8, 0, -3.5, 18.4, 3, 18), box(-8, 0, 8.3, 8, 3, 9.4)], desk: box(-3.4, 0, 9.6, 3.4, 3, 16.4), up: box(-20, 3, 20, 20, 7.4, 25), hall: [box(18.6, 0, 8, 22, 3.4, 11.6), box(-22, 0, 8, -18.6, 3.4, 11.6)] },
     say: ['Everything you have learned, all at once'],
     hints: ['Count what you have: a cat, a goat, a box, and Flop.', 'Duchess can hold one pad all day. Gertie can hold the other for sixteen seconds. She is a lot more scared in here.', 'A door on the low wall by Flop first. Lure Gertie onto the pad under the ledge, and open the second one on the floor right beside her. That faints her and it is your way up. Now run to Flop.'] },
 
@@ -195,7 +195,7 @@ export const LEVELS = [
     bars: [box(-13.08, 3, -4, -13, 3.95, 0), box(13, 3, -4, 13.08, 3.95, 0), box(31, 3, -1, 31.08, 6.4, 2.4), box(20, 3, -20, 20.08, 6.4, -16.6), box(-18.08, 6.6, -19.3, -18, 7.55, -13), box(-18.08, 6.6, -24, -18, 7.55, -21.3)],
     steel: [box(-13.1, 0, -13.1, -12.9, 14.1, 3.1), box(12.9, 0, -13.1, 13.1, 14.1, 3.1), box(-13.1, 13.9, -13.1, 13.1, 14.1, 3.1), box(-13.1, 3.05, 2.9, -4, 14.1, 3.1), box(4, 3.05, 2.9, 13.1, 14.1, 3.1), box(-4, 12, 2.9, 4, 14.1, 3.1), box(-13.1, 12.05, -13.1, 13.1, 14.1, -12.9), box(-29.1, 8.3, -4.1, -13, 8.5, 3.1), box(13, 8.3, -4.1, 29.1, 8.5, 3.1)],
     hall: box(-1, 3, -27, 1, 5.6, -24), goal: box(-1, 3, -27, 1, 5.6, -25.2),
-    nosy: { left: box(-29, 3, -4, -15, 8, 3), right: box(15, 3, -4, 29, 8, 3), hall: box(28, 3, -1, 31, 6.4, 2.4), far: box(-24, 6.6, -24, -18, 11, -13) },
+    nosy: { left: box(-29, 3, -4, -15, 8, 3), right: box(15, 3, -4, 27.8, 8, 3), hall: box(28, 3, -1, 31, 6.4, 2.4), far: box(-24, 6.6, -24, -18, 11, -13) },
     say: ['That floor is hot. Doors can go on it. You can not', 'Time slows down while you fly', 'Watch for the marker. That is where you come down'],
     hints: ['The pale wall behind you is your launch wall. Put one door high up on it.', 'Put the other on the hot floor right below the ledge and jump in. You fly, but not far enough.', 'While you are in the air, shoot the marker on the floor. You drop into that one with all your speed and come out of the wall again, a lot faster.'] },
 
@@ -210,7 +210,7 @@ export const LEVELS = [
     bars: [box(-31.08, 4, -1.4, -31, 7.4, 2), box(18, 6, -24, 18.08, 9.4, -20.6), box(-12.08, 4, -5, -12, 4.95, -3.6), box(12, 4, -5, 12.08, 4.95, -3.6)],
     steel: [box(-12.1, 0, -16.9, -11.9, 15.1, 3.1), box(11.9, 0, -16.9, 12.1, 15.1, 3.1), box(-12.1, 4.05, 2.9, 12.1, 9.9, 3.1), box(-12.1, 9.9, 2.9, -4, 15.1, 3.1), box(4, 9.9, 2.9, 12.1, 15.1, 3.1), box(-12.1, 14.9, -16.9, 12.1, 15.1, -5), box(-12.1, 14.9, -5, -4, 15.1, 3.1), box(4, 14.9, -5, 12.1, 15.1, 3.1), box(-16.1, 5.9, -27.1, 16.1, 15.1, -16.85), box(-29.1, 9.3, -5.1, -12, 9.5, 3.1), box(12, 9.3, -5.1, 29.1, 9.5, 3.1), box(16, 5.9, -24.1, 50, 9.5, -20.5)],
     hall: box(-1, 6, -30, 1, 8.6, -27), goal: box(-1, 6, -30, 1, 8.6, -28.2),
-    nosy: { left: box(-29, 4, -5, -14, 9, 3), right: box(14, 4, -5, 29, 9, 3), hall: box(-31, 4, -1.4, -28, 7.4, 2), far: [box(-16, 6, -27, -8, 12, -17), box(8, 6, -27, 18, 12, -17)] },
+    nosy: { left: box(-27.8, 4, -5, -14, 9, 3), right: box(14, 4, -5, 29, 9, 3), hall: box(-31, 4, -1.4, -28, 7.4, 2), far: [box(-16, 6, -27, -8, 12, -17), box(8, 6, -27, 18, 12, -17)] },
     say: ['One door below you, one above you', 'You only stop speeding up when you want to'],
     hints: ['Put a door on the floor and one on the ceiling straight above it. Step in and keep falling.', 'You gain speed every time around. Falling will not get you across by itself, though.', 'While you are falling, face the pale wall and shoot high up on it. That moves the top door there, and the next time you hit the bottom one you leave like a cannonball.'] },
 
@@ -225,7 +225,7 @@ export const LEVELS = [
     steel: [box(-16.1, 0, -9.1, -15.9, 12.1, 3.1), box(15.9, 0, -9.1, 16.1, 12.1, 3.1), box(-16.1, 2.05, 2.9, -4, 12.1, 3.1), box(4, 2.05, 2.9, 16.1, 12.1, 3.1), box(-16.1, 0, -9.1, -4.05, 12.1, -8.9), box(9.65, 0, -9.1, 16.1, 12.1, -8.9), box(-16.1, 11.9, -8.95, -4, 12.1, 3.1), box(4, 11.9, -8.95, 16.1, 12.1, 3.1), box(-31.1, 7.3, -3.1, -16, 7.5, 3.1)],
     jelly: [{ ...box(-1.4, 0, -5.2, 1.4, 1, -2.4), to: [0, 1.3, -12], up: 3 }, { ...box(-1.7, 0, -13.7, 1.7, 1.3, -10.3), to: [0, 1.3, -12], up: 17.5, big: true }, { ...box(8.8, .6, -13.9, 9.6, 8.4, -10.1), to: [6.3, 3.06, -21.5], up: 2.5 }],
     hall: box(5.3, 3, -31, 7.3, 5.6, -28), goal: box(5.3, 3, -31, 7.3, 5.6, -29.3),
-    nosy: { left: box(-31, 2, -3, -18, 7, 3), hall: box(16, 2, -.6, 18, 5.4, 2.8), far: [box(-12, 3, -28, -1, 10, -16), box(12, 3, -28, 22, 10, -16)], back: box(-14, 3, -24, -11.4, 6.4, -20.6) },
+    nosy: { left: box(-31, 2, -3, -18, 7, 3), hall: box(16, 2, -.6, 18, 5.4, 2.8), far: [box(-11.2, 3, -28, -1, 10, -16), box(12, 3, -28, 22, 10, -16)], back: box(-14, 3, -24, -11.4, 6.4, -20.6) },
     say: ['Jump on the first one. The gum knows the way', 'The big one only knows up'],
     hints: ['Run and jump. Every wad of gum sends you to the next one, and the big one just sends you up, again and again.', 'Up there is a pale spot. What if it was a door?', 'One door on the pale spot over the big gum, the other high on the pale wall next to it. Then jump, and hold on.'] },
 
@@ -240,7 +240,7 @@ export const LEVELS = [
     bars: [box(-15.08, 1, -3.5, -15, 1.95, -2.6), box(-15, 9, -7.08, -4.5, 9.95, -7), box(4.5, 9, -7.08, 15, 9.95, -7), box(29, 1, -1.4, 29.08, 4.4, 2)],
     steel: [box(-15.1, 0, -19.1, -14.9, 14.1, 3.1), box(14.9, 0, -19.1, 15.1, 14.1, 3.1), box(-15.1, 13.9, -19.1, 15.1, 14.1, 3.1), box(-15.1, 1.05, 2.9, -4, 14.1, 3.1), box(4, 1.05, 2.9, 15.1, 14.1, 3.1), box(-4, 5, 2.9, 4, 14.1, 3.1), box(-15.1, 0, -19.1, 15.1, 14.1, -18.9), box(-15.1, 7.9, -19.1, 15.1, 9.1, -6.9)],
     hall: box(-1, 9, -22, 1, 11.6, -19), goal: box(-1, 9, -22, 1, 11.6, -20.2), things: [{ kind: 'flop', at: [0, 1, -1.1] }],
-    nosy: { left: box(-33, 1, -3.5, -17, 6, 3), right: box(17, 1, -3.5, 27, 6, 3), hall: box(26.4, 1, -1.4, 29, 4.4, 2), far: [box(-15, 9, -19, -6, 14, -7), box(6, 9, -19, 15, 14, -7)] },
+    nosy: { left: box(-33, 1, -3.5, -17, 6, 3), right: box(17, 1, -3.5, 26.2, 6, 3), hall: box(26.4, 1, -1.4, 29, 4.4, 2), far: [box(-15, 9, -19, -6, 14, -7), box(6, 9, -19, 15, 14, -7)] },
     say: ['Now boarding. Please stand in front of Flop'],
     hints: ['You need to go up a long way. Flop has the speed for that, but he only hits sideways.', 'A door on the floor turns speed along the ground into speed going up.', 'One door on the pale wall first. Stand between Flop and the edge. He slaps you over the fence, and you shoot the marker behind it before you land.'] },
 
@@ -255,7 +255,7 @@ export const LEVELS = [
     bars: [box(-4.08, 2.5, -2, -4, 3.45, 0), box(-28.08, 2.5, -1.2, -28, 5.9, 2.2), box(18.92, 6, -16.2, 19, 6.95, -8), box(18.92, 6, -26, 19, 6.95, -18.2), box(9.4, 2.5, -28.08, 13.4, 6.5, -28)],
     steel: [box(-4.1, 2.55, -3.1, -3.9, 12.1, 3.1), box(-4.1, 0, -3.1, -3.9, 2.5, 0), box(3.9, 0, -3.1, 4.1, 12.1, 3.1), box(-4.1, 9.5, 2.9, 4.1, 12.1, 3.1), box(-8.1, 0, -26.1, -7.9, 12.1, -5.8), box(-8.1, 9.5, -5.8, -7.9, 12.1, -2.9), box(-8.1, 0, -26.1, 19.1, 12.1, -25.9), box(-8.1, 0, -3.1, -4, 12.1, -2.9), box(4, 0, -3.1, 19.1, 12.1, -2.9), box(18.9, 2.55, -26.1, 19.1, 12.1, -2.9), box(-8.1, 11.9, -26.1, 19.1, 12.1, 3.1), box(-26.1, 7.7, -2.1, -4, 7.9, 3.1)],
     hall: box(19, 2.5, -6, 22, 5.1, -4), goal: box(20.2, 2.5, -6, 22, 5.1, -4),
-    nosy: { left: box(-26, 2.5, -2, -6, 7.5, 3), hall: box(-28, 2.5, -1.2, -25, 5.9, 2.2), far: box(19, 6, -26, 25, 10.6, -8), back: box(9.4, 2.5, -28, 13.4, 6.5, -24.8) },
+    nosy: { left: box(-24.8, 2.5, -2, -6, 7.5, 3), hall: box(-28, 2.5, -1.2, -25, 5.9, 2.2), far: box(19, 6, -26, 25, 10.6, -8), back: box(9.4, 2.5, -28, 13.4, 6.5, -24.8) },
     say: ['The way out is around the corner', 'Two pale walls'],
     hints: ['The first jump is the same as always. It only takes you to the corner.', 'Your second launch wall is on the left at the corner. You can only see it once you are flying.', 'Two shots in one flight: shoot the marker on the floor, then look left and shoot the other pale wall before you land.'] },
 
