@@ -30,18 +30,26 @@ const fly = (g, { taps = 9, think = .22, then } = {}) => {
 };
 // get a running start at the portal in the floor below the ledge
 const dive = (g, max = 4) => { const k = g.s.portals[1].c, n = g.s.trips; g.need(g.until(() => g.s.trips > n, max, () => (g.p.ground ? { ...g.toward(k[0], k[2]), ...g.swipe([k[0], g.at[1] - 1, k[2] - 1]) } : g.toward(k[0], k[2], .3))), 'missed the portal below the ledge'); };
+// the fence she's behind
+const PEN = { 'Gertie': { min: [-7, 0, -6], max: [7, 9, 6] }, 'Everyone at once': { min: [-7, 0, -3.5], max: [7, 9, 7] } };
+// butted over the fence? There are steps to get back in. A spot in front of them, and one behind them
+const STEPS = { 'Gertie': [[-9.2, 3.2], [-5, 3.2]], 'Everyone at once': [[1.6, 9], [1.6, 4.9]] };
+const home = g => {
+  const L = PEN[S.LV.name], [a, b] = STEPS[S.LV.name], side = () => (g.at[0] < L.min[0] ? -1 : g.at[0] > L.max[0] ? 1 : 0), left = a[0] < L.min[0], z = L.max[2] + 2; if (g.feet > 2.2 || (!side() && g.at[2] < L.max[2])) return;
+  g.settle(2); if (side() > 0) g.walk(L.max[0] + 2, z, { near: .6 }); if (left ? side() >= 0 : side() < 0) g.walk(L.min[0] - 2, z, { near: .6 }); g.walk(...a, { near: .3 }); g.walk(...b, { near: .4 });
+};
 // Gertie runs at you. Stand so the pad is between you and her, and shoot the floor next to her when she's on it
 const lure = (g, goat, P, shot, max = 70) => {
-  const [px, pz] = mid(P), L = S.LV.air[0], on = () => { const k = around(goat.b, .9); return k.min[0] < P.max[0] - .15 && k.max[0] > P.min[0] + .15 && k.min[2] < P.max[2] - .15 && k.max[2] > P.min[2] + .15; };
+  const [px, pz] = mid(P), L = PEN[S.LV.name], on = () => { const k = around(goat.b, .9); return k.min[0] < P.max[0] - .15 && k.max[0] > P.min[0] + .15 && k.min[2] < P.max[2] - .15 && k.max[2] > P.min[2] + .15; };
   for (let i = 0; i < max * 60; i++) {
-    if (on() && goat.mode !== 'out' && g.p.ground) { shot(); g.until(() => !g.s.fly.length, .5); g.wait(.1); if (goat.mode === 'out') { g.wait(.7); if (on()) return true; } }
+    if (g.p.ground) home(g); if (on() && goat.mode !== 'out' && g.p.ground) { shot(); g.until(() => !g.s.fly.length, .5); g.wait(.1); if (goat.mode === 'out') { g.wait(.7); if (on()) return true; } }
     const c = goat.b.c, d = S.norm([px - c[0], 0, pz - c[2]]), wx = Math.max(L.min[0] + .6, Math.min(L.max[0] - .6, px + d[0] * 2.3)), wz = Math.max(L.min[2] + .6, Math.min(L.max[2] - .6, pz + d[2] * 2.3)), k = Math.min(1, 9.5 / Math.hypot(wx - c[0], wz - c[2])), tx = c[0] + (wx - c[0]) * k, tz = c[2] + (wz - c[2]) * k, far = Math.hypot(tx - g.at[0], tz - g.at[2]); // (she doesn't see you from more than 11 m away)
     g.frame({ ...(far > .3 && goat.mode !== 'charge' ? g.toward(tx, tz) : {}), ...g.swipe([c[0], .6, c[2]]) });
   }
   return false;
 };
 // stand between Flop and the portal on the low wall, and let him swing
-const slapped = (g, wallX, z) => { const flop = g.who('flop'), n = g.s.trips; g.go(wallX - .6, z + 2.6, { near: .2 }); g.walk(wallX - .62, z, { near: .12, max: 4, face: [0, 2, -8], stop: () => g.s.trips > n }); return g.until(() => g.s.trips > n, 4, () => (g.at[0] > flop.at[0] + 1.7 && flop.mode !== 'wind' ? g.toward(flop.at[0], z, .5) : {})); };
+const slapped = (g, wallX, z) => { const flop = g.who('flop'); for (let i = 0; i < 3; i++) { if (PEN[S.LV.name]) home(g); if (g.walk(wallX - .6, z + 2.6, { near: .2, max: 5 })) break; } const n = g.s.trips; g.walk(wallX - .62, z, { near: .12, max: 4, face: [0, 2, -8], stop: () => g.s.trips > n }); return g.until(() => g.s.trips > n, 4, () => (g.at[0] > flop.at[0] + 1.7 && flop.mode !== 'wind' ? g.toward(flop.at[0], z, .5) : {})); };
 // bouncing: on the way up, fly into the broken board. Tells you if that was the first hit or the last one
 export const boardHit = (g, max = 14) => { let up = false; const hits = () => (g.seen.half || 0) + (g.seen.bang || 0), n = hits(); g.until(() => hits() > n || (g.p.ground && g.feet > 6.9), max, () => { if (g.p.v[1] > 14) up = true; else if (g.p.ground || (g.p.v[1] < 0 && g.at[1] < 7)) up = false; if (up || (g.at[1] > 8.6 && g.at[2] < -3)) return g.at[1] > 5 ? { ...g.toward(0, -6), ...g.swipe([0, g.at[1], -8]) } : {}; return g.p.ground ? {} : g.toward(0, 2, Math.min(1, Math.hypot(g.at[0], g.at[2] - 2))); }); return hits() > n ? (g.seen.bang ? 'on' : 'half') : g.feet > 6.9 ? 'over' : 'missed'; };
 // flying up out of the floor: steer for the ledge until you're standing on it
@@ -78,7 +86,7 @@ export const SOLVE = {
     g.fail('she never held still for long enough');
   },
   'Duchess'(g) {
-    const box = g.body('carton'), b = g.body('block'), cat = g.who('cat'), P = S.LV.pads, A = mid(P[0]), B = mid(P[1]); g.wait(.3); g.portal(0, [-6, 4.3, -4.4]); g.go(1.2, 3.6, { near: .4 }); g.portal(1, [6, 1, 4.4]); g.into(1); g.settle(); g.need(g.feet > 3.1, 'not up on the stand');
+    const box = g.body('carton'), b = g.body('block'), cat = g.who('cat'), P = S.LV.pads, A = mid(P[0]), B = mid(P[1]); g.wait(.3); g.portal(0, [-4.6, 4.3, -6]); g.go(3.2, -2.6, { near: .4 }); g.portal(1, [3.2, 1, -6]); g.into(1); g.settle(); g.need(g.feet > 3.1, 'not up on the stand');
     g.take(box); g.go(0, 0, { near: .6 }); g.settle(); if (g.s.held !== box) g.take(box); g.put(A[0], A[1], [-1.6, 0]); g.need(!pad(g, 0), 'an empty box should not be enough'); g.need(g.until(() => cat.mode === 'box', 25), 'she never got in the box: ' + cat.mode); g.wait(.8); g.need(pad(g, 0), 'a cat in a box should be enough');
     g.take(b); g.put(B[0], B[1], [1.6, 0]); g.need(g.until(() => g.s.door >= 1, 6), 'the door stayed shut'); g.go(0, -5, { near: .4 }); g.exit();
   },
@@ -88,7 +96,7 @@ export const SOLVE = {
     const P = S.LV.pads, goat = g.who('goat'), cat = g.who('cat'), box = g.body('carton'), [cx, cz] = mid(P[0]); g.wait(.2);
     for (let i = 0; i < 8 && !(cat.mode === 'box' && pad(g, 0)); i++) { try { if (cat.mode !== 'box' || !pad(g, 0)) { g.take(box); g.put(cx, cz, [0, 1.6]); } g.until(() => cat.mode === 'box' && pad(g, 0), 14); } catch (e) { if (i === 7) throw e; g.settle(); } } g.need(pad(g, 0), 'no cat in the box on the pad: ' + cat.mode);
     for (let i = 0; i < 12; i++) {
-      g.walk(2, 5.8, { near: .4, max: 6 }); try { g.portal(0, [7, 1, 3]); } catch { g.settle(); continue; }
+      home(g); g.walk(2, 5.8, { near: .4, max: 6 }); try { g.portal(0, [7, 1, 3]); } catch { g.settle(); continue; }
       if (!lure(g, goat, P[1], () => { g.look([-.3, 0, -2.5], .1); g.press(1); })) continue; if (!g.s.portals[1] || g.s.portals[1].c[2] > -1.2) continue;
       g.walk(2.4, 5.4, { near: .4, max: 5 }); if (!slapped(g, 7, 3)) continue; if (!ledge(g, 0, -5.5, 5.5, 4)) continue; g.walk(0, -9.2, { near: .1, max: 5 }); if (g.won) return; g.walk(0, -3, { near: .5, max: 2 }); g.settle();
     }

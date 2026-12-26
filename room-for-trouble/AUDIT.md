@@ -8,7 +8,7 @@ It has been through this once: [Codex's review](../docs/audits/2026-12-24-codex-
 
 **Asked to check and fix?** Then this:
 - Make a branch of your own from `room-for-trouble`, like `codex/room-for-trouble-check`, and push only that one. No merging, no pull request into `main`. Claude goes through it and merges what holds up.
-- Claude is making the stops bigger at the same time, on `room-for-trouble`. Stops 1 to 5 are done, the rest are next. So leave the size and the layout of the rooms alone: `air`, `add`, `start`, `hall` and `goal` in `levels.js`, and what gets built in `stops.js`, `halls.js` and `station.js`. What's wrong there goes in the report, with the steps to see it.
+- Stops 1 to 15 are big halls now, 16 to 25 are still small. Making those big is a job of its own, see [BIG.md](BIG.md) (spoilers). Unless that's your job, leave the size and the layout of the rooms alone: `air`, `add`, `start`, `hall` and `goal` in `levels.js`, and what gets built in `stops.js`, `halls.js`, `clutter.js` and `station.js`. What's wrong there goes in the report, with the steps to see it.
 - One fix per commit, the smallest one that does it. Every bug gets a test that fails without the fix. A new rule gets a line in `test/breaks.mjs`.
 - Broken gets fixed. Boring, annoying, too easy or not funny goes in the report. Don't take out a joke, a goof, a room or a setting.
 - The same report as for a review, plus a list of what you fixed: what happened, why, the commit.
@@ -128,6 +128,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `cull.js` | Leaves out what you can't see. A door is another look at the whole place, so that's most of the speed. Everything made of the same stuff is one shape (a pack), and only the stretches of it you can see get drawn, in one go |
 | `station.js`, `paint.js` | The look: walls, lamps, the wet floor and the train, and the tiles, signs and graffiti (painted when the game starts) |
 | `halls.js` | What makes a stop big: columns, girders, galleries, lamps on long rods, tunnels, trains, escalators, shut shops, shelves |
+| `clutter.js` | What stands around in the big stops: skeletons, beds, hay, machines, boilers, elevators, vats |
 | `stops.js`, `art.js`, `dress.js` | What's in each stop, the signs only that stop has, and the things every stop has: lamps, pipes, posters, dirt. `dress.js` finds free wall for them |
 | `fixtures.js` | Things with rules: scales, thick glass, gum, billboards, broken machines, shafts |
 | `doors.js`, `hinge.js` | What a portal looks like (paint, then a slab of the wall on a hinge), and which way it opens |

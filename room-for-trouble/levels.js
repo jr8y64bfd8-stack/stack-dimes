@@ -38,6 +38,9 @@ const ghost = (...b) => ({ ...box(...b), ghost: true });
 // things you go right through if you come in fast enough, in m/s straight in. Paper keeps a hole in your shape. A sheet lies across a shaft. Boxes just fly
 const paper = (need, ...b) => ({ ...box(...b), kind: 'paper', need }), sheet = (word, ...b) => ({ ...box(...b), kind: 'sheet', need: 2, word }), boxes = (...b) => ({ ...box(...b), kind: 'boxes', need: 3.2 });
 
+// low things you can see over, shoot over and jump over, but a goat can't. look: how they're drawn (fixtures.js)
+const fence = (...b) => ({ ...box(...b), look: 'fence' }), rope = (...b) => ({ ...box(...b), look: 'rope' });
+const posts = (y0, y1, h, ...at) => at.map(([x, z]) => box(x - h, y0, z - h, x + h, y1, z + h)); // columns: how thick, and where
 export const LEVELS = [
   { name: 'Mind the gap', who: null, teach: 'Doors', drop: 10, range: 110,
     start: [0, 0, 3.4, 0], look: { wall: 0x8fcabf, floor: 0x5f9a97, ceiling: 0xc4e6dc },
@@ -109,86 +112,150 @@ export const LEVELS = [
     say: ['Gum gives back what you put in', 'The board up there is broken. It wants a hit. Maybe two'],
     hints: ['A little hop gets you a little bounce. A big fall gets you a big one.', 'Where is the highest flat spot over the gum?', 'One door on the ceiling over the gum, one on the floor next to it. Step in, and on the way up steer into the broken board. It takes two hits.'] },
 
-  { name: 'Gertie', who: 'goat', teach: 'She faints',
+  { name: 'Gertie', who: 'goat', teach: 'She faints', range: 90,
     start: [-2, 0, 5, 0], look: { wall: 0xa9cf8e, floor: 0x6f9c5c, ceiling: 0xdcefcf },
-    air: [box(-7, 0, -6, 7, 6.5, 6), box(3, 2.5, -9.6, 5, 5.1, -6)], add: [box(1, 0, -6, 7, 2.5, -3)],
+    // the ticket hall, with a petting zoo in the middle of it. The way out is over the ticket office, and that's inside the fence, too. A balcony around the left side, and two hallways nobody comes out of
+    air: [box(-20, 0, -6, 20, 11, 18), box(3, 2.5, -9.6, 5, 5.1, -6), box(-25, 5, -10.4, -20, 8.7, 18), box(-20, 5, -10.4, -9, 8.7, -6), box(20, 0, 7, 56, 3.4, 10.6), box(-2, 0, 18, 1.6, 3.4, 50)],
+    add: [box(1, 0, -6, 7, 2.5, -3), ...posts(0, 11, .35, [-13, 2.6], [13, 2.6], [-13, 12.6], [13, 12.6]), ...stairsZ(-20, -18, 17, 9, 0, 5),
+      ghost(-6.2, 0, 2.6, -5.8, .3, 3.8), ghost(-6.6, 0, 2.6, -6.2, .6, 3.8), ghost(-7.44, 0, 2.6, -6.6, .92, 3.8), ghost(-7.84, 0, 2.6, -7.44, .6, 3.8), ghost(-8.24, 0, 2.6, -7.84, .3, 3.8), // steps over the fence
+      ghost(-6.92, 0, 5.24, -5.9, .62, 5.88), ghost(4.4, 0, 11, 7.6, 4.8, 14.2), ghost(9.6, 0, 15.6, 12.6, 1.86, 17.6), ghost(-11.4, 0, 16.7, -8.8, 2.6, 18), ghost(19.1, 0, -3.6, 20, 2.3, 3.2), ghost(16.1, 0, 17.44, 18.1, .5, 18), ghost(-6.4, 0, 17.44, -4.4, .5, 18), ghost(-6.2, .5, 17.4, -5.5, 1.5, 18)], // hay, somebody's statue, more hay, a shop, ticket machines, benches
+    bars: [fence(-7.15, 0, -6, -6.85, .9, 6.15), fence(6.85, 0, -3, 7.15, .9, 6.15), fence(-6.85, 0, 5.85, 6.85, .9, 6.15), box(-20.08, 5, -6, -20, 5.95, 8.8), box(-20.08, 5, 11.2, -20, 5.95, 18), box(-20, 5, -6.08, -9, 5.95, -6), box(22, 0, 7, 22.08, 3.4, 10.6), box(-2, 0, 20, 1.6, 3.4, 20.08)],
     pads: [box(-4, 0, -1, -2.2, .08, .8), box(4, 0, 1.6, 5.4, .08, 3)], door: box(3, 2.5, -6.5, 5, 5.1, -6.25), hall: box(3, 2.5, -9.6, 5, 5.1, -6), goal: box(3, 2.5, -9.6, 5, 5.1, -8),
     things: [{ kind: 'goat', at: [-1.5, .51, -4.4], yaw: Math.PI }, { kind: 'block', at: [.5, .31, 4.6] }],
+    nosy: { out: [box(-20, 0, -6, -8.4, 3, 18), box(8, 0, -6, 20, 3, 18), box(-8.4, 0, 6.6, 8, 3, 18)], up: [box(-25, 5, -10.4, -20, 8.7, 18), box(-20, 5, -10.4, -9, 8.7, -6)], buy: box(17.4, 0, -4, 20, 3, 3.6), hall: [box(18.6, 0, 7, 22, 3.4, 10.6), box(-2, 0, 16.6, 1.6, 3.4, 20)] },
     say: ['Two pads. One block. One goat'],
     hints: ['Goats are heavy.', 'Doors scare her. Open one close by and she drops, stiff, for ten seconds.', 'Block on one pad, one door up by the way out. Then get her onto the other pad and open the second door right beside her. Jump in before she wakes up.'] },
 
-  { name: 'Duchess', who: 'cat', teach: 'She will not leave it alone',
+  { name: 'Duchess', who: 'cat', teach: 'She will not leave it alone', range: 90,
     start: [-1.5, 0, 5, 0], look: { wall: 0xe5a1a8, floor: 0xb06a78, ceiling: 0xf8d9db },
-    air: [box(-6, 0, -6, 6, 6, 6), box(-1, 0, -9, 1, 2.6, -6)], add: [box(-5.6, 0, -5.4, -3.6, 3.2, -3.4), box(4.4, 0, -2.4, 6, .9, -.8)],
+    // the station master's hall. She has a throne on the left, a tree to climb on the right, and a balcony at the back that only the tree goes up to
+    air: [box(-17, 0, -6, 17, 10, 19), box(-1, 0, -9, 1, 2.6, -6), box(-24, 0, 3, -17, 7.4, 13), box(-17, 5, 19, 17, 9, 24), box(17, 0, 6, 54, 3.4, 9.6)],
+    add: [box(-5.6, 0, -6, -3.6, 3.2, -3.4), box(4.4, 0, -2.4, 6, .9, -.8), ...posts(0, 10, .35, [-11.6, 0], [-11.6, 16], [11.6, 0]),
+      ghost(7.6, 0, 11.4, 9.4, .9, 13.2), ghost(9.8, 1.6, 12.2, 11.4, 1.8, 13.8), ghost(7.9, 2.5, 13.7, 9.5, 2.7, 15.3), ghost(9.9, 3.4, 15, 11.5, 3.6, 16.6), ghost(8, 4.3, 16.6, 9.6, 4.5, 18.4), ghost(10.5, 0, 12.9, 10.7, 6.4, 13.1), ghost(8.6, 0, 14.4, 8.8, 5.4, 14.6), ghost(10.6, 0, 15.7, 10.8, 6.4, 15.9), ghost(8.7, 0, 17.4, 8.9, 4.3, 17.6), // her tree
+      ghost(-23.4, 0, 6, -20.2, .8, 10), ghost(-24, .8, 6, -23, 3.4, 10), ghost(-15.6, 0, 17.8, -13, 2.6, 19), ghost(-3, 0, 18.44, -1, .5, 19), ghost(2, 0, 18.44, 4, .5, 19), ghost(3.05, .5, 18.4, 3.75, 1.5, 19), ghost(15.6, 0, -6, 17, 2.4, 2.8), ghost(7.66, 0, -6, 8.34, .78, -5.44)], // the throne, a shop, benches, a shelf, and where the complaints go
+    rugs: [{ ...box(-20.2, 0, 7.1, 16.9, .05, 8.9), soft: true, carpet: true }], bars: [box(-17, 5, 19, 7.6, 5.95, 19.08), box(10, 5, 19, 17, 5.95, 19.08), box(19, 0, 6, 19.08, 3.4, 9.6)],
     pads: [box(2.2, 0, .8, 3.6, .08, 2.2), box(-4.4, 0, .8, -3, .08, 2.2)], door: box(-1, 0, -6.5, 1, 2.6, -6.25), hall: box(-1, 0, -9, 1, 2.6, -6), goal: box(-1, 0, -9, 1, 2.6, -7.3),
     things: [{ kind: 'block', at: [-1, .31, 2.6] }, { kind: 'cat', at: [5.2, 1.22, -1.6], yaw: 2.4 }, { kind: 'carton', at: [-4.6, 3.47, -4.4] }],
+    nosy: { throne: box(-24, 0, 3, -17, 6, 13), tree: box(7, .8, 11, 12, 6, 18.6), up: box(-17, 5, 19, 17, 9, 24), hall: box(15.6, 0, 6, 19, 3.4, 9.6) },
     say: ['Two pads and only one block. And a cat'],
     hints: ['She cannot stand a block sitting on a pad.', 'There is one thing no cat can resist. Look up.', 'Cats weigh something too. Put the empty box on a pad and let her find it. Then the block is safe on the other one.'] },
 
-  { name: 'Flop', who: 'flop', teach: 'Sideways can be up',
+  { name: 'Flop', who: 'flop', teach: 'Sideways can be up', range: 90,
     start: [-3.5, 0, 4.6, -.9], look: { wall: 0x86c5d8, floor: 0x4f8ca3, ceiling: 0xc8e8f1 },
-    air: [box(-6, 0, -3.5, 6, 9, 6), box(-6, 5.6, -6, 6, 9, -3.5), box(-1, 5.6, -9, 1, 8.2, -6)], solid: [box(4.1, 0, 4.85, 6, 1.02, 6)],
-    add: [...stripsX(-6, 5.6, 9, [-5.2, -4.1, -3, -1.9, 1.65, 2.75, 3.85, 4.95]), ...stripsX(-3.5, 2.2, 5.6, [-5.2, -4.1, -3, -1.9, -.8, .3, 1.4, 2.5, 3.6, 4.7]), ...stripsX(5.75, 2.2, 9, [-5.2, -4.1, -3, -1.9, -.8, .3, 1.4, 2.5, 3.6, 4.7]), ...stripsZ(-6, -1, 2.2, 9, [-5.1, -4, -2.9, -1.8, -.7, .4, 1.5, 2.6, 3.7, 4.8]), ...stripsZ(6, 1, 2.2, 9, [-5.1, -4, -2.9, -1.8, -.7, .4, 1.5, 2.6, 3.7, 4.8]), ...beams(-6, 6, 9, [-5.2, -4.1, -3, -1.9, -.8, .3, 1.4, 2.5, 3.6, 4.7])],
-    crack: [paper(3, -6, 5.6, -3.62, 6, 9, -3.56)], hall: box(-1, 5.6, -9, 1, 8.2, -6), goal: box(-1, 5.6, -9, 1, 8.2, -7.3), things: [{ kind: 'flop', at: [3, 0, 1.4] }],
+    // a mattress showroom. Upstairs there's more of them, and the way out is behind the poster. Everything over your head is steel: nothing in here is high enough to fall from, except him
+    air: [box(-18, 0, -3.5, 18, 10, 18), box(-18, 5.6, -6, 18, 9, -3.5), box(-1, 5.6, -9, 1, 8.2, -6), box(-18, 3, 18, 18, 7, 23), box(18, 0, 7, 54, 3.2, 10.4), box(-66, 0, 8, -18, 4.4, 12.8)], solid: [box(4.1, 0, 4.85, 6, 1.02, 6)],
+    add: [box(6, 0, -1.2, 6.45, 2.6, 4.2), box(-6.5, 5.6, -4.7, -6, 9, -3.5), box(6, 5.6, -4.7, 6.5, 9, -3.5), ...posts(0, 10, .35, [-9.4, 1], [-9.4, 12], [10.6, 12]), ...stairsX(-4, 2.4, 16.2, 18, 0, 3),
+      ...[-1.6, 1.7, 5].flatMap(z => [ghost(-17.4, 0, z, -15.2, .56, z + 1.5), ghost(-13.6, 0, z, -11.4, .56, z + 1.5)]), ...[-1.6, 1.7].map(z => ghost(14.4, 0, z, 16.6, .56, z + 1.5)), ghost(9.6, 0, -2.9, 11.8, 2.06, -1.3), ghost(-12.4, 0, 14.4, -9.8, 2.6, 15.7), ghost(6.6, 0, 17.44, 8.6, .5, 18), ghost(7.75, .5, 17.4, 8.45, 1.5, 18), ghost(13.4, 0, 13.4, 16.6, 1.7, 15), ghost(-13.16, 0, 9.32, -12.7, .87, 11.48), // beds, a pile of them, a shop, a bench, a very big pillow, and where the rails end
+      ...[-15.6, -11, -6.4, 5, 9.6, 14.2].map(x => ghost(x - 1.1, 3, 20.4, x + 1.1, 3.56, 22))], // and more beds
+    crack: [paper(3, -6, 5.6, -4.4, 6, 9, -4.34)], steel: [box(-18.1, 2.2, -3.6, 18.1, 5.5, -3.4), box(-18.1, 5.7, -6.1, 18.1, 9.1, -3.4), box(-18.1, 9.1, -3.6, 18.1, 10.1, -3.4), box(-18.1, 2.2, -3.6, -17.9, 10.1, 18.1), box(17.9, 2.2, -3.6, 18.1, 10.1, 18.1), box(-18.1, 2.2, 17.9, 18.1, 10.1, 18.1), box(-18.1, 3.1, 18, 18.1, 7.1, 23.1), box(-18.1, 9.9, -3.6, 18.1, 10.1, 18.1)],
+    bars: [box(-18, 5.6, -3.58, -6.5, 6.55, -3.5), box(6.5, 5.6, -3.58, 18, 6.55, -3.5), box(-18, 3, 18, .9, 3.95, 18.08), box(3.4, 3, 18, 18, 3.95, 18.08), box(20, 0, 7, 20.08, 3.2, 10.4), box(-23.08, 0, 8, -23, 4.4, 12.8)],
+    hall: box(-1, 5.6, -9, 1, 8.2, -6), goal: box(-1, 5.6, -9, 1, 8.2, -7.3), things: [{ kind: 'flop', at: [3, 0, 1.4] }],
+    nosy: { bed: [box(-17.4, .5, -1.6, -11.4, 4, 6.5), box(14.4, .5, -1.6, 16.6, 4, 3.2)], up: box(-18, 3, 18, 18, 7, 23), hall: box(16.6, 0, 7, 20, 3.2, 10.4), tunnel: box(-23, 0, 8, -18, 4.4, 12.8) },
     say: ['Nothing high to fall from. Just him'],
     hints: ['Flop hits hard, and always straight away from himself.', 'You keep your speed through a door, but it points a new way when you come out.', 'One on the low wall beside Flop, one on the floor under the ledge. Stand between Flop and the wall, and let him slap you in.'] },
 
-  { name: 'Tiny', who: 'tiny', teach: 'He slides',
+  { name: 'Tiny', who: 'tiny', teach: 'He slides', range: 90,
     start: [-3.6, 0, 4.4, -.3], look: { wall: 0x9fb2c9, floor: 0x5e7391, ceiling: 0xd6e0ec },
-    air: [box(-6, 0, -6, 6, 6.5, 6), box(-1, 0, -9, 1, 2.6, -6)], glass: [box(2.4, 0, .6, 2.55, 4, 6), box(2.4, 0, .45, 6, 4, .6)],
+    // ticket control. The scale has a glass house of its own with a roof on it, and behind you is the line everybody else is standing in. A balcony on the right with stairs up to it
+    air: [box(-18, 0, -6, 18, 10, 21), box(-1, 0, -9, 1, 2.6, -6), box(18, 4.8, -6, 23, 8.8, 21), box(-54, 0, 1, -18, 3.4, 4.6), box(8, 0, 21, 12.8, 4.4, 70)],
+    add: [box(6, 0, .3, 6.4, 6.5, 6.4), box(2.2, 6.5, .3, 6.4, 6.95, 6.4), box(2.2, 0, .3, 2.6, 6.5, .7), box(2.2, 0, 5.9, 2.6, 6.5, 6.4), ...posts(0, 10, .35, [-11, 0], [-11, 9], [11.4, 0], [11.4, 9]), ...stairsZ(16, 18, 9, 1, 0, 4.8),
+      ghost(-17.4, 0, 9, -14.8, 2.6, 10.3), ghost(-18, 0, -4.4, -17.44, .5, -2.4), ghost(14.4, 0, -6, 17.6, 2.3, -5.1), ...[[-7.2, 11.2], [-5.4, 11.2], [-3.4, 11.2], [-1, 11.2], [1.2, 11.2], [3.6, 11.2], [4.4, 13.8], [2.2, 13.8], [-.4, 13.8], [-2.4, 13.8], [-5, 13.8], [-6.6, 16.4], [-3.8, 16.4], [-1.8, 16.4], [.8, 16.4], [3, 16.4]].map(([x, z]) => ghost(x - .22, 0, z - .22, x + .22, 1.75, z + .22))], // a shop, a bench, machines, and the line
+    glass: [box(2.4, 0, .6, 2.55, 4, 6), box(2.4, 0, .45, 6, 4, .6), box(2.4, 0, 6, 6, 4, 6.15)],
+    bars: [rope(-8.6, 0, 10, 6, .92, 10.05), rope(-6, 0, 12.5, 8.6, .92, 12.55), rope(-8.6, 0, 15.1, 6, .92, 15.15), rope(-8.6, 0, 17.7, 8.6, .92, 17.75), rope(8.6, 0, 10, 8.65, .92, 17.75), rope(-8.65, 0, 12.5, -8.6, .92, 17.75), box(17.92, 4.8, -6, 18, 5.75, .2), box(17.92, 4.8, 2.9, 18, 5.75, 21), box(-20.08, 0, 1, -20, 3.4, 4.6), box(8, 0, 25, 12.8, 4.4, 25.08)],
     pads: [{ ...box(3.2, 0, 2.2, 5.4, .08, 4.6), need: 4 }], door: box(-1, 0, -6.5, 1, 2.6, -6.25), hall: box(-1, 0, -9, 1, 2.6, -6), goal: box(-1, 0, -9, 1, 2.6, -7.3),
     things: [{ kind: 'tiny', at: [0, .86, -4.6], yaw: Math.PI }, { kind: 'block', at: [-4.6, .31, 1] }],
+    nosy: { line: box(-8.6, 0, 10, 8.6, 3, 17.7), up: box(18, 4.8, -6, 23, 8.8, 21), hall: box(-20, 0, 1, -16.6, 3.4, 4.6), tunnel: box(8, 0, 19.4, 12.8, 4.4, 25) },
     say: ['That pad wants something really heavy'],
     hints: ['The block is not enough. Neither are you. Who in here is?', 'He will not move for you. The floor under him is another matter.', 'One door on the ceiling over the big pad, one on the floor right under Tiny. Then hurry: he gets up after twelve seconds.'] },
 
-  { name: 'Everyone at once', who: 'all', faint: 16, teach: 'Good luck',
+  { name: 'Everyone at once', who: 'all', faint: 16, teach: 'Good luck', range: 90,
     start: [-5, 0, 6, -.3], look: { wall: 0xc9a0c9, floor: 0x7d5a86, ceiling: 0xecd9ec },
-    air: [box(-7, 0, -3.5, 7, 9, 7), box(-7, 5.6, -6, 7, 9, -3.5), box(-1, 5.6, -9.4, 1, 8.2, -6)],
-    add: [...stripsX(-6, 5.6, 9, [-6.3, -5.2, -4.1, -3, -1.9, 1.65, 2.75, 3.85, 4.95, 6.05]), ...stripsX(-3.5, 2.2, 5.6, [-6.3, -5.2, -4.1, -3, -1.9, -.8, .3, 1.4, 2.5, 3.6, 4.7, 5.8]), ...stripsX(6.75, 2.2, 9, [-6.3, -5.2, -4.1, -3, -1.9, -.8, .3, 1.4, 2.5, 3.6, 4.7, 5.8]), ...stripsZ(-7, -1, 2.2, 9, [-5.1, -4, -2.9, -1.8, -.7, .4, 1.5, 2.6, 3.7, 4.8, 5.9]), ...stripsZ(7, 1, 2.2, 9, [-5.1, -4, -2.9, -1.8, -.7, .4, 1.5, 2.6, 3.7, 4.8, 5.9]), ...beams(-7, 7, 9, [-5.2, -4.1, -3, -1.9, -.8, .3, 1.4, 2.5, 3.6, 4.7, 5.8])],
+    // rush hour, for 47 years now. A fence keeps the line and the goat apart. Upstairs, where the way out is, they're waiting too. Steel over your head again, so only Flop gets you up there
+    air: [box(-20, 0, -3.5, 20, 11, 20), box(-20, 5.6, -6, 20, 9, -3.5), box(-1, 5.6, -9.4, 1, 8.2, -6), box(20, 0, 8, 56, 3.4, 11.6), box(-56, 0, 8, -20, 3.4, 11.6), box(-20, 3, 20, 20, 7.4, 25)],
+    add: [box(7, 0, .6, 7.45, 2.6, 5.4), ...posts(0, 11, .35, [-12.6, 1], [12.6, 1], [-12.6, 13], [12.6, 13]), ...stairsX(-9.6, -3.2, 18.2, 20, 0, 3), ghost(1, 0, 5.78, 2.2, .3, 6.18), ghost(1, 0, 6.18, 2.2, .6, 6.58), ghost(1, 0, 6.58, 2.2, .92, 7.42), ghost(1, 0, 7.42, 2.2, .6, 7.82), ghost(1, 0, 7.82, 2.2, .3, 8.22),
+      ghost(-1.9, 0, 11.1, 1.9, 2.5, 14.9), ghost(-19.2, 0, -2.2, -17.9, 2.6, .4), ghost(17.9, 0, 14.6, 19.2, 2.6, 17.2), // the help desk, two shops
+      ...[-9, -10.5, -12, -13.5, -15, -16.5, -18, 9.4, 11.1, 12.8, 14.5, 16.2].map(x => ghost(x - .22, 5.6, -5.1, x + .22, 7.35, -4.7))], // and more of the line, upstairs
     solid: [box(-6.8, 5.6, -6, -3.9, 7, -5.1)], pads: [box(-5.4, 0, 1.6, -4, .08, 3), box(-1.2, 0, -.5, .6, .08, 1.3)], door: box(-1, 5.6, -6.5, 1, 8.2, -6.25), hall: box(-1, 5.6, -9.4, 1, 8.2, -6), goal: box(-1, 5.6, -9.4, 1, 8.2, -7.8),
+    steel: [box(-20.1, 2.2, -3.6, 20.1, 5.5, -3.4), box(-20.1, 5.7, -6.1, 20.1, 9.1, -3.4), box(-20.1, 9.1, -3.6, 20.1, 11.1, -3.4), box(-20.1, 2.2, -3.6, -19.9, 11.1, 20.1), box(19.9, 2.2, -3.6, 20.1, 11.1, 20.1), box(-20.1, 2.2, 19.9, 20.1, 11.1, 20.1), box(-20.1, 3.1, 20, 20.1, 7.5, 25.1), box(-20.1, 10.9, -3.6, 20.1, 11.1, 20.1)],
+    bars: [fence(-7.15, 0, -3.5, -6.85, .9, 7.15), fence(6.85, 0, -3.5, 7.15, .9, .6), fence(6.85, 0, 5.4, 7.15, .9, 7.15), fence(-6.85, 0, 6.85, 6.85, .9, 7.15), box(-20, 5.6, -3.58, -7.4, 6.55, -3.5), box(7.4, 5.6, -3.58, 20, 6.55, -3.5), box(-20, 3, 20, -4.4, 3.95, 20.08), box(-2, 3, 20, 20, 3.95, 20.08), box(22, 0, 8, 22.08, 3.4, 11.6), box(-22.08, 0, 8, -22, 3.4, 11.6)],
     things: [{ kind: 'flop', at: [4, 0, 3] }, { kind: 'goat', at: [2.5, .51, -1.8], yaw: 1 }, { kind: 'carton', at: [-2.6, .28, 4.6] }, { kind: 'cat', at: [-6, .32, -2], yaw: 3 }],
+    nosy: { out: [box(-20, 0, -3.5, -8, 3, 18), box(8, 0, -3.5, 20, 3, 18), box(-8, 0, 8.3, 8, 3, 18)], desk: box(-3.4, 0, 9.6, 3.4, 3, 16.4), up: box(-20, 3, 20, 20, 7.4, 25), hall: [box(18.6, 0, 8, 22, 3.4, 11.6), box(-22, 0, 8, -18.6, 3.4, 11.6)] },
     say: ['Everything you have learned, all at once'],
     hints: ['Count what you have: a cat, a goat, a box, and Flop.', 'Duchess can hold one pad all day. Gertie can hold the other for sixteen seconds. She is a lot more scared in here.', 'A door on the low wall by Flop first. Lure Gertie onto the pad under the ledge, and open the second one on the floor right beside her. That faints her and it is your way up. Now run to Flop.'] },
 
   // ---------- flying: these floors are hot, so every landing has to be a portal ----------
-  { name: 'Hot floor', who: null, teach: 'Shoot in mid-air', fly: true,
+  { name: 'Hot floor', who: null, teach: 'Shoot in mid-air', fly: true, range: 100,
     start: [0, 3, 1.2, 0], look: { wall: 0xa4cbe6, floor: 0x7fa6c4, ceiling: 0xdcedf8 },
-    air: [box(-4, 0, -24, 4, 12, 3), box(-1, 3, -27, 1, 5.6, -24)], solid: [box(-3.6, 3, .1, -2.85, 4.5, .85)], hot: [box(-4, -.1, -13, 4, .3, 0)], rugs: [box(-4, 3, -24, 4, 3.06, -13.05)], paint: [box(-4, 3, 2.9, 4, 12, 3.1)], crack: [paper(5, -4, 3, -13.2, 4, 12, -13.14)],
-    add: [box(-4, 0, 0, 4, 3, 3), box(-4, 0, -24, 4, 3, -13), ...railsZ(-4, -1, -24, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(4, 1, -24, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...roofZ(12, -24, 3, EIGHT), ...railsX(-24, -1, -4, -1, [4.6]), ...railsX(-24, -1, 1, 4, [4.6]), ...railsX(-24, -1, -4, 4, [5.7, 7.85, 10])],
+    // the boiler hall: a canyon with the heating at the bottom, boilers on both sides, three billboards in front of the far side. All of it is steel except the pale wall and the floor, so there's still one way over
+    air: [box(-13, 0, -13, 13, 14, 3), box(-18, 3, -24, 18, 12, -13), box(-1, 3, -27, 1, 5.6, -24), box(-29, 3, -4, -13, 8.4, 3), box(13, 3, -4, 29, 8.4, 3), box(29, 3, -1, 62, 6.4, 2.4), box(-24, 6.6, -24, -18, 11, -13), box(18, 3, -20, 52, 6.4, -16.6)], solid: [box(-3.6, 3, .1, -2.85, 4.5, .85)],
+    hot: [box(-13, -.1, -13, 13, .3, 0)], paint: [box(-4, 3, 2.9, 4, 12, 3.1)], crack: [paper(5, -4, 3, -13.2, 4, 12, -13.14), { ...paper(5, -13, 3, -13.2, -4.6, 12, -13.14), art: 'ad2' }, { ...paper(5, 4.6, 3, -13.2, 13, 12, -13.14), art: 'ad4' }],
+    add: [box(-13, 0, 0, 13, 3, 3), box(-4.6, 3, -13.7, -4, 12, -13), box(4, 3, -13.7, 4.6, 12, -13), ...posts(3, 12, .35, [-11, -18.4], [11, -18.4]), ...stairsZ(-18, -16, -14, -20, 3, 6.6),
+      ghost(-13, 0, -12.4, -9.4, 7.4, -8.8), ghost(-13, 0, -7.4, -9.4, 7.4, -3.8), ghost(9.4, 0, -12.4, 13, 7.4, -8.8), ghost(9.4, 0, -7.4, 13, 7.4, -3.8), ...[-11.2, 11.2].flatMap(x => [-10.6, -5.6].map(z => ghost(x - .5, 7.4, z - .85, x + .5, 14, z + .85))), // boilers, and their chimneys
+      ghost(-28.6, 3, -3.6, -26.6, 5.3, 2.6), ghost(-22, 3, 2.1, -17, 4.1, 3), ghost(25, 3, -4, 28, 5.6, -2.7), ghost(16, 3, 2.44, 18, 3.5, 3), ghost(6.6, 3, -24, 14.4, 7.6, -21.4), ghost(-10, 3, -23.4, -6.6, 5.4, -21.6)], // the controls, a desk, a shop, a bench, the pump, spare parts
+    bars: [box(-13.08, 3, -4, -13, 3.95, 0), box(13, 3, -4, 13.08, 3.95, 0), box(31, 3, -1, 31.08, 6.4, 2.4), box(20, 3, -20, 20.08, 6.4, -16.6), box(-18.08, 6.6, -19.3, -18, 7.55, -13), box(-18.08, 6.6, -24, -18, 7.55, -21.3)],
+    steel: [box(-13.1, 0, -13.1, -12.9, 14.1, 3.1), box(12.9, 0, -13.1, 13.1, 14.1, 3.1), box(-13.1, 13.9, -13.1, 13.1, 14.1, 3.1), box(-13.1, 3.05, 2.9, -4, 14.1, 3.1), box(4, 3.05, 2.9, 13.1, 14.1, 3.1), box(-4, 12, 2.9, 4, 14.1, 3.1), box(-13.1, 12.05, -13.1, 13.1, 14.1, -12.9), box(-29.1, 8.3, -4.1, -13, 8.5, 3.1), box(13, 8.3, -4.1, 29.1, 8.5, 3.1)],
     hall: box(-1, 3, -27, 1, 5.6, -24), goal: box(-1, 3, -27, 1, 5.6, -25.2),
+    nosy: { left: box(-29, 3, -4, -15, 8, 3), right: box(15, 3, -4, 29, 8, 3), hall: box(28, 3, -1, 31, 6.4, 2.4), far: box(-24, 6.6, -24, -18, 11, -13) },
     say: ['That floor is hot. Doors can go on it. You can not', 'Time slows down while you fly', 'Watch for the marker. That is where you come down'],
     hints: ['The pale wall behind you is your launch wall. Put one door high up on it.', 'Put the other on the hot floor right below the ledge and jump in. You fly, but not far enough.', 'While you are in the air, shoot the marker on the floor. You drop into that one with all your speed and come out of the wall again, a lot faster.'] },
 
-  { name: 'Fall forever', who: null, teach: 'Top speed', fly: true, drop: 38,
+  { name: 'Fall forever', who: null, teach: 'Top speed', fly: true, drop: 38, range: 100,
     start: [-2.7, 4, -3.4, Math.PI], look: { wall: 0xa79fe0, floor: 0x6f66ad, ceiling: 0xd9d5f6 },
-    air: [box(-4, 0, -27, 4, 15, 3), box(-1, 6, -30, 1, 8.6, -27)], chute: box(-3.7, 15, -4.4, -1.7, 45, -2.4), crack: ['ARE', 'WE', 'THERE', 'YET', 'NO'].map((w, i) => sheet(w, -3.7, 38 - i * 5.2, -4.4, -1.7, 38.04 - i * 5.2, -2.4)), hot: [box(-4, -.1, -16.8, 4, .4, -5)], rugs: [box(-4, 6, -27, 4, 6.06, -16.85)], paint: [box(-4, 9.9, 2.9, 4, 15, 3.1)], // (anywhere on the pale part gets you there)
-    add: [box(-4, 0, -5, 4, 4, 3), box(-4, 0, -27, 4, 6, -16.8), ...EIGHT.map(x => box(x, 0, -16.8, x + .25, .25, -5)), ...railsX(3, 1, -4, 4, [5.6, 7.7, 9.65]), ...railsZ(-4, -1, -27, 3, [1.6, 3.75, 5.9, 8.05, 10.2, 12.35, 13.9]), ...railsZ(4, 1, -27, 3, [1.6, 3.75, 5.9, 8.05, 10.2, 12.35, 13.9]), ...roofZ(15, -27, -5, EIGHT), ...railsX(-27, -1, -4, -1, [7.6]), ...railsX(-27, -1, 1, 4, [7.6]), ...railsX(-27, -1, -4, 4, [8.7, 10.85, 13])],
+    // the bottom of the elevator shafts. The cars are still in there, one of them made it all the way down. Doors only fit on the floor and the ceiling in the middle, and on the pale wall
+    air: [box(-12, 0, -16.8, 12, 15, 3), box(-16, 6, -27, 16, 15, -16.8), box(-1, 6, -30, 1, 8.6, -27), box(-29, 4, -5, -12, 9.4, 3), box(12, 4, -5, 29, 9.4, 3), box(-62, 4, -1.4, -29, 7.4, 2), box(16, 6, -24, 50, 9.4, -20.6)], chute: box(-3.7, 15, -4.4, -1.7, 45, -2.4), crack: ['ARE', 'WE', 'THERE', 'YET', 'NO'].map((w, i) => sheet(w, -3.7, 38 - i * 5.2, -4.4, -1.7, 38.04 - i * 5.2, -2.4)),
+    hot: [box(-12, -.1, -16.8, 12, .4, -5)], paint: [box(-4, 9.9, 2.9, 4, 15, 3.1)], // (anywhere on the pale part gets you there)
+    add: [box(-12, 0, -5, 12, 4, 3), ...Array.from({ length: 19 }, (_, i) => +(-11.75 + i * 1.3).toFixed(2)).map(x => box(x, 0, -16.8, x + .25, .25, -5)), ...posts(6, 15, .35, [-10, -21.6], [10, -21.6]),
+      ghost(-11.6, 6.4, -15.6, -8.6, 9.6, -12.6), ghost(-11.6, 0, -10.6, -8.6, 3.2, -7.6), ghost(8.6, 9.2, -14.6, 11.6, 12.4, -11.6), ghost(8.6, 3.4, -9.6, 11.6, 6.6, -6.6), // four elevator cars
+      ghost(-28.4, 4, 1.7, -25.8, 6.6, 3), ghost(-20, 4, 2.44, -18, 4.5, 3), ghost(18, 4, 2.44, 20, 4.5, 3), ghost(18, 4.5, 2.4, 18.7, 5.5, 3), ghost(25.8, 4, -5, 28.4, 6.4, -4.2), ghost(-14.6, 6, -27, -11.4, 10.4, -25.4), ghost(11.4, 6, -27, 14.6, 10.4, -25.4)], // a shop, benches, buttons, two more elevators
+    bars: [box(-31.08, 4, -1.4, -31, 7.4, 2), box(18, 6, -24, 18.08, 9.4, -20.6), box(-12.08, 4, -5, -12, 4.95, -3.6), box(12, 4, -5, 12.08, 4.95, -3.6)],
+    steel: [box(-12.1, 0, -16.9, -11.9, 15.1, 3.1), box(11.9, 0, -16.9, 12.1, 15.1, 3.1), box(-12.1, 4.05, 2.9, 12.1, 9.9, 3.1), box(-12.1, 9.9, 2.9, -4, 15.1, 3.1), box(4, 9.9, 2.9, 12.1, 15.1, 3.1), box(-12.1, 14.9, -16.9, 12.1, 15.1, -5), box(-12.1, 14.9, -5, -4, 15.1, 3.1), box(4, 14.9, -5, 12.1, 15.1, 3.1), box(-16.1, 5.9, -27.1, 16.1, 15.1, -16.85), box(-29.1, 9.3, -5.1, -12, 9.5, 3.1), box(12, 9.3, -5.1, 29.1, 9.5, 3.1), box(16, 5.9, -24.1, 50, 9.5, -20.5)],
     hall: box(-1, 6, -30, 1, 8.6, -27), goal: box(-1, 6, -30, 1, 8.6, -28.2),
+    nosy: { left: box(-29, 4, -5, -14, 9, 3), right: box(14, 4, -5, 29, 9, 3), hall: box(-31, 4, -1.4, -28, 7.4, 2), far: [box(-16, 6, -27, -8, 12, -17), box(8, 6, -27, 18, 12, -17)] },
     say: ['One door below you, one above you', 'You only stop speeding up when you want to'],
     hints: ['Put a door on the floor and one on the ceiling straight above it. Step in and keep falling.', 'You gain speed every time around. Falling will not get you across by itself, though.', 'While you are falling, face the pale wall and shoot high up on it. That moves the top door there, and the next time you hit the bottom one you leave like a cannonball.'] },
 
-  { name: 'Keep going', who: null, teach: 'Gum knows the way',
+  { name: 'Keep going', who: null, teach: 'Gum knows the way', range: 100,
     start: [0, 2, 1.8, 0], look: { wall: 0x86cdb9, floor: 0x5c9c8b, ceiling: 0xc9ece2 },
-    air: [box(-4, 0, -15, 4, 12, 3), box(4, 0, -15, 9.6, 12, -9), box(3, 3, -28, 9.6, 12, -15), box(5.3, 3, -31, 7.3, 5.6, -28)], hot: [box(-4, -.1, -15, 9.6, .3, 0)], rugs: [box(3, 3, -28, 9.6, 3.06, -15)], paint: [box(-1.6, 11.9, -13.6, 1.6, 12.1, -10.4), box(-4.1, 6.5, -13.6, -3.9, 11.5, -10.4)],
-    add: [box(-4, 0, 0, 4, 2, 3)], crack: [paper(4, 3, 3, -15.06, 9.6, 12, -15)],
+    // the gum factory. Two vats in front, everything else on the other side. The part where you fly is as narrow as ever
+    air: [box(-16, 0, -9, 16, 12, 3), box(-4, 0, -15, 9.6, 12, -9), box(3, 3, -15.6, 9.6, 12, -15), box(-12, 3, -28, 22, 12, -15.6), box(5.3, 3, -31, 7.3, 5.6, -28), box(-31, 2, -3, -16, 7.4, 3), box(16, 2, -.6, 52, 5.4, 2.8), box(-46, 3, -24, -12, 6.4, -20.6)], hot: [box(-16, -.1, -9, 16, .3, 0), box(-4, -.1, -15, 9.6, .3, -9)], paint: [box(-1.6, 11.9, -13.6, 1.6, 12.1, -10.4), box(-4.1, 6.5, -13.6, -3.9, 11.5, -10.4)],
+    add: [box(-16, 0, 0, 16, 2, 3), ...posts(3, 12, .35, [-6, -21.4], [14.6, -21.4]),
+      ghost(-15.4, 0, -8.4, -10, 6.4, -3), ghost(10, 0, -8.4, 15.4, 6.4, -3), ...[[-12.7, -5.7, 6.4], [12.7, -5.7, 6.4], [-9.4, -25.4, 7.6], [19, -25, 7.6]].map(([x, z, y]) => ghost(x - .56, y, z - .56, x + .56, 12, z + .56)), // two vats, and the pipes over them
+      ghost(-30.6, 2, -2.6, -28.6, 4.5, 2.4), ghost(-25, 2, 1.7, -22.4, 4.6, 3), ghost(-20.6, 2, 2.44, -18.6, 2.5, 3), ghost(-11.4, 3, -27.4, -7.4, 7.6, -23.4), ghost(-3.4, 3, -27.6, 2.6, 4.1, -25.6), ghost(16.6, 3, -27.4, 21.4, 7.6, -22.6), ghost(15.6, 3, -18.4, 21, 4.1, -16.6)], // a mixer, a shop, a bench, a tank, belts, one more tank
+    crack: [paper(4, 3, 3, -15.06, 9.6, 12, -15)], bars: [box(-16.08, 2, -3, -16, 2.95, 0), box(18, 2, -.6, 18.08, 5.4, 2.8), box(-14.08, 3, -24, -14, 6.4, -20.6)],
+    steel: [box(-16.1, 0, -9.1, -15.9, 12.1, 3.1), box(15.9, 0, -9.1, 16.1, 12.1, 3.1), box(-16.1, 2.05, 2.9, -4, 12.1, 3.1), box(4, 2.05, 2.9, 16.1, 12.1, 3.1), box(-16.1, 0, -9.1, -4.05, 12.1, -8.9), box(9.65, 0, -9.1, 16.1, 12.1, -8.9), box(-16.1, 11.9, -8.95, -4, 12.1, 3.1), box(4, 11.9, -8.95, 16.1, 12.1, 3.1), box(-31.1, 7.3, -3.1, -16, 7.5, 3.1)],
     jelly: [{ ...box(-1.4, 0, -5.2, 1.4, 1, -2.4), to: [0, 1.3, -12], up: 3 }, { ...box(-1.7, 0, -13.7, 1.7, 1.3, -10.3), to: [0, 1.3, -12], up: 17.5, big: true }, { ...box(8.8, .6, -13.9, 9.6, 8.4, -10.1), to: [6.3, 3.06, -21.5], up: 2.5 }],
     hall: box(5.3, 3, -31, 7.3, 5.6, -28), goal: box(5.3, 3, -31, 7.3, 5.6, -29.3),
+    nosy: { left: box(-31, 2, -3, -18, 7, 3), hall: box(16, 2, -.6, 18, 5.4, 2.8), far: [box(-12, 3, -28, -1, 10, -16), box(12, 3, -28, 22, 10, -16)], back: box(-14, 3, -24, -11.4, 6.4, -20.6) },
     say: ['Jump on the first one. The gum knows the way', 'The big one only knows up'],
     hints: ['Run and jump. Every wad of gum sends you to the next one, and the big one just sends you up, again and again.', 'Up there is a pale spot. What if it was a door?', 'One door on the pale spot over the big gum, the other high on the pale wall next to it. Then jump, and hold on.'] },
 
-  { name: 'Flop Airlines', who: 'flop', teach: 'Now boarding', fly: true, runway: [0, 0, -1],
+  { name: 'Flop Airlines', who: 'flop', teach: 'Now boarding', fly: true, runway: [0, 0, -1], range: 100,
     start: [-2.9, 1, 2, -.5], look: { wall: 0xb9bdea, floor: 0x7f84bd, ceiling: 0xe2e4fa },
-    air: [box(-4, 0, -19, 4, 14, 3), box(-1, 9, -22, 1, 11.6, -19)], hot: [box(-4, -.1, -19, 4, .3, -3.5)], rugs: [box(-4, 9, -19, 4, 9.06, -7)], paint: [box(-4, 1, 2.9, 4, 5, 3.1)], crack: [paper(4, -4, 9, -7.2, 4, 14, -7.14)],
-    add: [box(-4, 0, -3.5, 4, 1, 3), box(-4, 8, -19, 4, 9, -7), box(-4, 0, -11, 4, 1.15, -10.6), ...railsZ(-4, -1, -19, 3, [1.6, 3.75, 5.9, 7.7, 9.2, 10.9, 12.6]), ...railsZ(4, 1, -19, 3, [1.6, 3.75, 5.9, 7.7, 9.2, 10.9, 12.6]), ...roofZ(14, -19, 3, EIGHT), ...roofZ(8, -19, -7, EIGHT), ...railsX(-7, -1, -4, 4, [8.3]), ...railsX(3, 1, -4, 4, [5, 7.15, 9.3, 11.45, 12.9]), ...railsX(-19, -1, -4, 4, [1.6, 3.75, 5.9]), ...railsX(-19, -1, -4, -1, [10.6]), ...railsX(-19, -1, 1, 4, [10.6]), ...railsX(-19, -1, -4, 4, [11.7])],
+    // departures. The gates are upstairs, the runway is on fire, and the only plane they have hangs from the ceiling. Doors fit on the pale wall and the runway, and that's it
+    air: [box(-15, 0, -19, 15, 14, 3), box(-1, 9, -22, 1, 11.6, -19), box(-33, 1, -3.5, -15, 6.6, 3), box(15, 1, -3.5, 27, 6.6, 3), box(27, 1, -1.4, 60, 4.4, 2)], hot: [box(-15, -.1, -19, 15, .3, -3.5)], paint: [box(-4, 1, 2.9, 4, 5, 3.1)], crack: [paper(4, -4, 9, -7.2, 4, 14, -7.14)],
+    add: [box(-15, 0, -3.5, 15, 1, 3), box(-15, 8, -19, 15, 9, -7), box(-15, 0, -11, 15, 1.15, -10.6), box(-4.5, 9, -7.7, -4, 14, -7), box(4, 9, -7.7, 4.5, 14, -7), ...posts(0, 8, .3, [-7.4, -8], [7.4, -8], [-7.4, -18], [7.4, -18], [-14.2, -8], [14.2, -8]),
+      ghost(9, 9.2, -5.8, 13.4, 12.8, 2.6), // the plane
+      ghost(-13.6, 1, 1.9, -6.6, 2.1, 3), ...[-12.4, -9.9, -7.6].map(x => ghost(x - .25, 2.1, 2.5, x + .25, 2.5, 2.7)), ghost(-11.55, 2.1, 2.2, -10.85, 2.6, 2.6), ghost(6.4, 1, 2.44, 8.4, 1.5, 3), ghost(6.5, 1.5, 2.4, 7.2, 2.5, 3), ghost(-24, 1, -2.9, -19, 1.9, -1.5), ghost(-22, 1, -.9, -20.8, 3.5, -.7), ghost(-22, 1, .7, -20.8, 3.5, .9), ghost(-32.4, 1, 1.7, -29.8, 3.6, 3), ghost(-28, 1, -3.5, -24.6, 2.6, -2.9), ghost(21, 1, -3.5, 26, 3.4, -2.6), ghost(17, 1, 2.44, 19, 1.5, 3), // desks, benches, security, a shop, trays, machines
+      ...[-12.4, -9.4, 9.4, 12.4].flatMap(x => [ghost(x - 1, 9, -13.4, x + 1, 9.5, -12.84), ghost(x - 1, 9.5, -13.42, x + 1, 9.98, -13.3)]), ...[-12.8, -9, 9.8].map(x => ghost(x - .35, 9.5, -13.44, x + .35, 10.5, -12.8)), ghost(-6.6, 9, -18.6, -4.4, 10.1, -17.2), ghost(4.4, 9, -18.6, 6.6, 10.1, -17.2)], // the gates, and who's waiting there
+    bars: [box(-15.08, 1, -3.5, -15, 1.95, -2.6), box(-15, 9, -7.08, -4.5, 9.95, -7), box(4.5, 9, -7.08, 15, 9.95, -7), box(29, 1, -1.4, 29.08, 4.4, 2)],
+    steel: [box(-15.1, 0, -19.1, -14.9, 14.1, 3.1), box(14.9, 0, -19.1, 15.1, 14.1, 3.1), box(-15.1, 13.9, -19.1, 15.1, 14.1, 3.1), box(-15.1, 1.05, 2.9, -4, 14.1, 3.1), box(4, 1.05, 2.9, 15.1, 14.1, 3.1), box(-4, 5, 2.9, 4, 14.1, 3.1), box(-15.1, 0, -19.1, 15.1, 14.1, -18.9), box(-15.1, 7.9, -19.1, 15.1, 9.1, -6.9)],
     hall: box(-1, 9, -22, 1, 11.6, -19), goal: box(-1, 9, -22, 1, 11.6, -20.2), things: [{ kind: 'flop', at: [0, 1, -1.1] }],
+    nosy: { left: box(-33, 1, -3.5, -17, 6, 3), right: box(17, 1, -3.5, 27, 6, 3), hall: box(26.4, 1, -1.4, 29, 4.4, 2), far: [box(-15, 9, -19, -6, 14, -7), box(6, 9, -19, 15, 14, -7)] },
     say: ['Now boarding. Please stand in front of Flop'],
     hints: ['You need to go up a long way. Flop has the speed for that, but he only hits sideways.', 'A door on the floor turns speed along the ground into speed going up.', 'One door on the pale wall first. Stand between Flop and the edge. He slaps you over the fence, and you shoot the marker behind it before you land.'] },
 
-  { name: 'Frequent flyer', who: null, teach: 'Turn in mid-air', fly: true, turn: true,
+  { name: 'Frequent flyer', who: null, teach: 'Turn in mid-air', fly: true, turn: true, range: 100,
     start: [-2, 2.5, 1.2, 0], look: { wall: 0x8c9bd6, floor: 0x5f6cae, ceiling: 0xcdd5f3 },
-    air: [box(-4, 0, -3, 4, 12, 3), box(-8, 0, -12, 19, 12, -3), box(19, 2.5, -6, 22, 5.1, -4)], hot: [box(-4, -.1, -3.1, 4, .3, 3), box(-8, -.1, -12, 9, .3, -3)], rugs: [box(9.05, 2.5, -12, 19, 2.56, -3)], crack: [paper(5, 9.14, 2.5, -12, 9.2, 12, -3)], paint: [box(-4, 0, 2.9, 4, 9.5, 3.1), box(-8.1, 0, -5.8, -7.9, 9.5, -3)],
-    add: [box(-4, 0, 0, 0, 2.5, 3), box(9, 0, -12, 19, 2.5, -3), ...railsZ(-4, -1, -3, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(4, 1, -3, 3, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(3, 1, -4, 4, [9.5, 11.4]), ...railsX(-12, -1, -8, 19, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(-3, 1, -8, -4, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsX(-3, 1, 4, 19, [1.6, 3.75, 5.9, 8.05, 10.2]), ...railsZ(-8, -1, -12, -5.8, [1.6, 3.75, 5.9, 8.05, 9.5, 11.4]), ...railsZ(-8, -1, -5.8, -3, [9.5, 11.4]), ...railsZ(19, 1, -12, -6, [4.1]), ...railsZ(19, 1, -4, -3, [4.1]), ...railsZ(19, 1, -12, -3, [5.2, 7.35, 9.5, 11]), ...roofZ(12, -3, 3, EIGHT), ...[-11, -9.75, -8.5, -7.25, -6, -4.75, -3.9].map(z => box(-8, 11.75, z, 19, 12, z + .25))],
+    // where you change planes. The hall around the corner is as long as a street now, but the two pale walls are where they were, and everything else is steel
+    air: [box(-4, 0, -3, 4, 12, 3), box(-8, 0, -26, 19, 12, -3), box(19, 2.5, -6, 22, 5.1, -4), box(-26, 2.5, -2, -4, 7.8, 3), box(-60, 2.5, -1.2, -26, 5.9, 2.2), box(19, 6, -26, 25, 10.6, -8), box(9.4, 2.5, -60, 13.4, 6.5, -26)], hot: [box(-4, -.1, -3.1, 4, .3, 3), box(-8, -.1, -26, 9, .3, -3)],
+    crack: [paper(5, 9.14, 2.5, -12, 9.2, 12, -3), { ...paper(5, 9.14, 2.5, -26, 9.2, 12, -12.6), art: 'ad2' }], paint: [box(-4, 0, 2.9, 4, 9.5, 3.1), box(-8.1, 0, -5.8, -7.9, 9.5, -3)],
+    add: [box(-4, 0, 0, 0, 2.5, 3), box(9, 0, -26, 19, 2.5, -3), box(9, 2.5, -12.6, 9.7, 12, -12), ...posts(2.5, 12, .35, [14.4, -14], [14.4, -21]), ...stairsZ(17, 19, -10, -17, 2.5, 6),
+      ghost(-25.4, 2.5, 1.7, -22.8, 5.1, 3), ghost(-19, 2.5, 2.44, -17, 3, 3), ghost(-14, 2.5, 2.44, -12, 3, 3), ghost(-12.7, 3, 2.4, -12, 4, 3), ghost(-11, 2.5, -2, -7, 4.6, -1.2), ghost(10.4, 2.5, -24.6, 12.8, 3.6, -20), ghost(15.6, 2.5, -4.2, 18, 5, -3), ghost(-3.86, 2.5, 2.36, -3.14, 3.4, 2.64), // a shop, benches, machines, luggage nobody claimed, a counter, two suitcases
+      ghost(-8, 0, -17, -6.4, 9, -9)], // the big board, standing in the fire
+    bars: [box(-4.08, 2.5, -2, -4, 3.45, 0), box(-28.08, 2.5, -1.2, -28, 5.9, 2.2), box(18.92, 6, -16.2, 19, 6.95, -8), box(18.92, 6, -26, 19, 6.95, -18.2), box(9.4, 2.5, -28.08, 13.4, 6.5, -28)],
+    steel: [box(-4.1, 2.55, -3.1, -3.9, 12.1, 3.1), box(-4.1, 0, -3.1, -3.9, 2.5, 0), box(3.9, 0, -3.1, 4.1, 12.1, 3.1), box(-4.1, 9.5, 2.9, 4.1, 12.1, 3.1), box(-8.1, 0, -26.1, -7.9, 12.1, -5.8), box(-8.1, 9.5, -5.8, -7.9, 12.1, -2.9), box(-8.1, 0, -26.1, 19.1, 12.1, -25.9), box(-8.1, 0, -3.1, -4, 12.1, -2.9), box(4, 0, -3.1, 19.1, 12.1, -2.9), box(18.9, 2.55, -26.1, 19.1, 12.1, -2.9), box(-8.1, 11.9, -26.1, 19.1, 12.1, 3.1), box(-26.1, 7.7, -2.1, -4, 7.9, 3.1)],
     hall: box(19, 2.5, -6, 22, 5.1, -4), goal: box(20.2, 2.5, -6, 22, 5.1, -4),
+    nosy: { left: box(-26, 2.5, -2, -6, 7.5, 3), hall: box(-28, 2.5, -1.2, -25, 5.9, 2.2), far: box(19, 6, -26, 25, 10.6, -8), back: box(9.4, 2.5, -28, 13.4, 6.5, -24.8) },
     say: ['The way out is around the corner', 'Two pale walls'],
     hints: ['The first jump is the same as always. It only takes you to the corner.', 'Your second launch wall is on the left at the corner. You can only see it once you are flying.', 'Two shots in one flight: shoot the marker on the floor, then look left and shoot the other pale wall before you land.'] },
 

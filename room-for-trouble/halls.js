@@ -37,6 +37,8 @@ export function tunnel(r, b, way, { rail = null, lamps = 7, every = 9.4, from = 
   for (let i = 0; i < lamps; i++) { const d = from + i * every, z = z0 + .16, y = y0 + 3.1, x = X(d); k.slab(x - .09, y - .12, z - .06, x + .09, y + .12, z + .02, IRON, 'dark'); k.ball(x, y, z + .06, .07, 0xffc070, 'glow', { detail: 1 }); r.halo([x, y, z + .1], .7, AMBER, .34, STAY); r.lamps.push({ p: [x, y, z + .5], c: AMBER, r: 1.5 }); }
   const e = X(L - .4); k.ball(e, y0 + 2.2, (z0 + z1) / 2, .09, 0xff5a40, 'glow', { detail: 1 }); r.halo([e, y0 + 2.2, (z0 + z1) / 2], 1.6, [1.6, .2, .12], .5, STAY); // the end of it, and it says stop
 }
+// the lamps down a hallway. b: the box it fills. from: the end where you come in, 1 for the high side, -1 for the low one
+export function corridor(r, b, from = 1, { every = 8, bad = 2 } = {}) { const o = b.max[0] - b.min[0] > b.max[2] - b.min[2] ? 0 : 2, c = [0, 1, 2].map(i => (b.min[i] + b.max[i]) / 2), L = b.max[o] - b.min[o]; for (let d = 3, i = 0; d < L - 1; d += every, i++) { const p = [c[0], b.max[1] - .18, c[2]]; p[o] = from > 0 ? b.max[o] - d : b.min[o] + d; r.tube(p, o, 1.3, b.max[1], { on: i === bad ? .5 : 1 }); } }
 // a clock with two faces on a pole from the ceiling. The second hand has given up: it gets halfway to the next one and falls back
 export const clock = ([x, y, z], top, R = .95) => (g, shape, T) => {
   const at = [x, y, z], k = kit(k => { k.rod([x, y, z - .1], [x, y, z + .1], R + .08, R + .08, IRON, 'dark', { sides: 28 }); k.rod([x, y + R, z], [x, top, z], .05, .05, IRON, 'dark', { sides: 8 }); k.box(x, y + R + .12, z, .3, .16, .24, IRON, 'dark', { b: .02 }); }); shape(k, g); const hands = [];

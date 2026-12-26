@@ -514,7 +514,7 @@ function solidsHere(s) {
 }
 // everything solid that touches the ball around one loose box, written into out. Says how many there are
 function solidsNear(s, b, out) {
-  let n = 0; for (const k of wallsFor(s, b.c, true)) if (hugs(b, k)) out[n++] = k; for (const e of extras(s, 0.98, b.c)) { const k = e.deep || e; if (hugs(b, k)) out[n++] = k; } return n;
+  let n = 0; for (const k of wallsFor(s, b.c, true)) if (hugs(b, k)) out[n++] = k; for (const e of extras(s, 0.98, b.c)) { const k = e.deep || e; if (!(b.leap && k.look === 'fence') && hugs(b, k)) out[n++] = k; } return n;
 }
 // how far can this box go along one axis? The answer goes in a slip of paper that's used again next time, so read it before you ask again
 const slip = () => ({ d: 0.5, hit: false, by: null, box: null }), WENT = slip(), STEP = slip(), NOWHERE = { ...slip(), d: 0 };

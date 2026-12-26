@@ -15,7 +15,9 @@ export function makeActor(kind, at, yaw = 0, run = null) {
   return { kind, b, mode: 'idle', t: 1.2, look: 0, n: 0, dir: [0, 0, 0], seen: 0, post: [...at], postYaw: yaw, cool: 0, trips: 0, air: 0 };
 }
 const MINDS = { goat, cat, flop, tiny, fake };
-export const stepActors = (s, dt) => { for (const a of s.actors) { if (a.b ? a.b.idle : LV.wide && len(sub(a.at, s.p.e)) > 60) continue; a.t -= dt; MINDS[a.kind](s, a, dt); } };
+export const stepActors = (s, dt) => { for (const a of s.actors) { if (a.b ? a.b.idle : LV.wide && len(sub(a.at, s.p.e)) > 60) continue; a.t -= dt; MINDS[a.kind](s, a, dt); if (LV.bars && (a.kind === 'goat' || a.kind === 'cat')) over(a.b); } };
+// in the middle of a jump a fence doesn't stop her (solidsNear). Neither does one she got dropped onto
+const onFence = b => { const k = around(b, b.leap ? 1.02 : .8); return LV.bars.some(f => f.look === 'fence' && [0, 1, 2].every(i => k.min[i] < f.max[i] && k.max[i] > f.min[i])); }, over = b => { if (b.leap ? b.touch && !onFence(b) : onFence(b)) b.leap = !b.leap; };
 
 // ---------- Gertie ----------
 export const FAINT = 10, SCARE = 3.5;
@@ -25,6 +27,8 @@ export function scare(s, p) { // a portal just opened at p
     b.v = add(mul(b.v, .3), [0, 2.6, 0]); b.w = add([0, 0, 0], mul(qRot(b.q, [0, 0, 1]), (dot(side, [1, 0, 0]) >= 0 ? 1 : -1) * 3.4)); s.events.push({ k: 'faint' }); say(s, 'goat', 'faint', a.b);
   }
 }
+// a fence (levels.js) right in front of her: goats jump. So she's never stuck on the wrong side of one, and neither are you
+const fenced = (c, d) => (LV.bars || []).some(f => { if (f.look !== 'fence' || f.max[1] < c[1] - .4 || f.min[1] > c[1]) return false; let near = 0, far = 1.6; for (const i of [0, 2]) { const lo = f.min[i] - c[i], hi = f.max[i] - c[i]; if (Math.abs(d[i]) < 1e-4) { if (lo > .25 || hi < -.25) return false; continue; } const p = lo / d[i], q = hi / d[i]; near = Math.max(near, Math.min(p, q)); far = Math.min(far, Math.max(p, q)); } return near < far; });
 function goat(s, a, dt) {
   const b = a.b, to = flat(b.c, s.p.e), far = len(to), sees = far < 11 && Math.abs(s.p.e[1] - 1 - b.c[1]) < 2.2 && clear(s, add(b.c, [0, .35, 0]), add(s.p.e, [0, -.5, 0]));
   if (a.mode === 'out') {
@@ -40,7 +44,7 @@ function goat(s, a, dt) {
     if (sees && a.t <= 0) { a.mode = 'paw'; a.t = .85; say(s, 'goat', 'spot', a.b); s.events.push({ k: 'bleat' }); }
   } else if (a.mode === 'paw') { b.want = [0, 0, 0]; turn(b, to); if (a.t <= 0) { a.mode = 'charge'; a.t = 1.5; a.dir = mul(norm(to), 7.4); a.still = 0; } }
   else if (a.mode === 'charge') {
-    b.want = a.dir; turn(b, a.dir); const sp = flatLen(b.v[0], b.v[2]); a.still = sp < 2.4 && a.t < 1.2 ? a.still + dt : 0;
+    b.want = a.dir; turn(b, a.dir); if (b.touch && fenced(b.c, norm(a.dir))) { b.leap = true; b.touch = false; b.v = [a.dir[0], 6.4, a.dir[2]]; wake(b); s.events.push({ k: 'hop' }); } const sp = flatLen(b.v[0], b.v[2]); a.still = sp < 2.4 && a.t < 1.2 ? a.still + dt : 0;
     const me = bodyBox(s.p.e, s.p.h), it = around(b, 1.2), close = me.min[0] < it.max[0] && me.max[0] > it.min[0] && me.min[1] < it.max[1] && me.max[1] > it.min[1] && me.min[2] < it.max[2] && me.max[2] > it.min[2];
     if (close || (far < 1.05 && Math.abs(s.p.e[1] - 1 - b.c[1]) < 1.3)) { butt(s, a, norm(a.dir), 1); a.mode = 'idle'; a.t = 1.9; a.dir = [0, 0, 0]; a.n = 200; }
     else if (a.still > .12) { a.mode = 'dizzy'; a.t = 1.6; b.want = [0, 0, 0]; b.v = mul(a.dir, -.35); b.v[1] = 2; s.events.push({ k: 'bonk', who: 'goat' }); say(s, 'goat', 'wall', a.b); }
