@@ -250,8 +250,8 @@ function poke(e, at) { const j = jellies.find(j => Math.abs(j.box.min[0] - e.box
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V3 = (a) => new THREE.Vector3(...a), ONE = new THREE.Vector3(1, 1, 1);
 
 // ---------- the launcher in your hands ----------
-const handScene = new THREE.Scene(), handCam = new THREE.PerspectiveCamera(50, 1, .02, 5), gun = new THREE.Group(), spinner = grp(gun, 0, -.034, -.012); let held = null, arms = null, seat = [0, 0, 1]; // seat: a long tool sits lower, more to the side and smaller, so it doesn't cover what you aim at. held: the gun you picked. spinner: it can twirl around the trigger
-const handSky = new THREE.HemisphereLight(0xffffff, 0x9aa9a4, .35), handKey = new THREE.DirectionalLight(0xfff0cf, 1.15); handKey.position.set(-1.5, 3, 2); handScene.add(handSky, handKey, gun); gun.scale.setScalar(.8);
+const handScene = new THREE.Scene(), handCam = new THREE.PerspectiveCamera(50, 1, .02, 5), gun = new THREE.Group(), spinner = grp(gun, 0, -.034, -.012); let held = null, arms = null, seat = [0, 0, 1]; // seat: a long tool sits lower, more to the side and smaller, so it doesn't cover what you aim at. A phone held sideways has room for a bigger one (moveGun). held: the gun you picked. spinner: it can twirl around the trigger
+const handSky = new THREE.HemisphereLight(0xffffff, 0x9aa9a4, .35), handKey = new THREE.DirectionalLight(0xfff0cf, 1.15); handKey.position.set(-1.5, 3, 2); handScene.add(handSky, handKey, gun);
 let shine = null; try { shine = light(R); } catch (e) { console.warn('no reflections', e); }
 const junk = o => o && o.traverse(q => { q.geometry?.dispose(); });
 // what's picked, with the colors looked up. Every gun and outfit remembers its own color
@@ -261,7 +261,7 @@ const outfit = () => ({ gun: set.gear.gun, look: set.gear.look, paint: PAINT[gun
 let myCoat = null;
 function wear() {
   const G = set.gear, { paint, suit, skin } = outfit();
-  junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms); seat = GUNS.find(g => g.id === G.gun).seat || [0, 0, 1]; gun.scale.setScalar(seat[2]);
+  junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms); seat = GUNS.find(g => g.id === G.gun).seat || [0, 0, 1];
   you?.g.removeFromParent(); you?.junk?.(); you = isGoof(G.look) ? makeGoof(G.look, suit, { gun: G.gun, paint, far: true, coat: myCoat ||= makeCoat(st, shine) }) : makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.ray = G.gun === 'zapper'; s.look = G.look;
 }
 const feel = { kick: [0, 0], back: 0, up: 0, down: 0, tx: 0, ty: 0, aim: 0, sx: 0, sy: 0, spin: 0, spinV: 0, idle: 0, twirl: 0, jam: 0, dip: 0 };
@@ -271,7 +271,7 @@ function moveGun(dt) {
   if (!f.aim) { f.tx *= Math.exp(-6 * dt); f.ty *= Math.exp(-6 * dt); } f.spinV *= Math.exp(-2.6 * dt); f.spin += f.spinV * dt;
   const busy = s.held || Math.hypot(s.p.v[0], s.p.v[2]) > .5 || !s.p.ground || inp.dyaw || inp.dpitch || f.aim; f.idle = busy ? 0 : f.idle + dt; if (f.idle > 11) { f.idle = -6; f.twirl = 1.1; snd.play('throw'); } if (f.twirl > 0 && (f.twirl -= dt) <= 0) { f.twirl = 0; snd.play('grab'); }
   const wide = Math.max(0, Math.min(1, (vw / vh - .6) / 1.2)), sp = hands.calm ? 0 : Math.min(1, Math.hypot(s.p.v[0], s.p.v[2]) / T.walk) * (s.p.ground ? 1 : 0), b = s.p.walk * 3.2, air = s.p.ground ? 0 : Math.max(-.05, Math.min(.05, -s.p.v[1] * .005)), tw = f.twirl ? 1 - f.twirl / 1.1 : 0, shake = f.jam ? Math.sin(f.jam * 60) * .06 : 0, look = Math.sin(Math.PI * tw), both = held.hold.L;
-  gun.position.set(.02 + seat[0] + wide * .2 + Math.sin(b) * .008 * sp + f.sx * .25, -.2 + seat[1] + wide * (seat[1] ? .035 : -.015) - f.down * .3 - f.dip * .08 + Math.abs(Math.cos(b)) * .008 * sp + air + look * (both ? .05 : .03) + Math.sin(time.value * 1.6) * .002, -.62 + f.back * .07);
+  gun.scale.setScalar(seat[2] * (1 + .18 * wide)); gun.position.set(.02 + seat[0] + wide * (seat[1] ? .224 : .2) + Math.sin(b) * .008 * sp + f.sx * .25, -.2 + seat[1] + wide * (seat[1] ? .035 : -.015) - f.down * .3 - f.dip * .08 + Math.abs(Math.cos(b)) * .008 * sp + air + look * (both ? .05 : .03) + Math.sin(time.value * 1.6) * .002, -.62 + f.back * .07);
   gun.rotation.set(.13 + f.ty + f.up * .3 - f.down * .7 + f.sy + (both ? look * .2 : 0), .1 + wide * .16 + f.tx + f.sx + shake + (both ? look * .5 : 0), f.sx * .8 + shake * .5 - (both ? look * .75 : 0), 'YXZ'); spinner.rotation.x = both ? 0 : -tw * Math.PI * 4; // bored: turn it over to look at it, or twirl it if one hand is enough
   held.live(dt, { kick: f.kick, spin: f.spin, spinV: f.spinV, next: hands.next, t: time.value });
 }
@@ -683,7 +683,7 @@ const bank = () => { if (trial) return; if (room === OUT && s.out) saved.world =
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
-  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
@@ -844,13 +844,13 @@ function pace(ms) { // drop sharpness if the phone can't keep up, and bring it b
 }
 // the speed test (speed.js): tap the counter. While it runs nothing gets saved
 let speedSecs = 2.5; const ask = (text, yes, no) => { $('speedT').textContent = text; $('speedGo').textContent = yes; $('speedNo').textContent = no; $('speedL').hidden = yes === 'Start'; $('speed').hidden = false; };
-$('fps').onclick = () => { if (trial || !playing) return; pause(); ask('Speed test: about 35 seconds, hands off. It turns parts of the game off, one at a time, to see what slows your phone down.', 'Start', 'Not now'); };
+$('fps').onclick = () => { if (trial || !playing) return; pause(); ask(room === OUT ? 'Speed test: about 35 seconds, hands off. It turns parts of the game off, one at a time, to see what slows your phone down.' : 'Speed test: about 25 seconds, hands off. It looks around in all five stops of this line and writes down how fast each one is.', 'Start', 'Not now'); };
 $('speedNo').onclick = () => { $('speed').hidden = true; };
 $('speedGo').onclick = async () => {
-  wake(); const { speedTest, table } = await import('./speed.js'), was = [prI, pinned], note = $('speedN'); load(OUT); $('title').classList.remove('go'); named = true; show(null); playing = false; hudEl.inert = true; $('speed').hidden = true; note.hidden = false;
-  const G = { get s() { return s; }, gl, scene, sky: sky.g, hud: hudEl, snd, tick, draw, time, sharp: v => { const k = v ? 0 : PR.length - 1; if (k !== prI) { prI = k; resize(); } } };
-  trial = speedTest(G, { secs: speedSecs, tell: (i, n) => { note.textContent = `Speed test, ${i + 1} of ${n}. Hands off`; }, done: rows => {
-    load(OUT); trial = null; note.hidden = true; [prI, pinned] = was; resize(); pause(); if (!rows) return; // (you went to another app in the middle of it)
+  wake(); const { speedTest, table, tour } = await import('./speed.js'), was = [prI, pinned], note = $('speedN'), back = room; if (back === OUT) load(OUT); $('title').classList.remove('go'); named = true; show(null); playing = false; hudEl.inert = true; $('speed').hidden = true; note.hidden = false;
+  const G = { get s() { return s; }, get start() { return S.LV.start; }, load, gl, scene, sky: sky.g, hud: hudEl, snd, tick, draw, time, sharp: v => { const k = v ? 0 : PR.length - 1; if (k !== prI) { prI = k; resize(); } } };
+  trial = speedTest(G, { ...(back !== OUT && { steps: tour(LEVELS, back) }), secs: speedSecs, tell: (i, n) => { note.textContent = `Speed test, ${i + 1} of ${n}. Hands off`; }, done: rows => {
+    load(back); trial = null; note.hidden = true; [prI, pinned] = was; resize(); pause(); if (!rows) return; // (you went to another app in the middle of it)
     $('speedL').replaceChildren(...table(rows).map(r => { const l = document.createElement('tr'); l.append(...r.map(c => { const d = document.createElement(r[0] ? 'td' : 'th'); d.textContent = c; return d; })); return l; }));
     ask(`Take a screenshot of this. (${vw} x ${vh}, sharp is ${PR[0]}x, open for ${Math.round(performance.now() / 60000)} min)`, 'Again', 'Done'); } });
 };

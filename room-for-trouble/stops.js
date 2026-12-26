@@ -48,7 +48,7 @@ export const STOPS = {
       // what people wrote. Two doors are sketched already
       r.tag('trouble', [0, -1.44, -6], N, 5.7, { lift: 1.5, bright: .05 }); r.tag('sketch', [-2.5, 1.07, -11], N, 1.3, { bright: .75 }); r.tag('here', [-2.55, 2.72, -11], N, 1.8, { spin: .03, bright: .75 }); r.tag('wet', [-3.68, 1.42, -11], N, .36, { spin: .08, lift: 1.2 });
       r.tag('sketch', [-4, 1.07, 2], E, 1.3, { bright: .6 }); r.tag('too', [-4, 2.52, 2.1], E, 1.3, { spin: -.03, bright: .6 });
-      r.tag('gertie', [-10.1, 1.6, -11], N, 3, { spin: -.03, lift: 1.3 }); r.tag('baa', [12.1, 1.6, -11], N, 1.7, { spin: .05, lift: 1.3 }); r.tag('tuesday', [10.4, -1.5, -6], N, 2.7); r.tag('wuz', [4.5, 1.5, 3], E, 1, { spin: .06 });
+      r.tag('gertie', [-10.1, 1.6, -11], N, 3, { spin: -.03, lift: 1.3 }); r.tag('baa', [12.1, 1.6, -11], N, 1.7, { spin: .05, lift: 1.3 }); r.tag('tuesday', [7.7, -1.5, -6], N, 2.7); r.tag('wuz', [4.5, 1.5, 3], E, 1, { spin: .06 });
       // the tracks
       { const y = -4, k = r.k; for (let x = -29.5; x < 29.6; x += .62) k.slab(x - .12, y, -4.25, x + .12, y + .1, -1.75, 0x3a2c22, 'cloth'); for (const z of [-3.72, -2.28]) { k.slab(-22, y + .1, z - .065, 22, y + .12, z + .065, 0x4a3a30, 'dark'); k.slab(-22, y + .12, z - .012, 22, y + .2, z + .012, 0x4a3a30, 'dark'); k.slab(-22, y + .2, z - .035, 22, y + .235, z + .035, 0xb4babe, 'metal'); } }
       r.movers.push(gus([2.35, .5, -10.74]), duck([1.35, -3.94, -1.25]));

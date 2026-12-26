@@ -136,7 +136,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `locals.js`, `crowd.js` | The goofs who live outside: what each of them does (no drawing), and how they're drawn: nobody before you're close, with fewer corners from farther away |
 | `posters.js` | The posters outside |
 | `sound.js`, `music.js`, `pads.js` | Sounds and music, made live |
-| `speed.js` | The speed test: tap the fps counter, and it plays the same few seconds outside with something else switched off every time. Goes when the counter goes |
+| `speed.js` | The speed test: tap the fps counter. Outside it plays the same few seconds with something else switched off every time, in a stop it looks around in all five stops of that line. Goes when the counter goes |
 | `under.js` | Drips, trains, rats, pipes and lamps in the rooms, a different mix for every five |
 
 ## Where Claude is least sure
