@@ -107,7 +107,7 @@ const REST = 11, LOUD = new Set(['board', 'half', 'vend', 'fuse', 'ding', 'paper
 export class Announcer {
   // seen: what she has said since the game started, so a list runs out before it starts over
   constructor(seen = {}, dice = Math.random) { this.seen = seen; this.dice = dice; this.on = true; this.start(null); }
-  start(s) { this.s = s; this.now = null; this.next = s ? { k: 'enter', wait: S.LV?.drop ? .25 : 2.7 } : null; this.rest = 0; this.still = 0; this.walls = 0; this.hops = 0; this.told = 0; this.t = 0; this.burnt = 0; this.shots = 0; }
+  start(s) { this.s = s; this.now = null; this.next = s && this.on ? { k: 'enter', wait: S.LV?.drop ? .25 : 2.7 } : null; this.rest = 0; this.still = 0; this.walls = 0; this.hops = 0; this.told = 0; this.t = 0; this.burnt = 0; this.shots = 0; }
   pick(k) {
     if (k === 'enter' && this.incident && this.incident !== S.LV.name) {
       this.incident = null;
@@ -146,7 +146,13 @@ export class Announcer {
     return false;
   }
   // what's readable right now: the halves so far, letter by letter
-  get text() { const n = this.now; if (!n) return ''; const out = []; for (const h of n.halves) { if (n.t < h.at) break; out.push(h.text.slice(0, Math.ceil((n.t - h.at) * SPEED))); } return out.join(' '); }
+  get captionRows() {
+    const n = this.now;
+    if (!n) return ['', ''];
+    const visible = n.halves.map(h => n.t <= h.at ? '' : h.text.slice(0, Math.ceil((n.t - h.at) * SPEED)));
+    return [visible[0], visible.slice(1).filter(Boolean).join(' ')];
+  }
+  get text() { return this.captionRows.join(' ').trimEnd(); }
   get part() { const n = this.now; return n ? n.halves.filter(h => n.t >= h.at).length : 0; }
 }
 export const SPEED = 46; // letters a second

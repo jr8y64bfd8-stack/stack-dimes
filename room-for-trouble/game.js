@@ -870,8 +870,11 @@ function showDoris() {
   }
   if (!line.captions) { $('pa').classList.remove('on'); dorisAt = ''; return; }
   if (layT && dorisAt) { layT = 0; const under = !$('coach').hidden ? $('coach') : hintNow ? $('hint') : null; $('pa').style.top = Math.max(vh > 500 ? 70 : 14, under ? under.getBoundingClientRect().bottom + 13 : 0) + 'px'; } // (under whatever else is up there)
-  const t = doris.text, el = $('pa'); if (t === dorisAt) return; dorisAt = t; el.classList.toggle('on', !!t); if (!t) return; const H = doris.now.halves, n = doris.now; H.forEach((h, i) => { const o = el.children[Math.min(i, 1) + 1], w = n.t < h.at ? '' : h.text.slice(0, Math.ceil((n.t - h.at) * 46)); o.textContent = i > 1 ? H[1].text + (w ? ' ' + w : '') : w; }); if (H.length < 2) el.children[2].textContent = '';
-
+  const rows = doris.captionRows, t = rows.join(' ').trimEnd(), el = $('pa');
+  if (t === dorisAt) return;
+  dorisAt = t;
+  el.classList.toggle('on', !!t);
+  rows.forEach((row, i) => { el.children[i + 1].textContent = row; });
 }
 // outside: which way home is, while you're carrying somebody. On the screen if you can see it, at the edge if you can't
 const wayV = new THREE.Vector4(); let wayAt = '';

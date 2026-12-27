@@ -58,5 +58,19 @@ test('wander off and she has something to say about it, once', () => {
 test('a list runs out before it starts over', () => { dice(SEED); const a = new Announcer(); a.start(S.newState(0)); const got = Array.from({ length: LINES.idle.length }, () => a.pick('idle')); assert.equal(new Set(got).size, LINES.idle.length); });
 test('she waits while somebody explains something, but not for a big moment', () => { dice(SEED); const a = new Announcer(); a.start(S.newState(4)); run(a, 9, { busy: true }); a.rest = 0; a.hear({ k: 'splat', v: 15 }); assert.equal(run(a, 3, { busy: true }).length, 0); a.hear({ k: 'bang', v: 9, box: { look: 'board' } }); assert.equal(run(a, 3, { busy: true }).length, 1); });
 test('stuck for a while: the stop\'s own hints, one after the other', () => { dice(SEED); const s = S.newState(7), a = new Announcer(); a.start(s); const said = run(a, 400, { moving: true }), h = LEVELS[7].hints; assert(h.every(x => said.some(t => t.endsWith(x))), 'not every hint came up'); assert(said.findIndex(t => t.endsWith(h[0])) < said.findIndex(t => t.endsWith(h[1]))); });
-test('switched off she says nothing', () => { const a = new Announcer(); a.on = false; a.start(S.newState(3)); a.next = null; a.hear({ k: 'win' }); assert.equal(run(a, 120, { moving: false }).length, 0); });
+test('switched off she says nothing', () => { const a = new Announcer(); a.on = false; a.start(S.newState(3)); assert.equal(a.next, null); a.hear({ k: 'win' }); assert.equal(run(a, 120, { moving: false }).length, 0); });
+test('the last stop keeps both punchlines hidden until their cues', () => {
+  const a = new Announcer();
+  a.start(S.newState(24));
+  a.hear({ k: 'win' });
+  a.tick(.5);
+  const n = a.now;
+  assert.equal(n.halves.length, 3);
+  n.t = n.halves[1].at - .01;
+  assert.equal(a.captionRows[1], '');
+  n.t += .02;
+  assert.equal(a.captionRows[1], 'I');
+  n.t = n.T;
+  assert.equal(a.captionRows[1], 'I do not know what I do now. Hello?');
+});
 end();
