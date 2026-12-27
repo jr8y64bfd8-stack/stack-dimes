@@ -44,3 +44,31 @@ speech.play(['Silent'], options);
 assert.equal(captions, 3);
 assert.equal(queue.length, 4);
 console.log('Passed recording inventory, voice priority, cancellation, timing, volume, errors and mute');
+
+// A late decoder must not interrupt fallback speech or keep the PA busy.
+settings.muteVoice = false;
+const [recording] = recordings.keys();
+let resolveDecode, signal, starts = 0;
+const stalled = makeSpeech({ context: {
+  state: 'running',
+  decodeAudioData: () => new Promise(resolve => { resolveDecode = resolve; }),
+  createBufferSource() { starts++; throw Error('stale clip'); }
+} }, settings, recordings, {
+  fetch: async (url, options) => {
+    signal = options.signal;
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
+  }
+});
+stalled.play(recording.split('|'), { ...options, pa: true });
+await new Promise(resolve => setTimeout(resolve, 1900));
+assert(signal.aborted);
+assert.equal(captions, 4);
+assert.equal(done, 3);
+resolveDecode({});
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(starts, 0);
+assert.equal(captions, 4);
+stalled.play(recording.split('|'), { ...options, pa: true });
+stalled.stop();
+assert(signal.aborted);
+console.log('Passed stalled decode, late completion and request cancellation');

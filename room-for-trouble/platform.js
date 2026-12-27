@@ -1,3 +1,21 @@
+// Reuse the hall response and mic noise. These are read-only after setup.
+// Delay nodes and the convolver stay per announcement so tails can overlap.
+const acoustics = new WeakMap();
+function buffers(ac) {
+  if (acoustics.has(ac)) return acoustics.get(ac);
+  const noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  const impulse = ac.createBuffer(2, Math.ceil(ac.sampleRate * 1.7), ac.sampleRate);
+  for (const data of [noise.getChannelData(0), impulse.getChannelData(0), impulse.getChannelData(1)]) {
+    for (let i = 0; i < data.length; i++) {
+      const t = i / ac.sampleRate;
+      data[i] = (Math.random() * 2 - 1) * (data.length === ac.sampleRate ? 1 : t < .055 ? 0 : Math.exp(-4 * t));
+    }
+  }
+  const result = { noise, impulse };
+  acoustics.set(ac, result);
+  return result;
+}
+
 // A switched microphone, a small horn overhead and the next horn down the platform.
 export function platform(ac, source, volume) {
   const start = ac.currentTime, lead = .26;
@@ -31,14 +49,7 @@ export function platform(ac, source, volume) {
   }
   // Sparse early reflections above, dense tiled-room decay below.
   const room = ac.createConvolver();
-  const noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-  const impulse = ac.createBuffer(2, Math.ceil(ac.sampleRate * 1.7), ac.sampleRate);
-  for (const data of [noise.getChannelData(0), impulse.getChannelData(0), impulse.getChannelData(1)]) {
-    for (let i = 0; i < data.length; i++) {
-      const t = i / ac.sampleRate;
-      data[i] = (Math.random() * 2 - 1) * (data.length === ac.sampleRate ? 1 : t < .055 ? 0 : Math.exp(-4 * t));
-    }
-  }
+  const { noise, impulse } = buffers(ac);
   room.buffer = impulse;
   wall.connect(room).connect(gain(.58)).connect(master);
   const mic = ac.createBufferSource(), gate = gain(.005);

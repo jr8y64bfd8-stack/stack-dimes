@@ -9,6 +9,7 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
     current = null;
     if (!job) return;
     clearTimeout(job.timer);
+    job.request?.abort();
     if (job.source) job.source.stop();
     if (job.talking) synth.cancel();
   }
@@ -68,14 +69,21 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
     if (!clip || !sound.context) { speak(0); return current === job; }
     const ac = sound.context;
     // Don't delay a punchline if the connection is poor.
-    const request = new AbortController();
-    later(() => request.abort(), 1800);
-    fetch(clip.file, { signal: request.signal }).then(r => {
+    const request = job.request = new AbortController();
+    // Aborting a fetch does not cancel decodeAudioData. Give the entire
+    // operation a deadline so a hung decode cannot hold the PA forever.
+    function unavailable() {
+      if (current !== job || request.signal.aborted) return;
+      request.abort();
+      speak(0);
+    }
+    later(unavailable, 1800);
+    host.fetch(clip.file, { signal: request.signal }).then(r => {
       if (!r.ok) throw Error('No recording');
       return r.arrayBuffer();
     }).then(data => ac.decodeAudioData(data)).then(buffer => {
-      if (current !== job) return;
-      if (ac.state !== 'running') return speak(0);
+      if (current !== job || request.signal.aborted) return;
+      if (ac.state !== 'running') return unavailable();
       const source = ac.createBufferSource();
       source.buffer = buffer;
       source.onended = () => {
@@ -84,8 +92,12 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
       };
       job.source = platform(ac, source, volume());
       part?.(0);
-      later(() => part?.(1), (clip.beat + job.source.lead) * 1000);
-    }).catch(() => { if (current === job) speak(0); });
+      later(() => {
+        part?.(1);
+        // Some interrupted mobile contexts never dispatch ended.
+        later(() => finish(true), (buffer.duration - clip.beat + 2) * 1000);
+      }, (clip.beat + job.source.lead) * 1000);
+    }).catch(unavailable);
     return true;
   }
   return { play, prime, stop };
