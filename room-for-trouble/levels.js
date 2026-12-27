@@ -312,8 +312,20 @@ export const LEVELS = [
 
   { name: 'Catapult', who: 'block', teach: 'Seesaw',
     start: [-3.7, 0, 4.7, -.5], look: { wall: 0xf0b79a, floor: 0xbb7a5a, ceiling: 0xfbe0d2 }, solid: [box(4.15, 0, 4.95, 5, 1.5, 6)],
-    air: [box(-5, 0, -5.5, 5, 10.5, 6), box(-5, 7, -9, 5, 10.5, -5.5), box(-1, 7, -12, 1, 9.6, -9)], rugs: [box(-5, 7, -9, 5, 7.06, -5.5)], saws: [{ at: [0, 0, -.4], ax: 2, L: 3, W: .95, down: -1 }],
-    add: [...wallZ(-5, 1, -5.5, 6, 2.3, 10.5), ...wallZ(5, -1, -5.5, 6, 2.3, 10.5), ...wallZ(-5, 1, -9, -5.5, 7.06, 10.5), ...wallZ(5, -1, -9, -5.5, 7.06, 10.5), ...wallX(6, -1, -5, 5, 2.3, 10.5), ...wallX(-5.5, 1, -5, 5, 2.3, 7), ...wallX(-9, 1, -5, -1, 7.06, 10.5), ...wallX(-9, 1, 1, 5, 7.06, 10.5), ...roof(10.5, -5, 5, -9, .7), ...roof(10.5, -5, -1.2, .7, 3.4), ...roof(10.5, 1.2, 5, .7, 3.4), ...roof(10.5, -5, 5, 3.4, 6)],
+    // Behind baggage handling, a training hall. No more ways up to the train.
+    range: 95, air: [box(-5, 0, -5.5, 5, 10.5, 6), box(-5, 7, -9, 5, 10.5, -5.5), box(-1, 7, -12, 1, 9.6, -9),
+      box(-19, 0, 6, 19, 13, 22), box(-19, 5, 22, 19, 9, 26), box(-53, 0, 11, -19, 3.5, 15)],
+    rugs: [box(-5, 7, -9, 5, 7.06, -5.5)], saws: [{ at: [0, 0, -.4], ax: 2, L: 3, W: .95, down: -1 }],
+    steel: [box(-54, -.1, 6.01, 20, 14, 27), box(-5.1, 2.3, -9.1, -4.9, 10.6, 6.1), box(4.9, 2.3, -9.1, 5.1, 10.6, 6.1),
+      box(-5, 2.3, -5.6, 5, 7.1, -5.35), box(-5, 7, -9.1, 5, 10.6, -8.9)],
+    add: [...roof(10.5, -5, 5, -9, .7), ...roof(10.5, -5, -1.2, .7, 3.4), ...roof(10.5, 1.2, 5, .7, 3.4), ...roof(10.5, -5, 5, 3.4, 6),
+      ...posts(0, 13, .35, [-11, 9], [11, 9], [-11, 18], [11, 18]), ...stairsZ(16, 18, 13, 22, 0, 5),
+      ...[-8, 0, 8].flatMap((x, i) => {
+        const h = 1 + i * .5, d = h * .4;
+        return [ghost(x - 2, 0, 14 - d, x - 1, h, 14 + d), ghost(x + 1, 0, 14 - d, x + 2, h, 14 + d), ghost(x - 1, h / 2 - .08, 13.92, x + 1, h / 2 + .08, 14.08)];
+      })],
+    bars: [box(-19, 5, 22, 16, 5.95, 22.08), box(18, 5, 22, 19, 5.95, 22.08), box(-21.08, 0, 11, -21, 3.5, 15)],
+    nosy: { weights: box(-10, 0, 12, 10, 3, 16), up: box(-19, 5, 22, 19, 9, 26) },
     hall: box(-1, 7, -12, 1, 9.6, -9), goal: box(-1, 7, -12, 1, 9.6, -10.3), things: [{ kind: 'block', at: [3, .31, 3.2] }], back: [{ on: box(-5, 7, -9, 5, 10.5, -5.5), you: box(-5, 0, -5.5, 5, 3, 6), after: 4 }],
     say: ['Drop something heavy on one end', 'What goes up is whatever is on the other end'],
     hints: ['Dropping him by hand is only a little bump. He needs to come from way up.', 'There is one flat spot on the ceiling, right above the high end.', 'Put a door up there and stand on the low end. Then shoot the floor right under the block. He falls on the high end and you go up. Steer for the ledge.'] },

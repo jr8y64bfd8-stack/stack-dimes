@@ -134,6 +134,7 @@ export const ART_OF = {
     closed: [560, 170, plate('TICKETS', 'closed. also thick')], number: [420, 300, (g, w, h) => { round(g, '#96701f', 0, 0, w, h, 12); words(g, 'NOW SERVING', w / 2, 44, 42, TRANSIT, { fill: '#fff6dc' }); R(g, '#0d0b08', 40, 72, w - 80, 86); words(g, '3', w / 2, 120, 84, TRANSIT, { fill: '#ffb638' }); words(g, 'YOUR NUMBER', w / 2, 190, 34, TRANSIT, { fill: '#fff6dc' }); words(g, '8,417,332', w / 2, 246, 62, TRANSIT, { fill: '#ffd23f' }); }], knock: [420, 170, note('PLEASE KNOCK', 'no, harder', { size: 58, seed: 17 })], bell: [300, 429, worn(poster('RING BELL\nFOR HELP', 'bell is in there', '#5f7a4a', '#f6efdb', g => { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(210, 320, 80, 3.14, 6.29); g.fill(); R(g, '#ffd23f', 116, 320, 188, 20); dot(g, 210, 232, 14); }))]
   }),
   'Catapult': () => ({
+    gym: [640, 160, plate('BAGGAGE GYM', 'carry your own weight')],
     bagg: [620, 160, plate('BAGGAGE HANDLING', 'we handle it')], max: [420, 200, plate('MAX 23 KG', 'or whoever')], bag: [300, 429, worn(poster('LOST LUGGAGE?', 'look up', '#c4452a', '#efe8d2', g => { round(g, '#8a5a34', 110, 250, 200, 140, 16); g.strokeStyle = '#4a2c18'; g.lineWidth = 14; g.beginPath(); g.arc(210, 250, 34, 3.14, 6.29); g.stroke(); }))], stand: [420, 170, note('do not stand here', 'or there', { size: 48, seed: 18 })], mine: [360, 90, tag('that one is mine. Gus', 50, 0xf4efdc, { drip: 0, seed: 12 })]
   }),
   'Good kitty': () => ({

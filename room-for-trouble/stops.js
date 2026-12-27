@@ -460,10 +460,32 @@ stop('Knock knock', { duck: [-4.6, 0, -5.6], cell: [d => d < 6 ? .5 : d < 22 ? 1
   } });
 
 
-stop('Catapult', { duck: [-4.5, 7.06, -8.5], dress: { posters: [['bag', .84]], names: 1, bulbs: 6 },
-  more(r) { r.tag('bagg', [-5, 1.55, -2.4], E, 2.1, { lift: 1.2 }); r.tag('max', [-2.4, 1.6, -5.5], N, 1.5, { lift: 1.2 }); r.tag('stand', [2.6, 1.6, -5.5], N, 1.25, { spin: -.04, lift: 1.1 }); const k = r.k; // they went up. They stayed up
+stop('Catapult', { duck: [-4.5, 7.06, -8.5], cell: [d => d < 5 ? .5 : d < 19 ? 1 : 2, 1, d => d < 6 ? .5 : d < 18 ? 1 : 2], air: [.27, .24, .22], dress: BIG,
+  more(r, L) {
+    irons(r, L, 13, [[-11, 9], [11, 9], [-11, 18], [11, 18]], { x: [-11, 0, 11], z: [9, 18], X: -19, X1: 19, Z: 6, Z1: 22 });
+    corridor(r, L.air[5]);
+    for (const x of [-15, -8, 0, 8, 15]) {
+      pendant(r, [x, 8, 14], 13, { down: 7.8, wide: 2.4, k: 1.3 });
+      r.bulb([x, 7.8, 26], B, { far: true });
+      r.bulb([x, 3.4, 22], B, { far: true });
+    }
+    for (const x of [-5, 5]) for (const z of [-3, 2, 5]) r.bulb([x, 4.2, z], x < 0 ? E : W, { far: true });
+    bounce(r, [[0, 5, 1], [0, 9, -5], [0, 5, 10]], .95, 5);
+    r.tag('name', [0, 5, -5.5], N, 3.6); r.tag('num', [2.7, 5, -5.5], N, .78); r.frame('bag', [5, 1.65, -1.8], W, 1.1);
+    r.tag('gym', [0, 7, 26], B, 5.6); r.tag('gym', [0, 2.5, 22], B, 4);
+    r.tag('bagg', [-5, 1.55, -2.4], E, 2.1, { lift: 1.2 }); r.tag('max', [-2.4, 1.6, -5.5], N, 1.5, { lift: 1.2 }); r.tag('stand', [2.6, 1.6, -5.5], N, 1.25, { spin: -.04, lift: 1.1 });
+    const k = r.k;
+    // Three barbells, packed for the weekend.
+    for (const b of L.add.filter(b => b.ghost)) {
+      const [x, y, z] = b.min, [X, h, Z] = b.max;
+      if (y) { k.rod([x, (y + h) / 2, 14], [X, (y + h) / 2, 14], .08, .08, ZINC, 'metal', { sides: 8 }); continue; }
+      k.box(x + .5, h / 2, 14, 1, h, Z - z, x < -4 ? 0x2f5a7a : x < 4 ? 0x458052 : 0xa44738, 'cloth', { b: .1 });
+      for (const d of [.2, .8]) k.box(x + d, h / 2, 14, .06, h + .02, Z - z + .02, 0xbd8852, 'cloth');
+      k.pipe([[x + .3, h, 14], [x + .3, h + .15, 14], [x + .7, h + .15, 14], [x + .7, h, 14]], .04, BLACK, 'cloth', 6);
+    }
     [[-3.4, -2.2, 0x8a3a2c, .4, .3], [3.1, 1.2, 0x2f5a7a, -.3, 1.1], [-2.8, 3.9, 0x4a6a3a, .2, 2], [3.6, -3.4, 0x7a5a2c, -.5, .6]].forEach(([x, z, c, a, b]) => { k.box(x, 10.22, z, .74, .54, .26, c, 'cloth', { b: .04, rz: a, ry: b }); k.box(x, 10.02, z, .2, .05, .05, 0x2a2018, 'dark', { rz: a, ry: b }); }); r.tag('mine', [5, 1.85, 3.9], W, 1.3, { spin: .05, bright: .3 });
     r.movers.push(gus([4.55, .5, 5.3], { yaw: -2.4, first: 'bag1', wait: 'bag2', near: 7 })); r.k.box(4.55, .23, 5.35, .6, .46, .5, 0x8a5e38, 'wood', { b: .02, ry: .7 }); } });
+
 
 stop('Good kitty', { duck: [5.5, 0, 5.5], dress: { posters: [['boss', .95], ['chart', 1.5]], names: 1, clear: [[0, -1.4]] },
   more(r) { r.sign('under', [0, 4.35, -1.4], N, 2.6, 5.5); r.tag('gates', [2.3, 1.95, -4], N, 1.5, { lift: 1.2 }); r.tag('mug', [6, 1.6, .5], W, 1.05, { spin: .04, lift: 1.1 }); const R = rnd(14), k = r.k; for (let i = 0; i < 22; i++) k.box(4 + (R() - .5) * 1.1, .02, -1.7 + (R() - .5) * 1.6, .05 + R() * .07, .03, .05 + R() * .06, [0xf3eee0, 0x3fa0d8, 0xd8301e][i % 3], 'shell', { b: .008, ry: R() * 3, rz: (R() - .5) * .6 }); } });
