@@ -27,13 +27,36 @@ function duck(to, [x, y, z, h], i) {
   const card = grp(to, x, y, z + .1), n = grp(card, 0, .62, .06); bit(card, [[0, -.5, -.02, .08, 1.3, .08, 0xc9a46a], [0, .62, 0, 1.5, 1.16, .06, 0xf6f0e0], [0, .62, -.04, 1.58, 1.24, .03, 0x9c2a22]]); const num = numbers(n, 2, .84, DK, { deep: .02 }); card.visible = false;
   return { g, b, head, beak, card, num, up: 0, v: 0, squash: 0, h, top: y + h * .92 };
 }
+// The smallest judge puts a little too much effort into raising his score.
+// Use the dive clock so a dropped frame or a second dive cannot strand the card.
+function looseCard(all, age) {
+  if (age <= 0 || age >= 1.26) return;
+  const small = all[2], flight = clamp((age - .1) / .86, 0, 1);
+  const lift = 4 * flight * (1 - flight);
+  const recoil = Math.sin(PI * clamp((age - .96) / .3, 0, 1));
+  small.card.position.y += 2.15 * lift - .32 * recoil;
+  small.card.rotation.z = .24 * Math.sin(2 * PI * flight) - .09 * recoil;
+  small.b.scale.y *= 1 - .39 * recoil;
+  // Two heads turn to watch him. He stares straight up until it comes down.
+  for (let i = 0; i < 3; i++) {
+    const head = all[i].head, k = clamp(lift * 2 - (2 - i) * .25, 0, 1);
+    head.rotation.x += ((i === 2 ? -1.1 : -.5) - head.rotation.x) * k;
+    if (i < 2) head.rotation.y += (1.3 - head.rotation.y) * k;
+  }
+}
+
 export function makeJudges(g) {
   const all = DUCKS.map((d, i) => duck(g, d, i)); let was = null; return (dt, s, t, talking) => {
     const e = s.p.e, near = Math.abs(e[0] - 49) + Math.abs(e[2] - 70) < 120, d = s.out.dive, hit = s.out.poked; if (hit && hit !== was) all[hit.i].squash = 1; was = hit; all.forEach((q, i) => {
       q.g.visible = near; if (!near) { q.card.visible = false; return; } const show = d && d.t > CARD + i * NEXT && d.t < HOLD - .5 ? 1 : 0; if (show && !q.show) { q.squash = 1; q.num.set(d.marks[i]); } q.show = show; q.v += ((show - q.up) * 190 - q.v * 15) * dt; q.up += q.v * dt; q.card.visible = q.up > .02; q.card.position.y = q.top - 1.3 + q.up * 1.3; q.squash = Math.max(0, q.squash - dt * 3.4);
       const at = [e[0] - q.g.position.x, e[1] - q.top, e[2] - q.g.position.z], far = Math.hypot(at[0], at[2]), yaw = clamp(Math.atan2(at[0], at[2]), -1.1, 1.1), pitch = clamp(-Math.atan2(at[1], far), -.9, .5), k = Math.min(1, dt * 5); q.head.rotation.y += (yaw - q.head.rotation.y) * k; q.head.rotation.x += (pitch - q.head.rotation.x) * k;
       const z = Math.sin(q.squash * PI) * .3, w = Math.sin(t * 1.7 + i * 2) * .012; q.b.scale.set(q.h * (1 + z * .4), q.h * (1 - z + w), q.h * (1 + z * .4)); q.beak[1].position.y = i === 2 && talking > 0 ? -Math.abs(Math.sin(t * 20)) * .05 : 0;
-    }); };
+    });
+    if (near) {
+      all[2].card.rotation.z = 0;
+      if (d) looseCard(all, d.t - CARD - 2 * NEXT);
+    }
+  };
 }
 
 // ---------- Kevin from Escalators. Drawn facing +z, like everybody else ----------
