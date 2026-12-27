@@ -15,7 +15,7 @@ try {
   assert(await p.isDisabled('#hearDoris'));
   await p.tap('#muteVoice');
   await p.tap('#hearDoris');
-  await p.waitForFunction(() => clips.some(d => d > 5.9 && d < 6.2));
+  await p.waitForFunction(() => clips.some(d => d > 5.6 && d < 5.85));
   await p.evaluate(() => { clips.length = 0; });
   await p.setViewportSize({ width: 755, height: 396 });
   await p.tap('#setBack');

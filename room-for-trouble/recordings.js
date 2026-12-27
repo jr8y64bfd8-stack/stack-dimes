@@ -16,5 +16,5 @@ export const recordings = new Map([
   ["Chewing gum costs this city millions.|So now we use it.", { file: "./announcements/13.mp3", beat: 3.58 }],
   ["This is an airport now.|We do not want to talk about it.", { file: "./announcements/14.mp3", beat: 3.58 }],
   ["Your connection is around the corner.|At speed.", { file: "./announcements/15.mp3", beat: 3.58 }],
-  [sample, { file: "./announcements/luggage.mp3", beat: 3.8 }],
+  [sample, { file: "./announcements/luggage.mp3", beat: 3.62 }],
 ]);
