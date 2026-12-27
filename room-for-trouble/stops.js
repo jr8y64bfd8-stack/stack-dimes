@@ -389,7 +389,7 @@ stop('Frequent flyer', { duck: [18.4, 2.56, -11.4], cell: [d => d < 9 ? .5 : d <
     { const b = at(15.6); k.slab(15.6, 2.5, -4.2, 18, 3.5, -3, NAVY, 'shell'); k.box(16.8, 3.55, -3.7, 2.5, .1, 1.1, 0x8a5e38, 'wood', { b: .02 }); bones(r, [16.8, 2.9, -3.4], Math.PI, { seed: 55, hold: 'paper' }); r.enamel('helpless', [16.8, 5.9, -3], B, 1.8, { lift: 1.2 }); }
     r.enamel('walkway', [11.4, 7.4, -26], N, 1.8, { lift: 1.2 }); r.enamel('view15', [19, 4.4, -21], W, 1.5, { lift: 1.15 }); r.tag('lost15', [25, 8.4, -15.8], W, 2.6, { bright: .4 }); r.frame('pSock', [19, 4.25, -23.4], W, 1.15, { lift: 1.15 }); r.frame('pDuck', [11.4, 4.25, -3], B, 1.15, { lift: 1.15 }); } });
 
-stop('Step stool', { duck: [11.4, 4.46, -5.5], cell: [d => d < 9 ? .5 : d < 18 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.26, .24, .21], dress: BIG,
+stop('Step stool', { dry: true, duck: [11.4, 4.46, -5.5], cell: [d => d < 9 ? .5 : d < 18 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.26, .24, .21], dress: BIG,
   more(r, L) {
     irons(r, L, 12, [[-17, 2], [-17, 11], [-6, 11]], { z: [2, 11], x: [-17, -6] });
     for (const [x, z] of [[-20, 5], [-12, 3], [-10, 12], [-2, 2], [2, 9], [2, -4], [8, -4]]) pendant(r, [x, 8, z], 12, { down: 7.9, wide: 2.2, k: 1.2 });
@@ -414,7 +414,7 @@ stop('Step stool', { duck: [11.4, 4.46, -5.5], cell: [d => d < 9 ? .5 : d < 18 ?
   } });
 
 
-stop('Special delivery', { duck: [-8.4, 12, 7.4], cell: [d => d < 5 ? .5 : d < 18 ? 1 : 2, 1, d => d < 8 ? .5 : 1], air: [.23, .25, .28], dress: BIG,
+stop('Special delivery', { dry: true, duck: [-8.4, 12, 7.4], cell: [d => d < 5 ? .5 : d < 18 ? 1 : 2, 1, d => d < 8 ? .5 : 1], air: [.23, .25, .28], dress: BIG,
   more(r, L) {
     const at = x => L.add.find(b => b.ghost && b.min[0] === x), k = r.k;
     for (const x of [10, 20]) for (const z of [6, 14]) column(r, x, z, 12, 24);
@@ -441,7 +441,7 @@ stop('Special delivery', { duck: [-8.4, 12, 7.4], cell: [d => d < 5 ? .5 : d < 1
   } });
 
 
-stop('Knock knock', { duck: [-4.6, 0, -5.6], cell: [d => d < 6 ? .5 : d < 22 ? 1 : 2, d => d < 3 ? .5 : 1, 1], air: [.23, .26, .23], dress: BIG,
+stop('Knock knock', { dry: true, duck: [-4.6, 0, -5.6], cell: [d => d < 6 ? .5 : d < 22 ? 1 : 2, d => d < 3 ? .5 : 1, 1], air: [.23, .26, .23], dress: BIG,
   more(r, L) {
     irons(r, L, 10, [[-8, 1], [8, 1], [-16, 1], [16, 1]], { x: [-16, -8, 8, 16] });
     corridor(r, L.air[4], -1);
@@ -460,7 +460,7 @@ stop('Knock knock', { duck: [-4.6, 0, -5.6], cell: [d => d < 6 ? .5 : d < 22 ? 1
   } });
 
 
-stop('Catapult', { duck: [-4.5, 7.06, -8.5], cell: [d => d < 5 ? .5 : d < 19 ? 1 : 2, 1, d => d < 6 ? .5 : d < 18 ? 1 : 2], air: [.27, .24, .22], dress: BIG,
+stop('Catapult', { dry: true, duck: [-4.5, 7.06, -8.5], cell: [d => d < 5 ? .5 : d < 19 ? 1 : 2, 1, d => d < 6 ? .5 : d < 18 ? 1 : 2], air: [.27, .24, .22], dress: BIG,
   more(r, L) {
     irons(r, L, 13, [[-11, 9], [11, 9], [-11, 18], [11, 18]], { x: [-11, 0, 11], z: [9, 18], X: -19, X1: 19, Z: 6, Z1: 22 });
     corridor(r, L.air[5]);
@@ -487,7 +487,7 @@ stop('Catapult', { duck: [-4.5, 7.06, -8.5], cell: [d => d < 5 ? .5 : d < 19 ? 1
     r.movers.push(gus([4.55, .5, 5.3], { yaw: -2.4, first: 'bag1', wait: 'bag2', near: 7 })); r.k.box(4.55, .23, 5.35, .6, .46, .5, 0x8a5e38, 'wood', { b: .02, ry: .7 }); } });
 
 
-stop('Good kitty', { duck: [5.5, 0, 5.5], cell: [d => d < 7 ? .5 : d < 20 ? 1 : 2, 1, d => d < 7 ? .5 : 1], air: [.26, .24, .23], dress: BIG,
+stop('Good kitty', { dry: true, duck: [5.5, 0, 5.5], cell: [d => d < 7 ? .5 : d < 20 ? 1 : 2, 1, d => d < 7 ? .5 : 1], air: [.26, .24, .23], dress: BIG,
   more(r, L) {
     irons(r, L, 12, [[-11, 10], [11, 10], [-11, 19], [11, 19]], { x: [-11, 0, 11], z: [10, 19], X: -18, X1: 18, Z: 6, Z1: 23 });
     corridor(r, L.air[4]);
@@ -516,7 +516,7 @@ stop('Good kitty', { duck: [5.5, 0, 5.5], cell: [d => d < 7 ? .5 : d < 20 ? 1 : 
 // Long sight lines in the terminal halls. Keep fine tile around the original platforms.
 const terminalCell = [d => d < 7 ? .5 : d < 16 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : d < 16 ? 1 : 2];
 
-stop('Definitely a Block', { duck: [-4.6, 4, -2.6], cell: terminalCell, air: [.24, .23, .21], dress: BIG,
+stop('Definitely a Block', { dry: true, duck: [-4.6, 4, -2.6], cell: terminalCell, air: [.24, .23, .21], dress: BIG,
   more(r, L) {
     const at = x => L.add.find(b => b.ghost && b.min[0] === x);
     irons(r, L, 12, [[-12, 1], [-12, 11], [-23, 1], [-23, 11]], { x: [-12, -23], z: [1, 11], X: -29, X1: -5, Z: -2.2, Z1: 16 });
@@ -543,7 +543,7 @@ stop('Definitely a Block', { duck: [-4.6, 4, -2.6], cell: terminalCell, air: [.2
     k.box(X - .45, Y + .06, Z, .09, .09, .3, 0xe9e2cc, 'shell', { b: .02 }); k.rod([X - .62, Y + .06, Z - .02], [X - .2, Y + .08, Z + .04], .032, .028, 0xe9e2cc, 'shell', { sides: 8 }); k.box(X - .14, Y + .08, Z + .02, .2, .08, .1, 0x5a3a28, 'cloth', { b: .02 }); // one leg, with its shoe on
     k.ball(X + .35, Y + .2, Z, .15, 0x8a5a34, 'cloth', { detail: 1, sy: 1.1 }); k.ball(X + .35, Y + .43, Z - .01, .115, 0x9a6a42, 'cloth', { detail: 1 }); for (const s of [-1, 1]) { k.ball(X + .35 + s * .09, Y + .53, Z, .04, 0x8a5a34, 'cloth', { detail: 1 }); k.ball(X + .35 + s * .04, Y + .45, Z - .11, .013, 0x17181a, 'shell', { detail: 0 }); } k.box(X + 1.05, Y + .16, Z, .5, .28, .24, 0x4a6a3a, 'cloth', { b: .04 }); r.tag('umb', [X - 1.05, Y + 1.25, 6], B, .72, { lift: 1.1 }); r.tag('leg', [X - .15, Y + .72, 6], B, .66, { spin: .05, lift: 1.1 }); r.tag('bear', [X + .75, Y + .95, 6], B, .66, { spin: -.04, lift: 1.1 }); } });
 
-stop('Keep an eye on him', { duck: [-4.6, 0, -4.6], cell: terminalCell, air: [.16, .17, .18], power: fuse(), dress: BIG,
+stop('Keep an eye on him', { dry: true, duck: [-4.6, 0, -4.6], cell: terminalCell, air: [.16, .17, .18], power: fuse(), dress: BIG,
   more(r, L) {
     const k = r.k, at = x => L.add.find(b => b.ghost && b.min[0] === x);
     irons(r, L, 11, [[-15, -6], [-23, -6], [-15, 6], [-23, 6]], { x: [-15, -23], z: [-6], X: -27, X1: -5, Z: -11, Z1: 11 });
@@ -575,7 +575,7 @@ stop('Keep an eye on him', { duck: [-4.6, 0, -4.6], cell: terminalCell, air: [.1
     }
     r.tag('lights', [-1.9, 2.3, -5], N, 1.7, { lift: 1.2, bright: .12 }); r.sign('watch', [0, 3.6, -1.4], N, 2.3, 5, { bright: .1 }); r.tag('back', [2.9, 2.2, -5], N, 1.5, { bright: .5 }); r.bulb([-5, 2.75, 1.6], E, { color: 0xff5a40, c: [2, .24, .14], r: 1.5, size: .6 }); r.bulb([8.6, 3.1, .8], N, { color: 0xff5a40, c: [1.6, .2, .12], r: 1.2, size: .5 }); r.bulb([-1, 2.15, -6.4], E, { color: 0xff5a40, c: [1.7, .3, .18], r: 1.3, size: .5 }); for (const [p, n] of [[[-1.2, 1.2, -4.96], N], [[4.96, 2.9, -2.2], W], [[-25.36, 1.8, -.65], E], [[4.1, .7, -4.96], N], [[1.6, 4.1, 4.96], B]]) r.movers.push(eyes(p, n)); } });
 
-stop('Batter up', { duck: [-5.6, 0, -2.5], cell: terminalCell, air: [.24, .26, .25], dress: BIG,
+stop('Batter up', { dry: true, duck: [-5.6, 0, -2.5], cell: terminalCell, air: [.24, .26, .25], dress: BIG,
   more(r, L) {
     irons(r, L, 13, [[-10, -5], [-10, 8], [-27, -5], [-27, 8]], { x: [-10, -27], z: [-5, 8], X: -34, X1: -6, Z: -8, Z1: 12 });
     for (const x of [-10, -19, -30]) for (const z of [-2, 6]) pendant(r, [x, 8.6, z], 13, { reach: 5.2, down: 8, size: 1.3 });
@@ -601,7 +601,7 @@ stop('Batter up', { duck: [-5.6, 0, -2.5], cell: terminalCell, air: [.24, .26, .
     }
     r.tag('score', [2.6, 2.75, -3], N, 2.9, { lift: 1.2, bright: .15 }); r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 }); r.tag('nuts', [-22, 2, -8], N, 1.4, { lift: 1.2 }); r.sign('duckd', [-3, 3.05, -4.4], N, 1.5, 4); const k = r.k; for (const [x, y, z, a] of [[1.2, 1.2, 6, 0], [3.4, 2.4, 6, 1], [-.2, 3.2, 6, 2]]) r.tag('dent', [x, y, z], B, .8, { spin: a }); k.rod([5.75, 0, -2.6], [5.86, .86, -2.86], .03, .045, 0xc99a5b, 'wood', { sides: 10 }); k.rod([5.55, 0, -2.75], [5.8, .84, -2.9], .03, .045, 0x8a5e38, 'wood', { sides: 10 }); for (let i = 0; i < 5; i++) k.ball(5.1 + (i * .37 % .6), .05, -2.5 - (i * .53 % .4), .05, 0xf3eee0, 'shell', { detail: 1 }); } });
 
-stop('Return to sender', { duck: [4.4, 12.4, -5.5], cell: terminalCell, air: [.25, .22, .2], dress: BIG,
+stop('Return to sender', { dry: true, duck: [4.4, 12.4, -5.5], cell: terminalCell, air: [.25, .22, .2], dress: BIG,
   more(r, L) {
     irons(r, L, 18, [[10, -5], [10, 8], [29, -5], [29, 8]], { x: [10, 29], z: [-5, 8], X: 7, X1: 33, Z: -9, Z1: 11 });
     for (const x of [12, 19, 28]) for (const z of [-3, 5]) pendant(r, [x, 10, z], 18, { reach: 6, down: 10, size: 1.6 });
@@ -623,7 +623,7 @@ stop('Return to sender', { duck: [4.4, 12.4, -5.5], cell: terminalCell, air: [.2
     r.sign('strike', [0, 4.1, 3.1], N, 2.4, 17); r.tag('meter', [1.68, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); r.tag('meter', [-1.62, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); // and a bell, right where he's going
     r.movers.push((g, shape) => { const p = new THREE.Group(); p.position.set(0, 14.6, -5.7); g.add(p); shape(kit(k => { k.rod([0, 0, 0], [0, -.12, 0], .02, .02, IRON, 'dark', { sides: 6 }); k.ball(0, -.34, 0, .3, 0xe8b53a, 'metal', { sy: .8, detail: 2 }); k.rod([0, -.36, 0], [0, -.52, 0], .3, .4, 0xe8b53a, 'metal', { sides: 24 }); k.ball(0, -.58, 0, .07, 0x8a5a2c, 'metal', { detail: 1 }); }), p, [0, 14.2, -5]); let a = 0, v = 0, hit = false; const live = (s, t, dt) => { if (hit) { hit = false; v += 6; s.events.push({ k: 'ding' }); } v += (-a * 40 - v * 1.1) * dt; a += v * dt; p.rotation.z = a; }; live.poke = e => { if (e.k === 'padon') hit = true; }; return live; }); } });
 
-stop('Moving day', { duck: null, cell: terminalCell, air: [.22, .22, .27], dress: BIG,
+stop('Moving day', { dry: true, duck: null, cell: terminalCell, air: [.22, .22, .27], dress: BIG,
   more(r, L) {
     irons(r, L, 14, [[17, -7], [17, 8], [37, -7], [37, 8]], { x: [17, 37], z: [-7, 8], X: 13, X1: 41, Z: -10, Z1: 12 });
     for (const x of [16, 27, 38]) for (const z of [-5, 5]) pendant(r, [x, 9, z], 14, { reach: 7, down: 9, size: 1.5 });
