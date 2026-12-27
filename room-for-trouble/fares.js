@@ -66,6 +66,13 @@ export function inspector(el) {
       return n;
     };
     switch (e.k) {
+      case 'pop':
+        if (s.out) {
+          const n = count();
+          if (n <= 3) scene = [n === 3 ? 'escape' : 'float', passenger(n > 1) +
+            prop(`<path d="M77 68Q102 56 90 14" fill="none"/><ellipse cx="88" cy="5" rx="${12*n}" ry="${14*n}" fill="#ff598b"/><path d="M79 1L84-6" stroke="white"/>`)];
+        }
+        break;
       case 'wrap':
         if (s.out && count() <= 3) scene = ['chute', passenger(true) +
           prop('<path fill="none" d="M25 52L-2 17L48 52L100 17L77 52"/><path fill="#ff8152" d="M-4 19Q-4-23 49-23Q100-23 102 19Q77 6 50 19Q24 6-4 19Z"/><path d="M29 10Q28-9 48-21Q68-9 68 10L50 19Z"/>')];

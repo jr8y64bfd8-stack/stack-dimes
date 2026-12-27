@@ -23,3 +23,7 @@
 #stub.chute .fare{transform:translateY(42%) rotate(180deg) scale(.82)}
 #stub.chute{animation:canopy 1.4s both}
 @keyframes canopy{0%{transform:translateY(145%)}30%{transform:rotate(-9deg)}70%{transform:rotate(12deg)}100%{transform:translateY(-140%);opacity:0}}
+#stub.escape{animation:escapeFare 1.45s both}
+#stub.float{animation:bobFare 1.45s both}
+@keyframes escapeFare{0%,30%{transform:rotate(-8deg)}65%{transform:translateY(-40%) rotate(12deg)}100%{transform:translateY(-60vh)}}
+@keyframes bobFare{0%,100%{transform:none}50%{transform:translateY(-24%) rotate(9deg)}}
