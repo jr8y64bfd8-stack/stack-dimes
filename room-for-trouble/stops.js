@@ -110,7 +110,7 @@ function fuse() { let k = .035, t0 = -1; return (s, t, dt, set) => { const on = 
 // the driver. It's a duck, with a hat on. It was always the duck
 function captain([x, y, z]) { return (g, shape) => { const k = new Kit(); k.pin = STAY; k.ball(0, .1, 0, .15, 0xffd23f, 'shell', { sy: .85, sz: 1.3, detail: 2 }); k.ball(0, .3, .08, .1, 0xffd23f, 'shell', { detail: 2 }); k.box(0, .285, .2, .09, .03, .09, 0xf08a2c, 'shell', { b: .01 }); for (const s of [-1, 1]) k.ball(s * .05, .33, .165, .018, 0x1d1a18, 'dark', { detail: 1 }); k.rod([0, .385, .07], [0, .45, .07], .1, .13, 0x22304c, 'cloth', { sides: 18 }); k.box(0, .385, .18, .17, .015, .1, 0x17181a, 'shell', { b: .005 }); k.ball(0, .42, .185, .022, 0xd8a524, 'metal', { detail: 1 }); const m = shape(k, g, [x, y, z]); m.position.set(x, y, z); return (s, t) => { m.rotation.set(Math.sin(t * 1.1) * .04, Math.sin(t * .5) * .35, 0); }; }; }
 // a pair of eyes in the dark. They're gone when the lights come on
-const eyes = (p, n) => (g, shape, T) => { const q = new THREE.Group(); q.position.set(...p); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n)); g.add(q); const m = card(T, q, 'eyes', .46, { bright: 1 }); return (s, t) => { const lit = S.LV.bangs[0]?.on, w = (t * .23 + p[0] * 3.7 + p[2]) % 1; m.visible = !lit && w > .16; m.scale.y = w < .2 || (w > .6 && w < .63) ? .12 : 1; }; };
+const eyes = (p, n) => (g, shape, T) => { const q = new THREE.Group(); q.position.set(...p); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n)); g.add(q); const m = card(T, q, 'eyes', .46, { bright: 1 }); return (s, t) => { const lit = S.LV.bangs[0]?.on, w = (t * .23 + p[0] * 3.7 + p[2] + 100) % 1; m.visible = !lit && w > .16; m.scale.y = w < .2 || (w > .6 && w < .63) ? .12 : 1; }; };
 
 // ---------- the rest of the line ----------
 const BIG = { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grime: 10, pipes: false }; // the halls hang up everything themselves
@@ -543,8 +543,37 @@ stop('Definitely a Block', { duck: [-4.6, 4, -2.6], cell: terminalCell, air: [.2
     k.box(X - .45, Y + .06, Z, .09, .09, .3, 0xe9e2cc, 'shell', { b: .02 }); k.rod([X - .62, Y + .06, Z - .02], [X - .2, Y + .08, Z + .04], .032, .028, 0xe9e2cc, 'shell', { sides: 8 }); k.box(X - .14, Y + .08, Z + .02, .2, .08, .1, 0x5a3a28, 'cloth', { b: .02 }); // one leg, with its shoe on
     k.ball(X + .35, Y + .2, Z, .15, 0x8a5a34, 'cloth', { detail: 1, sy: 1.1 }); k.ball(X + .35, Y + .43, Z - .01, .115, 0x9a6a42, 'cloth', { detail: 1 }); for (const s of [-1, 1]) { k.ball(X + .35 + s * .09, Y + .53, Z, .04, 0x8a5a34, 'cloth', { detail: 1 }); k.ball(X + .35 + s * .04, Y + .45, Z - .11, .013, 0x17181a, 'shell', { detail: 0 }); } k.box(X + 1.05, Y + .16, Z, .5, .28, .24, 0x4a6a3a, 'cloth', { b: .04 }); r.tag('umb', [X - 1.05, Y + 1.25, 6], B, .72, { lift: 1.1 }); r.tag('leg', [X - .15, Y + .72, 6], B, .66, { spin: .05, lift: 1.1 }); r.tag('bear', [X + .75, Y + .95, 6], B, .66, { spin: -.04, lift: 1.1 }); } });
 
-stop('Keep an eye on him', { duck: [-4.6, 0, -4.6], air: [.1, .115, .125], power: fuse(), dress: { posters: [['guard', .84]], names: 1, bulbs: 0, power: true },
-  more(r) { r.tag('lights', [-1.9, 2.3, -5], N, 1.7, { lift: 1.2, bright: .12 }); r.sign('watch', [0, 3.6, -1.4], N, 2.3, 5, { bright: .1 }); r.tag('back', [2.9, 2.2, -5], N, 1.5, { bright: .5 }); r.bulb([-5, 2.75, 1.6], E, { color: 0xff5a40, c: [2, .24, .14], r: 1.5, size: .6 }); r.bulb([8.6, 3.1, .8], N, { color: 0xff5a40, c: [1.6, .2, .12], r: 1.2, size: .5 }); r.bulb([-1, 2.15, -6.4], E, { color: 0xff5a40, c: [1.7, .3, .18], r: 1.3, size: .5 }); for (const [p, n] of [[[-1.2, 1.2, -4.96], N], [[4.96, 2.9, -2.2], W], [[-4.96, 3.6, -3.4], E], [[4.1, .7, -4.96], N], [[1.6, 4.1, 4.96], B]]) r.movers.push(eyes(p, n)); } });
+stop('Keep an eye on him', { duck: [-4.6, 0, -4.6], cell: terminalCell, air: [.16, .17, .18], power: fuse(), dress: BIG,
+  more(r, L) {
+    const k = r.k, at = x => L.add.find(b => b.ghost && b.min[0] === x);
+    irons(r, L, 11, [[-15, -6], [-23, -6], [-15, 6], [-23, 6]], { x: [-15, -23], z: [-6], X: -27, X1: -5, Z: -11, Z1: 11 });
+    for (const x of [-19, -24.8]) for (const z of [-8, -2, 4, 9]) pendant(r, [x, 7, z], 11, { on: 'zap', reach: 5 });
+    for (const x of [-9, -13]) for (const z of [-8, -2]) pendant(r, [x, 6.2, z], 11, { on: 'zap', reach: 5 });
+    for (const [x, y, z, top] of [[-3, 4.3, 2, 5], [3.4, 4.3, -2, 5], [3.4, 4.3, 2.6, 5], [8.8, 3.4, 3, 4], [-29, 8, -5, 8.5], [-29, 8, 5, 8.5]]) r.tube([x, y, z], 0, 1.5, top, { on: 'zap' });
+    for (let z = -14; z > -52; z -= 6) r.tube([-20, 3.3, z], 2, 1.5, 3.6, { on: 'zap' });
+    r.frame('guard', [-2.8, 2, 5], B, 1); r.tag('name', [-27, 3.5, 0], E, 5); r.tag('num', [-27, 3.5, -4], E, .9);
+    // Two security cameras tucked into bed. Their tiny red lamps stay on.
+    for (const x of [-10, -15]) {
+      bed(r, at(x - 1), -1, -x);
+      k.box(x, 1.22, -9.86, .78, .65, 1.14, 0x99a6ab, 'metal');
+      k.box(x, 1.48, -9.8, .85, .12, 1.35, 0xdde3e5, 'metal');
+      k.rod([x, 1.17, -9.37], [x, 1.17, -9], .24, .24, BLACK, 'dark');
+      k.box(x, 1.17, -8.99, .33, .035, .012, 0x728993, 'shell');
+      k.ball(x + .3, 1.32, -9.28, .04, 0xff5a40, 'glow', { detail: 0 });
+    }
+    bed(r, at(-30.5), -1, 7);
+    k.box(-29.5, 5.06, -9.2, .38, .06, 1.3, 0x513927, 'cloth');
+    k.rod([-29.5, 5.08, -9.2], [-29.5, 5.2, -9.2], .31, .31, 0xf5c152, 'metal');
+    k.rod([-29.5, 5.2, -9.2], [-29.5, 5.22, -9.2], .25, .25, 0xffecd8, 'shell');
+    k.box(-29.5, 5.23, -9.12, .025, .012, .17, BLACK); k.box(-29.55, 5.23, -9.2, .12, .012, .025, BLACK);
+    // Twelve monitors, one pair of eyes. The fuse wakes the lamps and puts the eyes out.
+    for (let i = 0; i < 12; i++) {
+      const z = i % 6 * 1.3 - 3.25, y = i < 6 ? .62 : 1.8;
+      k.box(-26.1, y, z, 1.39, 1.16, 1.29, 0x465458, 'metal', { b: .04 });
+      k.box(-25.4, y, z, .04, .85, 1.06, 0x102326, 'shell');
+      k.box(-25.39, y - .49, z + .43, .025, .04, .08, 0xdc3e22, 'glow');
+    }
+    r.tag('lights', [-1.9, 2.3, -5], N, 1.7, { lift: 1.2, bright: .12 }); r.sign('watch', [0, 3.6, -1.4], N, 2.3, 5, { bright: .1 }); r.tag('back', [2.9, 2.2, -5], N, 1.5, { bright: .5 }); r.bulb([-5, 2.75, 1.6], E, { color: 0xff5a40, c: [2, .24, .14], r: 1.5, size: .6 }); r.bulb([8.6, 3.1, .8], N, { color: 0xff5a40, c: [1.6, .2, .12], r: 1.2, size: .5 }); r.bulb([-1, 2.15, -6.4], E, { color: 0xff5a40, c: [1.7, .3, .18], r: 1.3, size: .5 }); for (const [p, n] of [[[-1.2, 1.2, -4.96], N], [[4.96, 2.9, -2.2], W], [[-25.36, 1.8, -.65], E], [[4.1, .7, -4.96], N], [[1.6, 4.1, 4.96], B]]) r.movers.push(eyes(p, n)); } });
 
 stop('Batter up', { duck: [-5.6, 0, -2.5], dress: { posters: [['star', .84]], names: 1 },
   more(r) { r.tag('score', [2.6, 2.75, -3], N, 2.9, { lift: 1.2, bright: .15 }); r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 }); r.tag('nuts', [-6, 1.8, 2.4], E, 1.4, { lift: 1.2 }); r.sign('duckd', [-3, 3.05, -4.4], N, 1.5, 4); const k = r.k; for (const [x, y, z, a] of [[1.2, 1.2, 6, 0], [3.4, 2.4, 6, 1], [-.2, 3.2, 6, 2]]) r.tag('dent', [x, y, z], B, .8, { spin: a }); k.rod([5.75, 0, -2.6], [5.86, .86, -2.86], .03, .045, 0xc99a5b, 'wood', { sides: 10 }); k.rod([5.55, 0, -2.75], [5.8, .84, -2.9], .03, .045, 0x8a5e38, 'wood', { sides: 10 }); for (let i = 0; i < 5; i++) k.ball(5.1 + (i * .37 % .6), .05, -2.5 - (i * .53 % .4), .05, 0xf3eee0, 'shell', { detail: 1 }); } });

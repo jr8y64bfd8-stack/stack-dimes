@@ -368,7 +368,17 @@ export const LEVELS = [
 
   { name: 'Keep an eye on him', who: 'fake', nerve: 1.15, teach: 'Do not blink',
     start: [-1.5, 0, 3.6, -.6], look: { wall: 0x9ccfcf, floor: 0x5f9a9a, ceiling: 0xd6eeee },
-    air: [box(-5, 0, -5, 5, 5, 5), box(5, 0, .8, 12, 4, 5), box(-1, 0, -17.1, 1, 2.6, -5)], lobby: box(-1, 0, -14.1, 1, 2.6, -5),
+    // The open side of the security office looks down a long row of sleeping cameras.
+    range: 90,
+    air: [box(-5, 0, -5, 5, 5, 5), box(5, 0, .8, 12, 4, 5), box(-1, 0, -17.1, 1, 2.6, -5),
+      box(-27, 0, -11, -5, 11, 0), box(-27, 0, 0, -12, 11, 11), box(-31, 4.2, -11, -27, 8.5, 11), box(-22, 0, -52, -18, 3.6, -11)],
+    lobby: box(-1, 0, -14.1, 1, 2.6, -5), steel: [box(-31.1, -.1, -52.1, -5.1, 11.1, 11.1)],
+    add: [...posts(0, 11, .35, [-15, -6], [-23, -6], [-15, 6], [-23, 6]), ...stairsX(-27, -20, 8, 10, 0, 4.2).map(b => box(-47 - b.max[0], 0, 8, -47 - b.min[0], b.max[1], 10)),
+      ghost(-11, 0, -10.8, -9, .78, -7), ghost(-16, 0, -10.8, -14, .78, -7),
+      ghost(-10.45, .78, -10.45, -9.55, 1.55, -9), ghost(-15.45, .78, -10.45, -14.55, 1.55, -9),
+      ghost(-26.8, 0, -4, -25.4, 2.4, 4), ghost(-30.5, 4.2, -10, -28.5, 5, -6.4)],
+    bars: [box(-27.08, 4.2, -11, -27, 5.15, 7.8), box(-27.08, 4.2, 10.2, -27, 5.15, 11), box(-22, 0, -13.1, -18, 3.6, -13)],
+    nosy: { guard: box(-16.8, 0, -10, -8, 3, -4.9), screens: box(-25.4, 0, -4, -22, 3, 4), up: box(-31, 4.2, -11, -27, 8.5, 11) },
     bangs: [{ ...box(-5, .75, 1.1, -4.72, 1.95, 2.1), n: [1, 0, 0], need: 3.2, look: 'fuse' }], pads: [box(9.1, 0, 2.2, 10.5, .08, 3.6)], door: box(-1, 0, -14.6, 1, 2.6, -14.35), hall: box(-1, 0, -17.1, 1, 2.6, -14.1), goal: box(-1, 0, -17.1, 1, 2.6, -15.4),
     things: [{ kind: 'fake', at: [1.8, .31, .8] }],
     say: ['Somebody turned the lights off. There is a box for that', 'Only one block this time. And it is him', 'That is a long hall. He is not that patient'],
