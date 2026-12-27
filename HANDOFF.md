@@ -62,6 +62,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-27, Codex lowered the B luggage sample in Settings by 1.5 semitones. Timing, other voices and separate private copy unchanged.
 - 2026-12-27, Codex added a microphone switch, horn and station reflections to recorded speech. Settings → Hear Doris plays audition B’s luggage line. Other recordings retain their voices, system speech bypasses the effect. Separate private copy unchanged.
 - 2026-12-27, Codex lowered voice volume from 85% to 40% on first play and once for saves at the old default. Other saved levels stay put. Voice casting pending, separate private copy unchanged.
 - 2026-12-27, Codex added spoken announcements and character dialogue to `codex/room-for-trouble-big`. Open Settings → Hear Doris. First entries 1–15 use recordings, other lines use device speech. Check voice changes, mute and captions in iPhone Safari. Separate private copy unchanged.
