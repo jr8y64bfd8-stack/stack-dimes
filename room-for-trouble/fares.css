@@ -12,3 +12,5 @@
 #stub.gum .boots{animation:boots 1.3s both}
 #stub.gum .fare{transform:rotate(-8deg)}
 @keyframes boots{0%,100%{transform:none}30%,65%{transform:translateY(var(--hop)) rotate(6deg)}}
+#stub.goat{transform-origin:40% 87%;animation:faintFare 1.4s both}
+@keyframes faintFare{0%,21%{transform:none}30%{transform:translateY(-18%)}50%,100%{transform:rotate(87deg)}}

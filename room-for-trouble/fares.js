@@ -66,6 +66,10 @@ export function inspector(el) {
       return n;
     };
     switch (e.k) {
+      case 'faint':
+        if (!s.out && count() === 1) scene = ['goat', passenger() +
+          prop('<path d="M15 24Q0 18 8-9Q11 7 34 20ZM85 24Q100 18 92-9Q89 7 66 20Z"/><path fill="#fff" d="M36 55L50 74L64 55Z"/>')];
+        break;
       case 'boing':
         if (!s.out && e.who === 'you' && count() <= 2) {
           scene = ['gum', passenger().replace('<path', '<path class="boots"') +
