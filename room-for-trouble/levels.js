@@ -262,8 +262,16 @@ export const LEVELS = [
   // ---------- all about the block ----------
   { name: 'Step stool', who: 'block', teach: 'Shoes on',
     start: [-2.6, 0, 4.4, -.72], look: { wall: 0xe8b48a, floor: 0xb27a56, ceiling: 0xf6dec6 },
-    air: [box(-4, 0, -2, 4, 8, 6), box(-4, 2.2, -6, 4, 8, -2), box(4, 2.2, -6, 9, 8, -2), box(9, 4.4, -6, 12, 8, -2), box(12, 4.4, -5, 15, 7, -3)], rugs: [box(-4, 2.2, -6, 9, 2.26, -2), box(9, 4.4, -6, 12, 4.46, -2)],
-    add: [...wallZ(-4, 1, -6, 6, 2.3, 8), ...wallZ(4, -1, -2, 6, 2.3, 8), ...wallX(6, -1, -4, 4, 2.3, 8), ...wallX(-6, 1, -4, 9, 2.26, 8), ...wallX(-6, 1, 9, 12, 4.46, 8), ...wallX(-2, -1, 4, 12, 4.45, 8), ...roof(8, -4, 4, -2, 6), ...roof(8, -4, 12, -6, -2)],
+    // The shoe repair hall. Keep the wall around the corner, and all the high iron out of reach.
+    range: 90, air: [box(-24, 0, -2, 4, 12, 16), box(-4, 2.2, -6, 9, 12, -2), box(9, 4.4, -6, 12, 12, -2), box(12, 4.4, -5, 15, 7, -3),
+      box(-24, 4.5, 16, 4, 8.5, 21), box(-60, 0, 4, -24, 3.6, 8)],
+    rugs: [box(-4, 2.2, -6, 9, 2.26, -2), box(9, 4.4, -6, 12, 4.46, -2)],
+    steel: [box(-61, 2.25, -6.2, 3.99, 13, 22), box(3.99, 4.42, -6.2, 12.1, 13, 16.1), box(3.99, 2.25, -1.9, 4.1, 4.42, 16.1), box(4, 2.25, -6.1, 9, 4.42, -5.9)],
+    add: [...posts(0, 12, .35, [-17, 2], [-17, 11], [-6, 11]), ...stairsX(-22, -14, 14, 16, 0, 4.5),
+      ghost(3.4, 0, 3.29, 3.7, .48, 3.91), ghost(-13, 0, 5, -8, .55, 7.6), ghost(-13, .55, 5, -10.9, 3.8, 7.6), ghost(-10.9, .55, 5, -8, 1.5, 7.6),
+      ghost(-21, 0, -2, -17, 2.6, -.7), ghost(-10, 4.5, 20.44, -8, 5, 21)],
+    bars: [box(-24, 4.5, 16, -16, 5.48, 16.08), box(-13.8, 4.5, 16, 4, 5.48, 16.08), box(-26.08, 0, 4, -26, 3.6, 8)],
+    nosy: { boot: box(-14.8, 0, 3.4, -6.4, 4, 9.2), up: box(-24, 4.5, 16, 4, 8, 21) },
     hall: box(12, 4.4, -5, 15, 7, -3), goal: box(13, 4.4, -5, 15, 7, -3), things: [{ kind: 'block', at: [1.6, .31, 2.2] }], back: [{ on: box(-4, 2.2, -6, 12, 8, -2), you: box(-4, 0, -2, 4, 2.1, 6), after: 6 }],
     say: ['Too high to jump. By about one block', 'He says he does not mind'],
     hints: ['You can stand on the block. Set him down next to the ledge.', 'There is a second ledge around the corner, and you still only have one block.', 'From up on the first ledge, put one door on the flat wall around the corner. Then shoot the floor right under the block. He drops in and comes out next to you.'] },

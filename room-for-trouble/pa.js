@@ -79,7 +79,8 @@ export const NOSY = {
   'Keep going': { left: 'The mixer runs day and night.|Nobody remembers why.', hall: 'That is where the raw materials come in.|Please check your shoes.', far: 'This is where the gum gets finished.|It finished us first.', back: 'That way to shipping.|It is stuck.' },
   'Flop Airlines': { left: 'Please take off your shoes.|And your head.', right: 'This is the lounge.|Please stand.', hall: 'The bus to the city leaves in 47 years.|It is early.', far: 'All of these people were on time.|It did not help.' },
   'Frequent flyer': { left: 'You are in the wrong terminal.|There is no right terminal.', hall: 'The shuttle bus has shuttled.|It did not come back.', far: 'From up here you can watch planes.|There are no planes.', back: 'The moving walkway moved.|We are looking for it.' },
-  'Look up': { side: 'This gallery is the right way up.|We are looking into it.', hall: 'That hallway is closed.|It was put in back to front.', other: 'That hallway is also closed.|It matches the other one.', back: 'You are standing on the ceiling.|Please wipe your feet.' }
+  'Look up': { side: 'This gallery is the right way up.|We are looking into it.', hall: 'That hallway is closed.|It was put in back to front.', other: 'That hallway is also closed.|It matches the other one.', back: 'You are standing on the ceiling.|Please wipe your feet.' },
+  'Step stool': { boot: 'Your left shoe is ready.|The right is in another station.', up: 'This is the waiting room.|Your seat will be along shortly.' },
 };
 // Outside she only talks to whoever is on the roof of the express. One line for each place it goes by, in case somebody asks for a tour
 export const TOUR = {

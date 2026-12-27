@@ -389,10 +389,30 @@ stop('Frequent flyer', { duck: [18.4, 2.56, -11.4], cell: [d => d < 9 ? .5 : d <
     { const b = at(15.6); k.slab(15.6, 2.5, -4.2, 18, 3.5, -3, NAVY, 'shell'); k.box(16.8, 3.55, -3.7, 2.5, .1, 1.1, 0x8a5e38, 'wood', { b: .02 }); bones(r, [16.8, 2.9, -3.4], Math.PI, { seed: 55, hold: 'paper' }); r.enamel('helpless', [16.8, 5.9, -3], B, 1.8, { lift: 1.2 }); }
     r.enamel('walkway', [11.4, 7.4, -26], N, 1.8, { lift: 1.2 }); r.enamel('view15', [19, 4.4, -21], W, 1.5, { lift: 1.15 }); r.tag('lost15', [25, 8.4, -15.8], W, 2.6, { bright: .4 }); r.frame('pSock', [19, 4.25, -23.4], W, 1.15, { lift: 1.15 }); r.frame('pDuck', [11.4, 4.25, -3], B, 1.15, { lift: 1.15 }); } });
 
-stop('Step stool', { duck: [11.4, 4.46, -5.5], dress: { posters: [['ooo', 1], ['stool', .84]], names: 1, bulbs: 5 },
-  more(r) { r.tag('five', [4, 1.35, 2.6], W, 1.1, { lift: 1.1, spin: -.02 }); r.tag('step', [3.1, 1.25, -2], N, 1.35, { lift: 1.2 }); const k = r.k; // Kevin's tools. He's just gone to get something
+stop('Step stool', { duck: [11.4, 4.46, -5.5], cell: [d => d < 9 ? .5 : d < 18 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.26, .24, .21], dress: BIG,
+  more(r, L) {
+    irons(r, L, 12, [[-17, 2], [-17, 11], [-6, 11]], { z: [2, 11], x: [-17, -6] });
+    for (const [x, z] of [[-20, 5], [-12, 3], [-10, 12], [-2, 2], [2, 9], [2, -4], [8, -4]]) pendant(r, [x, 8, z], 12, { down: 7.9, wide: 2.2, k: 1.2 });
+    corridor(r, L.air[5]); bounce(r, [[0, 6, 0], [-11, 5, 6], [8, 8, -4]]);
+    for (const x of [-21, -14, -6, 1]) r.bulb([x, 7.4, 21], B, { far: true });
+    for (const x of [-23, -12, -6, -2, 2]) r.bulb([x, 3.4, 16], B, { far: true });
+    r.tag('name', [-10, 5, -2], N, 4); r.tag('num', [-7.2, 5, -2], N, .85);
+    r.tag('name', [-15, 6, 21], B, 3.5); r.tag('five', [-9, 6.5, 21], B, 1.2);
+    r.tag('five', [4, 1.35, 2.6], W, 1.1, { lift: 1.1, spin: -.02 }); r.tag('step', [3.1, 1.25, -2], N, 1.35, { lift: 1.2 });
+    r.frame('stool', [-1.5, 1.1, -2], N, .94); r.tag('ooo', [-19, 3.6, -2], N, 1.25, { spin: -.04 });
+    kiosk(r, L.add.find(b => b.ghost && b.min[0] === -21), N, 'sole');
+    bench(r, turned([-9, 4.5, 20.72], { yaw: Math.PI }), 1.96);
+    // A work boot big enough to live in. The collision is in three parts so the toe is a seat.
+    const k = r.k;
+    k.box(-10.5, .275, 6.3, 5, .55, 2.6, BLACK, 'dark', { b: .1 });
+    k.box(-11.95, 2.16, 6.3, 2.1, 3.32, 2.6, 0xc97129, 'cloth', { b: .14 });
+    k.box(-9.53, 1, 6.3, 3.1, 1.05, 2.6, 0xdb853c, 'cloth', { b: .2 });
+    k.box(-11.95, 3.62, 6.3, 2.2, .39, 2.7, 0x54342a, 'cloth', { b: .12 });
+    k.box(-11.95, 3.825, 6.3, 1.8, .02, 2.25, BLACK, 'dark');
+    for (const y of [1.7, 2.23, 2.76]) for (const d of [-1, 1]) k.limb([-10.85, y, 6.3 + d * .85], [-10.85, y + .5, 6.3 - d * .85], .11, .11, .5, 0xffedab, 'cloth');
     k.box(3.55, .2, 3.6, .3, .3, .62, 0xc23a2a, 'shell', { b: .03 }); k.pipe([[3.55, .35, 3.4], [3.55, .5, 3.45], [3.55, .5, 3.75], [3.55, .35, 3.8]], .014, 0xc3c8c8, 'metal', 10); k.rod([3.2, .05, 3.2], [2.95, .05, 3.75], .022, .022, 0xc3c8c8, 'metal', { sides: 8 }); k.box(3.22, .05, 3.13, .1, .05, .14, 0xc3c8c8, 'metal', { b: .01, ry: -.4 }); k.rod([3.6, 0, 4.4], [3.6, .13, 4.4], .055, .065, 0xf3eee0, 'shell', { sides: 14 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.rod([3.6, .13, 4.4], [3.6 + Math.cos(a) * .2, .0 + (i & 1) * .09, 4.4 + Math.sin(a) * .2], .002, .002, 0xe8e8e8, 'cloth', { sides: 3 }); }
-    for (let i = 0; i < 5; i++) { k.box(-3.62, .1 + i * .2, 5.6 - i * .3, .72, .2 + i * .4, .3, i & 1 ? 0x6f777b : 0x7f878b, 'dark', { b: .01 }); k.box(-3.62, .205 + i * .4, 5.6 - i * .3 + .13, .72, .02, .04, 0xd8a524, 'shell'); } } });
+  } });
+
 
 stop('Special delivery', { duck: [-8.4, 12, 7.4], dress: { posters: [['mail', .84, { near: [-9, 13.6, 5] }], ['late', 1.2, { near: [-7, 13.6, 8] }]], names: 1, bulbs: 7, grime: 5 },
   more(r, L, d) { r.tag('parcel', [4, 15.02, 4.6], W, 2.8, { lift: 1.2, bright: .15 }); { const f = d.find(1.6, 1.6 / RATIO('aim'), { y: [1.4, 2.6], near: [-9, 14, 5] }); if (f) r.tag('aim', f.p, f.n, 1.6, { bright: .5 }); } const k = r.k, R = rnd(8); for (let i = 0; i < 9; i++) { const x = -3.4 + R() * 6.8, s = .34 + R() * .3; k.box(x, 3.3 + s * .3, -20.2 + R() * .9, s, s * (.4 + R() * .5), s, [0xc99a5b, 0xb98a4e, 0xd6aa6c][i % 3], 'cloth', { b: .03, ry: R() * 3, rz: (R() - .5) * .5 }); } r.tag('frag', [2.6, 5.7, -21], N, 1.5, { spin: -.06, lift: 1.1 }); } });

@@ -122,6 +122,7 @@ export const ART_OF = {
     conn: [560, 150, plate('CONNECTIONS', 'left, at speed')], turn: [420, 200, tag('TURN LEFT\nIN MID-AIR', 82, TIP, { seed: 8, drip: 3, gap: .94 })], delay: [300, 429, worn(poster('MISSED YOUR\nCONNECTION?', 'try the floor', '#c4452a', '#efe8d2', g => { you(g, 210, 330, 3.6, '#efe8d2'); R(g, '#efe8d2', 90, 420, 240, 10); }))]
   }),
   'Step stool': () => ({
+    sole: [620, 160, plate('SHOE REPAIR', 'while you wait')],
     ooo: [420, 260, note('OUT OF ORDER', 'back in 5 min. Kevin', { size: 56, seed: 15 })], five: [420, 420, (g, w, h) => { note('', '')(g, w, h); for (let i = 0; i < 6; i++) { words(g, '5 min', 120 + (i % 2) * 180, 86 + Math.floor(i / 2) * 104, 56, MARKER, { fill: '#17130f' }); if (i < 5) { g.strokeStyle = '#d8301e'; g.lineWidth = 7; g.beginPath(); g.moveTo(50 + (i % 2) * 180, 92 + Math.floor(i / 2) * 104); g.lineTo(194 + (i % 2) * 180, 78 + Math.floor(i / 2) * 104); g.stroke(); } } words(g, 'he is close', w / 2, h - 48, 36, MARKER, { fill: '#8a3a20' }); }], step: [420, 170, plate('MIND THE STEP', 'he is orange')], stool: [300, 429, worn(poster('TOO SHORT?', 'stand on\nsomebody', '#8a6a2c', '#fff6dc', g => { face(g, 210, 400, 1); you(g, 210, 300, 2.5, '#fff6dc'); }))]
   }),
   'Special delivery': () => ({
