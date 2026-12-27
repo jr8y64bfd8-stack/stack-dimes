@@ -482,20 +482,16 @@ function say(who, mood, force, body, n) {
   const now = s.time, box = SAY[who], found = mood === 'grab' && body?.it?.lost && !body.met; if (!box || !box[mood] || (!force && !found && now < (quiet[who] || 0))) return;
   quiet[who] = now + 2.4; if (found) body.met = true; const text = found ? body.it.lost.found : n >= 0 ? box[mood][n % box[mood].length] : pick(box[mood]), old = bubbles.find(b => b.who === who && (!body || !b.body || b.body === body)); if (old) { old.el.remove(); bubbles.splice(bubbles.indexOf(old), 1); }
   const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny', phone: 'Phone', duck: 'The small duck', kevin: 'Kevin', righty: 'Righty' }[who] || GOOFS.find(g => g.id === who)?.name; el.lastChild.textContent = text; $('talk').append(el);
-  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118, phone: 344, duck: 392, kevin: 92, ...VOICE }[who]; if (playing && !set.subtitles && !doris.now) el.hidden = true;
-  if (playing && !doris.now) speech.play([text], {
-    pitch: Math.max(.65, Math.min(1.55, (hz || 180) / 180)),
-    fallback: () => { el.hidden = false; }
-  });
+  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035);
 }
-const VOICE = { nub: 150, lefty: 226, righty: 262, detour: 132, crumbs: 318, plunk: 98, moe: 184, hugs: 162, gil: 300, spooks: 246, pete: 206, pail: 276, floatie: 236 };
+const tallTalkers = new Set(GOOFS.map(g => g.id));
 const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there are more goats outside
 const bubbles = [], bv = new THREE.Vector4();
 function moveBubbles(dt) {
   for (const k in talkT) talkT[k] -= dt;
   const spots = []; for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i], tube = b.who === 'flop' && tubes[0], body = tube ? { c: S.add(tube.a.at, [0, 1.9, 0]) } : b.who === 'big' ? { c: S.add(s.p.e, S.mul(S.forward(s), 4)) } : b.body || s.bodies.find(o => o.name === b.who); if (s.time > b.until || !body) { b.el.remove(); bubbles.splice(i, 1); continue; }
-    bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72, kevin: .62, duck: .3, righty: .7 }[b.who] || (b.who in VOICE ? 1.02 : 0)), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
+    bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72, kevin: .62, duck: .3, righty: .7 }[b.who] || (tallTalkers.has(b.who) ? 1.02 : 0)), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
     let x = bv.x / Math.abs(bv.w || 1), y = bv.y / Math.abs(bv.w || 1); if (bv.w < 0) { x = -Math.sign(x || 1); y = .1; }
     const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + (!s.out ? 62 : toastT > 0 ? 144 : 74) + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); if (s.out) { for (const id of ['tally', 'callBtn']) { const r = $(id).getBoundingClientRect(); if (r.width && X - w + 8 < r.right && X + w - 8 > r.left && Y - h < r.bottom && Y > r.top) Y = r.bottom + h + 6; } for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody, or over the numbers)
   }
@@ -680,7 +676,7 @@ const show = id => {
 const sumUp = () => { const n = total(NAMES, saved); for (const k of ['roomsBtn', 'roomsBtn2']) $(k).innerHTML = 'All stops' + (n ? ` <small>${n} ${star(true)}</small>` : ''); };
 let base = 'start'; // the screen that Back goes back to
 let below = 0; // the first card shows the stop from where you'd stand, and not the shaft you're about to fall out of
-const go = () => { wake(); speech.prime(); if (below) { s.p.e[1] += below; below = 0; } show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
+const go = () => { wake(); if (below) { s.p.e[1] += below; below = 0; } show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
 const pause = () => { flightNotice(s.p); const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; goals($('mGoal')); $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; $('teach').hidden = out || !STEPS[S.LV.name] || !!coach.list; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
 // what you've done outside, and what's left to do
 let folksUp = false; function feats() {
@@ -775,9 +771,9 @@ function voiceControls() {
 }
 $('hearDoris').onclick = () => {
   wake();
-  speech.prime();
+
   speech.play(sample.split('|'), {
-    pa: true, fallback: () => { $('hearDoris').textContent = 'Voice unavailable'; }
+    fallback: () => { $('hearDoris').textContent = 'Voice unavailable'; }
   });
 };
 voiceControls();
@@ -863,7 +859,6 @@ function showDoris() {
     H.forEach((h, i) => h.at = i ? Infinity : 0);
     line.captions = set.subtitles;
     speech.play(H.map(h => h.text), {
-      pa: true,
       part: i => { if (i) H[i].at = line.t; },
       fallback: () => {
         line.captions = true;

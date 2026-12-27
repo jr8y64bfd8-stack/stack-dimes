@@ -11,41 +11,20 @@ for (const [text, { file, beat }] of recordings) {
 }
 
 const settings = { voice: .85, vol: .6 };
-let cancelled = 0, captions = 0, done = 0;
-const queue = [], parts = [];
+let captions = 0, done = 0;
+const options = { fallback: () => captions++, done: () => done++ };
 const speech = makeSpeech({}, settings, recordings, {
-  SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
-  speechSynthesis: {
-    getVoices: () => [],
-    speak(u) { queue.push(u); u.onstart?.(); },
-    cancel() { cancelled++; }
-  }
+  get speechSynthesis() { throw Error('Device voices must never be used'); }
 });
-const options = { fallback: () => captions++, done: () => done++, part: i => parts.push(i) };
-speech.play(['Hello'], options);
-speech.play(['Wait'], options);
+assert.equal(speech.play(['Unrecorded'], options), false);
 assert.equal(captions, 1);
-speech.play(['Setup', 'Punchline'], { ...options, pa: true });
-assert.equal(cancelled, 1);
-queue[0].onend();
-assert.equal(done, 0);
-assert.equal(queue[1].volume, .85);
-queue[1].onend();
-await new Promise(resolve => setTimeout(resolve, 720));
-assert.equal(queue[2].text, 'Punchline');
-queue[2].onend();
-assert.deepEqual(parts, [0, 0, 1]);
-assert.equal(done, 1);
-speech.play(['No device voice'], options);
-queue.at(-1).onerror();
-assert.equal(captions, 2);
 settings.muteVoice = true;
-speech.play(['Silent'], options);
-assert.equal(captions, 3);
-assert.equal(queue.length, 4);
-console.log('Passed recording inventory, voice priority, cancellation, timing, volume, errors and mute');
+assert.equal(speech.play([...recordings.keys()][0].split('|'), options), false);
+assert.equal(captions, 2);
+assert.equal(done, 2);
+console.log('Recording inventory, silent fallback and mute passed');
 
-// A late decoder must not interrupt fallback speech or keep the PA busy.
+// A late decoder must not interrupt captions or keep the PA busy.
 settings.muteVoice = false;
 const [recording] = recordings.keys();
 let resolveDecode, signal, starts = 0;
@@ -59,16 +38,16 @@ const stalled = makeSpeech({ context: {
     return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
   }
 });
-stalled.play(recording.split('|'), { ...options, pa: true });
+stalled.play(recording.split('|'), options);
 await new Promise(resolve => setTimeout(resolve, 1900));
 assert(signal.aborted);
-assert.equal(captions, 4);
+assert.equal(captions, 3);
 assert.equal(done, 3);
 resolveDecode({});
 await new Promise(resolve => setImmediate(resolve));
 assert.equal(starts, 0);
-assert.equal(captions, 4);
-stalled.play(recording.split('|'), { ...options, pa: true });
+assert.equal(captions, 3);
+stalled.play(recording.split('|'), options);
 stalled.stop();
 assert(signal.aborted);
 console.log('Passed stalled decode, late completion and request cancellation');
