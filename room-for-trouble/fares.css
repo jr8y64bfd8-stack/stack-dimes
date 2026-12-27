@@ -27,3 +27,7 @@
 #stub.float{animation:bobFare 1.45s both}
 @keyframes escapeFare{0%,30%{transform:rotate(-8deg)}65%{transform:translateY(-40%) rotate(12deg)}100%{transform:translateY(-60vh)}}
 @keyframes bobFare{0%,100%{transform:none}50%{transform:translateY(-24%) rotate(9deg)}}
+#suspended:not([hidden]){display:flex;align-items:center;gap:6px;font:800 15px var(--label);background:#ffd23f;color:#152328;width:max-content;padding:1px 10px;margin:9px 0 13px}
+#suspended .fare{width:34px}
+@media(prefers-reduced-motion:no-preference){#suspended .fare path:first-child{animation:jog .24s steps(2) infinite alternate;transform-origin:center 80%}}
+@keyframes jog{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}

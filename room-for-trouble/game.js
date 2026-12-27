@@ -1,4 +1,4 @@
-import { inspector, receipt } from './fares.js';
+import { inspector, passenger, receipt } from './fares.js';
 // Room for Trouble: drawing, touch controls and sound. The rules live in sim.js.
 import * as THREE from 'three';
 import * as S from './sim.js';
@@ -673,7 +673,7 @@ const sumUp = () => { const n = total(NAMES, saved); for (const k of ['roomsBtn'
 let base = 'start'; // the screen that Back goes back to
 let below = 0; // the first card shows the stop from where you'd stand, and not the shaft you're about to fall out of
 const go = () => { wake(); if (below) { s.p.e[1] += below; below = 0; } show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
-const pause = () => { const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; goals($('mGoal')); $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; $('teach').hidden = out || !STEPS[S.LV.name] || !!coach.list; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
+const pause = () => { flightNotice(s.p); const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; goals($('mGoal')); $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; $('teach').hidden = out || !STEPS[S.LV.name] || !!coach.list; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
 // what you've done outside, and what's left to do
 let folksUp = false; function feats() {
   const o = s.out, box = $('featList'), had = l => l.filter(f => o.feats.has(f[0])).length; box.textContent = ''; $('todoBtn').textContent = `To do: ${had(FEATS)} of ${FEATS.length}`; $('featSum').textContent = folksUp ? 'Twelve goofs live out here. Each of them is up to something' : `${homeCount(s)} of ${lostOnes(s).length} blocks home, ${o.pops.size} of ${WORLD.balloons.length} balloons popped`;
@@ -874,3 +874,12 @@ $('play').disabled = false; $('play').textContent = $('play').dataset.label;
 const test = window.__roomTest; // the automatic tests step the clock themselves
 if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, trial: () => trial, speed: v => { speedSecs = v; }, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);
+
+function flightNotice(player) {
+  const tag = $('suspended');
+  tag.hidden = !!player.ground || Math.abs(player.v[1]) < 1;
+  if (!tag.hidden) {
+    tag.style.rotate = player.v[1] > 0 ? '-6deg' : '6deg';
+    tag.innerHTML = passenger(true) + 'Service suspended';
+  }
+}
