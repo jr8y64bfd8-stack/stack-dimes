@@ -66,6 +66,13 @@ export function inspector(el) {
       return n;
     };
     switch (e.k) {
+      case 'boing':
+        if (!s.out && e.who === 'you' && count() <= 2) {
+          scene = ['gum', passenger().replace('<path', '<path class="boots"') +
+            prop('<path fill="#ff70a1" d="M9 69Q-7 60 16 52Q27 36 57 62Q92 43 96 68Q92 86 13 78Z"/>')];
+          el.style.setProperty('--hop', -Math.min(100, e.v * 5) + '%');
+        }
+        break;
       case 'jump': {
         if (s.out) break;
         const n = count();
@@ -92,4 +99,8 @@ function punched(n) {
   const bites = [24, 76, 50].slice(0, n).map((x, j) =>
     `<circle cx="${x}" cy="${j === 2 ? 50 : 29}" r="${j === 2 ? 32 : 6}" fill="black"/>`).join('');
   return passenger().replace('<path', `<mask id="holes"><rect width="100" height="104" fill="white"/>${bites}</mask><g mask="url(#holes)"><path`).replace('</svg>', '</g></svg>');
+}
+
+function prop(shapes) {
+  return `<svg viewBox="0 0 100 104" fill="#ffe6a6" stroke="#172727" stroke-width="4" stroke-linejoin="round" aria-hidden="true">${shapes}</svg>`;
 }
