@@ -295,8 +295,18 @@ export const LEVELS = [
 
   { name: 'Knock knock', who: 'block', teach: 'Cracked glass',
     start: [-3, 0, 4.3, -.5], look: { wall: 0xb8d8a8, floor: 0x7ca56b, ceiling: 0xe2f1d9 },
-    air: [box(-5, 0, -6, 5, 10, 6), box(-1, 0, -10, 1, 2.6, -6)], crack: [pane(-1.25, 0, -6, 1.25, 2.85, -5.88)], hall: box(-1, 0, -10, 1, 2.6, -6), goal: box(-1, 0, -10, 1, 2.6, -8),
+    // A row of shuttered tellers and a waiting gallery. Only the old window has glass.
+    range: 95, air: [box(-22, 0, -6, 22, 10, 6), box(-1, 0, -10, 1, 2.6, -6),
+      box(-26, 4.5, -6, -22, 8.4, 6), box(22, 4.5, -6, 26, 8.4, 6), box(22, 0, -2, 56, 3.6, 2)],
+    steel: [box(-27, -.1, -6.1, -5.1, 10.1, 6.1), box(5.1, -.1, -6.1, 57, 10.1, 6.1)],
+    add: [...posts(0, 10, .35, [-8, 1], [8, 1], [-16, 1], [16, 1]), ...stairsZ(-22, -20, 5, -3, 0, 4.5),
+      ghost(-17, 0, -6, -13, 2.7, -4.7), ghost(-12, 0, -6, -8, 2.7, -4.7), ghost(8, 0, -6, 12, 2.7, -4.7),
+      ...[-16, -12, -8, 8, 12, 16].map(x => ghost(x - 1, 0, 5.44, x + 1, .5, 6))],
+    bars: [rope(-3.76, 0, -4.6, -3.64, .93, -3), rope(3.84, 0, -4.6, 3.96, .93, -3),
+      box(-22.08, 4.5, -6, -22, 5.45, -3.2), box(-22.08, 4.5, -1, -22, 5.45, 6), box(22, 4.5, -6, 22.08, 5.45, 6), box(24, 0, -2, 24.08, 3.6, 2)],
+    crack: [pane(-1.25, 0, -6, 1.25, 2.85, -5.88)], hall: box(-1, 0, -10, 1, 2.6, -6), goal: box(-1, 0, -10, 1, 2.6, -8),
     things: [{ kind: 'block', at: [1.6, .31, 1.6] }],
+    nosy: { queue: box(-18, 0, 3, -6, 3, 5.4), counters: box(-18, 0, -4.6, -7, 3, -2.2), up: box(-26, 4.5, -6, -22, 8.4, 6) },
     say: ['Thick glass. The lamps show how hard you hit it', 'Light all five and it breaks'],
     hints: ['A throw lights two lamps. A running throw lights three. Falling from the ceiling would light four. So how do you get him going even faster?', 'One door on the floor, one on the ceiling straight above it. Drop him in and he falls forever, faster every time around.', 'While he is falling, shoot the wall across from the glass, in the color of the door on the ceiling. He comes out like a cannonball. Aim a bit higher than the glass.'] },
 

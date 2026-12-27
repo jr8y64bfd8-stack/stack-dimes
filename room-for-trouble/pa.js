@@ -82,6 +82,7 @@ export const NOSY = {
   'Look up': { side: 'This gallery is the right way up.|We are looking into it.', hall: 'That hallway is closed.|It was put in back to front.', other: 'That hallway is also closed.|It matches the other one.', back: 'You are standing on the ceiling.|Please wipe your feet.' },
   'Step stool': { boot: 'Your left shoe is ready.|The right is in another station.', up: 'This is the waiting room.|Your seat will be along shortly.' },
   'Special delivery': { scales: 'Please step off the parcel scales.|We have already stamped you.', express: 'Express passengers, please wait.|Your feet went on ahead.' },
+  'Knock knock': { queue: 'All seats are taken.|Their owners are still in line.', counters: 'Window one is closed for lunch.|Window two is having the same lunch.', up: 'The line starts up here.|Please take a number downstairs.' },
 };
 // Outside she only talks to whoever is on the roof of the express. One line for each place it goes by, in case somebody asks for a tour
 export const TOUR = {

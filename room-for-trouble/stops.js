@@ -441,8 +441,24 @@ stop('Special delivery', { duck: [-8.4, 12, 7.4], cell: [d => d < 5 ? .5 : d < 1
   } });
 
 
-stop('Knock knock', { duck: [-4.6, 0, -5.6], dress: { posters: [['bell', .84]] },
-  more(r) { r.tag('closed', [0, 4.75, -6], N, 2.6, { lift: 1.25, bright: .12 }); r.tag('number', [2.75, 2, -6], N, 1.35, { lift: 1.2, bright: .15 }); r.tag('knock', [-2.5, 1.75, -6], N, 1.25, { spin: .04, lift: 1.15 }); const k = r.k; for (const x of [-3.7, 3.9]) { for (const z of [-4.6, -3]) { k.rod([x, 0, z], [x, .92, z], .03, .03, 0xc9a24a, 'metal', { sides: 10 }); k.rod([x, 0, z], [x, .03, z], .16, .13, 0xc9a24a, 'metal', { sides: 14 }); k.ball(x, .95, z, .05, 0xc9a24a, 'metal', { detail: 1 }); } k.pipe([[x, .86, -4.6], [x, .62, -3.8], [x, .86, -3]], .024, 0x8a2f3a, 'cloth', 14); } } });
+stop('Knock knock', { duck: [-4.6, 0, -5.6], cell: [d => d < 6 ? .5 : d < 22 ? 1 : 2, d => d < 3 ? .5 : 1, 1], air: [.23, .26, .23], dress: BIG,
+  more(r, L) {
+    irons(r, L, 10, [[-8, 1], [8, 1], [-16, 1], [16, 1]], { x: [-16, -8, 8, 16] });
+    corridor(r, L.air[4], -1);
+    for (const x of [-19, -13, -6.5, 6.5, 13, 19]) pendant(r, [x, 6.5, -.5], 10, { down: 6.4, k: 1.2, wide: 2.2 });
+    for (const sign of [-1, 1]) {
+      for (const z of [-4, 1, 4]) r.bulb([sign * 26, 7.2, z], sign > 0 ? W : E, { far: true });
+      for (const x of [7, 14, 19]) r.bulb([sign * x, 3.3, 6], B, { far: true });
+      r.tag('name', [sign * 11, 5, 6], B, 4); r.tag('num', [sign * 14, 5, 6], B, .95);
+    }
+    bounce(r, [[0, 5, -3], [0, 6, 4]], .95, 5);
+    for (const [x, key] of [[-17, 'till1'], [-12, 'till2'], [8, 'till3']]) kiosk(r, L.add.find(b => b.ghost && b.min[0] === x), N, key);
+    for (const x of [-16, -12, -8, 8, 12, 16]) bench(r, turned([x, 0, 5.72], { yaw: Math.PI }), 1.96);
+    r.tag('closed', [0, 4.75, -6], N, 2.6, { lift: 1.25, bright: .12 }); r.tag('number', [2.75, 2, -6], N, 1.35, { lift: 1.2, bright: .15 });
+    r.tag('knock', [-2.5, 1.75, -6], N, 1.25, { spin: .04, lift: 1.15 }); r.frame('bell', [-5.6, 1.75, -6], N, 1.15);
+    r.tag('number', [-26, 6.2, 1], E, 1.7); r.tag('number', [26, 6.2, 1], W, 1.7);
+  } });
+
 
 stop('Catapult', { duck: [-4.5, 7.06, -8.5], dress: { posters: [['bag', .84]], names: 1, bulbs: 6 },
   more(r) { r.tag('bagg', [-5, 1.55, -2.4], E, 2.1, { lift: 1.2 }); r.tag('max', [-2.4, 1.6, -5.5], N, 1.5, { lift: 1.2 }); r.tag('stand', [2.6, 1.6, -5.5], N, 1.25, { spin: -.04, lift: 1.1 }); const k = r.k; // they went up. They stayed up
