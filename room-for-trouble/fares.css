@@ -18,3 +18,5 @@
 #stub.slap.left svg:last-child{scale:-1 1}
 #stub.slap svg:last-child{opacity:.86;transform:rotate(-13deg)}
 @keyframes swat{0%{transform:scale(.4)}14%{transform:scale(1.34)}29%,68%{transform:rotate(14deg)}100%{transform:translateY(120%) rotate(60deg);opacity:0}}
+#stub.toast .fare{transform:translateY(-23%);animation:toastFare 1.4s both}
+@keyframes toastFare{0%,23%{transform:translateY(34%) scale(.55)}44%{transform:translateY(-61%) rotate(12deg)}72%,100%{transform:translateY(-23%)}}

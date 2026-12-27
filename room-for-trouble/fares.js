@@ -66,6 +66,10 @@ export function inspector(el) {
       return n;
     };
     switch (e.k) {
+      case 'ouch':
+        scene = ['toast', passenger().replace('#ffe6a6', '#e69549') +
+          prop('<path d="M2 98V70Q2 64 9 64H90Q97 64 97 70V98Z" fill="#7cc4bc"/><path d="M8 99H92M12 71H86M98 77H107V66"/><circle cx="82" cy="84" r="6" fill="#e94c29"/>')];
+        break;
       case 'slapped':
         if (!s.out && !e.who) scene = [count() % 2 ? 'slap' : 'slap left', passenger(true) +
           prop('<path fill="#ed623d" d="M22 70L4 42Q1 30 13 34L23 45V12Q30 3 37 12V35V3Q44-6 51 3V35V8Q58-1 65 9V39V20Q73 12 79 23V55Q76 77 62 81L62 91H30V81Z"/><path fill="none" stroke="#fff1be" d="M33 50Q50 61 66 47"/>')];
