@@ -1,6 +1,6 @@
 // Can anybody lose their progress? A pretend phone gets damaged saves, half-written saves, full storage and two tabs at once.
 import assert from 'node:assert/strict';
-import { openSaves, KEYS, mendWorld } from '../saves.js';
+import { openSaves, KEYS, mendSet, mendWorld } from '../saves.js';
 import * as S from '../sim.js'; import * as W from '../world.js'; import { LEVELS } from '../levels.js';
 import { suite, dice } from './kit.mjs';
 const { test, end } = suite();
@@ -61,4 +61,12 @@ test('a block you moved stays where you put him, even if the game closes while y
 });
 test('a spot in the middle of nowhere is ignored', () => { for (const at of [[0, -30, 0], [0, 200, 0], [899, 5, 1], [0, .1, 32, 4], 'here', null, [NaN, 1, 1]]) { const s = W.begin(S.newState(W.WORLD), { moved: { Pip: at, Nobody: [1, 1, 1] } }), b = s.bodies.find(b => b.it?.lost?.name === 'Pip'); assert.deepEqual(b.c, b.home, text(at)); } });
 test('a block that is already hopping to his seat counts', () => { const s = W.begin(S.newState(W.WORLD)), b = s.bodies.find(b => b.it?.lost?.name === 'Pip'); b.c = [0, .5, 4]; for (let i = 0; i < 400 && !b.ride; i++) S.step(s, {}, 1 / 120); assert(b.ride, 'never lifted off'); assert.deepEqual(W.keep(s).home, ['Pip']); });
+test('a softer voice on first play and one upgrade for old phones', () => {
+  const read = d => mendSet(d, { ...fresh, voice: .4 }, look);
+  assert.equal(read({}).voice, .4);
+  const updated = read({ voice: .85 });
+  assert.equal(updated.voice, .4);
+  for (const voice of [0, .25, .95]) assert.equal(read({ voice }).voice, voice);
+  assert.equal(read({ ...updated, voice: .85 }).voice, .85);
+});
 end();

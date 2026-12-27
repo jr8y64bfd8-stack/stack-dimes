@@ -37,7 +37,7 @@ const { T } = S, $ = id => document.getElementById(id), COLOR = DOOR;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const memory = openSaves(() => localStorage, {
   rooms: LEVELS.map(l => l.name),
-  fresh: { sens: 1, boost: true, tapWall: false, doris: true, voice: .85, muteVoice: false, subtitles: false, vol: .6, music: .6, track: 'shuffle', left: false, floaty: true, flip: null, steer: null, sway: null, gear: null },
+  fresh: { sens: 1, boost: true, tapWall: false, doris: true, voice: .4, muteVoice: false, subtitles: false, vol: .6, music: .6, track: 'shuffle', left: false, floaty: true, flip: null, steer: null, sway: null, gear: null },
   look: { guns: GUNS.map(g => g.id), looks: LOOKS.map(l => l.id), paints: PAINT.length, skins: SKIN.length, tracks: TRACKS.map(t => t.id) }
 });
 const { set, saved } = memory, save = () => memory.save(), moves = k => set[k] ?? !calm.matches;

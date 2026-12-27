@@ -62,6 +62,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-27, Codex lowered voice volume from 85% to 40% on first play and once for saves at the old default. Other saved levels stay put. Voice casting pending, separate private copy unchanged.
 - 2026-12-27, Codex added spoken announcements and character dialogue to `codex/room-for-trouble-big`. Open Settings → Hear Doris. First entries 1–15 use recordings, other lines use device speech. Check voice changes, mute and captions in iPhone Safari. Separate private copy unchanged.
 - 2026-12-27, Codex added ticket 002, new painted doors and big halls 16–25 on `codex/room-for-trouble-big` only. Finish both seeds, browser and shortcut checks, then test phone frame rate and ticket visibility in both orientations. See `docs/audits/2026-12-27-codex-room-for-trouble-funny.md`.
 - 2026-12-26, Claude: Stops 6 to 15 of Room for Trouble are big halls now, like 1 to 5, with the puzzles unchanged. New: `clutter.js`, steel plates on the big walls, wooden fences Gertie jumps over. The rules tests pass, the page tests haven't been run on it yet. Stops 16 to 25 are next: `room-for-trouble/BIG.md` says how, what has to stay in each room and how to check it. Claude is back on Thursday, December 31, so it's free for whoever goes on with it.

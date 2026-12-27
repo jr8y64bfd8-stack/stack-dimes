@@ -89,6 +89,11 @@ export const merge = (mine, theirs) => {
 export const MOTION = ['flip', 'steer', 'sway'];
 export function mendSet(d, fresh, look, bad = () => {}) {
   const out = { ...fresh, ...d };
+  // Older settings saved the loud default even when nobody touched the slider.
+  if ("voice" in fresh) {
+    if (!d.voiceMix && d.voice === .85) out.voice = fresh.voice;
+    out.voiceMix = 1;
+  }
   if (d.snd === false) out.vol = 0; delete out.snd; // the old on and off switch
   delete out.tap; // so is this one. Touching a wall used to shoot unless you turned it off, now it doesn't unless you turn it on (tapWall)
   for (const [k, lo, hi] of [['sens', .4, 3], ['vol', 0, 1], ['music', 0, 1], ...('voice' in fresh ? [['voice', 0, 1]] : [])]) if (!inside(out[k], lo, hi)) { bad(); out[k] = fresh[k]; }
