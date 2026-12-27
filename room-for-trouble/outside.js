@@ -40,7 +40,23 @@ export function makeOutside(W, st, talk = () => 0) {
       const o = s.out, e = s.p.e; ding += dt; blink -= dt; if (blink < 0) blink = 2.5 + Math.random() * 4;
       air.forEach((m, i) => { m.visible = !o.pops.has(i); if (m.visible) { m.position.set(m.at[0] + Math.sin(t * .5 + i * 1.7) * .18, m.at[1] + Math.sin(t * .9 + i * 2.3) * .22, m.at[2]); m.rotation.set(Math.sin(t * .7 + i) * .07, i, Math.sin(t * .8 + i * 3) * .07); } });
       for (const m of rings) { const run = o.run?.h === m.h ? o.run : null, next = run ? run.i === m.i : m.i === 0, done = run && m.i < run.i; dye(m, done ? 0x9be36a : next ? 0xffd23f : o.feats.has(m.h === W.hoops[0] ? 'jump' : 'well') ? 0x8fd8c4 : 0x9fb8ff); const k = 1 + (next ? Math.sin(t * 6) * .05 + .03 : 0); m.scale.set(k, k, next ? 1.5 : 1); }
-      const d = S.norm(S.sub(e, BIG.c)), up = Math.max(-1, Math.min(1, d[1] * 1.6)), lid = blink < .16 ? 1 : 0; eyes.forEach((m, i) => { m.position.x += ((i ? 1 : -1) * .1 * Z + d[0] * .055 * Z - m.position.x) * Math.min(1, dt * 4); m.position.y += (.05 * Z + up * .035 * Z - m.position.y) * Math.min(1, dt * 4); m.scale.y = lid ? .12 : 1; }); lids.forEach((m, i) => { m.position.y = .125 * Z + up * .02 * Z; m.rotation.z = (i ? -1 : 1) * (up > .8 ? -.12 : .06); });
+      // Call is for the little blocks. It takes the big one a beat to check
+      // whether you meant him. His other eye gets the message half a beat later.
+      const d = S.norm(S.sub(e, BIG.c)), up = Math.max(-1, Math.min(1, d[1] * 1.6));
+      const heard = 7.5 - o.call, listening = heard >= .43 && heard < 2.1;
+      for (let i = 0; i < 2; i++) {
+        const eye = eyes[i], brow = lids[i], side = i ? 1 : -1;
+        const glance = listening && heard >= .43 + i * .36 && heard < 1.56;
+        const shut = listening ? heard >= 1.56 && heard < 1.72 : blink < .16;
+        const ease = Math.min(1, dt * (listening ? 16 : 4));
+        const x = glance ? side * .043 : side * .1 + d[0] * .055;
+        const y = glance ? .041 : .05 + up * .035;
+        eye.position.x += (x * Z - eye.position.x) * ease;
+        eye.position.y += (y * Z - eye.position.y) * ease;
+        eye.scale.y = shut ? .12 : glance ? 1.28 : 1;
+        brow.position.y = (glance ? .155 : .125 + up * .02) * Z;
+        brow.rotation.z = side * (glance ? -.32 : up > .8 ? -.12 : .06);
+      }
       const a = t * .021, R = 185, P = b => [Math.cos(b) * R + 10, 34 + Math.sin(b * 2.3) * 26, Math.sin(b) * R - 70], p0 = P(a), p1 = P(a + .02); whale.position.set(...p0); v.set(...p1); M.lookAt(v, whale.position, V.set(0, 1, 0)); whale.quaternion.setFromRotationMatrix(M); spine.forEach((n, i) => { if (i) { n.rotation.x = Math.sin(t * .85 - i * .55) * .035 * i; n.rotation.y = -.03; } }); fins.forEach((f, i) => { f.rotation.z = (i ? 1 : -1) * (Math.sin(t * .85 + .6) * .3 - .12); }); fluke.forEach(f => { f.rotation.x = Math.sin(t * .85 - 4.2) * .3; });
       whale.updateMatrixWorld(true); for (const k of spots) { k.w ??= k.m.position.clone(); k.m.position.copy(k.w).applyMatrix4(k.on.matrixWorld); k.on.getWorldQuaternion(k.m.quaternion); }
       const show = Math.min(1, o.call * 1.4, (7.5 - o.call) * 2.5); let n = 0; if (o.call > 0) for (const b of lostOnes(s)) if (!b.homed && !b.ride && !b.held) { const w = .9 + Math.sin(t * 5 + n) * .1, far = S.len(S.sub(b.c, e)); M.makeScale(w + far * .013, 170, w + far * .013).setPosition(b.c[0], b.c[1] + .4, b.c[2]); beams.setMatrixAt(n++, M); } beams.count = n; if (n) beams.instanceMatrix.needsUpdate = true; beamMat.opacity = .5 * show;
