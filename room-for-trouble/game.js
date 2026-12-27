@@ -27,7 +27,7 @@ import { GOALS, again, bankRun, card, count, goalText, starsAt, total } from './
 import { Hands } from './hands.js';
 import { Coach, STEPS } from './coach.js';
 import { makeSpeech } from './speech.js';
-import { recordings } from './recordings.js';
+import { recordings, sample } from './recordings.js';
 import { Announcer } from './pa.js';
 import { Guide, homePortal, COLORS } from './guide.js';
 const OUT = 'out'; // the room number for outside
@@ -774,7 +774,7 @@ function voiceControls() {
 $('hearDoris').onclick = () => {
   wake();
   speech.prime();
-  speech.play(recordings.keys().next().value.split('|'), {
+  speech.play(sample.split('|'), {
     pa: true, fallback: () => { $('hearDoris').textContent = 'Voice unavailable'; }
   });
 };

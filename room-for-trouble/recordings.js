@@ -1,4 +1,5 @@
 // Match the exact script so edits never play a stale line. Beat is the second sentence onset.
+export const sample = 'Your arrival was considerably earlier than anticipated.|Your luggage is still upstairs.';
 export const recordings = new Map([
   ["The elevator is out of order.|You may have noticed.", { file: "./announcements/1.mp3", beat: 3.03 }],
   ["This platform was installed upside down.|Kevin has been told.", { file: "./announcements/2.mp3", beat: 3.38 }],
@@ -15,4 +16,5 @@ export const recordings = new Map([
   ["Chewing gum costs this city millions.|So now we use it.", { file: "./announcements/13.mp3", beat: 3.58 }],
   ["This is an airport now.|We do not want to talk about it.", { file: "./announcements/14.mp3", beat: 3.58 }],
   ["Your connection is around the corner.|At speed.", { file: "./announcements/15.mp3", beat: 3.58 }],
+  [sample, { file: "./announcements/luggage.mp3", beat: 3.8 }],
 ]);

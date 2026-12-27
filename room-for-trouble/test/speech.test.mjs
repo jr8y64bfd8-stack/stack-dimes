@@ -5,7 +5,7 @@ import { recordings } from '../recordings.js';
 import { LINES } from '../pa.js';
 
 for (const [text, { file, beat }] of recordings) {
-  assert(Object.values(LINES.enter).some(([first]) => first === text));
+  assert(LINES.drop.includes(text) || Object.values(LINES.enter).some(([first]) => first === text));
   assert(readFileSync(new URL('../' + file, import.meta.url)).length > 10000);
   assert(beat > 0);
 }

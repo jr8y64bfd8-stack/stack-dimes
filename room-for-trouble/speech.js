@@ -1,3 +1,4 @@
+import { platform } from './platform.js';
 // One voice at a time. A new announcement preempts chatter, never the reverse.
 export function makeSpeech(sound, settings, clips = new Map(), host = globalThis) {
   let current, primed = false;
@@ -75,18 +76,15 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
     }).then(data => ac.decodeAudioData(data)).then(buffer => {
       if (current !== job) return;
       if (ac.state !== 'running') return speak(0);
-      const source = ac.createBufferSource(), gain = ac.createGain();
-      const low = ac.createBiquadFilter(), high = ac.createBiquadFilter();
-      low.type = 'lowpass'; low.frequency.value = 5400;
-      high.type = 'highpass'; high.frequency.value = 230;
-      gain.gain.value = volume();
+      const source = ac.createBufferSource();
       source.buffer = buffer;
-      source.connect(high).connect(low).connect(gain).connect(ac.destination);
-      source.onended = () => finish(false);
-      source.start();
-      job.source = source;
+      source.onended = () => {
+        if (current !== job) return;
+        later(() => { job.source = null; finish(false); }, 350);
+      };
+      job.source = platform(ac, source, volume());
       part?.(0);
-      later(() => part?.(1), clip.beat * 1000);
+      later(() => part?.(1), (clip.beat + job.source.lead) * 1000);
     }).catch(() => { if (current === job) speak(0); });
     return true;
   }
