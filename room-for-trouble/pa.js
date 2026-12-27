@@ -64,6 +64,7 @@ export const LINES = {
 export const NOSY = {
   'Keep an eye on him': { guard: 'Please let the cameras sleep.|They had to watch a whole night.', screens: 'You are on camera three.|Wave if you can see which one that is.', up: 'This bed is for the night watch.|The watch is on the pillow.' },
   'Return to sender': { hammer: 'The hammer is for public use.|Bring forty friends.', prize: 'First prize is a smaller hammer.|You can actually lift this one.', up: 'Nobody has rung the big bell yet.|Please keep a safe distance from Tuesday.' },
+  'Moving day': { parcel: 'The station is packed and ready.|Please sign for the station.', window: 'We left the tunnel for you.|It would not fit in the box.', office: 'This office handles forwarding addresses.|Our own is somewhere in space.' },
   'Batter up': { ball: 'We asked for a bigger ball.|We should have said when to stop.', crowd: 'Thank you for attending.|You have doubled the crowd.', up: 'That seat is out of range.|We have never found the one beside it.' },
   'Definitely a Block': { claim: 'The small umbrella has been claimed.|Its mother came for it.', back: 'You found Lost Property.|We have been looking for it since June.', tunnel: 'Please describe the tunnel you lost.|Yes. That sounds like ours.' },
   'Mind the gap': {

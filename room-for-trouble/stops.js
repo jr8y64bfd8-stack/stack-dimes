@@ -623,8 +623,23 @@ stop('Return to sender', { duck: [4.4, 12.4, -5.5], cell: terminalCell, air: [.2
     r.sign('strike', [0, 4.1, 3.1], N, 2.4, 17); r.tag('meter', [1.68, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); r.tag('meter', [-1.62, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); // and a bell, right where he's going
     r.movers.push((g, shape) => { const p = new THREE.Group(); p.position.set(0, 14.6, -5.7); g.add(p); shape(kit(k => { k.rod([0, 0, 0], [0, -.12, 0], .02, .02, IRON, 'dark', { sides: 6 }); k.ball(0, -.34, 0, .3, 0xe8b53a, 'metal', { sy: .8, detail: 2 }); k.rod([0, -.36, 0], [0, -.52, 0], .3, .4, 0xe8b53a, 'metal', { sides: 24 }); k.ball(0, -.58, 0, .07, 0x8a5a2c, 'metal', { detail: 1 }); }), p, [0, 14.2, -5]); let a = 0, v = 0, hit = false; const live = (s, t, dt) => { if (hit) { hit = false; v += 6; s.events.push({ k: 'ding' }); } v += (-a * 40 - v * 1.1) * dt; a += v * dt; p.rotation.z = a; }; live.poke = e => { if (e.k === 'padon') hit = true; }; return live; }); } });
 
-stop('Moving day', { duck: null, dress: { posters: [['rent', 1.1]], names: 1, number: true },
-  more(r, L, d) { r.sign('lastStop', [0, 7.4, -1.5], N, 2.8, 10); r.tag('bye', [-4.4, 1.9, -5], N, 1.8, { bright: .4 }); { const f = d.find(2.2, 2.2 / RATIO('view'), { y: [1.6, 3], near: [2, 2.4, 6] }); if (f) r.tag('view', f.p, f.n, 2.2, { bright: .4 }); } const k = r.k, box = (x, y, z, s, key, a = 0, c = 0xc99a5b) => { k.box(x, y + s * .4, z, s, s * .8, s * .8, c, 'cloth', { b: .02, ry: a }); k.box(x, y + s * .803, z, s * .16, .006, s * .8, 0xdccf9a, 'shell', { ry: a }); const m = new THREE.Matrix4().makeRotationY(a).setPosition(x, y + s * .42, z); r.card(key, m, s * .86, s * .86 / RATIO(key), STAY, { z: s * .405, lift: 1.05 }); };
+stop('Moving day', { duck: null, cell: terminalCell, air: [.22, .22, .27], dress: BIG,
+  more(r, L) {
+    irons(r, L, 14, [[17, -7], [17, 8], [37, -7], [37, 8]], { x: [17, 37], z: [-7, 8], X: 13, X1: 41, Z: -10, Z1: 12 });
+    for (const x of [16, 27, 38]) for (const z of [-5, 5]) pendant(r, [x, 9, z], 14, { reach: 7, down: 9, size: 1.5 });
+    for (const x of [16, 27, 38]) r.bulb([x, 6.7, -14], N, { far: true });
+    corridor(r, L.air[7]); bounce(r, [[-3, 5, 1], [3, 5, 1], [9, 2, -3], [9, 2, 4], [10, 2, .4]]);
+    r.bulb([-6, 2.5, -1], E); r.bulb([3, 3.1, -5], N);
+    r.tag('name', [27, 10.7, -10], N, 7); r.tag('num', [32, 10.7, -10], N, 1.3);
+    r.frame('rent', [13, 2.3, 6], E, 1.8);
+    r.tag('view', [3, 2.4, 6], B, 2.2, { bright: .4 });
+    r.sign('lastStop', [0, 7.4, -1.5], N, 2.8, 10); r.tag('bye', [-4.4, 1.9, -5], N, 1.8, { bright: .4 }); const k = r.k, box = (x, y, z, s, key, a = 0, c = 0xc99a5b) => { k.box(x, y + s * .4, z, s, s * .8, s * .8, c, 'cloth', { b: .02, ry: a }); k.box(x, y + s * .803, z, s * .16, .006, s * .8, 0xdccf9a, 'shell', { ry: a }); const m = new THREE.Matrix4().makeRotationY(a).setPosition(x, y + s * .42, z); r.card(key, m, s * .86, s * .86 / RATIO(key), STAY, { z: s * .405, lift: 1.05 }); };
     box(4.4, 0, -4.4, .95, 'bx1', .1); box(5.35, 0, -4.45, .8, 'bx6', -.15, 0xb98a4e); box(4.75, .76, -4.5, .74, 'bx7', -.1, 0xd6aa6c); box(-5.5, 0, -4.4, .8, 'bx3', .2); box(-4.75, 0, -4.5, .62, 'bx2', -.2, 0xd6aa6c); box(-5.4, .64, -4.45, .66, 'bx8', .05, 0xb98a4e); box(2.2, 0, 5.5, .8, 'bx5', Math.PI + .2); box(3.15, 0, 5.45, .9, 'bx4', Math.PI - .1, 0xb98a4e);
+    // The last parcel is an entire station, complete with the route plate.
+    k.box(27, 3.2, 9.4, 8, 6.4, 4.8, 0xb38852, 'cloth', { b: .045 });
+    k.box(27, 6.41, 9.4, .9, .02, 4.8, 0xefdaa1, 'shell');
+    for (const x of [24, 30]) k.box(x, 3.2, 9.4, .2, 6.44, 4.84, 0x204239, 'cloth');
+    r.card('name', new THREE.Matrix4().makeRotationY(Math.PI).setPosition(27, 3, 6.98), 5.3, 5.3 / RATIO('name'), STAY);
+    box(35, 0, 9.8, 2, 'bx6', Math.PI);
     // Gus has a seat. By the window. And look who's driving
     const H = L.hall; r.movers.push(gus([.62, .5, H.min[2] + .42], { first: 'last1', wait: 'last2', bye: 'last3', near: 7 }), captain([-1.55, 1.02, H.min[2] + .32])); } });
