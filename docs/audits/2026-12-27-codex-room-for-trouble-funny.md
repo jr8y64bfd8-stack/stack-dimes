@@ -46,3 +46,11 @@ Ranks 1–12 are in the branch. Stops 16–25 gained shoe repair, parcel scales,
 The first build of Moving day let freight interrupt the impostor's return route. The stacks moved and both focused reruns passed (60 and 67 walks). The wet floor also caused six extra reflection views on entry. Using dry floors in the ten new halls brought the sampled entrances and prop views down to at most 45 draws and 39,104 triangles in portrait and landscape Chromium. These are camera samples with warmup skipped. Measure frame rate on the phone separately.
 
 Shortcut searches reported none in 120 attempts each for 16–19 and 21–23. Finish 20, 24 and 25 and rerun against the final revision. The three checkpoint suites are incomplete. Repeat the default rules, second seed and browser suites, including WebKit. Check stop 13's luck threshold with the full sample. Check ticket visibility during movement, pause in flight, doorway contrast and free roam frame rate on the phone.
+
+## Spoken dialogue
+
+Open Settings and tap Hear Doris. The voice slider, mute switch and subtitles use the existing settings save. Sounds at zero also silences voices. The Announcements switch disables Doris separately.
+
+The first entrance at stops 1–15 uses original generated speech, loaded one clip at a time. The other entrances, reactions, hints, free roam tour and character dialogue use device speech. Voice and pronunciation depend on the browser. The game shows text when muted or speech fails. When voices compete, Doris takes priority and the other line can still appear in a bubble.
+
+Run `node test/speech.test.mjs` and `node test/voicepage.mjs`. On a phone, check a cold start, pause during an announcement, rotation and resuming after locking the screen. Check the switch between recorded and system speech.

@@ -91,7 +91,7 @@ export function mendSet(d, fresh, look, bad = () => {}) {
   const out = { ...fresh, ...d };
   if (d.snd === false) out.vol = 0; delete out.snd; // the old on and off switch
   delete out.tap; // so is this one. Touching a wall used to shoot unless you turned it off, now it doesn't unless you turn it on (tapWall)
-  for (const [k, lo, hi] of [['sens', .4, 3], ['vol', 0, 1], ['music', 0, 1]]) if (!inside(out[k], lo, hi)) { bad(); out[k] = fresh[k]; }
+  for (const [k, lo, hi] of [['sens', .4, 3], ['vol', 0, 1], ['music', 0, 1], ...('voice' in fresh ? [['voice', 0, 1]] : [])]) if (!inside(out[k], lo, hi)) { bad(); out[k] = fresh[k]; }
   for (const k in fresh) if (typeof fresh[k] === 'boolean' && typeof out[k] !== 'boolean') { bad(); out[k] = fresh[k]; }
   for (const k of MOTION) if (out[k] !== null && typeof out[k] !== 'boolean') { if (out[k] !== undefined) bad(); out[k] = null; }
   if (out.track !== 'shuffle' && !look.tracks.includes(out.track)) { if (d.track !== undefined) bad(); out.track = 'shuffle'; }

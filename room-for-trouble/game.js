@@ -26,6 +26,8 @@ import { openSaves, MOTION } from './saves.js';
 import { GOALS, again, bankRun, card, count, goalText, starsAt, total } from './stars.js';
 import { Hands } from './hands.js';
 import { Coach, STEPS } from './coach.js';
+import { makeSpeech } from './speech.js';
+import { recordings } from './recordings.js';
 import { Announcer } from './pa.js';
 import { Guide, homePortal, COLORS } from './guide.js';
 const OUT = 'out'; // the room number for outside
@@ -35,7 +37,7 @@ const { T } = S, $ = id => document.getElementById(id), COLOR = DOOR;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const memory = openSaves(() => localStorage, {
   rooms: LEVELS.map(l => l.name),
-  fresh: { sens: 1, boost: true, tapWall: false, doris: true, vol: .6, music: .6, track: 'shuffle', left: false, floaty: true, flip: null, steer: null, sway: null, gear: null },
+  fresh: { sens: 1, boost: true, tapWall: false, doris: true, voice: .85, muteVoice: false, subtitles: false, vol: .6, music: .6, track: 'shuffle', left: false, floaty: true, flip: null, steer: null, sway: null, gear: null },
   look: { guns: GUNS.map(g => g.id), looks: LOOKS.map(l => l.id), paints: PAINT.length, skins: SKIN.length, tracks: TRACKS.map(t => t.id) }
 });
 const { set, saved } = memory, save = () => memory.save(), moves = k => set[k] ?? !calm.matches;
@@ -467,9 +469,9 @@ function draw() {
 }
 
 // ---------- sound ----------
-const snd = makeSound(); snd.volume(set.vol); snd.music(set.music);
+const snd = makeSound(), speech = makeSpeech(snd, set, recordings); snd.volume(set.vol); snd.music(set.music);
 // another app, a call, the lock screen: put everything away and stop the clock, so you don't come back in the middle of a fall
-document.addEventListener('visibilitychange', () => { snd.rest(document.hidden); if (!document.hidden) return; if (trial) return trial.stop(); if (playing && !s.won) pause(); else { bank(); save(); } });
+document.addEventListener('visibilitychange', () => { snd.rest(document.hidden); if (!document.hidden) return; speech.stop(); if (trial) return trial.stop(); if (playing && !s.won) pause(); else { bank(); save(); } });
 const wake = () => snd.wake(); for (const k of ['click', 'touchend']) addEventListener(k, wake, { capture: true, passive: true });
 let shout = '', shoutT = 0, stepped = 0, wide = false; // wide: the door is open
 const pick = a => a[Math.random() * a.length | 0], quiet = {};
@@ -478,7 +480,11 @@ function say(who, mood, force, body, n) {
   const now = s.time, box = SAY[who], found = mood === 'grab' && body?.it?.lost && !body.met; if (!box || !box[mood] || (!force && !found && now < (quiet[who] || 0))) return;
   quiet[who] = now + 2.4; if (found) body.met = true; const text = found ? body.it.lost.found : n >= 0 ? box[mood][n % box[mood].length] : pick(box[mood]), old = bubbles.find(b => b.who === who && (!body || !b.body || b.body === body)); if (old) { old.el.remove(); bubbles.splice(bubbles.indexOf(old), 1); }
   const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny', phone: 'Phone', duck: 'The small duck', kevin: 'Kevin', righty: 'Righty' }[who] || GOOFS.find(g => g.id === who)?.name; el.lastChild.textContent = text; $('talk').append(el);
-  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118, phone: 344, duck: 392, kevin: 92, ...VOICE }[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34);
+  bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035); const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118, phone: 344, duck: 392, kevin: 92, ...VOICE }[who]; if (playing && !set.subtitles && !doris.now) el.hidden = true;
+  if (playing && !doris.now) speech.play([text], {
+    pitch: Math.max(.65, Math.min(1.55, (hz || 180) / 180)),
+    fallback: () => { el.hidden = false; }
+  });
 }
 const VOICE = { nub: 150, lefty: 226, righty: 262, detour: 132, crumbs: 318, plunk: 98, moe: 184, hugs: 162, gil: 300, spooks: 246, pete: 206, pail: 276, floatie: 236 };
 const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there are more goats outside
@@ -664,7 +670,7 @@ addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', ()
 // ---------- screens ----------
 const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats'], hudEl = document.querySelector('.hud');
 const show = id => {
-  if (id) snd.hush(); $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
+  if (id) { snd.hush(); if (id !== 'win') resetSpeech(); } $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
   if (id) aimDoor.visible = false; document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
   handsOff(); keys.clear(); if (id === 'rooms') tiles(); if (id === 'start' || id === 'menu') { base = id; sumUp(); } if (id === 'settings') { snd.warm(); nameTrack(); }
   for (const w of document.querySelectorAll('.warn')) w.hidden = memory.ok; const h = $(id).querySelector('h1'); $('veil').setAttribute('aria-label', h.textContent); h.tabIndex = -1; h.focus({ preventScroll: true }); $('veil').scrollTop = 0; // a screen reader starts at the top of the card
@@ -672,7 +678,7 @@ const show = id => {
 const sumUp = () => { const n = total(NAMES, saved); for (const k of ['roomsBtn', 'roomsBtn2']) $(k).innerHTML = 'All stops' + (n ? ` <small>${n} ${star(true)}</small>` : ''); };
 let base = 'start'; // the screen that Back goes back to
 let below = 0; // the first card shows the stop from where you'd stand, and not the shaft you're about to fall out of
-const go = () => { wake(); if (below) { s.p.e[1] += below; below = 0; } show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
+const go = () => { wake(); speech.prime(); if (below) { s.p.e[1] += below; below = 0; } show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
 const pause = () => { flightNotice(s.p); const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; goals($('mGoal')); $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; $('teach').hidden = out || !STEPS[S.LV.name] || !!coach.list; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
 // what you've done outside, and what's left to do
 let folksUp = false; function feats() {
@@ -685,7 +691,7 @@ let told = 0;
 const bank = () => { if (trial) return; if (room === OUT && s.out) saved.world = keep(s); }; // put away what's been done outside
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
-function load(n) { // walk into a room, or outside
+function load(n) { resetSpeech(); // walk into a room, or outside
   ticket.start(null);
   bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
@@ -760,7 +766,26 @@ for (const k of MOTION) $(k).onchange = e => { set[k] = e.target.checked; motion
 const howTo = () => { $('how').textContent = `${set.left ? 'Right thumb walks, left thumb looks.' : 'Left thumb walks, right thumb looks.'}${set.tapWall ? ' A tap on a wall shoots.' : ''}`; };
 const side = () => { document.body.classList.toggle('left', set.left); howTo(); if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = e.target.checked; side(); save(); }; side();
 $('sens').oninput = e => { sens(+e.target.value); save(); }; $('tapWall').onchange = e => { set.tapWall = hands.touch = coach.tap = e.target.checked; howTo(); save(); };
-$('vol').value = set.vol; $('vol').oninput = e => { set.vol = +e.target.value; snd.volume(set.vol); save(); }; $('vol').onchange = () => { wake(); snd.play('launch', 0, set.gear.gun); setTimeout(() => snd.play('shoot', 0), 160); };
+function voiceControls() {
+  speech.stop();
+  $('hearDoris').disabled = set.muteVoice || !set.vol || !set.voice;
+  $('hearDoris').textContent = $('hearDoris').disabled ? 'Voices muted' : 'Hear Doris';
+}
+$('hearDoris').onclick = () => {
+  wake();
+  speech.prime();
+  speech.play(recordings.keys().next().value.split('|'), {
+    pa: true, fallback: () => { $('hearDoris').textContent = 'Voice unavailable'; }
+  });
+};
+voiceControls();
+$('voice').value = set.voice;
+$('voice').oninput = e => { set.voice = +e.target.value; voiceControls(); save(); };
+for (const key of ['muteVoice', 'subtitles']) {
+  $(key).checked = set[key];
+  $(key).onchange = e => { set[key] = e.target.checked; voiceControls(); save(); };
+}
+$('vol').value = set.vol; $('vol').oninput = e => { set.vol = +e.target.value; snd.volume(set.vol); voiceControls(); save(); }; $('vol').onchange = () => { wake(); snd.play('launch', 0, set.gear.gun); setTimeout(() => snd.play('shoot', 0), 160); };
 $('mus').value = set.music; $('mus').oninput = e => { set.music = +e.target.value; wake(); snd.music(set.music); nameTrack(); save(); };
 
 // what you hear while nothing happens: drips, trains and rats at the stops, music outside and only there.
@@ -806,11 +831,47 @@ function showCoach(dt) {
   if ((aimT -= dt) <= 0) { aimT = .15; let spot = null; onIt = false; if (by && n?.do === 'door') { hands.next = n.which; onIt = coach.fits(S.aim(s, n.which, s.p.e, S.forward(s)).spot); } if (n?.do === 'door' && n.at) { const d = S.sub(n.at, s.p.e), a = S.aim(s, hands.next, s.p.e, S.norm(d)); if (a.spot && S.len(S.sub(a.spot.c, n.at)) < 1.4) spot = a.spot; } aimDoor.visible = !!spot; if (spot) { basis(spot, 1, aimDoor.matrix); aimDoor.material.color.setHex(COLOR[hands.next]); } } if (aimDoor.visible) aimDoor.material.opacity = .55 + .4 * Math.sin(time.value * 5);
 }
 $('skip').onclick = () => { wake(); taught(); aimDoor.visible = false; };
-// Doris, on her sign
-let dorisAt = '', dorisPart = 0; function showDoris() {
+// Hold the current announcement until the audio finishes. If the device
+// declines speech, put the original readable timing back immediately.
+let dorisAt = '', spoken = null;
+function resetSpeech() {
+  speech.stop();
+  spoken = null;
+  dorisAt = '';
+  $('pa').classList.remove('on');
+}
+function showDoris() {
+  const line = doris.on && doris.now;
+  if (!line) {
+    if (spoken) resetSpeech();
+    return;
+  }
+  if (line !== spoken) {
+    spoken = line;
+    layT = 1;
+    snd.play('pa');
+    const H = line.halves;
+    line.original ??= { T: line.T, at: H.map(h => h.at) };
+    line.t = .001;
+    line.T = Infinity;
+    H.forEach((h, i) => h.at = i ? Infinity : 0);
+    line.captions = set.subtitles;
+    speech.play(H.map(h => h.text), {
+      pa: true,
+      part: i => { if (i) H[i].at = line.t; },
+      fallback: () => {
+        line.captions = true;
+        line.t = .001;
+        H.forEach((h, i) => h.at = line.original.at[i]);
+        line.T = line.original.T;
+      },
+      done: () => { if (!Number.isFinite(line.T)) line.T = line.t + .6; }
+    });
+  }
+  if (!line.captions) { $('pa').classList.remove('on'); dorisAt = ''; return; }
   if (layT && dorisAt) { layT = 0; const under = !$('coach').hidden ? $('coach') : hintNow ? $('hint') : null; $('pa').style.top = Math.max(vh > 500 ? 70 : 14, under ? under.getBoundingClientRect().bottom + 13 : 0) + 'px'; } // (under whatever else is up there)
-  const t = doris.text, el = $('pa'), k = doris.part; if (t === dorisAt) return; dorisAt = t; el.classList.toggle('on', !!t); if (!t) { dorisPart = 0; return; } const H = doris.now.halves, n = doris.now; H.forEach((h, i) => { const o = el.children[Math.min(i, 1) + 1], w = n.t < h.at ? '' : h.text.slice(0, Math.ceil((n.t - h.at) * 46)); o.textContent = i > 1 ? H[1].text + (w ? ' ' + w : '') : w; }); if (H.length < 2) el.children[2].textContent = '';
-  if (k !== dorisPart) { if (!dorisPart) { snd.play('pa'); layT = 1; } dorisPart = k; const say = H[k - 1].text; setTimeout(() => snd.talk(say, 232, .17, true), k === 1 ? 420 : 0); }
+  const t = doris.text, el = $('pa'); if (t === dorisAt) return; dorisAt = t; el.classList.toggle('on', !!t); if (!t) return; const H = doris.now.halves, n = doris.now; H.forEach((h, i) => { const o = el.children[Math.min(i, 1) + 1], w = n.t < h.at ? '' : h.text.slice(0, Math.ceil((n.t - h.at) * 46)); o.textContent = i > 1 ? H[1].text + (w ? ' ' + w : '') : w; }); if (H.length < 2) el.children[2].textContent = '';
+
 }
 // outside: which way home is, while you're carrying somebody. On the screen if you can see it, at the edge if you can't
 const wayV = new THREE.Vector4(); let wayAt = '';

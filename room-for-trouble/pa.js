@@ -34,7 +34,7 @@ export const LINES = {
     'Return to sender': ['Ring the bell and win a prize.|The prize is leaving.', 'The high striker is tested daily.|By whoever is here.'],
     'Moving day': ['This is the last stop.|Please take everything. We mean everything.', 'We are moving out today.|Do not ask where.']
   },
-  drop: ['We felt that up here.|The floor would like a word.', 'That was quite a drop.|Ten out of ten. Knees, four.', 'Please use the stairs.|There are no stairs.', 'Somebody has landed.|We can tell by the crack.', 'Passengers must not arrive from above.|This is the third time today.'],
+  drop: ['Your arrival was considerably earlier than anticipated.|Your luggage is still upstairs.', 'We felt that up here.|The floor would like a word.', 'That was quite a drop.|Ten out of ten. Knees, four.', 'Please use the stairs.|There are no stairs.', 'Somebody has landed.|We can tell by the crack.', 'Passengers must not arrive from above.|This is the third time today.'],
   splat: ['The wall has made a statement.|It was standing perfectly still.', 'That was a wall.|It was there yesterday, too.', 'The wall is not an exit.|Several people have checked.', 'Please do not hug the walls.|They have asked us.', 'You hit that wall quite well.|It is sending a bill.', 'A reminder that walls are hard.|All of them.'],
   again: ['That wall again.|You two should get dinner.', 'We could move the wall.|We will not.'],
   paper: ['That billboard was rented until May.|It is a door now.', 'Thank you for your interest in advertising.|Most people just look.', 'What an expensive hole.|It looks exactly like you.', 'The advertiser has called.|They want to hire you.'],

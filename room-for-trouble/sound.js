@@ -190,6 +190,7 @@ export function makeSound(given, { pads = null, tell = null } = {}) {
   if (!given && typeof setInterval === 'function') setInterval(() => conduct(), 900);
   return {
     get awake() { return !!ac; },
+    get context() { return ac; },
     warm() { if (line === null) brew(); }, // somebody opened the settings: have the tones ready before the slider moves
     // where you are: 0 to 4 for the five lines of stops, null for outside. Every stop drips somewhere else
     scene(k, hall = false) { line = k; moved = true; if (hall !== big) { big = hall; ring(); } conduct(); }, // hall: it's a big one, so it echoes like one
