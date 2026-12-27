@@ -883,3 +883,4 @@ function flightNotice(player) {
     tag.innerHTML = passenger(true) + 'Service suspended';
   }
 }
+$('early').innerHTML = passenger();

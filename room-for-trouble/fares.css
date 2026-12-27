@@ -31,3 +31,7 @@
 #suspended .fare{width:34px}
 @media(prefers-reduced-motion:no-preference){#suspended .fare path:first-child{animation:jog .24s steps(2) infinite alternate;transform-origin:center 80%}}
 @keyframes jog{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+#early{position:absolute;right:7px;top:-4px;transform:rotate(12deg);pointer-events:none}
+#early .fare{width:42px}
+@media(prefers-reduced-motion:no-preference){#early{animation:peek 5s ease-in-out infinite}}
+@keyframes peek{0%,70%,100%{transform:rotate(12deg)}80%,90%{transform:translateY(-110%)}}
