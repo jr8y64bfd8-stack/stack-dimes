@@ -84,6 +84,7 @@ export const NOSY = {
   'Special delivery': { scales: 'Please step off the parcel scales.|We have already stamped you.', express: 'Express passengers, please wait.|Your feet went on ahead.' },
   'Knock knock': { queue: 'All seats are taken.|Their owners are still in line.', counters: 'Window one is closed for lunch.|Window two is having the same lunch.', up: 'The line starts up here.|Please take a number downstairs.' },
   'Catapult': { weights: 'Please lift with your knees.|Your suitcase has no knees.', up: 'You have reached the spectator seats.|Please applaud yourself.' },
+  'Good kitty': { catch: 'The inspector has seized a fish.|She will finish inspecting it after her nap.', up: 'The red lane is for declarations.|The green lane is also for the cat.' },
 };
 // Outside she only talks to whoever is on the roof of the express. One line for each place it goes by, in case somebody asks for a tour
 export const TOUR = {

@@ -487,8 +487,31 @@ stop('Catapult', { duck: [-4.5, 7.06, -8.5], cell: [d => d < 5 ? .5 : d < 19 ? 1
     r.movers.push(gus([4.55, .5, 5.3], { yaw: -2.4, first: 'bag1', wait: 'bag2', near: 7 })); r.k.box(4.55, .23, 5.35, .6, .46, .5, 0x8a5e38, 'wood', { b: .02, ry: .7 }); } });
 
 
-stop('Good kitty', { duck: [5.5, 0, 5.5], dress: { posters: [['boss', .95], ['chart', 1.5]], names: 1, clear: [[0, -1.4]] },
-  more(r) { r.sign('under', [0, 4.35, -1.4], N, 2.6, 5.5); r.tag('gates', [2.3, 1.95, -4], N, 1.5, { lift: 1.2 }); r.tag('mug', [6, 1.6, .5], W, 1.05, { spin: .04, lift: 1.1 }); const R = rnd(14), k = r.k; for (let i = 0; i < 22; i++) k.box(4 + (R() - .5) * 1.1, .02, -1.7 + (R() - .5) * 1.6, .05 + R() * .07, .03, .05 + R() * .06, [0xf3eee0, 0x3fa0d8, 0xd8301e][i % 3], 'shell', { b: .008, ry: R() * 3, rz: (R() - .5) * .6 }); } });
+stop('Good kitty', { duck: [5.5, 0, 5.5], cell: [d => d < 7 ? .5 : d < 20 ? 1 : 2, 1, d => d < 7 ? .5 : 1], air: [.26, .24, .23], dress: BIG,
+  more(r, L) {
+    irons(r, L, 12, [[-11, 10], [11, 10], [-11, 19], [11, 19]], { x: [-11, 0, 11], z: [10, 19], X: -18, X1: 18, Z: 6, Z1: 23 });
+    corridor(r, L.air[4]);
+    for (const x of [-14, -6, 0, 6, 14]) {
+      pendant(r, [x, 7, 14.5], 12, { down: 6.8, wide: 2.4, k: 1.3 });
+      r.bulb([x, 7.8, 27], B, { far: true });
+    }
+    for (const x of [-6, 6]) for (const z of [-3, 2, 5]) r.bulb([x, 4.2, z], x < 0 ? E : W, { far: true });
+    bounce(r, [[0, 4, 1], [0, 4, 10], [0, 4, 19]], .95, 5);
+    r.tag('name', [0, 7, 27], B, 4); r.tag('num', [3, 7, 27], B, .78);
+    r.frame('boss', [-6, 1.6, 4], E, .95); r.frame('chart', [6, 1.65, 4], W, 1.5);
+    r.tag('customs', [0, 3, 23], B, 5);
+    for (const x of [-10, 6]) kiosk(r, L.add.find(b => b.ghost && b.min[0] === x), B, x < 0 ? 'redLane' : 'greenLane', { color: x < 0 ? 0xb34434 : 0x347b62 });
+    // The catch of the day occupies the whole inspection table.
+    const fish = r.k;
+    fish.box(0, .5, 15, 6, 1, 2, 0x375f5f, 'metal', { b: .06 });
+    fish.ball(.4, 2, 15, 1, 0xf19563, 'cloth', { sx: 2.2, sz: .7, detail: 2 });
+    fish.rod([-2.75, 2, 15], [-1.2, 2, 15], 1, .18, 0xce5a46, 'cloth', { sides: 6 });
+    for (const d of [-1, 1]) {
+      fish.ball(1.6, 2.2, 15 + .55 * d, .26, 0xfff2c4, 'shell', { detail: 1 });
+      fish.ball(1.66, 2.2, 15 + .74 * d, .12, BLACK, 'dark', { detail: 1 });
+    }
+    r.sign('under', [0, 4.35, -1.4], N, 2.6, 5.5); r.tag('gates', [2.3, 1.95, -4], N, 1.5, { lift: 1.2 }); r.tag('mug', [6, 1.6, .5], W, 1.05, { spin: .04, lift: 1.1 }); const R = rnd(14), k = r.k; for (let i = 0; i < 22; i++) k.box(4 + (R() - .5) * 1.1, .02, -1.7 + (R() - .5) * 1.6, .05 + R() * .07, .03, .05 + R() * .06, [0xf3eee0, 0x3fa0d8, 0xd8301e][i % 3], 'shell', { b: .008, ry: R() * 3, rz: (R() - .5) * .6 }); } });
+
 
 stop('Definitely a Block', { duck: [-4.6, 4, -2.6], dress: { posters: [['seen', .84], ['quiz', .95]], names: 1 },
   more(r) { r.tag('lost', [2.6, 2.7, -5], N, 2.3, { lift: 1.25, bright: .1 }); const k = r.k, X = 2.1, Z = 5.78, Y = 1.35; // the shelf

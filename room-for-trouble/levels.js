@@ -332,7 +332,16 @@ export const LEVELS = [
 
   { name: 'Good kitty', who: 'cat', teach: 'Two gates',
     start: [-1, 0, 5, 0], look: { wall: 0xd9a6c4, floor: 0xa56c8d, ceiling: 0xf3dcea },
-    air: [box(-6, 0, -4, 6, 5.5, 6), box(-1, 0, -12.4, 1, 2.6, -4)], lobby: box(-1, 0, -9.4, 1, 2.6, -4), add: [box(4.3, 0, -2.6, 6, .9, -1), box(-6, 0, -4, -3.8, 3.2, -2)],
+    // A customs shed behind the two gates. All cargo must be sniffed.
+    range: 95, air: [box(-6, 0, -4, 6, 5.5, 6), box(-1, 0, -12.4, 1, 2.6, -4),
+      box(-18, 0, 6, 18, 12, 23), box(-18, 5, 23, 18, 9, 27), box(-50, 0, 12, -18, 4, 16)],
+    lobby: box(-1, 0, -9.4, 1, 2.6, -4), steel: [box(-51, -.1, 6.01, 19, 12.1, 27.1)],
+    add: [box(4.3, 0, -2.6, 6, .9, -1), box(-6, 0, -4, -3.8, 3.2, -2),
+      ...posts(0, 12, .35, [-11, 10], [11, 10], [-11, 19], [11, 19]), ...stairsZ(15, 17, 14, 23, 0, 5),
+      ghost(-3, 0, 14, 3, 1, 16), ghost(-2.8, 1, 14.3, 2.6, 3, 15.7),
+      ghost(-10, 0, 20, -6, 2.6, 23), ghost(6, 0, 20, 10, 2.6, 23)],
+    bars: [box(-18, 5, 23, 15, 5.95, 23.08), box(17, 5, 23, 18, 5.95, 23.08), box(-20.08, 0, 12, -20, 4, 16)],
+    nosy: { catch: box(-4, 0, 11, 4, 3, 14), up: box(-18, 5, 23, 18, 9, 27) },
     pads: [box(-4.9, 0, .8, -3.5, .08, 2.2)], door: box(-1, 0, -4.8, 1, 2.6, -4.55), door2: box(-1, 0, -9.9, 1, 2.6, -9.65), hall: box(-1, 0, -12.4, 1, 2.6, -9.4), goal: box(-1, 0, -12.4, 1, 2.6, -10.7),
     things: [{ kind: 'block', at: [2.4, .31, 3.4] }, { kind: 'cat', at: [5.1, 1.22, -1.8], yaw: 1.2 }, { kind: 'carton', at: [-4.8, 3.47, -3] }],
     say: ['The first gate wants a block on the pad', 'The second one wants it off again'],
