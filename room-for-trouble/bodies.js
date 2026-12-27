@@ -79,7 +79,10 @@ function onEach(a, b) { // corners of a inside b
 function gather(bodies, n, walls, s) {
   many = 0; for (let i = 0; i < n; i++) { const b = bodies[i]; b.touch = false; if (b.sleep) continue; const near = walls(s, b, NEAR); if (near) onWalls(b, near); }
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-    const a = bodies[i], b = bodies[j]; if (a.sleep && b.sleep) continue; const x = a.c[0] - b.c[0], y = a.c[1] - b.c[1], z = a.c[2] - b.c[2]; if (Math.sqrt(x * x + y * y + z * z) > a.rad + b.rad) continue;
+    const a = bodies[i], b = bodies[j]; if (a.sleep && b.sleep) continue; const x = a.c[0] - b.c[0], radius = a.rad + b.rad;
+    if (abs(x) > radius) continue;
+    const y = a.c[1] - b.c[1], z = a.c[2] - b.c[2];
+    if (x*x + y*y + z*z > radius*radius) continue;
     onEach(a, b); onEach(b, a);
   }
 }
@@ -94,6 +97,7 @@ function speed(c, n) {
   return x * n[0] + y * n[1] + z * n[2];
 }
 function push(c, n, j) {
+  if (j === 0) return;
   const x = n[0] * j, y = n[1] * j, z = n[2] * j, a = c.a, b = c.b;
   if (!a.sleep) { const k = 1 / a.m, v = a.v, w = a.w, r = c.ra; v[0] += x * k; v[1] += y * k; v[2] += z * k; spin(a, r[1] * z - r[2] * y, r[2] * x - r[0] * z, r[0] * y - r[1] * x); w[0] += W[0]; w[1] += W[1]; w[2] += W[2]; }
   if (b && !b.sleep) { const k = 1 / b.m, v = b.v, w = b.w, r = c.rb; v[0] -= x * k; v[1] -= y * k; v[2] -= z * k; spin(b, r[1] * z - r[2] * y, r[2] * x - r[0] * z, r[0] * y - r[1] * x); w[0] -= W[0]; w[1] -= W[1]; w[2] -= W[2]; }

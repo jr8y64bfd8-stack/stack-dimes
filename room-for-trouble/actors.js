@@ -81,14 +81,14 @@ function go(b, to, speed, near, a, dt) {
 // ---------- Flop: anything within reach gets a slap ----------
 export const REACH = 1.8;
 function flop(s, a, dt) {
-  a.cool -= dt; a.hit = Math.max(0, a.hit - dt); if (a.mode === 'idle' ? a.cool > 0 : a.t > 0) return; const near = (c, r) => { const d = flat(a.at, c); return len(d) < r && Math.abs(c[1] - a.at[1] - 1) < 1.8; }, you = add(s.p.e, [0, -.8, 0]), things = s.bodies.filter(b => !b.off && !b.held), onTee = b => !!LV.tee && inside(b.c, LV.tee.at);
-  if (a.mode === 'idle' && a.cool <= 0) { const w = near(you, REACH) ? you : (things.find(b => (near(b.c, REACH + .1) || onTee(b)) && (!LV.tee || ((b.touch || b.sleep) && len(b.v) < 2.2))) || {}).c; if (w) { a.mode = 'wind'; a.t = .34; a.dir = norm(flat(a.at, w)); s.events.push({ k: 'windup' }); } }
+  a.cool -= dt; a.hit = Math.max(0, a.hit - dt); if (a.mode === 'idle' ? a.cool > 0 : a.t > 0) return; const near = (c, r) => { const x = c[0] - a.at[0], z = c[2] - a.at[2]; return x*x + z*z < r*r && Math.abs(c[1] - a.at[1] - 1) < 1.8; }, you = add(s.p.e, [0, -.8, 0]), things = s.bodies, onTee = b => !!LV.tee && inside(b.c, LV.tee.at);
+  if (a.mode === 'idle' && a.cool <= 0) { const w = near(you, REACH) ? you : (things.find(b => !b.off && !b.held && (near(b.c, REACH + .1) || onTee(b)) && (!LV.tee || ((b.touch || b.sleep) && len(b.v) < 2.2))) || {}).c; if (w) { a.mode = 'wind'; a.t = .34; a.dir = norm(flat(a.at, w)); s.events.push({ k: 'windup' }); } }
   else if (a.mode === 'wind' && a.t <= 0) {
     a.mode = 'idle'; a.cool = .75; a.hit = .4; let got = false;
     // (a swing off the mat goes straight and really hard, whether it's a block on it or you)
     const T = LV.tee, big = T && inside(you, T.at);
     if (near(you, REACH + .35) || big) { let d = norm(flat(a.at, you)); const run = a.run || LV.runway; if (run && dot(d, run) > .5) d = norm(add(mul(d, .2), mul(run, .8))); if (big) d = T.dir; a.dir = d; const v = big ? T.speed : 16.5; s.p.v = [d[0] * v, 2.6, d[2] * v]; s.p.ground = false; s.p.air = 1; thrown(s.p); tumble(s, .7, [0, 0, dot(d, [Math.cos(s.p.yaw), 0, -Math.sin(s.p.yaw)]) > 0 ? -1 : 1]); s.events.push({ k: 'slapped' }); say(s, 'flop', 'you'); got = true; }
-    for (const b of things) if (near(b.c, REACH + .4) || onTee(b)) { let d = norm(flat(a.at, b.c)), v = 13.5 * (b.m > 3 ? .5 : 1), up = 3.6 * (b.m > 3 ? .5 : 1); if (onTee(b)) { a.dir = d = T.dir; v = T.speed; up = 2.4; } wake(b); b.shoved = 1; b.v = [d[0] * v, up, d[2] * v]; if (!b.upright) b.w = [Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6]; s.events.push({ k: 'slapped', who: b.name, tee: onTee(b) }); if (!got) say(s, 'flop', onTee(b) ? 'tee' : 'thing'); got = true; }
+    for (const b of things) if (!b.off && !b.held && (near(b.c, REACH + .4) || onTee(b))) { let d = norm(flat(a.at, b.c)), v = 13.5 * (b.m > 3 ? .5 : 1), up = 3.6 * (b.m > 3 ? .5 : 1); if (onTee(b)) { a.dir = d = T.dir; v = T.speed; up = 2.4; } wake(b); b.shoved = 1; b.v = [d[0] * v, up, d[2] * v]; if (!b.upright) b.w = [Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6]; s.events.push({ k: 'slapped', who: b.name, tee: onTee(b) }); if (!got) say(s, 'flop', onTee(b) ? 'tee' : 'thing'); got = true; }
     if (!got) s.events.push({ k: 'miss' });
   }
 }

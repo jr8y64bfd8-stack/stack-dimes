@@ -31,7 +31,7 @@ export function duckShot(s, o, d, far) { DUCKS.forEach(([x, y, z, h], i) => { co
 // ---------- hoops ----------
 function nets(s) {
   const o = s.out, through = (a, b, c) => { if (a[1] < c[1] || b[1] >= c[1] || a[1] - b[1] > 3) return false; const k = (a[1] - c[1]) / (a[1] - b[1]); return Math.abs(a[0] + (b[0] - a[0]) * k - c[0]) < RIM && Math.abs(a[2] + (b[2] - a[2]) * k - c[2]) < RIM; };
-  for (const b of s.bodies) { const a = b.net; if (a && !b.off) for (const n of NETS) if (through(a, b.c, n.c) && s.time > (b.swish || 0)) { b.swish = s.time + 1; o.score += n.hi ? 10 : 2; s.events.push({ k: 'swish', hi: n.hi, at: n.c, b, score: o.score }); if (!b.upright) feat(s, n.hi ? 'sky' : 'dunk'); } if (!a) b.net = [...b.c]; else { a[0] = b.c[0]; a[1] = b.c[1]; a[2] = b.c[2]; } }
+  for (const b of s.bodies) { const a = b.net; if (a && !b.off && a[1] > b.c[1] && a[1] >= NETS[0].c[1]) for (const n of NETS) if (through(a, b.c, n.c) && s.time > (b.swish || 0)) { b.swish = s.time + 1; o.score += n.hi ? 10 : 2; s.events.push({ k: 'swish', hi: n.hi, at: n.c, b, score: o.score }); if (!b.upright) feat(s, n.hi ? 'sky' : 'dunk'); } if (!a) b.net = [...b.c]; else { a[0] = b.c[0]; a[1] = b.c[1]; a[2] = b.c[2]; } }
   const f = [s.p.e[0], s.p.e[1] - s.p.h, s.p.e[2]]; if (o.feet) for (const n of NETS) if (through(o.feet, f, n.c)) s.events.push({ k: 'swish', hi: n.hi, at: n.c, you: true, score: o.score }); o.feet = f;
 }
 
