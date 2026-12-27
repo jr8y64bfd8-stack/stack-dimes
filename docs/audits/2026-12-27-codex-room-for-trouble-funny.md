@@ -38,3 +38,11 @@ The fare printer makes one extra ticket. Give it feet. Keep the passengers serio
 ## Cuts worth trying
 
 Replace “DOOR TOO” with the second route symbol. Let the passenger sell the joke. Trade “You two should get dinner” for a signed statement from the wall. Keep the directions on the buttons literal.
+
+## Build check
+
+Ranks 1–12 are in the branch. Stops 16–25 gained shoe repair, parcel scales, a bank, a baggage gym, cat customs, Lost Property, sleeping security cameras, a ballpark, a public hammer and a shipping warehouse. Explore the side halls and balconies for 26 announcements. The puzzle objectives and intended solutions stayed the same.
+
+The first build of Moving day let freight interrupt the impostor's return route. The stacks moved and both focused reruns passed (60 and 67 walks). The wet floor also caused six extra reflection views on entry. Using dry floors in the ten new halls brought the sampled entrances and prop views down to at most 45 draws and 39,104 triangles in portrait and landscape Chromium. These are camera samples with warmup skipped. Measure frame rate on the phone separately.
+
+Shortcut searches reported none in 120 attempts each for 16–19 and 21–23. Finish 20, 24 and 25 and rerun against the final revision. The three checkpoint suites are incomplete. Repeat the default rules, second seed and browser suites, including WebKit. Check stop 13's luck threshold with the full sample. Check ticket visibility during movement, pause in flight, doorway contrast and free roam frame rate on the phone.
