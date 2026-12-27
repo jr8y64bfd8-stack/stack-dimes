@@ -26,7 +26,7 @@ try {
     t.tick(1 / 60);
     t.tick(1 / 60);
   });
-  await p.waitForFunction(() => clips.some(d => d > 4.4 && d < 4.8));
+  await p.waitForFunction(() => clips.some(d => d > 5.6 && d < 5.85));
   assert.equal(await p.locator('#pa').evaluate(el => el.classList.contains('on')), false);
   await p.evaluate(() => {
     const t = __roomTest;

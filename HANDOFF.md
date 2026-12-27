@@ -62,6 +62,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-27, Codex replaced all 15 recorded entrances with the approved deeper, faster B and adjusted subtitle timing. Device speech still covers other lines. Separate private copy unchanged.
 - 2026-12-27, Codex sped up the deeper B luggage line by 5% and adjusted subtitle timing. Separate private copy unchanged.
 - 2026-12-27, Codex lowered the B luggage sample in Settings by 1.5 semitones. Timing, other voices and separate private copy unchanged.
 - 2026-12-27, Codex added a microphone switch, horn and station reflections to recorded speech. Settings → Hear Doris plays audition B’s luggage line. Other recordings retain their voices, system speech bypasses the effect. Separate private copy unchanged.
