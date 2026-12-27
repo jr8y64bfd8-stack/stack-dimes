@@ -634,7 +634,7 @@ stop('Moving day', { duck: null, cell: terminalCell, air: [.22, .22, .27], dress
     r.frame('rent', [13, 2.3, 6], E, 1.8);
     r.tag('view', [3, 2.4, 6], B, 2.2, { bright: .4 });
     r.sign('lastStop', [0, 7.4, -1.5], N, 2.8, 10); r.tag('bye', [-4.4, 1.9, -5], N, 1.8, { bright: .4 }); const k = r.k, box = (x, y, z, s, key, a = 0, c = 0xc99a5b) => { k.box(x, y + s * .4, z, s, s * .8, s * .8, c, 'cloth', { b: .02, ry: a }); k.box(x, y + s * .803, z, s * .16, .006, s * .8, 0xdccf9a, 'shell', { ry: a }); const m = new THREE.Matrix4().makeRotationY(a).setPosition(x, y + s * .42, z); r.card(key, m, s * .86, s * .86 / RATIO(key), STAY, { z: s * .405, lift: 1.05 }); };
-    box(4.4, 0, -4.4, .95, 'bx1', .1); box(5.35, 0, -4.45, .8, 'bx6', -.15, 0xb98a4e); box(4.75, .76, -4.5, .74, 'bx7', -.1, 0xd6aa6c); box(-5.5, 0, -4.4, .8, 'bx3', .2); box(-4.75, 0, -4.5, .62, 'bx2', -.2, 0xd6aa6c); box(-5.4, .64, -4.45, .66, 'bx8', .05, 0xb98a4e); box(2.2, 0, 5.5, .8, 'bx5', Math.PI + .2); box(3.15, 0, 5.45, .9, 'bx4', Math.PI - .1, 0xb98a4e);
+    box(28.4, 0, -4.4, .95, 'bx1', .1); box(29.35, 0, -4.45, .8, 'bx6', -.15, 0xb98a4e); box(28.75, .76, -4.5, .74, 'bx7', -.1, 0xd6aa6c); box(18.5, 0, -4.4, .8, 'bx3', .2); box(19.25, 0, -4.5, .62, 'bx2', -.2, 0xd6aa6c); box(18.6, .64, -4.45, .66, 'bx8', .05, 0xb98a4e); box(26.2, 0, 5.5, .8, 'bx5', Math.PI + .2); box(27.15, 0, 5.45, .9, 'bx4', Math.PI - .1, 0xb98a4e);
     // The last parcel is an entire station, complete with the route plate.
     k.box(27, 3.2, 9.4, 8, 6.4, 4.8, 0xb38852, 'cloth', { b: .045 });
     k.box(27, 6.41, 9.4, .9, .02, 4.8, 0xefdaa1, 'shell');
