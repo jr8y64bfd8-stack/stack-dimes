@@ -601,8 +601,26 @@ stop('Batter up', { duck: [-5.6, 0, -2.5], cell: terminalCell, air: [.24, .26, .
     }
     r.tag('score', [2.6, 2.75, -3], N, 2.9, { lift: 1.2, bright: .15 }); r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 }); r.tag('nuts', [-22, 2, -8], N, 1.4, { lift: 1.2 }); r.sign('duckd', [-3, 3.05, -4.4], N, 1.5, 4); const k = r.k; for (const [x, y, z, a] of [[1.2, 1.2, 6, 0], [3.4, 2.4, 6, 1], [-.2, 3.2, 6, 2]]) r.tag('dent', [x, y, z], B, .8, { spin: a }); k.rod([5.75, 0, -2.6], [5.86, .86, -2.86], .03, .045, 0xc99a5b, 'wood', { sides: 10 }); k.rod([5.55, 0, -2.75], [5.8, .84, -2.9], .03, .045, 0x8a5e38, 'wood', { sides: 10 }); for (let i = 0; i < 5; i++) k.ball(5.1 + (i * .37 % .6), .05, -2.5 - (i * .53 % .4), .05, 0xf3eee0, 'shell', { detail: 1 }); } });
 
-stop('Return to sender', { duck: [4.4, 12.4, -5.5], dress: { posters: [['prize', .84], ['sit', 1.2]], names: 1, bulbs: 7 },
-  more(r) { r.sign('strike', [0, 4.1, 3.1], N, 2.4, 17); r.tag('meter', [1.68, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); r.tag('meter', [-1.62, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); // and a bell, right where he's going
+stop('Return to sender', { duck: [4.4, 12.4, -5.5], cell: terminalCell, air: [.25, .22, .2], dress: BIG,
+  more(r, L) {
+    irons(r, L, 18, [[10, -5], [10, 8], [29, -5], [29, 8]], { x: [10, 29], z: [-5, 8], X: 7, X1: 33, Z: -9, Z1: 11 });
+    for (const x of [12, 19, 28]) for (const z of [-3, 5]) pendant(r, [x, 10, z], 18, { reach: 6, down: 10, size: 1.6 });
+    for (const x of [11, 19, 28]) r.bulb([x, 7, -13], N, { far: true });
+    corridor(r, L.air[5]); bounce(r, [[-3, 4, 1], [3, 4, 1], [0, 13, 1]]);
+    r.bulb([-5, 2, 2], E); r.bulb([5, 2, -2], W);
+    r.tag('name', [14, 7, 11], B, 7); r.tag('num', [19, 7, 11], B, 1.3);
+    r.frame('prize', [33, 2.4, -7], W, 1.4); r.frame('sit', [7, 2.3, 7], E, 1.6);
+    const mallet = (x, y, z, f) => {
+      const k = r.k;
+      k.box(x, y + 1.2*f, z, 8*f, 2.4*f, 3*f, 0xb53026, 'metal', { b: .12*f });
+      for (const d of [-3, 3]) k.box(x+d*f, y+1.2*f, z, .4*f, 2.43*f, 3.03*f, 0xffdb59, 'metal');
+      k.rod([x, y+2*f, z], [x, y+12*f, z], .53*f, .53*f, 0xc99859, 'wood', { sides: 12 });
+      k.rod([x, y+10*f, z], [x, y+12.2*f, z], .57*f, .57*f, 0x173740, 'cloth', { sides: 12 });
+    };
+    mallet(21, 0, 7.5, 1);
+    r.k.box(31, .55, -7, 2, 1.1, 2, 0x20786c, 'metal');
+    mallet(31, 1.1, -7, .08);
+    r.sign('strike', [0, 4.1, 3.1], N, 2.4, 17); r.tag('meter', [1.68, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); r.tag('meter', [-1.62, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); // and a bell, right where he's going
     r.movers.push((g, shape) => { const p = new THREE.Group(); p.position.set(0, 14.6, -5.7); g.add(p); shape(kit(k => { k.rod([0, 0, 0], [0, -.12, 0], .02, .02, IRON, 'dark', { sides: 6 }); k.ball(0, -.34, 0, .3, 0xe8b53a, 'metal', { sy: .8, detail: 2 }); k.rod([0, -.36, 0], [0, -.52, 0], .3, .4, 0xe8b53a, 'metal', { sides: 24 }); k.ball(0, -.58, 0, .07, 0x8a5a2c, 'metal', { detail: 1 }); }), p, [0, 14.2, -5]); let a = 0, v = 0, hit = false; const live = (s, t, dt) => { if (hit) { hit = false; v += 6; s.events.push({ k: 'ding' }); } v += (-a * 40 - v * 1.1) * dt; a += v * dt; p.rotation.z = a; }; live.poke = e => { if (e.k === 'padon') hit = true; }; return live; }); } });
 
 stop('Moving day', { duck: null, dress: { posters: [['rent', 1.1]], names: 1, number: true },
