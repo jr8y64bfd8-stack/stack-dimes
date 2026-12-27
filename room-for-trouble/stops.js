@@ -575,8 +575,31 @@ stop('Keep an eye on him', { duck: [-4.6, 0, -4.6], cell: terminalCell, air: [.1
     }
     r.tag('lights', [-1.9, 2.3, -5], N, 1.7, { lift: 1.2, bright: .12 }); r.sign('watch', [0, 3.6, -1.4], N, 2.3, 5, { bright: .1 }); r.tag('back', [2.9, 2.2, -5], N, 1.5, { bright: .5 }); r.bulb([-5, 2.75, 1.6], E, { color: 0xff5a40, c: [2, .24, .14], r: 1.5, size: .6 }); r.bulb([8.6, 3.1, .8], N, { color: 0xff5a40, c: [1.6, .2, .12], r: 1.2, size: .5 }); r.bulb([-1, 2.15, -6.4], E, { color: 0xff5a40, c: [1.7, .3, .18], r: 1.3, size: .5 }); for (const [p, n] of [[[-1.2, 1.2, -4.96], N], [[4.96, 2.9, -2.2], W], [[-25.36, 1.8, -.65], E], [[4.1, .7, -4.96], N], [[1.6, 4.1, 4.96], B]]) r.movers.push(eyes(p, n)); } });
 
-stop('Batter up', { duck: [-5.6, 0, -2.5], dress: { posters: [['star', .84]], names: 1 },
-  more(r) { r.tag('score', [2.6, 2.75, -3], N, 2.9, { lift: 1.2, bright: .15 }); r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 }); r.tag('nuts', [-6, 1.8, 2.4], E, 1.4, { lift: 1.2 }); r.sign('duckd', [-3, 3.05, -4.4], N, 1.5, 4); const k = r.k; for (const [x, y, z, a] of [[1.2, 1.2, 6, 0], [3.4, 2.4, 6, 1], [-.2, 3.2, 6, 2]]) r.tag('dent', [x, y, z], B, .8, { spin: a }); k.rod([5.75, 0, -2.6], [5.86, .86, -2.86], .03, .045, 0xc99a5b, 'wood', { sides: 10 }); k.rod([5.55, 0, -2.75], [5.8, .84, -2.9], .03, .045, 0x8a5e38, 'wood', { sides: 10 }); for (let i = 0; i < 5; i++) k.ball(5.1 + (i * .37 % .6), .05, -2.5 - (i * .53 % .4), .05, 0xf3eee0, 'shell', { detail: 1 }); } });
+stop('Batter up', { duck: [-5.6, 0, -2.5], cell: terminalCell, air: [.24, .26, .25], dress: BIG,
+  more(r, L) {
+    irons(r, L, 13, [[-10, -5], [-10, 8], [-27, -5], [-27, 8]], { x: [-10, -27], z: [-5, 8], X: -34, X1: -6, Z: -8, Z1: 12 });
+    for (const x of [-10, -19, -30]) for (const z of [-2, 6]) pendant(r, [x, 8.6, z], 13, { reach: 5.2, down: 8, size: 1.3 });
+    for (const x of [-14, -24, -32]) r.bulb([x, 6.8, -12], N, { far: true });
+    corridor(r, L.air[5]); bounce(r, [[-3, 3.7, 2], [3, 3.7, 1.8], [-3, 3, -6]]);
+    r.bulb([-6, 2.9, -6], W); r.bulb([4.9, 3, -3], N); r.bulb([4.6, 2.7, 6], B);
+    r.tag('name', [-19, 5.2, 12], B, 7); r.tag('num', [-24, 5.2, 12], B, 1.3);
+    r.frame('star', [-6, 2, 8], W, 1.45);
+    // The bleachers have one fan. The net is behind him.
+    for (let i = 0; i < 3; i++) {
+      const z = 8.3 + i * 1.3, y = .5 + i * .5;
+      r.k.slab(-25, y - .12, z - .3, -13, y, z + .3, i === 1 ? 0xf2c14e : 0xbc4934, 'wood');
+      for (let x = -24.7; x < -13; x += 2.3) r.k.slab(x, 0, z - .23, x + .12, y - .12, z + .23, IRON, 'metal');
+    }
+    bones(r, [-19, 0, 8.23], Math.PI, { sit: .5, seed: 23 });
+    for (let x = -25; x <= -13; x += .5) r.k.slab(x, 0, 11.9, x + .02, 4, 11.92, ZINC);
+    for (let y = .4; y <= 4; y += .4) r.k.slab(-25, y, 11.9, -13, y + .02, 11.92, ZINC);
+    // A regulation softball, scaled up until the team could find it.
+    r.k.ball(-31.9, 1.9, -5.5, 1.9, 0xffde48, 'cloth', { detail: 4 });
+    for (const side of [-1, 1]) for (let i = 0; i < 32; i++) {
+      const point = t => [-31.9 + Math.cos(t) * 1.67, 1.9 + Math.sin(t) * 1.67, -5.5 + side * .93];
+      r.k.rod(point(i * TAU / 32), point((i + .58) * TAU / 32), .035, .035, 0xad2222, 'cloth', { sides: 5 });
+    }
+    r.tag('score', [2.6, 2.75, -3], N, 2.9, { lift: 1.2, bright: .15 }); r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 }); r.tag('nuts', [-22, 2, -8], N, 1.4, { lift: 1.2 }); r.sign('duckd', [-3, 3.05, -4.4], N, 1.5, 4); const k = r.k; for (const [x, y, z, a] of [[1.2, 1.2, 6, 0], [3.4, 2.4, 6, 1], [-.2, 3.2, 6, 2]]) r.tag('dent', [x, y, z], B, .8, { spin: a }); k.rod([5.75, 0, -2.6], [5.86, .86, -2.86], .03, .045, 0xc99a5b, 'wood', { sides: 10 }); k.rod([5.55, 0, -2.75], [5.8, .84, -2.9], .03, .045, 0x8a5e38, 'wood', { sides: 10 }); for (let i = 0; i < 5; i++) k.ball(5.1 + (i * .37 % .6), .05, -2.5 - (i * .53 % .4), .05, 0xf3eee0, 'shell', { detail: 1 }); } });
 
 stop('Return to sender', { duck: [4.4, 12.4, -5.5], dress: { posters: [['prize', .84], ['sit', 1.2]], names: 1, bulbs: 7 },
   more(r) { r.sign('strike', [0, 4.1, 3.1], N, 2.4, 17); r.tag('meter', [1.68, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); r.tag('meter', [-1.62, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); // and a bell, right where he's going
