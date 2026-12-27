@@ -1,3 +1,4 @@
+import { receipt } from './fares.js';
 // Room for Trouble: drawing, touch controls and sound. The rules live in sim.js.
 import * as THREE from 'three';
 import * as S from './sim.js';
@@ -712,6 +713,7 @@ let sprays = []; function stars() {
   box.setAttribute('aria-label', `${count(now)} of 3 stars. ${texts.slice(1).map(t => t.join(', ')).join('. ')}`); $('replay').textContent = again(nm, saved);
 }
 function showWin() {
+  receipt($('receipt'), room);
   const t = run[0], all = total(NAMES, saved), end = room + 1 >= LEVELS.length, left = open(), miss = $('missBtn'); miss.hidden = !end || !left.length; if (left.length) miss.textContent = `Go back to stop ${left[0] + 1}`;
   $('wHead').textContent = end && !left.length ? `All ${LEVELS.length} stops done` : `Stop ${room + 1} done`; stars(); $('wTop').textContent = `Top speed ${Math.round(s.top * 2.237)} mph${bestT && t < bestT ? '. Your best time so far' : ''}`;
   $('wNote').textContent = !end ? `Next stop: ${LEVELS[room + 1].name}${LEVELS[room + 1].who ? '. Good luck.' : ''}` : left.length ? `${LEVELS.length - left.length} of ${LEVELS.length} stops finished. ${left.length === 1 ? 'Only one left' : `${left.length} are still waiting for you`}: ${left.slice(0, 6).map(i => i + 1).join(', ')}${left.length > 6 ? ' and more' : ''}.` : all < LEVELS.length * 3 ? `That was every stop so far. ${LEVELS.length * 3 - all} stars are still out there, and so is a whole world.` : 'Every stop, every star. There is a whole world outside.';

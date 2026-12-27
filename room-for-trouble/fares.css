@@ -1,0 +1,4 @@
+.fare{width:54px;flex:none;overflow:visible}
+#receipt{display:flex;align-items:center;gap:10px;background:#ffeab6;color:#232a25;padding:3px 12px;border-inline:4px dotted #204637;font:800 16px/1.1 var(--label);margin:0 0 8px}
+#receipt .fare{width:42px;transform:rotate(-9deg)}
+@media(max-height:400px){#receipt{font-size:14px;margin-bottom:5px}#receipt .fare{width:32px}}

@@ -1,0 +1,44 @@
+// Passenger 002 travels on the receipts. No history or scoring is stored here.
+export const journey = [
+  'One fare paid. Two tickets came out.',
+  'The spare ticket has grown feet.',
+  'It outran the train.',
+  'It has checked a suitcase. Size zero.',
+  'It bounced into first class.',
+  'The goat ate its return half.',
+  'The cat hired what was left.',
+  'First shift. One very firm handshake.',
+  'It punched the inspector’s ticket.',
+  'It punched the inspector’s lunch.',
+  'It now has a desk. Still warm.',
+  'Its desk has passed us six times.',
+  'It has filed for mileage.',
+  'Expenses approved. By itself.',
+  'It bought the airline.',
+  'It has ordered two thousand shoes.',
+  'All left feet. Delivered personally.',
+  'It bought the bank for exact change.',
+  'It has lifted the fare limit.',
+  'It declared an entire railway.',
+  'It has found the deed to this line.',
+  'Security waved it through.',
+  'It has knocked the price out of the park.',
+  'The board has been replaced by paper.',
+  'Ticket 002 owns the line. You’re its first ticket.'
+];
+
+export function passenger(hat = false) {
+  return `<svg class="fare" viewBox="0 0 100 104" aria-hidden="true" fill="#172727" stroke="#172727" stroke-width="4" stroke-linejoin="round">
+    <path d="M35 78v16H19q-3-9 16-8m29-8v16h17q3-9-17-8"/>
+    <path fill="#ffe6a6" d="M12 22h76v25a8 8 0 0 0 0 16v19H12V63a8 8 0 0 0 0-16z"/>
+    <path stroke="#be4226" stroke-dasharray="5 3" stroke-width="2" d="M15 61H85"/>
+    <g class="eyes"><ellipse cx="36" cy="44" rx="2" ry="5"/><ellipse cx="64" cy="44" rx="2" ry="5"/></g>
+    <text x="50" y="77" font-size="16" font-weight="900" font-family="monospace" text-anchor="middle" stroke="none">002</text>
+    ${hat ? '<path fill="#226554" d="M17 20L9 11Q50-6 91 11L83 21Z"/><path d="M17 21h66q-30 13-66 0"/><circle fill="#ffd339" stroke-width="2" cx="50" cy="15" r="6"/>' : ''}
+  </svg>`;
+}
+
+export function receipt(el, room) {
+  el.innerHTML = passenger(room >= 6) + '<span></span>';
+  el.lastChild.textContent = journey[room];
+}
