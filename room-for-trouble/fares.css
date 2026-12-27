@@ -14,3 +14,7 @@
 @keyframes boots{0%,100%{transform:none}30%,65%{transform:translateY(var(--hop)) rotate(6deg)}}
 #stub.goat{transform-origin:40% 87%;animation:faintFare 1.4s both}
 @keyframes faintFare{0%,21%{transform:none}30%{transform:translateY(-18%)}50%,100%{transform:rotate(87deg)}}
+#stub.slap{animation:swat 1.35s both}
+#stub.slap.left svg:last-child{scale:-1 1}
+#stub.slap svg:last-child{opacity:.86;transform:rotate(-13deg)}
+@keyframes swat{0%{transform:scale(.4)}14%{transform:scale(1.34)}29%,68%{transform:rotate(14deg)}100%{transform:translateY(120%) rotate(60deg);opacity:0}}

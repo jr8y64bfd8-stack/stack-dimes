@@ -66,6 +66,10 @@ export function inspector(el) {
       return n;
     };
     switch (e.k) {
+      case 'slapped':
+        if (!s.out && !e.who) scene = [count() % 2 ? 'slap' : 'slap left', passenger(true) +
+          prop('<path fill="#ed623d" d="M22 70L4 42Q1 30 13 34L23 45V12Q30 3 37 12V35V3Q44-6 51 3V35V8Q58-1 65 9V39V20Q73 12 79 23V55Q76 77 62 81L62 91H30V81Z"/><path fill="none" stroke="#fff1be" d="M33 50Q50 61 66 47"/>')];
+        break;
       case 'faint':
         if (!s.out && count() === 1) scene = ['goat', passenger() +
           prop('<path d="M15 24Q0 18 8-9Q11 7 34 20ZM85 24Q100 18 92-9Q89 7 66 20Z"/><path fill="#fff" d="M36 55L50 74L64 55Z"/>')];
