@@ -96,6 +96,14 @@ export function inspector(el) {
           el.style.setProperty('--hop', -Math.min(100, e.v * 5) + '%');
         }
         break;
+      case 'baggage':
+        scene = ['baggage', passenger(true) + prop(
+          '<path d="M39 52V40H61V52" fill="none" stroke-width="6"/>' +
+          '<rect x="6" y="49" width="88" height="36" rx="6" fill="#c65c32"/>' +
+          '<path d="M23 50V84M76 50V84" stroke="#ffcf58" stroke-width="7"/>' +
+          '<path d="M34 59h31v16H34z" fill="#fff3ce"/>' +
+          '<text x="50" y="71" font-size="12" font-weight="900" text-anchor="middle" fill="#172727" stroke="none">002</text>')];
+        break;
       case 'jump': {
         if (s.out) break;
         const n = count();

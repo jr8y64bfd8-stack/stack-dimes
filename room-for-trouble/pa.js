@@ -109,6 +109,11 @@ export class Announcer {
   constructor(seen = {}, dice = Math.random) { this.seen = seen; this.dice = dice; this.on = true; this.start(null); }
   start(s) { this.s = s; this.now = null; this.next = s && this.on ? { k: 'enter', wait: S.LV?.drop ? .25 : 2.7 } : null; this.rest = 0; this.still = 0; this.walls = 0; this.hops = 0; this.told = 0; this.t = 0; this.burnt = 0; this.shots = 0; }
   pick(k) {
+    // Guarantee the suitcase setup on the first qualifying landing, then rotate as usual.
+    if (k === 'drop' && !this.seen.drop) {
+      this.seen.drop = LINES.drop.map((_, i) => i).slice(1);
+      return LINES.drop[0];
+    }
     if (k === 'enter' && this.incident && this.incident !== S.LV.name) {
       this.incident = null;
       return 'The wall has withdrawn its complaint.|It says you two just clicked.';

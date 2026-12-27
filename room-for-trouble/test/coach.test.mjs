@@ -73,4 +73,15 @@ test('the last stop keeps both punchlines hidden until their cues', () => {
   n.t = n.T;
   assert.equal(a.captionRows[1], 'I do not know what I do now. Hello?');
 });
+test('the first eligible hard landing sets up the late suitcase once', () => {
+  const a = new Announcer(), s = S.newState(2);
+  a.start(s); s.time = 10;
+  a.next = null;
+  a.hear({ k: 'land', v: 15 });
+  assert.equal(a.next, null);
+  a.hear({ k: 'land', v: 19 });
+  a.tick(1.1);
+  assert.equal(a.now.halves[1].text, 'Your luggage is still upstairs.');
+  assert.notEqual(a.pick('drop'), LINES.drop[0]);
+});
 end();

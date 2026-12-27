@@ -843,6 +843,10 @@ function resetSpeech() {
 function showDoris() {
   const line = doris.on && doris.now;
   if (!line) {
+    // The bag contradicts the announcement only after the last word.
+    if (spoken?.k === 'drop' && spoken.halves.map(h => h.text).join('|') === sample && !trial && !s.won) {
+      ticket.react(s, { k: 'baggage' }, hands.calm);
+    }
     if (spoken) resetSpeech();
     return;
   }
