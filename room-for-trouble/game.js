@@ -1,4 +1,4 @@
-import { receipt } from './fares.js';
+import { inspector, receipt } from './fares.js';
 // Room for Trouble: drawing, touch controls and sound. The rules live in sim.js.
 import * as THREE from 'three';
 import * as S from './sim.js';
@@ -515,8 +515,10 @@ function reactOut(e) {
 }
 const WHY = { paper: 'Paper will not hold a door', bang: 'Not on the machine', flat: 'No room for a door there', glass: 'Paint runs right off glass', jelly: 'Gum is too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
 const earshot = e => S.len(S.sub(e.at, s.p.e)) < 24, HEARD = new Set(['thud', 'boing', 'bodywarp', 'poof', 'freeze']);
+const ticket = inspector(document.getElementById("stub"));
 function react() {
   for (const e of s.events) {
+    if (!trial) ticket.react(s, e, hands.calm);
     e.at ??= e.b?.c || s.bodies.find(o => o.name === e.who)?.c || s.p.e; doris.hear(e); (S.LV.wide ? isles : dressed)?.poke(e); if (e.b?.it?.who && HEARD.has(e.k) && !earshot(e)) continue; // (somebody falling over on the next island is none of your business)
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
@@ -684,6 +686,7 @@ const bank = () => { if (trial) return; if (room === OUT && s.out) saved.world =
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { // walk into a room, or outside
+  ticket.start(null);
   bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some

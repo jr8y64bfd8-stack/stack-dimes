@@ -42,3 +42,41 @@ export function receipt(el, room) {
   el.innerHTML = passenger(room >= 6) + '<span></span>';
   el.lastChild.textContent = journey[room];
 }
+
+// One short cutaway at a time, off the sight line. Count actions per visit.
+// Never consume simulation RNG, move a body or put a timer on the game clock.
+export function inspector(el) {
+  let visit, counts, hide;
+  function clear() {
+    clearTimeout(hide);
+    el.replaceChildren();
+    el.hidden = true;
+  }
+  function start(s) {
+    clear();
+    visit = s;
+    counts = new Map();
+  }
+  function react(s, e, calm) {
+    if (s !== visit) start(s);
+    let scene;
+    const count = () => {
+      const n = (counts.get(e.k) || 0) + 1;
+      counts.set(e.k, n);
+      return n;
+    };
+    switch (e.k) {
+      case 'splat':
+        if (e.v > 11 && !s.out) scene = ['press', passenger(true)];
+        break;
+    }
+    if (!scene) return;
+    clear();
+    const [name, drawing] = scene;
+    el.className = name + (calm ? ' still' : '');
+    el.innerHTML = drawing;
+    el.hidden = false;
+    hide = setTimeout(clear, 1450);
+  }
+  return { start, react };
+}

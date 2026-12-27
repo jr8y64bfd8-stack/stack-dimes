@@ -35,7 +35,7 @@ export const LINES = {
     'Moving day': ['This is the last stop.|Please take everything. We mean everything.', 'We are moving out today.|Do not ask where.']
   },
   drop: ['We felt that up here.|The floor would like a word.', 'That was quite a drop.|Ten out of ten. Knees, four.', 'Please use the stairs.|There are no stairs.', 'Somebody has landed.|We can tell by the crack.', 'Passengers must not arrive from above.|This is the third time today.'],
-  splat: ['That was a wall.|It was there yesterday, too.', 'The wall is not an exit.|Several people have checked.', 'Please do not hug the walls.|They have asked us.', 'You hit that wall quite well.|It is sending a bill.', 'A reminder that walls are hard.|All of them.'],
+  splat: ['The wall has made a statement.|It was standing perfectly still.', 'That was a wall.|It was there yesterday, too.', 'The wall is not an exit.|Several people have checked.', 'Please do not hug the walls.|They have asked us.', 'You hit that wall quite well.|It is sending a bill.', 'A reminder that walls are hard.|All of them.'],
   again: ['That wall again.|You two should get dinner.', 'We could move the wall.|We will not.'],
   paper: ['That billboard was rented until May.|It is a door now.', 'Thank you for your interest in advertising.|Most people just look.', 'What an expensive hole.|It looks exactly like you.', 'The advertiser has called.|They want to hire you.'],
   boxes: ['Those boxes were marked fragile.|So were you.', 'Somebody packed those for a week.|It was me.'],
@@ -98,7 +98,12 @@ export class Announcer {
   // seen: what she has said since the game started, so a list runs out before it starts over
   constructor(seen = {}, dice = Math.random) { this.seen = seen; this.dice = dice; this.on = true; this.start(null); }
   start(s) { this.s = s; this.now = null; this.next = s ? { k: 'enter', wait: S.LV?.drop ? .25 : 2.7 } : null; this.rest = 0; this.still = 0; this.walls = 0; this.hops = 0; this.told = 0; this.t = 0; this.burnt = 0; this.shots = 0; }
-  pick(k) { const text = this.draw(k); return this.fixed && k !== 'after' && k !== 'half' && /five minutes away|is five minutes|Kevin says five/i.test(text || '') ? this.draw('after') : text; }
+  pick(k) {
+    if (k === 'enter' && this.incident && this.incident !== S.LV.name) {
+      this.incident = null;
+      return 'The wall has withdrawn its complaint.|It says you two just clicked.';
+    }
+    const text = this.draw(k); return this.fixed && k !== 'after' && k !== 'half' && /five minutes away|is five minutes|Kevin says five/i.test(text || '') ? this.draw('after') : text; }
   draw(k) { // the next one from a list, in an order nobody can guess, without repeats
     const list = k === 'enter' ? LINES.enter[S.LV.name] : LINES[k]; if (!list) return null; const id = k === 'enter' ? 'enter ' + S.LV.name : k; let left = this.seen[id]; if (k === 'enter') { const n = this.seen[id] = (this.seen[id] ?? -1) + 1; return list[n % list.length]; }
     if (!left?.length) { const last = left?.last; left = list.map((_, i) => i); for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(this.dice() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; } if (left.length > 1 && left.at(-1) === last) left.unshift(left.pop()); this.seen[id] = left; } const i = left.pop(); left.last = i; return list[i];
@@ -107,7 +112,7 @@ export class Announcer {
   say(k, extra = '', wait = .5) { if (!this.on || !this.s) return false; if ((this.rest > 0 || this.now || this.next) && !LOUD.has(k)) return false; if (this.next && LOUD.has(this.next.k) && k !== 'win' && k !== 'quick' && k !== 'end') return false; this.next = { k, wait, extra }; return true; }
   hear(e) {
     const s = this.s; if (!s) return; const you = e.who === 'you' || !e.who;
-    if (e.k === 'land' && e.v > 15 && s.time > 1) this.say('drop'); if (e.k === 'splat' && e.v > 11) { this.walls++; this.say(this.walls % 3 === 0 ? 'again' : 'splat'); }
+    if (e.k === 'land' && e.v > 15 && s.time > 1) this.say('drop'); if (e.k === 'splat' && e.v > 11) { this.walls++; this.incident = S.LV.name; if (this.say(this.walls % 3 === 0 ? 'again' : 'splat') && this.walls === 1) this.next.own = LINES.splat[0]; }
     if (e.k === 'smash' && you && e.who === 'you') { if (e.kind === 'paper') this.say('paper', '', 1.1); else if (e.kind === 'boxes') this.say('boxes', '', 1.2); else if (!e.kind) this.say('glass'); } if (e.k === 'half') this.say('half', '', 1.1); if (e.k === 'bang') this.say({ board: 'board', vend: 'vend', fuse: 'fuse' }[e.box.look] || 'board', '', .9);
     if (e.k === 'ding') this.say('ding', '', 1.4); if (e.k === 'ouch' && this.burnt++ % 2 === 0) this.say('burn', '', 1.3); if (e.k === 'boing' && e.who === 'you') { if (++this.hops % 7 === 0) this.say('gum', '', .2); } if (e.k === 'land' || e.k === 'win') this.hops = 0; if (e.k === 'slapped' && !e.who) this.say('fling', '', .9);
     if (e.k === 'shoot' && ++this.shots % 26 === 25) this.say('paint'); if (e.k === 'warp' && s.trips % 12 === 9) this.say('loop', '', .1); if (e.k === 'win') { this.now = null; this.next = null; this.say(S.LV.name === 'Moving day' ? 'end' : s.time < 12 ? 'quick' : 'win', '', .35); }
