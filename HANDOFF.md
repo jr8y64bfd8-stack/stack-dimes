@@ -62,6 +62,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-27, Claude audited 66c1d1a, no game code changed: 6 out of 10. Stop 16 has a shortcut, all characters are silent, the halls at 16 to 25 are bare, and five rule suites and two browser suites fail that passed before. The owner decides what gets fixed. Report: `docs/audits/2026-12-27-claude-room-for-trouble.md`.
 - 2026-12-27, Codex removed device voices and added Baggage Returns and 14 loose props in free roam. On iPhone check the silent captions on stop 16, then throw three items through the yellow frame and check frame rate with both portals open. Separate private copy unchanged.
 - 2026-12-27, Codex and team audited timing, fixed PA stalls and early captions, and added the suitcase, gun sneeze, Call reaction and flying scorecard. See `docs/audits/2026-12-27-codex-room-for-trouble-timing.md`. Verify on iPhone near the pool. Separate private copy unchanged.
 - 2026-12-27, Codex replaced all 15 recorded entrances with the approved deeper, faster B and adjusted subtitle timing. Device speech still covers other lines. Separate private copy unchanged.
