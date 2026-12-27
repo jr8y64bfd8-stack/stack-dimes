@@ -107,7 +107,7 @@ const castExtras = (s, o, d, max) => WIDE ? WIDE.fixed.ray(o, d, max) : first(ex
 
 export const inside = (p, b, e = 0) => p[0] > b.min[0] - e && p[0] < b.max[0] + e && p[1] > b.min[1] - e && p[1] < b.max[1] + e && p[2] > b.min[2] - e && p[2] < b.max[2] + e;
 const overlaps = (a, b, e = 1e-5) => a.min[0] < b.max[0] - e && a.max[0] > b.min[0] + e && a.min[1] < b.max[1] - e && a.max[1] > b.min[1] + e && a.min[2] < b.max[2] - e && a.max[2] > b.min[2] + e;
-export function inSolid(p, list) { for (const b of list || near(p)) if (inside(p, b)) return true; return false; }
+export function inSolid(p, list) { const boxes = list || near(p); for (let i = 0; i < boxes.length; i++) if (inside(p, boxes[i])) return true; return false; }
 
 // how far along a line this box starts, and which side of it you'd hit (AX and SG). -1: you'd miss
 let AX = 0, SG = 0;
@@ -474,7 +474,7 @@ export function wallsFor(s, pt, wide, into = -1) {
 }
 
 // ---------- state ----------
-const HALF = { block: [0.3, 0.3, 0.3], carton: [0.36, 0.27, 0.36], kevin: [0.27, 0.28, 0.36], goof: [0.3, 0.74, 0.3], sock: [0.2, 0.46, 0.2] }, MASS = { block: 1, carton: 0.3, kevin: 0.8, goof: 1.6, sock: 0.5 };
+const HALF = { cargo: [.3, .3, .3], block: [0.3, 0.3, 0.3], carton: [0.36, 0.27, 0.36], kevin: [0.27, 0.28, 0.36], goof: [0.3, 0.74, 0.3], sock: [0.2, 0.46, 0.2] }, MASS = { cargo: .45, block: 1, carton: 0.3, kevin: 0.8, goof: 1.6, sock: 0.5 };
 export const VIEW = [0.5, 0.93]; // how wide and tall you can see, as slopes. The game sets the real ones for your screen
 export function newState(n) {
   if (n !== undefined) enter(n);
@@ -514,7 +514,14 @@ function solidsHere(s) {
 }
 // everything solid that touches the ball around one loose box, written into out. Says how many there are
 function solidsNear(s, b, out) {
-  let n = 0; for (const k of wallsFor(s, b.c, true)) if (hugs(b, k)) out[n++] = k; for (const e of extras(s, 0.98, b.c)) { const k = e.deep || e; if (!(b.leap && k.look === 'fence') && hugs(b, k)) out[n++] = k; } return n;
+  const walls = wallsFor(s, b.c, true), fixed = extras(s, .98, b.c);
+  let n = 0;
+  for (let i = 0; i < walls.length; i++) if (hugs(b, walls[i])) out[n++] = walls[i];
+  for (let i = 0; i < fixed.length; i++) {
+    const k = fixed[i].deep || fixed[i];
+    if (!(b.leap && k.look === 'fence') && hugs(b, k)) out[n++] = k;
+  }
+  return n;
 }
 // how far can this box go along one axis? The answer goes in a slip of paper that's used again next time, so read it before you ask again
 const slip = () => ({ d: 0.5, hit: false, by: null, box: null }), WENT = slip(), STEP = slip(), NOWHERE = { ...slip(), d: 0 };
@@ -546,6 +553,7 @@ export function canGrab(s) {
   const e = s.p.e, f = forward(s); let best = null, top = 0.72;
   for (const b of s.bodies) {
     if (b.nograb || b.off) continue;
+    if (!openPair(s) && apart(b.c, e) > T.reach) continue;
     const spots = [b.c]; if (openPair(s)) for (let i = 0; i < 2; i++) spots.push(mapPoint(s.portals[1 - i], s.portals[i], b.c));
     spots.forEach((q, i) => {
       const d = sub(q, e), l = len(d), a = l < 1 ? Math.max(0.8, dot(d, f) / l) : dot(d, f) / l; if (l > T.reach || a < top) return;
@@ -752,7 +760,7 @@ function stepBodies(s, dt) {
     if (held.far > 0.6) letGo(s, [0, 0, 0], 0);
   }
   let fast = 0, m = 0;
-  for (const b of s.bodies) { if (LV.wide) { if (b.pin) { b.pin = !b.held; if (b.pin) { b.sleep = true; b.v[0] = b.v[1] = b.v[2] = 0; } } b.idle = !b.held && apart(b.c, p.e) > (b.upright ? (b.it?.who ? 50 : 60) : 110) && (b.sleep || b.upright || len(b.v) < 0.5); if (b.idle) continue; } MINE[m++] = b; } // too far away to matter: leave it be. (pin: hanging on a line until somebody takes him down)
+  for (let index = 0; index < s.bodies.length; index++) { const b = s.bodies[index]; if (LV.wide) { if (b.pin) { b.pin = !b.held; if (b.pin) { b.sleep = true; b.v[0] = b.v[1] = b.v[2] = 0; } } b.idle = !b.held && apart(b.c, p.e) > (b.upright ? (b.it?.who ? 50 : 60) : 110) && (b.sleep || b.upright || len(b.v) < 0.5); if (b.idle) continue; } MINE[m++] = b; } // too far away to matter: leave it be. (pin: hanging on a line until somebody takes him down)
   for (let i = 0; i < m; i++) if (MINE[i].shoved > 0) MINE[i].shoved -= dt;
   const stiff = 1 - Math.exp(-9 * dt);
   for (let i = 0; i < m; i++) { // on their feet, and going where they want to go. (rest: one of the locals, just standing there. That costs nothing until something touches him)
@@ -771,9 +779,10 @@ function stepBodies(s, dt) {
   }
   // a falling box on the head. (One that flies past sideways just parts your hair: it keeps going where you sent it)
   const me = bodyBox(p.e, p.h); p.bonk -= dt;
-  for (const b of s.bodies) if (!b.held && !b.off && p.bonk <= 0 && b.v[1] < -4 && b.c[1] > p.e[1] - 0.2 && flatLen(b.v[0], b.v[2]) < 7 && overlaps(me, around(b, 0.9))) { p.bonk = 1; if (p.ground) { const dip = Math.min(0.4, p.h * 0.3); p.h -= dip; p.e[1] -= dip; } b.v[1] = 2.5; b.v[0] += (Math.random() - 0.5) * 3; b.v[2] += (Math.random() - 0.5) * 3; s.events.push({ k: 'bonk', who: b.name, b }); }
+  for (let index = 0; index < s.bodies.length; index++) { const b = s.bodies[index]; if (!b.held && !b.off && p.bonk <= 0 && b.v[1] < -4 && b.c[1] > p.e[1] - 0.2 && flatLen(b.v[0], b.v[2]) < 7 && overlaps(me, around(b, 0.9))) { p.bonk = 1; if (p.ground) { const dip = Math.min(0.4, p.h * 0.3); p.h -= dip; p.e[1] -= dip; } b.v[1] = 2.5; b.v[0] += (Math.random() - 0.5) * 3; b.v[2] += (Math.random() - 0.5) * 3; s.events.push({ k: 'bonk', who: b.name, b }); }
+  }
   for (let i = 0; i < m; i++) { // ended up inside a wall or out of the world: back to where it last made sense
-    const b = MINE[i]; if (b.off) continue; const edge = LV.wide ? 900 : 30;
+    const b = MINE[i]; if (b.off || (b.it?.cargo && b.sleep && b.good)) continue; const edge = LV.wide ? 900 : 30;
     if (LV.sky && b.c[1] < LV.void && !b.held) { const a = b.good || b.home; b.c = [a[0], a[1] + LV.sky, a[2]]; b.v = [0, Math.max(-18, b.v[1]), 0]; b.falls = (b.falls || 0) + 1; s.events.push({ k: 'bodywrap', who: b.name, b }); continue; }
     const bad = inSolid(b.c, wallsFor(s, b.c, true)) || !Number.isFinite(b.c[0] + b.c[1] + b.c[2] + b.q[0]) || (!LV.sky && b.c[1] < LV.low) || Math.abs(b.c[0]) > edge || Math.abs(b.c[2]) > edge + 10;
     if (!bad) { b.lost = 0; if (!b.held && !inSolid(b.c) && (!LV.sky || ((b.touch || b.sleep) && len(b.v) < 1))) { const g = b.good ||= [0, 0, 0]; g[0] = b.c[0]; g[1] = b.c[1]; g[2] = b.c[2]; } continue; }

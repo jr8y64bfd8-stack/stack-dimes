@@ -27,6 +27,19 @@ export const shine = (s, m, x, y, z, { c = AMBER, r = 1.9, size = 1.6, a = .3, c
 export const lit = (s, p, n, { c = AMBER, color = 0xffd8a0, r = 1.7, size = 1.3, a = .3 } = {}) => { const M = frame(p, n), at = move(M, 0, 0, .16); s.with(M, STAY, k => { k.rod([0, 0, 0], [0, 0, .08], .13, .1, IRON, 'dark', { sides: 7 }); k.ball(0, 0, .15, .085, color, 'glow', { detail: 1 }); }); s.halo(at, size, c, a, STAY); s.halo(at, .22, [1, .95, .8], .55, STAY); s.lamps.push({ p: move(M, 0, 0, .34), c, r }); };
 
 const BUILD = {
+  returns({ mid }, { at }) {
+    mid.with(stand(at), STAY, k => {
+      // Illuminated jambs and a dashed threshold painted on the desk.
+      for (const side of [-1, 1]) {
+        k.box(-.02, 1.5, side * 2.24, .05, 3, .42, 0xffb823, 'shell');
+        for (let i = 0; i < 4; i++) k.box(-.055, .35 + i * .72, side * 2.24, .03, .16, .42, BLACK, 'dark');
+        k.box(-.04, 3.23, side * 1.75, .08, .15, .85, 0x63ffdb, 'glow');
+        k.box(-7.3, .012, side * 2.3, 14.4, .02, .075, 0xffc837, 'shell');
+      }
+      k.box(-.06, 3.22, 0, .12, .2, 2.3, 0xffdf83, 'glow');
+      for (let i = 0; i < 10; i++) k.box(-4.8, .013, i * .4 - 1.8, .18, .02, .24, YELLOW, 'shell');
+    });
+  },
   // ---------- lamps ----------
   // the tall kind, with a crook. It leans over whatever it's supposed to light
   lamp({ mid: b, small: s }, { at, h, yaw = 0, on = 1 }) {

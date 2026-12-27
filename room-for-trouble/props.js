@@ -86,3 +86,24 @@ export function paneField(list, clear, st) {
 export function contraryDoor(D) {
   const w = D.max[0] - D.min[0], h = D.max[1] - D.min[1], d = part([[0, h / 2, 0, w, h, .22, 0x2f8f86], [0, h / 2, .115, w - .3, h - .3, .03, 0x43aba1], [0, 1.45, .14, 1.05, 1.05, .03, 0x1f625c]]), lamp = part([[0, 0, 0, .7, .7, .03, O], [-.12, .07, .025, .085, .13, .02, DK], [.12, .07, .025, .085, .13, .02, DK], [0, -.1, .025, .12, .04, .02, DK]], 0, 1.45, .165), bar = part([[0, 0, 0, 1.08, .11, .03, 0xf4efe2]], 0, 1.45, .2); bar.rotation.z = .785; d.add(lamp, bar); return d;
 }
+
+// Packed into the same instanced box pool as loose blocks.
+export function cargoModel({ cargo, color }) {
+  const g = new THREE.Group(), cream = 0xffefbe, ink = 0x202d39;
+  const boxes = cargo === 'cone' ? [
+    [0,-.26,0,.59,.08,.59,ink], [0,-.14,0,.39,.17,.39,0xff6014],
+    [0,.01,0,.29,.14,.29,cream], [0,.18,0,.19,.22,.19,0xff6014]
+  ] : cargo === 'parcel' ? [
+    [0,0,0,.58,.58,.58,0xc9864a], [0,0,0,.59,.095,.59,color],
+    [0,0,0,.09,.595,.59,color], [.135,.298,.06,.16,.01,.21,cream]
+  ] : [
+    [0,-.06,0,.59,.46,.52,color], [0,.26,0,.32,.06,.09,ink],
+    ...mir([[.14,.205,0,.05,.1,.09,ink]]),
+    ...(cargo === 'radio' ? [
+      [0,-.055,0,.5,.33,.54,ink], [0,.04,0,.42,.05,.55,cream],
+      ...mir([[.115,-.12,0,.14,.14,.56,0x788899]])
+    ] : mir([[.19,-.06,0,.06,.47,.54,cream], [.19,-.04,0,.09,.1,.56,ink]]))
+  ];
+  g.add(part(boxes));
+  return { g };
+}

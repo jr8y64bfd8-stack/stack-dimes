@@ -2,6 +2,7 @@
 // all hand placed. This file is where everything is and the rules out here. What it looks like is in land.js (the ground) and drift.js (the rest).
 // No drawing. Sizes are in meters: x is left to right, y is up, minus z is straight ahead from where you walk out.
 import { carve, inside, inSolid, castWalls, add, sub, mul, dot, len, norm, T } from './sim.js';
+import { freightYard, returns } from './freight.js';
 import { mendWorld } from './saves.js';
 import { carry, speedOf } from './express.js';
 import { play, fresh, settle, duckShot } from './places.js';
@@ -56,7 +57,7 @@ for (const [x, z, k] of [[-7, 28, 1], [7, 26.6, 1], [-7, 21, .5], [7, 19.4, 1], 
 for (const x of [-8.5, 8.5]) for (const z of [-3.4, 13.4]) post('globe', x, .14, z, 3.1, { r: .12 });
 for (const a of [[-20, 0, 6, 2.4, 1.4, 1.8], [-18.4, 0, 7.4, 1.4, .8, 1.4], [24, 0, 14, 2.6, 2.2, 2], [31, 0, -28, 3, 1.6, 2.4], [-31, 0, -6, 2.2, 2.6, 2]]) rock(...a);
 crate('bench', -11.4, 0, 32.4, 2.2, .5, .6); crate('bench', 11.4, 0, 32.4, 2.2, .5, .6); crate('bench', -11.2, 0, 2, .6, .5, 2.2, { yaw: Math.PI / 2 }); crate('bench', 11.2, 0, 8, .6, .5, 2.2, { yaw: -Math.PI / 2 }); crate('bin', -6.2, 0, 23.6, .6, .95, .6); crate('bin', 9.6, 0, 31.4, .6, .95, .6); crate('hydrant', 5.7, 0, 22.6, .44, .8, .44); crate('phone', ...PHONE, 1, 2.3, 1); crate('papers', 5.6, 0, 16.4, .6, 1.1, .5); crate('papers', 5.6, 0, 17.1, .6, 1.1, .5, { k: 1 });
-for (const [x, z] of [[-1.2, 25.2], [-5.2, 25.6], [1.6, 27.4], [17.4, 13.4], [22.6, 9.6]]) put('cone', x, 0, z, { k: x * 7 % 3 | 0 });
+for (const [x, z] of [[-1.2, 25.2], [-5.2, 25.6], [.7, 27.4], [17.4, 13.4], [22.6, 9.6]]) things.push({ kind: 'cargo', cargo: 'cone', at: [x, .31, z] });
 weeds(-33, -12, -13.4, 29, 0, 520); weeds(13.4, -3, 33, 29, 0, 420); weeds(-34, -30, -28.4, -22.4, 0, 60); weeds(22, -30, 34, -20, 0, 90); weeds(22, -16.4, 44, 6.4, 0, 460);
 lost('Pip', [2.6, 0, 22.6], 'Oh thank goodness. A person with arms.'); // the first one is right in front of you
 balloon(-4, 7, -14); balloon(12, 5, 16); balloon(-30, 9, 20);
@@ -198,6 +199,8 @@ const local = (who, x, y, z, yaw, more) => things.push({ kind: 'goof', who, at: 
 local('nub', 4.6, .14, 6.4, S); local('detour', 3.4, 0, 28.6, S); local('hugs', 7.5, 0, 23.4, S / 2); local('lefty', 12.2, 0, -20, S); local('gil', -7, 0, -14.5, -S / 2); local('moe', -35.5, 0, 3.6, 2.38); local('spooks', 24.8, -16, 8.4, -S / 2); local('plunk', -2, -14, 64, 0); local('pete', 110, -8, 45, S); local('floatie', 43.2, -5, 81.6, 0); local('crumbs', 13.4, 19, 103.2, 0); local('pail', -90, 5, 29.4, S);
 things.push({ kind: 'sock', who: 'righty', at: [-84.1, 15.24, -123], yaw: S }); put('pin', -84.1, 15.68, -123); // on the line since laundry day
 sign(8.5, 0, 25.1, -.7, 'FREE HUGS|BRING BANDAGES', 1.1); sign(5.7, 0, 28.8, -.5, 'DETOUR|IT IS BEHIND YOU', 1.1); sign(-24.6, 0, -13.2, .5, 'FISH CROSSING|AT SPEED', 1.1); sign(-36.2, 0, 1.4, 1.3, 'SUGAR FREE|SINCE NEVER'); sign(-4.8, -14, 67.6, S + .3, 'RETURN FLIGHT|ASK THE PLUNGER', 1.1); sign(10.2, 19, 104.6, S - .4, 'DO NOT FEED|THE BREAD');
+freightYard({ box, sign, things, zones, pave, lamp });
+put('returns', 37.8, 0, 36.5);
 const TOP = 36; // as fast as anybody goes out here
 // ---------- hoops: fly through every one without touching down ----------
 // from: where you leave the wall. v: how you're moving. The hoops sit on the path that makes
@@ -220,7 +223,7 @@ const NAMES = things.filter(t => t.lost).map(t => t.lost.name), IDS = FEATS.map(
 // walk out. stored: what's been done before. It can be damaged or from another version, so only names we know get a seat
 export function begin(s, stored) {
   const w = mendWorld(stored), home = w.home.filter(n => NAMES.includes(n)).slice(0, seats.length);
-  s.out = { feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, phone: 2, rang: false, rings: 0, calls: w.seen.length + w.pops.length + w.falls, was: [...s.p.e], falls: w.falls, ...fresh() };
+  s.out = { returns: 0, cargo: s.bodies.filter(b => b.it?.cargo), feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, phone: 2, rang: false, rings: 0, calls: w.seen.length + w.pops.length + w.falls, was: [...s.p.e], falls: w.falls, ...fresh() };
   for (const b of lostOnes(s)) { const n = home.indexOf(b.it.lost.name), at = w.moved[b.it.lost.name]; if (n < 0) { if (at && !inSolid(at) && castWalls(at, [0, -1, 0], 3)) { b.c = [...at]; b.good = [...at]; } continue; } b.homed = n + 1; b.off = b.nograb = true; b.c = [...seats[n]]; b.q = [...sit]; b.seat = [...b.c]; }
   if (w.plus) { const a = s.actors.find(a => a.kind === 'fake'); if (a) { a.mode = 'home'; a.b.homed = a.b.off = a.b.nograb = true; a.b.c = [...PLUS]; a.b.q = [...sit]; a.b.seat = [...PLUS]; } }
   settle(s); movein(s); return s;
@@ -244,10 +247,10 @@ function pop(s, f) { if (s.out.pops.has(f.pop)) return; s.out.pops.add(f.pop); s
 
 const isOpen = c => !c.green || c.gone;
 function tick(s, dt) {
-  const o = s.out, p = s.p; if (!o) return; o.call = Math.max(0, o.call - dt); o.bell -= dt; const was = o.was; o.was = [...p.e];
+  const o = s.out, p = s.p; if (!o) return; o.call = Math.max(0, o.call - dt); o.bell -= dt; const was = o.was; o.was = [p.e[0],p.e[1],p.e[2]];
   // lost blocks: shout when called, and hop to a seat once they're on the plaza
-  for (const b of s.bodies) {
-    const L = b.it?.lost, F = b.name === 'fake'; if (!L && !F) continue; if (b.shout > 0 && (b.shout -= dt) <= 0) s.events.push({ k: 'here', b });
+  for (let i = 0; i < s.bodies.length; i++) {
+    const b = s.bodies[i], L = b.it?.lost, F = b.name === 'fake'; if (!L && !F) continue; if (b.shout > 0 && (b.shout -= dt) <= 0) s.events.push({ k: 'here', b });
     if (b.homed) { if (b.hopT > 0) { b.hopT -= dt; b.c[1] = b.seat[1] + Math.sin(Math.max(0, b.hopT) / .4 * Math.PI) * .35; } else if (b.seat && Math.random() < dt * .05) b.hopT = .4; continue; }
     if (b.ride) { const r = b.ride, k = Math.min(1, (r.t += dt) / r.T), e = k * k * (3 - 2 * k); b.c = [0, 1, 2].map(i => r.a[i] + (r.b[i] - r.a[i]) * e); b.c[1] += Math.sin(k * Math.PI) * 2.6; const a = Math.PI * (1 + 2 * e) / 2; b.q = [0, Math.sin(a), 0, Math.cos(a)]; if (k >= 1) { b.homed = r.n; b.seat = [...r.b]; b.c = [...r.b]; b.q = [...sit]; b.ride = null; if (F) { feat(s, 'fake'); say(s, 'fake', 'home', b); } else { s.events.push({ k: 'home', b, n: r.n }); feat(s, 'first'); if (r.n === seats.length) { feat(s, 'all'); o.party = 12; } } } continue; }
     const here = !b.held && !b.off && inside(b.c, PLAZA); b.stay = here ? (b.stay || 0) + dt : Math.max(0, (b.stay || 0) - dt * .3); // (popping in and out of a portal on the plaza counts too, after a moment)
@@ -271,7 +274,7 @@ function tick(s, dt) {
   if (z && z.name !== o.zone && (p.ground || z.name === 'The Well')) { o.zone = z.name; const first = !o.seen.has(z.name); o.seen.add(z.name); s.events.push({ k: 'zone', name: z.name, first }); if (z.name === 'The Big Block' && p.e[1] > BIG.c[1] + .29 * BIG.S) { feat(s, 'head'); s.events.push({ k: 'say', who: 'big', mood: 'head' }); } }
   if (inside(p.e, CLUB)) feat(s, 'club'); if (len(p.v) > 35.4) feat(s, 'fast');
   if (s.falls > (o.f0 || 0)) { o.f0 = s.falls; if (++o.falls >= 5) feat(s, 'fall'); }
-  play(s, dt); mingle(s, dt); // what goes on at the newer places, and what the locals are up to
+  returns(s, dt); play(s, dt); mingle(s, dt); // what goes on at the newer places, and what the locals are up to
   let naps = 0; for (const a of s.actors) if (a.kind === 'goat' && a.mode === 'out') naps++; if (naps >= 4) feat(s, 'herd'); if (!o.feats.has('glass') && crack.every(isOpen)) feat(s, 'glass');
 }
 

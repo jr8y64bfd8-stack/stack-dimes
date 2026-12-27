@@ -26,6 +26,11 @@ export class Guide {
     if (at >= 0) this.had = true; if (s.fly.length) this.fired = true;
     if (o.run) return `Hoop ${o.run.i + 1} of ${o.run.h.rings.length}`;
 
+    if (o.zone === 'Baggage Returns') {
+      if (h?.it?.cargo) return 'Throw through the yellow frame from the dotted line';
+      if (!h) return this.once('returns', 'Grab something from either counter', 7, dt);
+    }
+    if (h?.it?.cargo && away < 35) return 'Take it to Baggage Returns, right of the train';
     if (h?.name === 'kevin') return Math.hypot(s.p.e[0] - LIFT[0], s.p.e[2] + 15) < 14 && s.p.e[1] < 0 ? 'Set him down in front of the escalator' : 'Carry Kevin to the escalator';
     if (h?.name === 'righty') { const l = s.bodies.find(b => b.name === 'lefty'); return S.len(S.sub(l.c, s.p.e)) < 12 ? 'Put the two of them together' : 'Lefty misses him. He is at the shoe store'; }
     if (h && !h.upright) { const t = NETS.some(n => Math.hypot(n.c[0] - s.p.e[0], n.c[2] - s.p.e[2]) < 9) && this.once('dunk', 'Jump, look up a bit and let go over the hoop', 9, dt); if (t) return t; }

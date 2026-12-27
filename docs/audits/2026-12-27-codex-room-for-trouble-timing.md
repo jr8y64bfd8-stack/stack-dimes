@@ -84,3 +84,11 @@ The timing choices use anticipation, staggered follow-through and a pause before
 The original impact hid ticket 002 completely. In 982e677 the boots and serial number stick out below the suitcase. Verified the new pose upright and sideways against dark teal. The other checks used 396 × 755 and 755 × 396 staged game cameras with a controlled animation clock. The pool view reached 52 calls and 174,684 triangles including the shadow pass. That is free roam, outside the station budget. It warrants an actual GPU trace. The new judge poses reuse the existing boxes.
 
 The Chromium voice test passed Settings playback, muting, rotation, the opening announcement and fallback text. Commit 5ab428f adds these and the reaction checks to the standard runners.
+
+## Follow-up on voices and free roam
+
+The phone voice described above is gone. Only existing station recordings play. Unrecorded lines stay captioned, including the later stops. Check the transition from stop 15 to 16 with the PA on and again muted.
+
+From Home, turn right and walk past the bench to Baggage Returns. The new 24 by 15 metre deck has a dotted throwing line. Grab a bag, parcel or radio from either counter and press Yellow or Pink while aiming into the frame. Listen for the click, then watch for the return after 0.42 seconds. The third goes overhead. Try a traffic cone from the road too. The 14 loose objects are separate from the 16 lost blocks.
+
+Check frame rate on a phone with a portal facing the counter and another looking back at Home. The desktop allocation test measures simulation cost and cannot establish phone frame rate.

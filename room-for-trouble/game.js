@@ -11,7 +11,7 @@ import { cutTiles } from './walls.js';
 import { part, dye, grp, bit, mir, blocks, Pool } from './parts.js';
 import { GUNS, LOOKS, GOOFS, PAINT, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js'; import { makeCrowd } from './crowd.js';
 import { makeLocker } from './locker.js';
-import { blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
+import { cargoModel, blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
 import { WORLD, CHORES, FEATS, GAGS, LIFT, begin, keep, call, lostOnes, homeCount } from './world.js';
@@ -204,7 +204,7 @@ function flopModel() { // the tube man
     arm.forEach((r, j) => r.forEach((o, i) => { const k = j ? 1 : -1, calm = j ? lazy : 1; o.rotation.z = k * (Math.sin(t * 10.5 - i * .85 + j * 2) * .42 + .25) * calm; o.rotation.y = Math.cos(t * 8.3 - i * .7 + j) * .35 * calm + (j ? wind * .5 - sw * .42 : 0); }));
   } };
 }
-const makeModel = b => ({ block: blockModel, carton: cartonModel, goat: goatModel, cat: catModel, tiny: tinyModel, fake: () => fakeModel(time, () => (talkT.fake || 0) > 0), kevin: () => kevinModel(time, () => talkT.kevin || 0) })[b.name]();
+const makeModel = b => b.it?.cargo ? cargoModel(b.it) : ({ block: blockModel, carton: cartonModel, goat: goatModel, cat: catModel, tiny: tinyModel, fake: () => fakeModel(time, () => (talkT.fake || 0) > 0), kevin: () => kevinModel(time, () => talkT.kevin || 0) })[b.name]();
 let models = [], tubes = []; // one for each loose box, plus a twin for whatever is half way through a portal
 let crowd = null; const folks = () => { crowd = makeCrowd(st, shine, time); scene.add(crowd.g); return crowd; }; // the goofs who live outside
 function stock() { for (const m of models) scene.remove(m.a.g, m.b.g); models = s.bodies.map(b => { const m = b.it?.who ? (crowd || folks()).model() : { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
@@ -431,6 +431,12 @@ function pose() {
   });
   if (S.openPair(s)) for (let i = 0; i < 2; i++) through[i].multiplyMatrices(basis(s.portals[1 - i]), TURN).multiply(basis(s.portals[i]).invert());
   s.bodies.forEach((b, k) => {
+    if (b.it?.cargo) {
+      // Skip distant hand props. A portal can bring a far prop into view.
+      const model = models[k], close = S.openPair(s) || Math.abs(b.c[0] - e[0]) + Math.abs(b.c[2] - e[2]) < 62;
+      model.a.g.visible = close;
+      if (!close) { model.b.g.visible = false; return; }
+    }
     const m = models[k], act = s.actors.find(o => o.b === b); m.a.g.position.set(...b.c); m.a.g.quaternion.set(...b.q); m.b.g.visible = false; if (act && act.mode === 'box') { const bx = s.bodies.find(o => o.name === 'carton'); m.a.g.quaternion.set(...bx.q).multiply(Q.setFromAxisAngle(PIV.set(0, 1, 0), Math.PI)); }
     if (S.openPair(s) && !b.off) for (let i = 0; i < 2; i++) { // half in, half out: show the other half too
       const p = s.portals[i], d = S.dot(S.sub(b.c, p.c), p.n);
@@ -498,6 +504,15 @@ function moveBubbles(dt) {
 }
 // news from outside
 function reactOut(e) {
+  if (e.k === 'accepted') snd.play('click');
+  if (e.k === 'returned') {
+    const air = e.n % 3 === 0;
+    snd.play(air ? 'boing' : 'throw', .8);
+    poof(e.at, air ? 0xffcf30 : 0x7feedd, air ? 22 : 8);
+    toasts.push(['Return ' + e.n, air ? 'Upgraded to air mail.' : e.n % 3 === 1 ? 'Delivered to sender.' : 'Address still yours.', 'hop']);
+  }
+  if (e.k === 'grab' && e.b.it?.cargo === 'radio') snd.play('ring', .6);
+  if (e.k === 'throw' && e.b.it?.cargo === 'cone') snd.play('whistle');
   if (e.k === 'pop') { snd.play('pop', e.n); for (let i = 0; i < 3; i++) poof(S.add(e.at, [Math.random() - .5, Math.random() - .5, Math.random() - .5]), [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2][(e.i + i) % 4], 14); if (e.n % 10 === 0) toasts.push([`${e.n} balloons`, 'They never saw it coming']); bank(); save(); }
   if (e.k === 'homing') snd.play('hop'); if (e.k === 'home') { snd.play('home', e.n); poof(e.b.c, 0xffd98a, 22); say(e.b.name, 'home', true, e.b); bank(); save(); }
   if (e.k === 'whistle') snd.play('whistle'); if (e.k === 'here') say('block', 'here', true, e.b);
