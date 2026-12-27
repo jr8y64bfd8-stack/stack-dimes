@@ -36,9 +36,10 @@
 @media(prefers-reduced-motion:no-preference){#early{animation:peek 5s ease-in-out infinite}}
 @keyframes peek{0%,70%,100%{transform:rotate(12deg)}80%,90%{transform:translateY(-110%)}}
 /* The inspector checks overhead, then the bag arrives on top of him. */
-#stub.baggage .fare{transform-origin:50% 86%;transform:scale(1.08,.35);animation:lateFare 1.4s both}
+#stub.baggage .fare{transform-origin:50% 86%;transform:translateY(12%) scale(1.08,.52);animation:lateFare 1.4s both}
 #stub.baggage .eyes{animation:lookUp .6s both}
 #stub.baggage svg:last-child{animation:lateBag 1.4s both}
 @keyframes lookUp{0%,28%{transform:none}45%,100%{transform:translateY(-9%)}}
 @keyframes lateBag{0%,30%{transform:translateY(-60vh) rotate(-16deg);animation-timing-function:ease-in}46%,69%,100%{transform:none}56%{transform:translateY(-25%) rotate(8deg)}}
-@keyframes lateFare{0%,42%{transform:none}46%,69%,100%{transform:scale(1.08,.35)}56%{transform:scale(.93,.72)}}
+@keyframes lateFare{0%,42%{transform:none}46%,69%,100%{transform:translateY(12%) scale(1.08,.52)}56%{transform:scale(.93,.72)}}
+#stub.baggage .fare path:first-child{stroke:#ffe6a6;stroke-width:2}
