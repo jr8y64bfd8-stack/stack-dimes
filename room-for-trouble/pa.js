@@ -62,6 +62,7 @@ export const LINES = {
 // The stops are big enough to wander off in. The first time you go somewhere you have no business being, she has something to say about it.
 // Where that is: nosy in levels.js, with the same names
 export const NOSY = {
+  'Definitely a Block': { claim: 'The small umbrella has been claimed.|Its mother came for it.', back: 'You found Lost Property.|We have been looking for it since June.', tunnel: 'Please describe the tunnel you lost.|Yes. That sounds like ours.' },
   'Mind the gap': {
     up: 'There is nothing up there.|We even put up a sign.', over: 'Nobody has been on that balcony in years.|It got very good reviews.', track: 'Please get off the tracks.|A train could come. Any decade now.',
     tunnel: 'You are walking away from the train.|It has noticed.', gate: 'That gate is there for a reason.|Nobody remembers the reason.', end: 'You have found the end of the tunnel.|We turned off the light to save money.', hall: 'That hallway goes nowhere.|It is very popular.'

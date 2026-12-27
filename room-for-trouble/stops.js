@@ -513,8 +513,32 @@ stop('Good kitty', { duck: [5.5, 0, 5.5], cell: [d => d < 7 ? .5 : d < 20 ? 1 : 
     r.sign('under', [0, 4.35, -1.4], N, 2.6, 5.5); r.tag('gates', [2.3, 1.95, -4], N, 1.5, { lift: 1.2 }); r.tag('mug', [6, 1.6, .5], W, 1.05, { spin: .04, lift: 1.1 }); const R = rnd(14), k = r.k; for (let i = 0; i < 22; i++) k.box(4 + (R() - .5) * 1.1, .02, -1.7 + (R() - .5) * 1.6, .05 + R() * .07, .03, .05 + R() * .06, [0xf3eee0, 0x3fa0d8, 0xd8301e][i % 3], 'shell', { b: .008, ry: R() * 3, rz: (R() - .5) * .6 }); } });
 
 
-stop('Definitely a Block', { duck: [-4.6, 4, -2.6], dress: { posters: [['seen', .84], ['quiz', .95]], names: 1 },
-  more(r) { r.tag('lost', [2.6, 2.7, -5], N, 2.3, { lift: 1.25, bright: .1 }); const k = r.k, X = 2.1, Z = 5.78, Y = 1.35; // the shelf
+// Long sight lines in the terminal halls. Keep fine tile around the original platforms.
+const terminalCell = [d => d < 7 ? .5 : d < 16 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : d < 16 ? 1 : 2];
+
+stop('Definitely a Block', { duck: [-4.6, 4, -2.6], cell: terminalCell, air: [.24, .23, .21], dress: BIG,
+  more(r, L) {
+    const at = x => L.add.find(b => b.ghost && b.min[0] === x);
+    irons(r, L, 12, [[-12, 1], [-12, 11], [-23, 1], [-23, 11]], { x: [-12, -23], z: [1, 11], X: -29, X1: -5, Z: -2.2, Z1: 16 });
+    for (const x of [-8.5, -17.5, -26]) for (const z of [4.5, 12]) pendant(r, [x, 7.5, z], 12, { reach: 6 });
+    for (const x of [-14, -25]) r.bulb([x, 7.5, 20], B, { far: true });
+    for (const x of [-2, 2]) pendant(r, [x, 4.8, .5], 7);
+    r.bulb([-5, 6, -3.6], E); r.bulb([9.4, 3, 1.4], N); corridor(r, L.air[5]);
+    r.tag('name', [-17.5, 6.6, -2.2], N, 6); r.tag('num', [-23, 6.6, -2.2], N, 1.1);
+    r.frame('seen', [-1.8, 1.7, -5], N, .84); r.frame('quiz', [5, 1.7, -1], W, .95);
+    rack(r, at(-21), N, { seed: 21 }); rack(r, at(-28.9), E, { seed: 24, rows: 5 });
+    rack(r, at(-24), B, { seed: 18, rows: 3 }); rack(r, at(-10.2), N, { rows: 3 });
+    // Lost umbrellas. One of them has come to collect the other one.
+    const counter = at(-21.2);
+    r.k.slab(...counter.min, ...counter.max, 0x814d36, 'wood');
+    r.k.box(-18.1, .96, 10.7, 6.24, .08, 1.44, 0xe2b274, 'wood');
+    for (const [x, size] of [[-19, 1], [-16.5, .18]]) {
+      const stem = h => [x, 1 + h * size, 10.7];
+      r.k.rod(stem(0), stem(4.35), .06 * size, .06 * size, IRON, 'metal', { sides: 8 });
+      r.k.rod(stem(3.2), stem(4.1), 2.45 * size, .08 * size, 0xdf413b, 'cloth', { sides: 12, flat: true });
+      r.k.rod(stem(3.05), stem(3.2), 2.45 * size, 2.45 * size, 0xffdd93, 'cloth', { sides: 12 });
+    }
+    r.tag('lost', [2.6, 2.7, -5], N, 2.3, { lift: 1.25, bright: .1 }); const k = r.k, X = 2.1, Z = 5.78, Y = 1.35; // the shelf
     k.box(X, Y, Z, 3, .05, .4, 0x8a5e38, 'wood', { b: .01 }); for (const x of [X - 1.3, X + 1.3]) k.box(x, Y - .16, Z + .06, .05, .28, .26, IRON, 'dark'); for (let i = 0; i < 5; i++) { k.rod([X - 1.35 + i * .09, Y + .04, Z + .1], [X - 1.2 + i * .1, Y + .82, Z], .022, .012, [0x17181a, 0x2f5a7a, 0x8a2f3a, 0x3c6a4a, 0x17181a][i], 'cloth', { sides: 8 }); k.ring(X - 1.17 + i * .1, Y + .84, Z, .045, .01, 0x8a5a34, 'wood', { arc: 3.4, seg: 10 }); }
     k.box(X - .45, Y + .06, Z, .09, .09, .3, 0xe9e2cc, 'shell', { b: .02 }); k.rod([X - .62, Y + .06, Z - .02], [X - .2, Y + .08, Z + .04], .032, .028, 0xe9e2cc, 'shell', { sides: 8 }); k.box(X - .14, Y + .08, Z + .02, .2, .08, .1, 0x5a3a28, 'cloth', { b: .02 }); // one leg, with its shoe on
     k.ball(X + .35, Y + .2, Z, .15, 0x8a5a34, 'cloth', { detail: 1, sy: 1.1 }); k.ball(X + .35, Y + .43, Z - .01, .115, 0x9a6a42, 'cloth', { detail: 1 }); for (const s of [-1, 1]) { k.ball(X + .35 + s * .09, Y + .53, Z, .04, 0x8a5a34, 'cloth', { detail: 1 }); k.ball(X + .35 + s * .04, Y + .45, Z - .11, .013, 0x17181a, 'shell', { detail: 0 }); } k.box(X + 1.05, Y + .16, Z, .5, .28, .24, 0x4a6a3a, 'cloth', { b: .04 }); r.tag('umb', [X - 1.05, Y + 1.25, 6], B, .72, { lift: 1.1 }); r.tag('leg', [X - .15, Y + .72, 6], B, .66, { spin: .05, lift: 1.1 }); r.tag('bear', [X + .75, Y + .95, 6], B, .66, { spin: -.04, lift: 1.1 }); } });
