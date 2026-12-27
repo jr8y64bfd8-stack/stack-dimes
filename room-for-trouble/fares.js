@@ -66,6 +66,12 @@ export function inspector(el) {
       return n;
     };
     switch (e.k) {
+      case 'jump': {
+        if (s.out) break;
+        const n = count();
+        if (n <= 3) scene = ['punch', punched(n)];
+      }
+        break;
       case 'splat':
         if (e.v > 11 && !s.out) scene = ['press', passenger(true)];
         break;
@@ -79,4 +85,11 @@ export function inspector(el) {
     hide = setTimeout(clear, 1450);
   }
   return { start, react };
+}
+
+function punched(n) {
+  // Mask the paper itself so the station is visible through the missing bite.
+  const bites = [24, 76, 50].slice(0, n).map((x, j) =>
+    `<circle cx="${x}" cy="${j === 2 ? 50 : 29}" r="${j === 2 ? 32 : 6}" fill="black"/>`).join('');
+  return passenger().replace('<path', `<mask id="holes"><rect width="100" height="104" fill="white"/>${bites}</mask><g mask="url(#holes)"><path`).replace('</svg>', '</g></svg>');
 }
