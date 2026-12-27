@@ -217,17 +217,58 @@ export const BRUSH = { R, dot, round, words, spray, dirt, runs, specks, scratche
 // ---------- the doors you spray ----------
 // PAINT: how far the paint reaches around the middle of a door, in meters: left and right, up, down. LEAFS: where the swinging piece's paint is on the sheet
 export const REACH = { x: 1.15, up: 1.6, down: 1.3 }; const DW = REACH.x * 2, DH = REACH.up + REACH.down, P = 400, DS = 2048;
+// Express and local. A painted route diagram runs around the jamb. The two
+// passengers are on the swinging leaf, so neither can obscure the view through.
+const ink = '#17242a';
 const outline = i => g => {
-  reseed(31 + i * 7); const c = SHOT[i], X = x => (x + DW / 2) * P, Y = y => (REACH.up - y) * P, j = () => rnd(-5, 5);
-  soft(g, 25, css(c), () => { g.globalAlpha = .42; g.strokeStyle = css(c); g.lineWidth = 88; g.strokeRect(X(-.68), Y(1.09), 1.36 * P, 2.13 * P); });
-  for (const [w, k, o] of [[59, .78, 0], [51, 1, -3]]) spray(g, [[X(-.69) + j(), Y(-1.02)], [X(-.7) + j(), Y(0)], [X(-.68), Y(1.1) + j()], [X(0), Y(1.115) + o], [X(.69), Y(1.09) + j()], [X(.7) + j(), Y(.1)], [X(.685) + j(), Y(-1.02)]], w, c, { k, dots: 60, fuzz: .34 }); spray(g, [[X(-.72), Y(-.9)], [X(-.725), Y(.2)], [X(-.71), Y(1.12)], [X(-.1), Y(1.14)]], 10, 0xffffff, { a: .75, dots: 6, fuzz: .5 });
-  const drip = (x, y, l, d) => { R(g, css(c, 1, .92), x, y, d, l); dot(g, x + d / 2, y + l, d * .8); }; for (const s of [-1, 1]) for (let n = 0; n < 5; n++) drip(X(s * rnd(.655, .735)), Y(rnd(-.6, .9)), rnd(56, 250), rnd(6, 11)); for (let n = 0; n < 5; n++) drip(X(rnd(-.6, .6)), Y(1.09), rnd(24, 56), rnd(6, 10));
-  g.save(); g.translate(X(i ? .02 : -.04), Y(1.31)); g.rotate(i ? .05 : -.06); g.font = `${134}px ${MARKER}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const T = i ? 'DOOR TOO' : 'DOOR'; soft(g, 8, css(c), () => { g.fillStyle = css(c, .5); g.fillText(T, 0, 0); }); g.lineJoin = 'round'; g.lineWidth = 19; g.strokeStyle = 'rgba(20,18,20,.92)'; g.strokeText(T, 0, 0); g.fillStyle = css(c); g.fillText(T, 0, 0); g.restore();
-  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fillRect(X(-.6), Y(1), 1.2 * P, 2 * P); g.globalCompositeOperation = 'source-over';
+  reseed(31 + i * 7);
+  const c = SHOT[i], route = css(c), x = DW * P / 2, y = REACH.up * P;
+  g.save(); g.translate(x, y); g.lineJoin = 'round';
+  const path = [[-278,410],[-278,-402],[-236,-442],[236,-442],[278,-402],[278,410]];
+  spray(g, path, 91, c, { dots: 84, fuzz: .4, drip: 3 });
+  for (const [width, color] of [[74,ink],[56,route], ...(i ? [[9, ink]] : [])]) {
+    g.beginPath(); path.forEach(([a,b]) => g.lineTo(a,b));
+    g.strokeStyle = color; g.lineWidth = width; g.stroke();
+  }
+  for (const side of [-1,1]) {
+    for (const at of [-335,-80,170,379]) {
+      g.fillStyle = ink; dot(g, side*278, at, 24);
+      g.fillStyle = '#fff6db'; dot(g, side*278, at, 13);
+    }
+    for (let j=0; j<4; j++) R(g, route, side*319, 206+j*21, side*rnd(8,42), 8);
+  }
+  g.fillStyle = ink; g.beginPath(); g.roundRect(-169,-568,338,139,45); g.fill();
+  for (const dx of [-131,131]) { g.fillStyle = route; dot(g,dx,-501,15); }
+  for (const dx of i ? [-46,46] : [0]) {
+    g.save(); g.translate(dx,-502); g.rotate(i ? Math.PI/4 : 0);
+    g.fillStyle = route;
+    if (i) g.fillRect(-32,-32,64,64); else dot(g,0,0,51);
+    g.restore();
+  }
+  g.restore();
 };
-const LW = 480, LH = 800, panels = i => g => { // panels, a knob, and a face or a heart
-  reseed(51 + i); const c = SHOT[i], k = LW / 560, S = (p, w, o) => spray(g, p.map(([x, y]) => [x * k, y * LH / 920]), w * k, c, o); soft(g, 12, css(c), () => { g.globalAlpha = .5; g.strokeStyle = css(c); g.lineWidth = 52; g.strokeRect(16, 16, LW - 32, LH - 32); }); S([[26, 890], [24, 460], [28, 28], [280, 24], [534, 28], [536, 460], [532, 890], [26, 890]], 34, { dots: 30, fuzz: .4 }); for (const [y, h] of [[90, 300], [470, 350]]) S([[110, y], [450, y + 4], [446, y + h], [114, y + h - 4], [110, y]], 20, { dots: 26, fuzz: .5, drip: 2 }); S([[474, 430], [475, 431]], 58, { dots: 200, fuzz: .5, drip: 1 }); spray(g, [[466 * k, 422 * LH / 920], [467 * k, 422 * LH / 920]], 12, 0xffffff, { dots: 0 });
-  if (!i) { S([[210, 200], [212, 232]], 16, { dots: 0 }); S([[340, 200], [342, 232]], 16, { dots: 0 }); S([[196, 290], [232, 324], [280, 334], [326, 322], [360, 286]], 15, { dots: 0, drip: 2 }); } else S([[280, 340], [200, 260], [196, 206], [236, 180], [280, 220], [324, 180], [364, 206], [360, 260], [280, 340]], 15, { dots: 10, drip: 2 });
+const LW = 480, LH = 800, panels = i => g => {
+  const route = css(SHOT[i]);
+  function panel(x,y,w,h,r,c) {
+    g.fillStyle = c; g.beginPath(); g.roundRect(x,y,w,h,r); g.fill();
+  }
+  g.strokeStyle = route; g.lineWidth = 24; g.strokeRect(18,18,444,764);
+  panel(51,75,378,365,74,ink); panel(71,94,338,325,57,route);
+  panel(87,110,306,292,46,'#24474b');
+  g.save(); g.clip();
+  // The express rider is pressed against the glass. The local rider is asleep.
+  g.translate(240,i ? 381 : 299); g.rotate(i ? .28 : -.14);
+  panel(-105,-113,210,270,65,'#fff0c4');
+  for (const side of [-1,1]) {
+    panel(side*50-17,-45,34,i ? 11 : 58,10,ink);
+    panel(side*120-34,50,68,75,30,route);
+  }
+  panel(-17,30,34,i ? 12 : 50,16,ink);
+  g.restore();
+  for (let j=0;j<3;j++) {
+    panel(116,576+j*47,248,28,14,ink); panel(120,576+j*47,240,13,6,route);
+  }
+  panel(348,469,96,44,20,ink); panel(353,473,84,28,12,route);
 };
 const FW = DW * P, FH = DH * P; export const ON_DOORS = { frame: [0, 1].map(i => [i * (FW + 8) / DS, 1 - FH / DS, (i * (FW + 8) + FW) / DS, 1]), leaf: [0, 1].map(i => [i * (LW + 8) / DS, 1 - (FH + 8 + LH) / DS, (i * (LW + 8) + LW) / DS, 1 - (FH + 8) / DS]) };
 let doors = null; export function doorArt(aniso = 8) {
