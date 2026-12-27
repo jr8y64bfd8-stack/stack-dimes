@@ -414,8 +414,32 @@ stop('Step stool', { duck: [11.4, 4.46, -5.5], cell: [d => d < 9 ? .5 : d < 18 ?
   } });
 
 
-stop('Special delivery', { duck: [-8.4, 12, 7.4], dress: { posters: [['mail', .84, { near: [-9, 13.6, 5] }], ['late', 1.2, { near: [-7, 13.6, 8] }]], names: 1, bulbs: 7, grime: 5 },
-  more(r, L, d) { r.tag('parcel', [4, 15.02, 4.6], W, 2.8, { lift: 1.2, bright: .15 }); { const f = d.find(1.6, 1.6 / RATIO('aim'), { y: [1.4, 2.6], near: [-9, 14, 5] }); if (f) r.tag('aim', f.p, f.n, 1.6, { bright: .5 }); } const k = r.k, R = rnd(8); for (let i = 0; i < 9; i++) { const x = -3.4 + R() * 6.8, s = .34 + R() * .3; k.box(x, 3.3 + s * .3, -20.2 + R() * .9, s, s * (.4 + R() * .5), s, [0xc99a5b, 0xb98a4e, 0xd6aa6c][i % 3], 'cloth', { b: .03, ry: R() * 3, rz: (R() - .5) * .5 }); } r.tag('frag', [2.6, 5.7, -21], N, 1.5, { spin: -.06, lift: 1.1 }); } });
+stop('Special delivery', { duck: [-8.4, 12, 7.4], cell: [d => d < 5 ? .5 : d < 18 ? 1 : 2, 1, d => d < 8 ? .5 : 1], air: [.23, .25, .28], dress: BIG,
+  more(r, L) {
+    const at = x => L.add.find(b => b.ghost && b.min[0] === x), k = r.k;
+    for (const x of [10, 20]) for (const z of [6, 14]) column(r, x, z, 12, 24);
+    for (const z of [6, 14]) girder(r, [4, 24, z], [26, 24, z]);
+    for (const x of [7, 14, 22]) for (const z of [5, 13]) pendant(r, [x, 18, z], 24, { wide: 2, k: 1.2 });
+    for (const x of [10, 16, 22]) r.bulb([x, 19.6, -2], N, { far: true });
+    for (const z of [-17, -11, -5, 0]) for (const x of [-4, 4]) r.bulb([x, 7.4, z], x > 0 ? W : E, { far: true });
+    r.tube([-6, 15.8, 5.6], 0, 1.8, 16); corridor(r, L.air[7], -1);
+    bounce(r, [[0, 15.6, 3], [0, 4, -4], [0, 5, -16]], .95, 5);
+    r.tag('parcel', [4, 15.02, 10.5], E, 2.8); r.tag('aim', [-5.6, 14, 8], B, 1.6, { bright: .5 });
+    r.tag('frag', [2.6, 5.7, -21], N, 1.5, { spin: -.06, lift: 1.1 }); r.tag('late', [-9, 13.6, 4.4], E, 1.6); r.frame('mail', [-9, 13.6, 6.6], E, 1);
+    r.tag('name', [14, 15, 2], N, 4); r.tag('num', [11.2, 15, 2], N, .86); r.tag('name', [0, 13, -21], N, 5);
+    kiosk(r, at(7), B, 'sort', { color: 0x335579 });
+    // A parcel scale with a striped belt. The mail that missed the scale is stuck in the hot grate.
+    const parcel = (x, y, z, w, h, d) => {
+      k.box(x, y, z, w, h, d, 0xc89452, 'cloth', { b: .025 });
+      k.box(x, y, z, .12, h + .01, d + .01, 0xffefd4, 'cloth');
+      k.box(x, y, z, w + .01, h + .01, .12, 0xffefd4, 'cloth');
+    };
+    k.box(15, 12.5, 9, 4, 1, 2, 0x286787, 'metal', { b: .05 });
+    for (let i = 0; i < 16; i++) k.box(13.125 + i * .25, 13, 9, .23, .05, 1.96, i % 4 ? IRON : 0xffb128, 'dark');
+    parcel(14.7, 13.5, 9, 1.4, 1, 1.4);
+    for (let i = 0; i < 7; i++) parcel(i - 3, 3.5, -20.05, .99, .6, 1.3);
+  } });
+
 
 stop('Knock knock', { duck: [-4.6, 0, -5.6], dress: { posters: [['bell', .84]] },
   more(r) { r.tag('closed', [0, 4.75, -6], N, 2.6, { lift: 1.25, bright: .12 }); r.tag('number', [2.75, 2, -6], N, 1.35, { lift: 1.2, bright: .15 }); r.tag('knock', [-2.5, 1.75, -6], N, 1.25, { spin: .04, lift: 1.15 }); const k = r.k; for (const x of [-3.7, 3.9]) { for (const z of [-4.6, -3]) { k.rod([x, 0, z], [x, .92, z], .03, .03, 0xc9a24a, 'metal', { sides: 10 }); k.rod([x, 0, z], [x, .03, z], .16, .13, 0xc9a24a, 'metal', { sides: 14 }); k.ball(x, .95, z, .05, 0xc9a24a, 'metal', { detail: 1 }); } k.pipe([[x, .86, -4.6], [x, .62, -3.8], [x, .86, -3]], .024, 0x8a2f3a, 'cloth', 14); } } });

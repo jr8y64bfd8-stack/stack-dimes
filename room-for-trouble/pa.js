@@ -81,6 +81,7 @@ export const NOSY = {
   'Frequent flyer': { left: 'You are in the wrong terminal.|There is no right terminal.', hall: 'The shuttle bus has shuttled.|It did not come back.', far: 'From up here you can watch planes.|There are no planes.', back: 'The moving walkway moved.|We are looking for it.' },
   'Look up': { side: 'This gallery is the right way up.|We are looking into it.', hall: 'That hallway is closed.|It was put in back to front.', other: 'That hallway is also closed.|It matches the other one.', back: 'You are standing on the ceiling.|Please wipe your feet.' },
   'Step stool': { boot: 'Your left shoe is ready.|The right is in another station.', up: 'This is the waiting room.|Your seat will be along shortly.' },
+  'Special delivery': { scales: 'Please step off the parcel scales.|We have already stamped you.', express: 'Express passengers, please wait.|Your feet went on ahead.' },
 };
 // Outside she only talks to whoever is on the roof of the express. One line for each place it goes by, in case somebody asks for a tour
 export const TOUR = {
