@@ -7,7 +7,7 @@ export const SHOT = [0xffd23f, 0xff4d94]; // the two door colors never change
 export const PAINT = [['White', 0xe8e7e2], ['Charcoal', 0x3b424d], ['Red', 0xd9412f], ['Orange', 0xf08a2c], ['Yellow', 0xf6c83e], ['Green', 0x57a64e], ['Blue', 0x3a72c8], ['Purple', 0x7d5bc4], ['Brown', 0x8f5e3b]];
 export const SKIN = [0xf7d6ba, 0xe7b48c, 0xc68a5e, 0x94603c, 0x5e3b27];
 // own: the color it comes in. face: you can see skin, so there's a skin tone to pick
-export const GUNS = [{ id: 'cans', name: 'Spray cans', own: 3, seat: [-.018, -.134, .78] }, { id: 'halo', name: 'Halo', own: 0 }, { id: 'torch', name: 'Torch', own: 2 }, { id: 'twin', name: 'Twin', own: 6 }, { id: 'zapper', name: 'Ray gun', own: 5 }, { id: 'chicken', name: 'Chicken', own: 4 }];
+export const GUNS = [{ id: 'cans', name: 'Spray cans', own: 3, seat: [-.018, -.134, .78] }, { id: 'halo', name: 'Halo', own: 0 }, { id: 'torch', name: 'Torch', own: 2 }, { id: 'twin', name: 'Twin', own: 6 }, { id: 'zapper', name: 'Ray gun', own: 5 }, { id: 'chicken', name: 'Chicken', own: 4 }, { id: 'plunger', name: 'Plunger', own: 4 }];
 // the goofs. own: his color. say: what he is. does: the running gag. tall: how much bigger he gets out in the world, where he has to look you in the eye
 export const GOOFS = [
   { id: 'nub', name: 'Nub', own: 0x5a93dd, tall: 1.4, say: 'A gumdrop with a serious underbite', does: 'Blinks one eye at a time. Waddles so hard he almost tips over.' },
@@ -174,6 +174,25 @@ const BUILD = {
       discs.forEach((m, i) => { const q = Math.max(0, Math.min(1, 1 - Math.abs((1 - k) * 4 - i))) * (k > .02 ? 1 : 0); shine(m, SHOT[f.next], q * .9 + .04 + Math.max(0, Math.sin(f.t * 3 - i * .9)) * .16); m.scale.setScalar(1 + q * .16); }); ball.scale.setScalar(.92 + Math.sin(f.t * 3 - 2.7) * .06 + k * .9); shine(ball, SHOT[f.next], .15 + k * .8);
     } };
   },
+  plunger(P) {
+    const g = new THREE.Group(), cup = grp(g,0,0,-.235);
+    kit(g,k => {
+      k.box(0,-.071,.025,.04,.13,.048,DARK,'dark',{b:.008,rx:-.25});
+      k.rod([0,0,.065],[0,0,-.075],.046,.046,P,'shell',{sides:24});
+      k.rod([0,0,-.074],[0,0,-.24],.016,.016,0xe0a65d,'shell');
+      for (const x of [-1,1]) {
+        k.rod([x*.04,0,0],[x*.06,0,0],.044,.044,STEEL,'metal');
+        k.rod([x*.06,0,0],[x*.065,0,0],.032,.032,SHOT[x>0?1:0],'shell');
+      }
+      for(let i=0;i<6;i++) k.ring(0,0,-.08-i*.01,.024,.005,0xffd796,'shell');
+    });
+    kit(cup,k=>{
+      k.rod([0,0,.037],[0,0,-.025],.019,.067,0xce332b,'shell',{sides:32});
+      k.ring(0,0,-.025,.064,.009,0xef5141,'shell');
+    });
+    return {g,cup,tip:grp(g,0,0,-.26),hold:{R:{at:[0,-.08,.03],rot:[-.25,0,0],elbow:[.17,-.27,.3]},L:null},
+      live(dt,f){ cup.position.z=-.235+.024*Math.max(...f.kick); }};
+  },
   chicken(P) { // a rubber chicken. It works the same as the others
     const g = new THREE.Group(), OR = 0xf28a2a, RD = 0xdb3a34, lo = tone(P, .86), b = grp(g), n = grp(b, 0, .016, -.052), h = grp(n, 0, .03, -.088);
     kit(b, k => { k.ball(0, 0, 0, .046, P, 'shell', { sy: .98, sz: 1.5, detail: 3 }); k.ball(0, .022, .056, .025, P, 'shell', { sz: 1.1 }); for (let i = -1; i < 2; i++) k.box(i * .012, .052, .074, .0105, .042, .012, i ? lo : P, 'shell', { b: .003, rx: .3, rz: -i * .34 }); sides(s => { k.ball(s * .043, .004, .012, .028, lo, 'shell', { sx: .3, sy: .72, sz: 1.35, detail: 2, rx: -.12 }); for (let i = 0; i < 3; i++) k.ball(s * .046, -.003 - i * .002, .037 + i * .008, .009, lo, 'shell', { sx: .4, sz: 1.6, sy: .7 }); }); });
@@ -283,6 +302,7 @@ export const MINI = {
   torch: P => [[0, 0, .0, .05, .05, .2, DARK], [0, 0, -.03, .058, .058, .04, P], [0, .01, -.14, .026, .026, .13, STEEL], [0, -.02, -.22, .045, .05, .06, 0xe39a63], [-.022, .045, .02, .035, .035, .1, SHOT[0]], [.022, .045, .02, .035, .035, .1, SHOT[1]]],
   twin: P => [[0, 0, 0, .12, .08, .17, P], [-.03, .005, -.16, .045, .045, .18, SHOT[0]], [.03, .005, -.16, .045, .045, .18, SHOT[1]], [-.03, .005, -.26, .055, .055, .04, STEEL], [.03, .005, -.26, .055, .055, .04, STEEL], [0, -.03, -.08, .08, .03, .24, DARK]],
   zapper: P => [[0, 0, 0, .1, .1, .14, P], [0, .06, .05, .012, .06, .08, P], [0, 0, -.13, .025, .025, .16, STEEL], [0, 0, -.1, .07, .07, .014, SHOT[0]], [0, 0, -.14, .055, .055, .014, SHOT[1]], [0, 0, -.22, .04, .04, .04, 0xfff3c4]],
+  plunger: P => [[0,0,0,.1,.1,.15,P],[0,-.07,.03,.04,.1,.04,DARK],[0,0,-.14,.03,.03,.18,0xe0a65d],[0,0,-.24,.13,.13,.06,0xce332b]],
   chicken: P => [[0, 0, .02, .1, .1, .16, P], [0, .03, -.1, .055, .055, .12, P], [0, .06, -.18, .07, .07, .07, P], [0, .11, -.18, .02, .04, .06, 0xdb3a34], [0, .05, -.23, .035, .025, .05, 0xf28a2a], [-.03, -.09, .08, .016, .12, .016, 0xf28a2a], [.03, -.09, .08, .016, .12, .016, 0xf28a2a], [0, .03, .11, .05, .07, .05, P]]
 };
 const TWO = { halo: 1, twin: 1 }, THIGH = .35, SHIN = .39;

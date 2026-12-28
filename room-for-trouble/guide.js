@@ -26,6 +26,11 @@ export class Guide {
     if (at >= 0) this.had = true; if (s.fly.length) this.fired = true;
     if (o.run) return `Hoop ${o.run.i + 1} of ${o.run.h.rings.length}`;
 
+    if (s.rope) return 'Hold to reel in · Tap to let go';
+    if (s.plunger && !h && !o.blitz) {
+      const tip = this.once('plunger', 'Aim high · Tap Stick to swing or hold to reel', 7, dt);
+      if (tip) return tip;
+    }
     if (o.blitz) return 'Bloom Blitz · ' + Math.ceil(o.blitz.end - s.time) + ' s · Pots on target ' + o.blitz.score;
     if (o.zone === 'Bloom Depot' && !h?.it?.lost && h?.name !== 'kevin') {
       if (h?.it?.cargo === 'clock') return 'Throw the clock onto the target for a 30-second round';

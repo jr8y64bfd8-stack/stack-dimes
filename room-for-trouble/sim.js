@@ -588,6 +588,7 @@ function teleportView(s, a, b) {
 
 // ---------- one small step of time ----------
 import { fixtures, loosen } from './fittings.js';
+import { pullLine } from './plunger.js';
 export function step(s, inp, dt) {
   s.time += dt;
   for (const p of s.portals) if (p) p.t += dt;
@@ -645,6 +646,7 @@ function stepPlayer(s, inp, dt) {
   }
   if (inp.jump && (p.ground || p.air < 0.1) && p.v[1] < 1) { p.light = !!(LV.wide && s.floaty); p.from = p.e[1]; p.v[1] = p.light ? T.float.jump : T.jump; p.ground = false; p.air = 1; s.jumps++; s.events.push({ k: 'jump', light: p.light }); }
   if (p.light && p.v[1] < 0 && p.e[1] < p.from - T.float.below) p.light = false; p.v[1] -= pull(p) * dt;
+  if (s.rope) pullLine(s, dt);
   const sp = len(p.v), cap = LV.top || T.maxSpeed; if (sp > cap) p.v = mul(p.v, cap / sp);
   s.top = Math.max(s.top, Math.min(sp, cap)); if (p.ground) s.ride = null; // (ride: the gum that threw you)
   const mid = [p.e[0], p.e[1] + (T.head - p.h) / 2, p.e[2]], half = [T.radius, (p.h + T.head) / 2, T.radius]; if (crash(s, mid, half, p.v, dt, 'you')) { p.v = mul(p.v, 0.88); list = solidsHere(s); } if (LV.bangs.length && ram(s, mid, half, p.v, dt, 'you')) { p.v = mul(p.v, 0.8); list = solidsHere(s); }
@@ -712,14 +714,14 @@ function stepPlayer(s, inp, dt) {
       p.v[1] = T.floorPop; if (LV.wide && il < 0.2 && flatLen(p.v[0], p.v[2]) < 2.4) { p.v[0] = -Math.sin(p.yaw) * 2.4; p.v[2] = -Math.cos(p.yaw) * 2.4; } // outside, with your thumb off the stick, you step out next to the hole instead of dropping back in and going back and forth
     }
     if (Math.abs(b.n[1]) < 0.5) { const o = dot(p.v, b.n); if (o < 1.2) p.v = add(p.v, mul(b.n, 1.2 - o)); }
-    p.ground = false; p.air = 1; thrown(p); s.trips++; s.tripAt = s.time; s.lastIn = i;
+    p.ground = false; p.air = 1; thrown(p); s.trips++; s.rope = null; s.tripAt = s.time; s.lastIn = i;
     fold(p, s, b.n[1] > 0.5);
     s.events.push({ k: 'warp', v: len(p.v), to: 1 - i });
   }
   if (p.ground) p.walk += flatLen(p.v[0], p.v[2]) * dt;
   if (LV.sky) { // outside there's no floor to the world: fall off and you come back down out of the sky, over the last place with solid ground all around it
     p.calm = p.ground && !s.on && !(s.burn > 0) && !onSaw(p) ? (p.calm || 0) + dt : 0; if (p.calm > 0.35 && s.time > (p.look || 0)) { p.look = s.time + 0.2; if ([[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([x, z]) => castWalls([p.e[0] + x, p.e[1] - 0.6, p.e[2] + z], [0, -1, 0], 3))) p.safe = [...p.e]; }
-    if (p.e[1] < LV.void) { const a = p.safe || [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.e = [a[0], a[1] + LV.sky, a[2]]; p.v = [0, Math.max(-22, p.v[1]), 0]; thrown(p); s.falls = (s.falls || 0) + 1; s.events.push({ k: 'wrap' }); if (s.held) { s.held.c = add(p.e, [0, 0.2, 0]); s.held.v = [...p.v]; } }
+    if (p.e[1] < LV.void) { s.rope = null; const a = p.safe || [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.e = [a[0], a[1] + LV.sky, a[2]]; p.v = [0, Math.max(-22, p.v[1]), 0]; thrown(p); s.falls = (s.falls || 0) + 1; s.events.push({ k: 'wrap' }); if (s.held) { s.held.c = add(p.e, [0, 0.2, 0]); s.held.v = [...p.v]; } }
   }
   if ((!LV.sky && p.e[1] < LV.low) || !Number.isFinite(p.e[0] + p.e[1] + p.e[2])) { p.e = [LV.start[0], LV.start[1] + T.eye, LV.start[2]]; p.v = [0, 0, 0]; p.h = T.eye; }
 }

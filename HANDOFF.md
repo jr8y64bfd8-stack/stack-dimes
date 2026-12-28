@@ -62,6 +62,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-28, Codex added 74 loose props across 25 stops, ten airborne ray shots and a free roam Plunger on codex/room-for-trouble-audit2. Check Stick, hold to reel and tap to release on a phone. See docs/room-for-trouble-free-roam.md. Private copy unchanged.
 - 2026-12-28, Codex expanded free roam on codex/room-for-trouble-audit2. Try Follow the arrow from the pause menu, shoot behind the Bloom Depot clock, then throw it on the target. Check frame rate on iPhone with both doors open. Private copy unchanged.
 - 2026-12-28, Codex audited 480f173 on codex/room-for-trouble-audit2, fixed PA timing and interruption, canceled-shot haze, crew scans and flight checks. See docs/audits/2026-12-28-codex-room-for-trouble.md. Test opposing doors, ten minutes outside and a call on iPhone. Private copy unchanged.
 - 2026-12-28, Claude wrote six lines where Doris explains his name, never the same way twice (`pa.js`, `idle` and `win`), and one for Kevin (`lines.js`). Text only for now. The owner likes the volume and the name.

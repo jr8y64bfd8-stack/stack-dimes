@@ -60,6 +60,10 @@ h1.ear{position:absolute;width:1px;height:1px;margin:0!important;overflow:hidden
 /* left-handed: everything your thumbs use changes sides */
 .left .pad{right:auto;left:14px;direction:rtl}.left #stick{left:auto;right:22px}.left #callBtn{right:auto;left:10px}.left #tally{left:auto;right:12px;align-items:flex-end;top:70px}
 #jump{background:#f2f4ee;border-radius:50% 50% 46% 54%/46% 52% 48% 54%;box-shadow:0 0 12px 2px rgba(242,244,238,.28)}
+#suction{position:absolute;right:100%;margin-right:10px;top:0;background:#86e6cb;border-radius:50%;width:64px;height:64px}
+.left #suction{right:auto;left:100%;margin-left:10px}
+@media(orientation:portrait){#suction,.left #suction{right:0;left:auto;top:-79px;margin:0}}
+#suction[hidden]{display:none}
 #grab{background:#ff9b45;border-radius:52% 48% 50% 50%/50% 54% 46% 50%;box-shadow:0 0 12px 2px rgba(255,155,69,.35);visibility:hidden}#grab.show{visibility:visible}#grab::after{left:28%;height:18px}
 .hold #ba{background:#ff9b45;box-shadow:0 0 14px 2px rgba(255,155,69,.4)}.hold #bb{visibility:hidden}
 #talk{inset:0;overflow:hidden}
@@ -166,7 +170,7 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
   <div id="title"><b id="rName"></b><span id="rWhat"></span><i id="rGoal" class="goals" hidden></i></div>
   <div id="stick"><i></i></div>
   <div class="pad">
-    <button id="grab">Grab</button><button id="bb">Pink</button>
+    <button id="suction" hidden>Stick</button><button id="grab">Grab</button><button id="bb">Pink</button>
     <button id="jump">Jump</button><button id="ba">Yellow</button>
   </div>
 </div>

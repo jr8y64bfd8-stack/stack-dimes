@@ -10,3 +10,17 @@ Pause outside and choose **Bloom Depot** under **Follow the arrow**. Resume and 
 The paintings, architecture and fixed signs stay in place. These activities do not change puzzle stops, rescue totals, save keys or stars.
 
 Run `node test/freight.test.mjs` for physics and scoring and `node test/bloompage.mjs` for the phone-sized browser checks.
+
+## Two ways to fly
+
+Choose **Your gear → Plunger → Done** and enter Free roam. Aim high at a wall or a solid prop within 65 metres. Tap **Stick** to attach, then jump and steer sideways to swing. Hold the same button to shorten the line. Lift your thumb to stop reeling and tap **Let go** to fly on with your momentum. A moving prop carries the anchor with it. An open door under the cup breaks the seal.
+
+Yellow and Pink still paint doors. The rope is available outside with empty hands, except during hoop runs. At puzzle stops the Plunger works as a paint gun.
+
+Choose **Ray gun** and jump in Free roam. Shoot downward to kick upward. Each jump gives you ten charges. The dots refill on landing.
+
+## Loose decorations
+
+At every stop, paint the wall behind a small clock, planter or radio, or grab it yourself. Link a floor door under the flowerpot to a wall and watch the pot fly out. Throw it with Yellow or put it down with Drop. These props cannot press scales or act as steps. Restart the stop to put them back.
+
+Run `node test/rig.test.mjs`, `node test/float.test.mjs` and `node test/plungerpage.mjs` to check the new gear and props.

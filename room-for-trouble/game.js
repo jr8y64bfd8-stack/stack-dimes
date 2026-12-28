@@ -27,6 +27,7 @@ import { openSaves, MOTION } from './saves.js';
 import { GOALS, again, bankRun, card, count, goalText, starsAt, total } from './stars.js';
 import { Hands } from './hands.js';
 import { Coach, STEPS } from './coach.js';
+import { latch } from './plunger.js';
 import { routes, destination } from './routes.js';
 import { makeSpeech } from './speech.js';
 import { recordings, sample } from './recordings.js';
@@ -268,7 +269,7 @@ let myCoat = null;
 function wear() {
   const G = set.gear, { paint, suit, skin } = outfit();
   junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms); seat = GUNS.find(g => g.id === G.gun).seat || [0, 0, 1];
-  you?.g.removeFromParent(); you?.junk?.(); you = isGoof(G.look) ? makeGoof(G.look, suit, { gun: G.gun, paint, far: true, coat: myCoat ||= makeCoat(st, shine) }) : makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.ray = G.gun === 'zapper'; s.look = G.look;
+  you?.g.removeFromParent(); you?.junk?.(); you = isGoof(G.look) ? makeGoof(G.look, suit, { gun: G.gun, paint, far: true, coat: myCoat ||= makeCoat(st, shine) }) : makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.plunger = G.gun === 'plunger'; s.rope = null; s.ray = G.gun === 'zapper'; s.look = G.look;
 }
 const gunGag = sputter();
 const feel = { kick: [0, 0], back: 0, up: 0, down: 0, tx: 0, ty: 0, aim: 0, sx: 0, sy: 0, spin: 0, spinV: 0, idle: 0, twirl: 0, jam: 0, dip: 0 };
@@ -425,6 +426,24 @@ function drawView(level, sc, from) {
   R.render(scene, cam); passes++;
 }
 let airy = 0, outAt = 0; // 0 standing, 1 in the air
+// Use the same muzzle projection as the paint trail, including left-handed view.
+const cord = new THREE.Mesh(new THREE.CylinderGeometry(.023,.023,1,8),st(new THREE.MeshBasicMaterial({color:0xffcb66})));
+const sucker = new THREE.Mesh(new THREE.CylinderGeometry(.09,.24,.32,24),st(new THREE.MeshLambertMaterial({color:0xef4538})));
+const vertical = new THREE.Vector3(0,1,0), lineDir = new THREE.Vector3();
+scene.add(cord,sucker);
+function drawLine() {
+  const r = s.rope;
+  cord.visible = sucker.visible = !!r;
+  if (held.cup) held.cup.visible = !r;
+  if (!r) return;
+  sucker.quaternion.setFromUnitVectors(vertical,lineDir.set(...r.normal));
+  sucker.position.set(...r.at).addScaledVector(lineDir,.16);
+  cord.position.set(...muzzle());
+  lineDir.subVectors(sucker.position,cord.position);
+  cord.position.addScaledVector(lineDir,.5);
+  cord.scale.y = lineDir.length();
+  cord.quaternion.setFromUnitVectors(vertical,lineDir.normalize());
+}
 function pose() {
   const q = S.eyeQuat(s), tr = hands.calm ? 0 : Math.max(0, snd.rumble - .3) * .008, tv = time.value, e = tr ? S.add(s.p.e, [Math.sin(tv * 71) * tr * .5, Math.sin(tv * 53 + Math.sin(tv * 17)) * tr, 0]) : s.p.e, cam = cams[0]; // (tr: a train goes by behind the wall)
   lens.fov = baseFov() + kick; lens.updateProjectionMatrix(); S.VIEW[1] = Math.tan(lens.fov * Math.PI / 360); S.VIEW[0] = S.VIEW[1] * vw / vh;
@@ -470,7 +489,7 @@ function send() {
   const was = moved.map(o => [o.material, o.frustumCulled]); for (const o of moved) { o.material = empty; o.frustumCulled = false; } bus.children = moved; R.render(bus, away); moved.forEach((o, i) => { [o.material, o.frustumCulled] = was[i]; });
 }
 function draw() {
-  const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); const turn = !trial?.still && (!(out || prI) || !(frames++ & 1)); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
+  const out = S.LV.wide, tn = time.value; pose(); drawLine(); drawFlying(); passes = 0; R.info.reset(); const turn = !trial?.still && (!(out || prI) || !(frames++ & 1)); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
   fillBoxes(); manPool.fill(man); send(); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
     for (const m of mats) m.stencilRef = 0; you.show?.(2); crowd?.pick(null); if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
   if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [trail.mesh, ghost, aimDoor, spot, dots, bits, shotMesh, man, manPool.mesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you, and not you: the picture stays when you walk on)
@@ -663,7 +682,7 @@ const walkZone = e => !tuning && e.pointerType !== 'mouse' && (set.left ? e.clie
 function endStick() { stick = null; inp.x = inp.y = 0; stickEl.classList.remove('live'); stickEl.style.cssText = ''; knob.style.transform = ''; }
 const finger = (e, button = false) => ({ id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, moved: 0, t: e.timeStamp, at: e.timeStamp, v: 0, w: [0, 0], button, mouse: e.pointerType === 'mouse', walks: !button && walkZone(e), hit: button || tuning ? null : S.look(s, s.p.e, rayFrom(e.clientX, e.clientY))?.p, trip: s.trips });
 // One finger looks at a time: the last one that came down or moved. So a thumb resting on the glass, or one the phone forgot about, never holds your head still
-const drop = f => { fingers.delete(f.id); if (f === stick) endStick(); if (f === eyeP) eyeP = [...fingers.values()].filter(o => o !== stick).pop() || null; }, handsOff = () => { if (stick) endStick(); eyeP = null; fingers.clear(); };
+const drop = f => { fingers.delete(f.id); if (f === stick) endStick(); if (f === eyeP) eyeP = [...fingers.values()].filter(o => o !== stick).pop() || null; }, handsOff = () => { endPull(); if (stick) endStick(); eyeP = null; fingers.clear(); };
 touch.addEventListener('pointerdown', e => {
   wake(); if (dressing) { e.preventDefault(); eyeP = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: e.timeStamp }; return; } if (!playing && !tuning) return; e.preventDefault(); try { touch.setPointerCapture(e.pointerId); } catch {}
   const f = finger(e); fingers.set(f.id, f); if (f.walks && !stick) walkWith(f); else { still(); eyeP = f; }
@@ -683,6 +702,28 @@ function up(e) {
   const f = fingers.get(e.pointerId); if (!f) return; const looked = f === eyeP; drop(f); if (quick(f)) { if (!tuning) tapAt(f.x0, f.y0, f); } else if (looked) flick(f, now);
 }
 addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+const suction = $('suction');
+let pullTimer, pulling, wasAttached;
+function beginPull() {
+  if (!playing || pulling) return;
+  wasAttached = !!s.rope;
+  if (!wasAttached && !latch(s)) { snd.play('click'); return; }
+  if (!wasAttached) { snd.play('grab'); feel.back = 1; }
+  pulling = s.rope;
+  pullTimer = setTimeout(() => { if (pulling && s.rope === pulling) pulling.reel = true; }, 210);
+}
+function endPull(tap = false) {
+  clearTimeout(pullTimer);
+  if (pulling && s.rope === pulling) {
+    if (tap && wasAttached && !pulling.reel) { s.rope = null; snd.play('throw'); }
+    pulling.reel = false;
+  }
+  pulling = null;
+}
+suction.onpointerdown = e => { e.preventDefault(); wake(); suction.setPointerCapture(e.pointerId); beginPull(); };
+suction.onpointerup = () => endPull(true);
+suction.onpointercancel = suction.onlostpointercapture = () => endPull();
+suction.onclick = e => { if (!e.detail) { beginPull(); endPull(true); } };
 // the buttons act on touch-down, and you can keep dragging from them to look
 for (const [id, act] of [['ba', () => fire(0)], ['bb', () => fire(1)], ['jump', () => { inp.jump = true; }], ['grab', () => S.grab(s)]]) {
   const b = $(id); b.addEventListener('pointerdown', e => {
@@ -733,7 +774,7 @@ const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { resetSpeech(); // walk into a room, or outside
   ticket.start(null); gunGag.reset();
-  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; trail.clear(); for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.plunger = set.gear.gun === 'plunger'; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; trail.clear(); for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
@@ -749,7 +790,7 @@ const ready = new Set(); function rehearse() {
 }
 const goals = el => { const nm = NAMES[room], got = room === OUT ? null : starsAt(nm, saved); el.hidden = !got?.[0]; if (el.hidden) return; el.innerHTML = goalText(nm).map((t, i) => `<span>${star(got[i + 1])}${t}</span>`).join(''); };
 let named = false; function nameIt() { named = true; goals($('rGoal')); $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
-const restart = () => { if (room === OUT) { bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
+const restart = () => { if (room === OUT) { s.rope = null; bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
 // the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
 let had = [], bestT = 0, run = [0, 0]; // the stars and the best time you had before, and this run: seconds and doors. (The clock keeps going while the train leaves)
 function bankWin() { const nm = LEVELS[room].name; bestT = saved.best[nm] ?? 0; run = [s.time, s.shots]; had = bankRun(nm, saved, ...run); saved.last = Math.min(LEVELS.length - 1, room + 1); save(); }
@@ -782,6 +823,7 @@ function dress(on, from) {
 function racks(which) {
   rack = which; locker.show(which); const G = set.gear, isGun = which === 'gun', list = isGun ? GUNS : LOOKS, at = isGun ? G.gun : G.look; for (const [id, on] of [['tabGun', isGun], ['tabYou', !isGun]]) $(id).ariaSelected = on;
   const pick = f => { f(); locker.wear(outfit()); save(); racks(which); }, own = (box, items, now, paint, put) => { box.textContent = ''; items.forEach((it, i) => { const b = document.createElement('button'); b.className = 'dot'; b.role = 'radio'; b.ariaChecked = i === now; b.ariaLabel = it[0]; b.style.setProperty('--c', '#' + it[1].toString(16).padStart(6, '0')); b.onclick = () => pick(() => put(i)); box.append(b); }); };
+  $('gearTip').textContent = at === 'plunger' ? 'Free roam · Tap Stick to swing. Hold to reel.' : 'Drag to turn. Tap to try it';
   const row = $('styles'), had = row.classList.contains('faces') && !isGun; row.classList.toggle('faces', !isGun);
   if (had) for (const b of row.children) { const on = b.dataset.id === at; b.ariaPressed = on; if (on && b.firstChild.ink !== facing(at)) b.firstChild.ink = ''; } // (they stay where you swiped them)
   else { row.textContent = ''; for (const it of list) { const b = document.createElement('button'); if (isGun) { b.className = 'chip'; b.textContent = it.name; } else { b.className = 'face'; b.dataset.id = it.id; b.ariaLabel = it.name; const c = document.createElement('canvas'); c.width = 132; c.height = 160; c.ink = ''; b.append(c); } b.ariaPressed = it.id === at; b.onclick = () => pick(() => { if (isGun) G.gun = it.id; else G.look = it.id; }); row.append(b); } }
@@ -831,6 +873,9 @@ $('trackL').onclick = () => flip(-1); $('trackR').onclick = () => flip(1); if (s
 for (let i = 0; i < T.kicks; i++) $("puffs").append(document.createElement("i"));
 let hintNow = null, ghostT = 0, heldT = 0, puffs = -1;
 function hud(dt) {
+  suction.hidden = !s.plunger || !s.out || !!s.out.run || !!s.held;
+  const label = s.rope ? (s.rope.reel ? 'Reeling' : 'Let go') : 'Stick';
+  if (suction.textContent !== label) suction.textContent = label;
   const can = S.canGrab(s), b = $('grab'); b.classList.toggle('show', !!(s.held || can)); const w = s.held ? 'Drop' : 'Grab'; if (b.textContent !== w) b.textContent = w;
   document.body.classList.toggle('hold', !!s.held); const y = s.held ? 'Throw' : 'Yellow'; if ($('ba').textContent !== y) $('ba').textContent = y;
   $('cross').classList.toggle('k', !!hands.next);

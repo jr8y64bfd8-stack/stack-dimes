@@ -1,12 +1,79 @@
 import assert from 'node:assert/strict';
 import * as S from '../sim.js';
+import { WORLD, begin } from '../world.js';
 import { Coach } from '../coach.js';
+import { latch } from '../plunger.js';
 import { suite } from './kit.mjs';
 
 const {test,end} = suite();
 function advance(s, frames) {
   for (let i=0;i<frames;i++) S.step(s,{},1/120);
 }
+function yard(y=1.6) {
+  const s = begin(S.newState(WORLD));
+  s.plunger = true;
+  Object.assign(s.p,{e:[24,y,49],yaw:Math.PI,pitch:.3,v:[0,0,0]});
+  return s;
+}
+test('plunger reels to the wall, then releases on a gear change',()=>{
+  const s=yard();
+  assert(latch(s));
+  const r=s.rope;
+  assert.equal(r.at[2],58);
+  r.reel=true;
+  advance(s,60);
+  assert(s.p.e[2]>53 && s.p.e[1]>2);
+  assert(s.rope);
+  s.plunger=false;
+  advance(s,1);
+  assert(!s.rope);
+});
+test('plunger keeps sideways speed on a taut swing',()=>{
+  const s=yard(3);
+  s.p.v=[5,0,0];
+  assert(latch(s));
+  const r=s.rope;
+  advance(s,35);
+  assert(s.rope && s.p.e[0]>25 && s.p.e[2]>49);
+  assert(S.len(S.sub(r.at,s.p.e))<r.length+.05);
+});
+test('plunger skips empty sky, occupied hands, hoops and puzzle stops',()=>{
+  const s=yard();
+  assert(!latch(s,[0,1,0]));
+  s.held=s.bodies[0];
+  assert(!latch(s));
+  s.held=null;
+  s.out.run={};
+  assert(!latch(s));
+  const room=S.newState(0);
+  room.plunger=true;
+  const d=S.norm(S.sub(room.decor[0].c,room.p.e));
+  assert(S.look(room,room.p.e,d));
+  assert(!latch(room,d));
+});
+test('a live door breaks the seal without taking over either paint button',()=>{
+  const s=yard();
+  assert(latch(s));
+  assert(S.shoot(s,0,s.p.e,S.forward(s)));
+  advance(s,1);
+  assert(s.rope);
+  assert(S.shoot(s,1,s.p.e,S.norm([0,-1,2])));
+  advance(s,1);
+  assert(!s.rope && !latch(s));
+});
+test('plunger follows a moving prop and releases when it disappears',()=>{
+  const s=yard(), b=s.bodies.find(b=>b.it?.cargo);
+  b.c=[24,1.6,52];
+  b.pin=true;
+  assert(latch(s,[0,0,1]));
+  assert.equal(s.rope.body,b);
+  b.c[0]++;
+  advance(s,1);
+  assert.equal(s.rope.at[0],25);
+  b.off=true;
+  advance(s,1);
+  assert(!s.rope);
+});
 test('all 25 stops have reachable hooks and linked doors drop the floor pots',()=>{
   let walls=0, pots=0;
   for(let i=0;i<25;i++){

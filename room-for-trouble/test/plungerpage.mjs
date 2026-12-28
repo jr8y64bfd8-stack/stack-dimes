@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import {open,done} from './shots.mjs';
+const {b,p,errs}=await open(932,430,{seed:7});
+p.setDefaultTimeout(150000);
+try {
+  await p.tap('#gearBtn2');
+  await p.tap('.chip:text("Plunger")');
+  await p.tap('#gearDone');
+  await p.tap('#roamBtn2');
+  await p.waitForFunction(()=>!!__roomTest.s.out);
+  const draw = frames => p.evaluate(n=>{
+    const t=__roomTest;
+    for(let i=0;i<n;i++) t.tick(1/60);
+    t.draw();
+  },frames);
+  const snap = name=>p.screenshot({path:'shots/'+name+'.jpg'});
+  await p.evaluate(()=>{
+    const t=__roomTest;
+    Object.assign(t.s.p,{e:[24,1.6,49],yaw:Math.PI,pitch:.30,v:[0,0,0]});
+  });
+  await draw(35);
+  await snap('plunger');
+  await p.tap('#suction');
+  await draw(1);
+  assert(await p.evaluate(()=>!!__roomTest.s.rope));
+  await snap('swing');
+  const {x,y,width,height}=await p.locator('#suction').boundingBox();
+  await p.mouse.move(x+width/2,y+height/2);
+  await p.mouse.down();
+  await p.waitForFunction(()=>__roomTest.s.rope?.reel);
+  await draw(23);
+  await p.mouse.up();
+  assert(await p.evaluate(()=>__roomTest.s.p.e[2]>51 && !__roomTest.s.rope.reel));
+  await p.setViewportSize({width:430,height:932});
+  await p.waitForFunction(()=>__roomTest.R.domElement.height>__roomTest.R.domElement.width);
+  await draw(2);
+  await snap('swingTall');
+  await p.tap('#suction');
+  assert(await p.evaluate(()=>!__roomTest.s.rope));
+  await p.setViewportSize({width:932,height:430});
+  await p.waitForFunction(()=>__roomTest.R.domElement.width>__roomTest.R.domElement.height);
+  await p.evaluate(()=>{
+    const t=__roomTest;
+    t.set.gear.gun='zapper'; t.wear();
+    Object.assign(t.s.p,{e:[0,1.6,20],pitch:-1.4,v:[0,0,0]});
+    for(let i=0;i<30;i++) t.tick(1/60);
+    t.inp.jump=true;
+  });
+  await draw(10);
+  await p.evaluate(()=>__roomTest.fire(0));
+  await draw(2);
+  await snap('tenShots');
+  assert.equal(await p.locator('#puffs:visible i').count(),10);
+  assert.equal(await p.evaluate(()=>__roomTest.s.kicks),9);
+  await p.evaluate(()=>{
+    const t=__roomTest;
+    t.set.gear.gun='plunger'; t.wear();
+    t.load(0); t.go();
+    for(let i=0;i<275;i++) t.tick(1/60);
+    const [x,y,z]=t.S.sub(t.s.decor[0].c,t.s.p.e);
+    Object.assign(t.s.p,{yaw:Math.atan2(-x,-z),pitch:Math.atan2(y,Math.hypot(x,z))});
+  });
+  await draw(2);
+  assert(await p.isHidden('#suction'));
+  await snap('mounted');
+  await p.evaluate(()=>__roomTest.fire(0));
+  await draw(38);
+  await snap('loose');
+  assert(await p.evaluate(()=>!__roomTest.s.decor[0].mount));
+  assert.deepEqual(errs,[]);
+  console.log('Tap, reel, let go and knock down a clock passed');
+} finally {await b.close();done()}

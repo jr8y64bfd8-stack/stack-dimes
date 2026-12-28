@@ -1,0 +1,45 @@
+// A taut line only resists outward speed. Tangential momentum survives release.
+import { LV, T, add, sub, mul, dot, len, look, forward, rayBox, openPair, inRect } from './sim.js';
+
+const hole = (s, at) => openPair(s) && s.portals.some(p =>
+  Math.abs(dot(sub(at,p.c),p.n)) < .02 && inRect(p,at));
+
+export function latch(s, d = forward(s)) {
+  if (!LV.wide || !s.plunger || s.held || s.out?.run || s.rope) return false;
+  const eye = s.p.e, hit = look(s, eye, d, 65);
+  let distance = hit?.dist ?? 65, normal = hit?.n, body;
+  for (const b of s.bodies) {
+    if (b.off || b.held) continue;
+    const h = rayBox(eye, d, {min:sub(b.c,b.half), max:add(b.c,b.half)});
+    if (h && h.t < distance) {
+      body = b;
+      distance = h.t;
+      normal = h.n;
+    }
+  }
+  if (!normal || distance < 1) return false;
+  const at = add(eye,mul(d,distance));
+  if (!body && hole(s,at)) return false;
+  s.rope = { at, normal, body, offset:body && sub(at,body.c), length:distance, reel:false,
+    trips:s.trips, falls:s.falls, bodyTrips:body?.trips, box:!body && hit.box };
+  return true;
+}
+
+export function pullLine(s, dt) {
+  const r = s.rope, b = r.body, p = s.p;
+  if (!s.plunger || s.held || s.out?.run || s.trips !== r.trips || s.falls !== r.falls ||
+      b?.off || b?.trips !== r.bodyTrips || r.box?.gone || (!b && hole(s,r.at))) { s.rope = null; return; }
+  if (b) r.at = add(b.c,r.offset);
+  const delta = sub(r.at,p.e), distance = len(delta);
+  if (distance < .5 || distance > r.length + 4) { s.rope = null; return; }
+  const n = mul(delta,1/distance);
+  // Cut the line before it can pull through a solid corner.
+  if (look(s,p.e,n,distance-.25)) { s.rope = null; return; }
+  if (r.reel) r.length = Math.max(1.35,r.length - 12*dt);
+  const stretch = distance - r.length;
+  if (stretch < -.02) return;
+  // Support some of the rider's weight on an uphill tow. A free swing gets full gravity.
+  if (r.reel && n[1] > 0 && !p.light) p.v[1] += T.gravity * dt * Math.min(.8,3*n[1]);
+  const closing = dot(p.v,n), target = Math.min(17,Math.max(0,stretch*16));
+  if (closing < target) p.v = add(p.v,mul(n,target-closing));
+}
