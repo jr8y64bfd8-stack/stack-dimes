@@ -827,6 +827,7 @@ const ac = () => snd.awake; // has the phone let us make a sound yet?
 function flip(k) { const all = ['shuffle', ...TRACKS.map(t => t.id)]; set.track = all[(all.indexOf(set.track) + k + all.length) % all.length]; wake(); dj(); save(); }
 $('trackL').onclick = () => flip(-1); $('trackR').onclick = () => flip(1); if (set.track !== 'shuffle' && !TRACKS.some(t => t.id === set.track)) set.track = 'shuffle';
 
+for (let i = 0; i < T.kicks; i++) $("puffs").append(document.createElement("i"));
 let hintNow = null, ghostT = 0, heldT = 0, puffs = -1;
 function hud(dt) {
   const can = S.canGrab(s), b = $('grab'); b.classList.toggle('show', !!(s.held || can)); const w = s.held ? 'Drop' : 'Grab'; if (b.textContent !== w) b.textContent = w;

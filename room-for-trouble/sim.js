@@ -59,7 +59,7 @@ export const T = {
   // outside a jump floats. jump: how fast you leave the ground. top: gravity while you hang up there, rest: on the way up and down.
   // slow, over: what counts as hanging (your speed up or down). below: this far under where you took off it's over, and you just fall
   float: { jump: 6.2, top: 2.2, rest: 13, slow: 0.7, over: 2.4, below: 1 },
-  kick: 7, kicks: 5 // the ray gun in the middle of a jump: how fast a shot sends you off, and how many you get before you have to land
+  kick: 7, kicks: 10 // the ray gun in the middle of a jump: how fast a shot sends you off, and how many you get before you have to land
 };
 
 // ---------- the room you are in ----------
@@ -652,7 +652,7 @@ function stepPlayer(s, inp, dt) {
         s.events.push({ k: 'land', v: -p.v[1] });
         const dip = Math.min(0.5, -p.v[1] * 0.028, p.h * 0.4); p.h -= dip; p.e[1] -= dip;
       }
-      p.ground = true; if (r.by && !was) s.events.push({ k: 'stand', who: r.by.name, b: r.by, v: -p.v[1] });
+      p.ground = true; s.kicks = T.kicks; if (r.by && !was) s.events.push({ k: 'stand', who: r.by.name, b: r.by, v: -p.v[1] });
     }
     p.v[1] = 0;
   }
