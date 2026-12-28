@@ -1,8 +1,16 @@
 // The goofs who live outside: does everybody do his thing, and can a person with two thumbs do it with him? Each test sets you down on the
 // spot. From there on it's thumbs only.
+import { mingle } from '../locals.js';
 import fs from 'node:fs'; import assert from 'node:assert/strict'; import * as S from '../sim.js'; import * as W from '../world.js'; import { SAY } from '../lines.js'; import { around, wake } from '../bodies.js';
 import { Player, f1 } from './player.mjs'; import { suite, dice, withThree, SEED, QUICK } from './kit.mjs'; await withThree(); const { GOOFS } = await import('../gear.js');
 const { test, end } = suite(), G = W.WORLD, flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), WHO = G.things.filter(t => t.who).map(t => t.who), PI = Math.PI, GOOFY = WHO.filter(w => w !== 'righty');
+test('slow cargo is screened once per step for the whole crew', () => {
+  const s = W.begin(S.newState(G)), cone = s.out.cargo[0];
+  let reads = 0, speed = 0;
+  Object.defineProperty(cone, 'fast', { get() { reads++; return speed; }, set(v) { speed = v; } });
+  mingle(s, 1 / 120);
+  assert(reads <= 1, 'screened the same slow cone ' + reads + ' times');
+});
 const out = (e, yaw = 0, pitch = 0, o = {}) => { dice(SEED); const g = new Player('out', o), p = g.s.p; p.e = [...e]; p.v = [0, 0, 0]; p.yaw = yaw; p.pitch = pitch; p.ground = false; p.air = 1; g.all = []; g.ear = x => { if (!['step', 'thud', 'zone'].includes(x.k)) g.all.push({ t: g.s.time, ...x, b: null }); }; g.sign(); return g.settle(); };
 const got = (g, k, who) => g.all.filter(e => e.k === k && (!who || e.who === who)), has = (g, id) => g.s.out.feats.has(id), said = (g, who, mood) => g.all.some(e => e.k === 'say' && e.who === who && e.mood === mood), q = (g, who) => g.s.out.crew[who], feet = b => b.c[1] - b.half[1];
 // stand so far away from him, on his side (or behind him, or next to him), and look at him

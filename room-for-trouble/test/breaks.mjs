@@ -9,6 +9,7 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ['slow cargo screened repeatedly', 'locals.js', 'if (o.fast > 4.5)', 'if (o.fast > 4.5 || o.fast > 4.5)', 'locals', 'slow cargo'],
   ['cancelled paint still reaches the wall', 'haze.js', 'old.which !== f.which', 'true', 'station', 'repainting'],
   ['subtitles advance through a call', 'speech.js', "if (ac.state === 'running') return false;", 'return false;', 'speech'],
   // moving
@@ -161,9 +162,9 @@ const BREAKS = [
   ['nobody says why a sign is there', 'stops.js', "r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 });", '', 'station', 'only one stop has'],
   ['the hot floor takes a door in some places', 'levels.js', '...Array.from({ length: 19 }, (_, i) =>', '...Array.from({ length: 9 }, (_, i) =>', 'station', 'a door fits wherever'],
   ['the hall floor in 16 takes a door', 'levels.js', 'steel: [box(-61, -.1, -2.1, -4, .1, 22), box(-4, -.1, 6, 4.1, .1, 16.1), ', 'steel: [', 'spots', '16 the wall'],
-  ['nobody minds getting hit', 'locals.js', 'struck(s, q, b); one(s', 'one(s', 'locals', 'hit somebody'],
+  ['nobody minds getting hit', 'locals.js', 'if (count) struck(s, q, b);', '', 'locals', 'hit somebody'],
   ['the third bag does not come back', 'locals.js', "way = third ? 'back' : WAY[q.who]", 'way = WAY[q.who]', 'locals', 'hit somebody'],
-  ['a gentle push counts as a hit', 'locals.js', '!(o.fast > 4.5)', '!(o.fast > .5)', 'locals', 'only rolls'],
+  ['a gentle push counts as a hit', 'locals.js', 'o.fast > 4.5', 'o.fast > .5', 'locals', 'only rolls'],
   ['nobody mumbles', 'game.js', 'if (hz) snd.talk(', 'if (0) snd.talk(', 'locals', 'mumbles'],
   ['two returned bags melt into one', 'freight.js', '35.7 + n % 3 * .8', '36.5', 'freight', ''],
   ['the words in the shaft are upside down', 'fixtures.js', '[-Math.round(Math.sin(L.start[3])), 0, -Math.round(Math.cos(L.start[3]))]', '[0, 0, -1]', 'station', 'can read it'],

@@ -140,8 +140,9 @@ function together(s, q, b) { const L = s.out.crew.lefty; q.home = [L.home[0] - 1
 const WAY = { nub: 'up', lefty: 'flat', righty: 'flat', detour: 'side', crumbs: 'up', plunk: 'back', moe: 'flat', hugs: 'keep', gil: 'back', spooks: 'up', pete: 'back', pail: 'flat', floatie: 'flat' };
 function struck(s, q, b) {
   if (q.mode !== 'up' || q.has || s.time < (q.sore || 0)) return;
-  for (const o of s.bodies) {
-    if (o === b || o.held || o.off || o.upright || o.pin || !(o.fast > 4.5)) continue;
+  for (let i = 0; i < s.out.inFlight.length; i++) {
+    const o = s.out.inFlight[i];
+    if (o === b || o.held || o.off || o.upright || o.pin) continue;
     const x = b.c[0] - o.c[0], y = b.c[1] - o.c[1], z = b.c[2] - o.c[2]; if (abs(x) > .85 || abs(z) > .85 || abs(y) > b.half[1] + .5 || o.fx * x + o.fz * z <= 0) continue;
     const l = flatLen(o.fx, o.fz) || 1, dx = o.fx / l, dz = o.fz / l; q.hits = s.time - (q.sore || -99) < 25 ? (q.hits || 0) + 1 : 1; q.sore = s.time + .9; q.hush = 2.2; const third = q.hits >= 3, way = third ? 'back' : WAY[q.who];
     tell(s, 'hit', b, { v: o.fast }); talk(s, b, third ? 'enough' : 'hit'); wake(o); if (b.pin) { b.pin = false; wake(b); } if (q.who === 'pail') tell(s, 'bong', b, { v: .8 });
@@ -171,8 +172,31 @@ function chat(s, q, b, dt, near, d, mood = 'hi') {
 }
 
 // ---------- one step for everybody ----------
-export function mingle(s, dt) { for (const b of s.bodies) if (b.it?.who && !b.idle && !b.off) { const q = s.out.crew[b.name]; struck(s, q, b); one(s, q, b, dt); carry(s, q, b, dt); if (b.upright && q.mode === 'up') doze(q, b, dt); }
-  for (const o of s.bodies) { if (o.yours) incoming(s, o); o.fx = o.v[0]; o.fz = o.v[2]; o.fast = o.held || o.sleep ? 0 : Math.sqrt(o.v[0] * o.v[0] + o.v[1] * o.v[1] + o.v[2] * o.v[2]); } } // (how fast it came. After the bump it's too late to ask)
+export function mingle(s, dt) {
+  // Screen the previous frame's approach speeds once for the entire crew.
+  const fast = s.out.inFlight ||= [];
+  let count = 0;
+  for (let i = 0; i < s.bodies.length; i++) {
+    const o = s.bodies[i];
+    if (o.fast > 4.5) fast[count++] = o;
+  }
+  fast.length = count;
+  for (let i = 0; i < s.bodies.length; i++) {
+    const b = s.bodies[i];
+    if (!b.it?.who || b.idle || b.off) continue;
+    const q = s.out.crew[b.name];
+    if (count) struck(s, q, b);
+    one(s, q, b, dt);
+    carry(s, q, b, dt);
+    if (b.upright && q.mode === 'up') doze(q, b, dt);
+  }
+  for (let i = 0; i < s.bodies.length; i++) {
+    const o = s.bodies[i];
+    if (o.yours) incoming(s, o);
+    o.fx = o.v[0]; o.fz = o.v[2];
+    o.fast = o.held || o.sleep ? 0 : Math.sqrt(o.v[0] * o.v[0] + o.v[1] * o.v[1] + o.v[2] * o.v[2]);
+  }
+}
 // nothing to do for a moment: he stands there without the physics having to hold him up, and only turns his head around. Anything that touches or moves him gets him going again
 function doze(q, b, dt) {
   const v = b.v, busy = b.want[0] || b.want[2] || abs(v[0]) > .06 || abs(v[2]) > .06 || abs(v[1]) > (b.rest ? 0 : .3); if (busy || b.held) { q.calm = 0; if (b.rest) { b.rest = false; wake(b); } return; }
