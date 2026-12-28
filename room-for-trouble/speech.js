@@ -10,6 +10,7 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
     current = null;
     if (!job) return;
     clearTimeout(job.timer);
+    job.unlisten?.();
     job.request?.abort();
     if (job.source) job.source.stop();
   }
@@ -56,9 +57,19 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
       source.connect(gain).connect(ac.destination);
       source.start(at);
       job.source = { stop() { gain.disconnect(); source.stop(); } };
+      // An interrupted mobile context can stop advancing while timers still run.
+      const interrupted = () => {
+        if (ac.state === 'running') return false;
+        finish(true);
+        return true;
+      };
+      ac.addEventListener?.('statechange', interrupted);
+      job.unlisten = () => ac.removeEventListener?.('statechange', interrupted);
       later(() => {
+        if (interrupted()) return;
         part?.(0);
         later(() => {
+          if (interrupted()) return;
           part?.(1);
           // Some interrupted mobile contexts never dispatch ended.
           later(() => finish(true), (buffer.duration - clip.beat + 2) * 1000);

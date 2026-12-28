@@ -67,3 +67,26 @@ console.log('Passed stalled decode, late completion and request cancellation');
   near(at, CHIME, 'she talks over the ding-dong'); assert.deepEqual(seen.map(x => x[0]), [0, 1]); near(seen[0][1], at + START, 'the first half is early or late'); near(seen[1][1], at + .5, 'the punchline is early or late'); assert.equal(level, .5);
   seen.length = 0; const b = now(); await say(false); near(at, b, 'nobody rang, so why wait'); console.log('Passed the wait for the chime and both halves on time');
 }
+
+// A call can freeze the audio clock without hiding the document.
+{
+  let ended, fallback = 0, completed = 0, stopped = 0;
+  const parts = [];
+  const ac = {
+    state: 'running', currentTime: 0, decodeAudioData: async () => ({ duration: 4 }),
+    createGain: () => ({ gain: {}, connect() {}, disconnect() {} }),
+    createBufferSource: () => ({
+      connect(x) { return x; },
+      start() { ac.state = 'interrupted'; ended = this.onended; },
+      stop() { stopped++; }
+    })
+  };
+  const host = { fetch: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) }) };
+  const speech = makeSpeech({ context: ac }, { voice: .5, vol: .6 }, new Map([['A|B', { file: 'x', beat: .4 }]]), host);
+  speech.play(['A', 'B'], { part: i => parts.push(i), fallback: () => fallback++, done: () => completed++ });
+  await new Promise(resolve => setTimeout(resolve, 550));
+  ended(); // a stale completion after interruption must do nothing
+  assert.deepEqual(parts, []);
+  assert.deepEqual([fallback, completed, stopped], [1, 1, 1]);
+  console.log('Interrupted audio switches to readable captions once');
+}

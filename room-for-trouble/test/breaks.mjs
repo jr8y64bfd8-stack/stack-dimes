@@ -9,6 +9,7 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ['subtitles advance through a call', 'speech.js', "if (ac.state === 'running') return false;", 'return false;', 'speech'],
   // moving
   ['gravity is half as strong', 'sim.js', 'gravity: 16,', 'gravity: 8,', 'fly rooms'],
   ['you walk twice as fast', 'sim.js', 'walk: 4.6,', 'walk: 9.2,', 'blocks'],
