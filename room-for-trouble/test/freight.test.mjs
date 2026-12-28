@@ -46,6 +46,10 @@ three.c = [38.7, .4, 40.5]; three.v = [0, 0, 0]; three.sleep = false; const befo
 assert.equal(s.out.returns, before + 2, 'returned ' + (s.out.returns - before)); assert(S.len(S.sub(one.c, two.c)) > .4, 'two bags in one place'); assert(Math.abs(three.c[2] - 40.5) < 1, 'took one that was not in the frame');
 console.log('Two at once, and one beside the frame, passed');
 
+import { routes, destination } from '../routes.js';
+assert.deepEqual(destination('Bloom Depot', [0,1.6,32]), [22,1,37]);
+assert.deepEqual(destination('Bloom Depot', [22,1.6,37]), routes['Bloom Depot']);
+for (const [name, at] of Object.entries(routes)) assert(!S.inSolid(at), name+' marker inside scenery');
 const pot = s.out.cargo.find(b=>b.home[0]===23 && b.it.cargo==='pot');
 const clock = s.out.cargo.find(b=>b.home[0]===24 && b.it.mount);
 const paint = (i,point)=>assert(S.shoot(s,i,s.p.e,S.norm(S.sub(point,s.p.e))));
