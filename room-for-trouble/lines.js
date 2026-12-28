@@ -37,7 +37,7 @@ export const SAY = {
   // Kevin from Escalators. He is five minutes away
   kevin: {
     grab: ['Oh. A lift. How ironic.', 'I am on my way. Clearly.', 'Careful with the hat.', 'Is this the express?'],
-    wait: ['Five minutes.', 'I can see it from here.', 'Tell Doris I am nearly there.', 'I took the shortcut. In 1978.', 'You can not rush an escalator man.', 'I left right after lunch. Which lunch, I could not say.'],
+    wait: ['Five minutes.', 'I can see it from here.', 'Tell Doris I am nearly there.', 'Doris has a lovely voice. Very deep.', 'I took the shortcut. In 1978.', 'You can not rush an escalator man.', 'I left right after lunch. Which lunch, I could not say.'],
     near: ['This is not it.', 'Close. Four and a half minutes.', 'It is the one with the stairs on it.'],
     thrown: ['OVERTIIIIME!', 'I AM EARLYYYY!'], warp: ['Now THAT is an escalator.', 'I would have to log that.'], fell: ['I dropped my lunch.', 'That was not on the work order.'], stand: ['The hat is not a step.'],
     fix: ['Ah. There is your problem. It is broken.', 'Hold my toolbox.', 'Give me five minutes.'],
