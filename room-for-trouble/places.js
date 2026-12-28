@@ -31,7 +31,7 @@ export function duckShot(s, o, d, far) { DUCKS.forEach(([x, y, z, h], i) => { co
 // ---------- hoops ----------
 function nets(s) {
   const o = s.out, through = (a, b, c) => { if (a[1] < c[1] || b[1] >= c[1] || a[1] - b[1] > 3) return false; const k = (a[1] - c[1]) / (a[1] - b[1]); return Math.abs(a[0] + (b[0] - a[0]) * k - c[0]) < RIM && Math.abs(a[2] + (b[2] - a[2]) * k - c[2]) < RIM; };
-  for (const b of s.bodies) { const a = b.net; if (a && !b.off && a[1] > b.c[1] && a[1] >= NETS[0].c[1]) for (const n of NETS) if (through(a, b.c, n.c) && s.time > (b.swish || 0)) { b.swish = s.time + 1; o.score += n.hi ? 10 : 2; s.events.push({ k: 'swish', hi: n.hi, at: n.c, b, score: o.score }); if (!b.upright) feat(s, n.hi ? 'sky' : 'dunk'); } if (!a) b.net = [...b.c]; else { a[0] = b.c[0]; a[1] = b.c[1]; a[2] = b.c[2]; } }
+  for (let i=0; i<s.bodies.length; i++) { const b = s.bodies[i], a = b.net; if (a && !b.off && a[1] > b.c[1] && a[1] >= NETS[0].c[1]) for (const n of NETS) if (through(a, b.c, n.c) && s.time > (b.swish || 0)) { b.swish = s.time + 1; o.score += n.hi ? 10 : 2; s.events.push({ k: 'swish', hi: n.hi, at: n.c, b, score: o.score }); if (!b.upright) feat(s, n.hi ? 'sky' : 'dunk'); } if (!a) b.net = [...b.c]; else { a[0] = b.c[0]; a[1] = b.c[1]; a[2] = b.c[2]; } }
   const f = [s.p.e[0], s.p.e[1] - s.p.h, s.p.e[2]]; if (o.feet) for (const n of NETS) if (through(o.feet, f, n.c)) s.events.push({ k: 'swish', hi: n.hi, at: n.c, you: true, score: o.score }); o.feet = f;
 }
 
@@ -49,7 +49,7 @@ function train(s, dt) {
     let best = null, d = 78; if ((o.guide -= dt) <= 0) for (const z of zones) { if (o.told.has(z.name) || z.box.max[1] - z.box.min[1] < 25) continue; const l = Math.hypot(p.e[0] - (z.box.min[0] + z.box.max[0]) / 2, p.e[2] - (z.box.min[2] + z.box.max[2]) / 2); if (l < d) { d = l; best = z; } } if (best) { o.told.add(best.name); o.guide = 4.8; s.events.push({ k: 'tour', name: best.name }); }
   }
   // whatever lies on the track gets a lift
-  const m = middle(s.time).c; for (const b of s.bodies) { if (b.off || b.held || b.idle || Math.abs(b.c[0] - m[0]) + Math.abs(b.c[2] - m[2]) > 80) continue; for (const q of cars(s.time)) { const a = b.c[0] - q.c[0], u = b.c[1] - q.c[1], c = b.c[2] - q.c[2]; if (a * a + u * u + c * c > 64) continue; const x = a * q.f[0] + u * q.f[1] + c * q.f[2], y = a * q.x[0] + u * q.x[1] + c * q.x[2], z = a * q.z[0] + c * q.z[2]; if (Math.abs(x) > CAR.long / 2 + .3 || Math.abs(z) > CAR.half + .2 || y < CAR.low - .3 || y > CAR.roof + .32) continue; b.v = add(mul(q.f, SPEED * 1.1), [0, 8, 0]); wake(b); s.events.push({ k: 'thud', v: 1, who: b.name, b }); break; } }
+  const m = middle(s.time).c; for (let i=0; i<s.bodies.length; i++) { const b = s.bodies[i]; if (b.off || b.held || b.idle || Math.abs(b.c[0] - m[0]) + Math.abs(b.c[2] - m[2]) > 80) continue; for (const q of cars(s.time)) { const a = b.c[0] - q.c[0], u = b.c[1] - q.c[1], c = b.c[2] - q.c[2]; if (a * a + u * u + c * c > 64) continue; const x = a * q.f[0] + u * q.f[1] + c * q.f[2], y = a * q.x[0] + u * q.x[1] + c * q.x[2], z = a * q.z[0] + c * q.z[2]; if (Math.abs(x) > CAR.long / 2 + .3 || Math.abs(z) > CAR.half + .2 || y < CAR.low - .3 || y > CAR.roof + .32) continue; b.v = add(mul(q.f, SPEED * 1.1), [0, 8, 0]); wake(b); s.events.push({ k: 'thud', v: 1, who: b.name, b }); break; } }
 }
 
 // ---------- Kevin from Escalators. He has been five minutes away for 47 years ----------

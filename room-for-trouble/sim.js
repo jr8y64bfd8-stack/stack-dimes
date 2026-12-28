@@ -506,7 +506,8 @@ const ARM = 1.6, CLOSE = [];
 function solidsHere(s) {
   const p = s.p, [x, y, z] = p.e, lo = y - p.h - ARM, hi = y + ARM, here = k => k.max[0] > x - ARM && k.min[0] < x + ARM && k.max[2] > z - ARM && k.min[2] < z + ARM && k.max[1] > lo && k.min[1] < hi; let n = 0;
   for (const k of s.burn > 0 ? near(p.e) : wallsFor(s, p.e, false, s.into)) if (here(k)) CLOSE[n++] = k; for (const k of extras(s)) if (here(k)) CLOSE[n++] = k; if (s.deck) CLOSE[n++] = s.deck;
-  let me = null; for (const b of s.bodies) {
+  let me = null; for (let i = 0; i < s.bodies.length; i++) {
+    const b = s.bodies[i];
     if (b.held || b.off || Math.abs(b.c[0] - x) > ARM + b.rad || Math.abs(b.c[2] - z) > ARM + b.rad || b.c[1] < lo - b.rad || b.c[1] > hi + b.rad) continue;
     me ||= bodyBox(p.e, p.h); const k = wrap(b, 0.93, b.hull ||= { min: [0, 0, 0], max: [0, 0, 0], body: b }); if (!overlaps(me, k, 1e-3)) CLOSE[n++] = k;
   }
@@ -551,7 +552,8 @@ export function letGo(s, dir, power) {
 export function canGrab(s) {
   if (s.held) return null;
   const e = s.p.e, f = forward(s); let best = null, top = 0.72;
-  for (const b of s.bodies) {
+  for (let j = 0; j < s.bodies.length; j++) {
+    const b = s.bodies[j];
     if (b.nograb || b.off) continue;
     if (!openPair(s) && apart(b.c, e) > T.reach) continue;
     const spots = [b.c]; if (openPair(s)) for (let i = 0; i < 2; i++) spots.push(mapPoint(s.portals[1 - i], s.portals[i], b.c));

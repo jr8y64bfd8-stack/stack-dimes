@@ -33,7 +33,8 @@ export function freightYard({ box, sign, things, zones, pave, lamp }) {
 
 export function returns(s, dt) {
   const o = s.out;
-  for (const b of o.cargo) {
+  for (let i=0; i<o.cargo.length; i++) {
+    const b = o.cargo[i];
     if (b.c[0] < 37 && !b.waiting) continue;
     const [x,y,z] = b.c;
     if (b.held || x < 38 || x > 39.3 || z < 34.5 || z > 38.5 || y < 0 || y > 3) {
