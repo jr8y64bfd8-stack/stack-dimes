@@ -65,16 +65,21 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
       };
       ac.addEventListener?.('statechange', interrupted);
       job.unlisten = () => ac.removeEventListener?.('statechange', interrupted);
-      later(() => {
+      // Timers only wake us up. Anchor both cues to the same audio sample clock.
+      const deadline = performance.now() + (wait + buffer.duration + 2) * 1000;
+      function cue(i, offset) {
         if (interrupted()) return;
-        part?.(0);
-        later(() => {
-          if (interrupted()) return;
-          part?.(1);
-          // Some interrupted mobile contexts never dispatch ended.
-          later(() => finish(true), (buffer.duration - clip.beat + 2) * 1000);
-        }, (clip.beat - START) * 1000);
-      }, (wait + START) * 1000);
+        const remaining = at + offset - ac.currentTime;
+        if (remaining > 0) {
+          if (performance.now() >= deadline) return finish(true);
+          return later(() => cue(i, offset), Math.max(5, remaining * 1000));
+        }
+        part?.(i);
+        if (current !== job) return;
+        if (i === 0) cue(1, clip.beat);
+        else later(() => finish(true), Math.max(0, deadline - performance.now()));
+      }
+      cue(0, START);
     }).catch(unavailable);
     return true;
   }

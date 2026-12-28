@@ -90,3 +90,22 @@ console.log('Passed stalled decode, late completion and request cancellation');
   assert.deepEqual([fallback, completed, stopped], [1, 1, 1]);
   console.log('Interrupted audio switches to readable captions once');
 }
+
+// Timers can advance ahead of the audio device even while it says running.
+{
+  const started = performance.now(), seen = [];
+  const ac = {
+    state: 'running', get currentTime() { return Math.max(0, (performance.now() - started - 240) / 1000); },
+    decodeAudioData: async () => ({ duration: 2 }),
+    createGain: () => ({ gain: {}, connect() {}, disconnect() {} }),
+    createBufferSource: () => ({ connect(x) { return x; }, start() {}, stop() {} })
+  };
+  const host = { fetch: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) }) };
+  const speech = makeSpeech({ context: ac }, { voice: .5, vol: .6 }, new Map([['A|B', { file: 'x', beat: .4 }]]), host);
+  speech.play(['A', 'B'], { part: () => seen.push(ac.currentTime) });
+  await new Promise(resolve => setTimeout(resolve, 900));
+  speech.stop();
+  assert.equal(seen.length, 2);
+  assert(seen[0] >= START && seen[1] >= .4, 'subtitles ran ahead of audio at ' + seen);
+  console.log('Both subtitles wait for the audio clock');
+}
