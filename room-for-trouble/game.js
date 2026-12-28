@@ -22,7 +22,7 @@ import { kevinModel } from './folk.js';
 import { stuff, station } from './station.js';
 import { STOPS } from './stops.js';
 import { windowGlass } from './fixtures.js';
-import { makeDoors, DOOR, FRONT } from './doors.js';
+import { makeDoors, DOOR, FRONT } from './doors.js'; import { makeHaze } from './haze.js';
 import { openSaves, MOTION } from './saves.js';
 import { GOALS, again, bankRun, card, count, goalText, starsAt, total } from './stars.js';
 import { Hands } from './hands.js';
@@ -99,7 +99,7 @@ function followSun() {
   sun.target.position.copy(SX).multiplyScalar(x).addScaledVector(SY, y).addScaledVector(SUN_OUT, z); sun.position.copy(sun.target.position).addScaledVector(SUN_OUT, 120); k.up.set(0, 1, 0); k.left = k.bottom = -half; k.right = k.top = half; k.near = 1; k.far = 230; k.updateProjectionMatrix(); sun.shadow.normalBias = .05; sun.shadow.bias = -.0003; sun.shadow.radius = 1.6;
   if (sun.shadow.mapSize.x !== px || sun.shadow.mapSize.y !== px) { sun.shadow.mapSize.set(px, px); sun.shadow.map?.dispose(); sun.shadow.map = null; }
 }
-const fittings = dt => { if (doors.live(s, dt)) dressed?.mirror?.again(); dressed?.live(s, time.value, dt); dressed?.mirror?.tick(dt); }; // the doors, and whatever moves by itself at this stop
+const fittings = dt => { doors.calm = hands.calm; if (doors.live(s, dt)) dressed?.mirror?.again(); dressed?.live(s, time.value, dt); dressed?.mirror?.tick(dt); }; // the doors, and whatever moves by itself at this stop
 let world = null, dressed = null; // walls, glass, door and pad of the room you're in. dressed: it's part of the station, and station.js looks after all of that
 // what the wall looks like where a door gets painted, so the slab that swings out of it matches
 function skinOf(p) {
@@ -213,6 +213,7 @@ const talkT = {}; // who is talking, and for how long
 // shots in flight: a fat blob of paint, with drops trailing behind it
 const shotMat = st(new THREE.MeshBasicMaterial()), shotMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.17, .17, .17), shotMat, 12); shotMesh.frustumCulled = false; shotMesh.count = 0; shotMesh.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(shotMesh);
 const blobMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.13, 1).scale(.8, .8, 1.9), shotMat, 2); blobMesh.frustumCulled = false; blobMesh.count = 0; blobMesh.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(blobMesh);
+const trail = makeHaze(st); scene.add(trail.mesh); // and what hangs in the air behind it
 
 // you, as seen through a portal
 const manMat = st(new THREE.MeshLambertMaterial()), manPool = new Pool(manMat, 220), man = new THREE.Group(); let you = null; scene.add(man, manPool.mesh);
@@ -349,10 +350,11 @@ function rip(k, at, dir, v, col = [0xf4eedd, 0xe2d9c0, 0xd8a524], big = 1) {
 const poof = (at, hex = 0xfff3dc, n = 16) => { const k = new THREE.Color(hex); for (let i = 0; i < n && live.length < 200; i++) { const a = Math.random() * 6.28; live.push({ p: S.add(at, [Math.cos(a) * .2, Math.random() * .4 - .2, Math.sin(a) * .2]), v: [Math.cos(a) * (1 + Math.random() * 2), 1 + Math.random() * 2, Math.sin(a) * (1 + Math.random() * 2)], t: 0, d: .35 + Math.random() * .3, k }); } };
 function drawFlying() {
   let n = 0, m = 0; const k = new THREE.Color();
-  for (const f of s.fly) { f.from ??= muzzle(f.which); const a = f.t / f.T; k.setHex(COLOR[f.which]); if (m < 2) { const d = S.norm(S.sub(f.to, f.from)); M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - a), S.mul(f.to, a))), Q.setFromUnitVectors(SC.set(0, 0, -1), new THREE.Vector3(...d)).multiply(QT.setFromAxisAngle(AXIS, f.t * 9)), PUFF.set(1 + Math.sin(f.t * 40) * .16, 1 - Math.sin(f.t * 40) * .16, 1)); blobMesh.setMatrixAt(m, M4); blobMesh.setColorAt(m++, k); } for (let i = 1; i < 5 && n < 12; i++) { const u = Math.max(0, a - i * .07), z = .55 - i * .1; M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - u), S.mul(f.to, u))), Q.setFromEuler(EU.set(f.t * 22 + i, f.t * 15, i)), new THREE.Vector3(z, z, z)); shotMesh.setMatrixAt(n, M4); shotMesh.setColorAt(n++, k); } }
+  for (const f of s.fly) { f.from ??= muzzle(f.which); trail.add(f, COLOR[f.which]); const a = f.t / f.T; k.setHex(COLOR[f.which]); if (m < 2) { const d = S.norm(S.sub(f.to, f.from)); M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - a), S.mul(f.to, a))), Q.setFromUnitVectors(SC.set(0, 0, -1), new THREE.Vector3(...d)).multiply(QT.setFromAxisAngle(AXIS, f.t * 9)), PUFF.set(1 + Math.sin(f.t * 40) * .16, 1 - Math.sin(f.t * 40) * .16, 1)); blobMesh.setMatrixAt(m, M4); blobMesh.setColorAt(m++, k); } for (let i = 1; i < 5 && n < 12; i++) { const u = Math.max(0, a - i * .07), z = .55 - i * .1; M4.compose(PIV.set(...S.add(S.mul(f.from, 1 - u), S.mul(f.to, u))), Q.setFromEuler(EU.set(f.t * 22 + i, f.t * 15, i)), new THREE.Vector3(z, z, z)); shotMesh.setMatrixAt(n, M4); shotMesh.setColorAt(n++, k); } }
   shotMesh.count = n; blobMesh.count = m; for (const q of [shotMesh, blobMesh]) if (q.count) { q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; }
 }
 function moveBits(dt) {
+  trail.tick(dt);
   live = live.filter(b => (b.t += dt) < b.d);
   live.forEach((b, i) => { b.v[1] -= (b.g ?? 7) * dt; if (b.drag) b.v = S.mul(b.v, Math.exp(-b.drag * dt)); b.p = S.add(b.p, S.mul(b.v, dt)); const z = 1 - b.t / b.d; if (b.s) { const q = Math.min(1, z * 3); M4.compose(PIV.set(...b.p), Q.setFromEuler(EU.set(b.r[0] * b.t, b.r[1] * b.t, b.r[2])), SC.set(b.s[0] * q, b.s[1] * q, b.s[2] * q)); } else M4.makeScale(z, z, z).setPosition(...b.p); bits.setMatrixAt(i, M4); bits.setColorAt(i, b.k); });
   bits.count = live.length; if (live.length) { bits.instanceMatrix.needsUpdate = true; bits.instanceColor.needsUpdate = true; }
@@ -415,6 +417,7 @@ function drawView(level, sc, from) {
   scissor(sc); R.clearDepth(); depMat.stencilRef = noseMat.stencilRef = level;
   for (let i = 0; i < 2; i++) if (done[i]) { hole(i, off[i]); cuts[i].material = off[i] < FRONT + lens.near * 1.9 ? noseMat : depMat; R.render(cutScene[i], cam); }
   gates.forEach((g, i) => { g.face.visible = !done[i] && S.openPair(s); }); // (a door that isn't open yet is only paint)
+  doors.doors.forEach((d, i) => { d.tiles.visible = i !== from; }); // (looking out of a door you don't see its own tiles from behind)
   for (const m of mats) m.stencilRef = level;
   manMat.colorWrite = manMat.depthWrite = level > 0; you.show?.(level > 1 ? 2 : level); crowd?.pick(eye); // you don't see your own body, only its shadow
   (S.LV.wide ? isles : dressed)?.hide.look(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null, s.portals);
@@ -469,7 +472,7 @@ function draw() {
   const out = S.LV.wide, tn = time.value; pose(); drawFlying(); passes = 0; R.info.reset(); const turn = !trial?.still && (!(out || prI) || !(frames++ & 1)); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
   fillBoxes(); manPool.fill(man); send(); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
     for (const m of mats) m.stencilRef = 0; you.show?.(2); crowd?.pick(null); if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
-  if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [ghost, aimDoor, spot, dots, bits, shotMesh, man, manPool.mesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you, and not you: the picture stays when you walk on)
+  if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [trail.mesh, ghost, aimDoor, spot, dots, bits, shotMesh, man, manPool.mesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you, and not you: the picture stays when you walk on)
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
   drawView(0, full, -1);
   R.setScissor(0, 0, vw, vh); R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
@@ -710,7 +713,7 @@ const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent
 const seenAt = {}; // when each place outside last had its name shown
 function load(n) { resetSpeech(); // walk into a room, or outside
   ticket.start(null); gunGag.reset();
-  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; trail.clear(); for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
@@ -722,7 +725,7 @@ const ready = new Set(); function rehearse() {
   const guest = S.LV.wide && crowd && crowd.build('gil').b.g; if (guest) { guest.position.set(...at(0, 5)); scene.add(guest); } // (a goof has a shader of his own, and this one is partly made of glass)
   s.portals = [-.7, .7].map(a => ({ c: at(a, 2.4), n, u, r, t: 1 })); s.fly = [{ which: 0, t: .1, T: .3, d: f, from: at(0, 1), to: at(0, 3) }]; live = []; puff(at(0, 1), f, 0xffffff); moveBits(0); for (let i = 0; i < 4; i++) doors.live(s, .3); basis(s.portals[0], 1, ghost.matrix); ghost.visible = true;
   depthMax = 0; draw(); depthMax = was[3]; draw(); cuts[0].material = noseMat; R.render(cutScene[0], cams[0]); // once with something in the way of both, once looking through them, and once with your nose at one
-  if (guest) { scene.remove(guest); guest.position.set(0, 0, 0); } [s.portals, s.fly, live, depthMax] = was; s.p.e = up; ghost.visible = false; moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
+  if (guest) { scene.remove(guest); guest.position.set(0, 0, 0); } [s.portals, s.fly, live, depthMax] = was; s.p.e = up; ghost.visible = false; trail.clear(); moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
 }
 const goals = el => { const nm = NAMES[room], got = room === OUT ? null : starsAt(nm, saved); el.hidden = !got?.[0]; if (el.hidden) return; el.innerHTML = goalText(nm).map((t, i) => `<span>${star(got[i + 1])}${t}</span>`).join(''); };
 let named = false; function nameIt() { named = true; goals($('rGoal')); $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)

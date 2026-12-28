@@ -3,7 +3,7 @@
 //
 // surface(kind): what a wall, floor or ceiling is made of. SIZE says how many meters one picture covers.
 // signs(): one big sheet with every sign, poster and tag. spotOf(name) says where on the sheet, RATIO(name) its shape.
-// doorArt(): the doors you spray, two outlines and what goes on the piece of wall that swings open.
+// doorArt(): the doors you spray, the tiles around the hole and the ones in it.
 import * as THREE from 'three';
 import { SHOT } from './gear.js';
 
@@ -217,59 +217,19 @@ export const BRUSH = { R, dot, round, words, spray, dirt, runs, specks, scratche
 // ---------- the doors you spray ----------
 // PAINT: how far the paint reaches around the middle of a door, in meters: left and right, up, down. LEAFS: where the swinging piece's paint is on the sheet
 export const REACH = { x: 1.15, up: 1.6, down: 1.3 }; const DW = REACH.x * 2, DH = REACH.up + REACH.down, P = 400, DS = 2048;
-// Express and local. A painted route diagram runs around the jamb. The two
-// passengers are on the swinging leaf, so neither can obscure the view through.
-const ink = '#17242a';
+// Honeycomb and pixels. Glowing six-sided tiles around the hole, little squares breaking loose farther out. While there's only one door the
+// middle is full of tiles, too: TILES says where they are (in meters, from the middle), and doors.js makes them fly.
+const TR = 40, DARK = '#12161c', COMB = [['#ffd23f', '#d08a0c', '#fff3b8', '#ff8a1e', '#6a4300'], ['#ff5fa8', '#c01f70', '#ffd0e4', '#a04dff', '#5a0c34']];
+const comb = (X, Y) => { const o = [], h = TR * Math.sqrt(3); for (let a = -Math.ceil(X / TR / 1.5); a <= X / TR / 1.5; a++) for (let b = -Math.ceil(Y / h) - 1; b <= Y / h; b++) o.push([a * TR * 1.5, (b + (a & 1 ? .5 : 0)) * h]); return o; }, INSIDE = comb(300, 460).filter(([x, y]) => Math.abs(x) + TR * .9 < 243 && Math.abs(y) + TR * .8 < 404);
+export const TILE = TR / P, TILES = INSIDE.map(([x, y]) => [x / P, -y / P]);
+const hex = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); for (let n = 0; n < 6; n++) g.lineTo(x + Math.cos(n * Math.PI / 3) * r, y + Math.sin(n * Math.PI / 3) * r); g.fill(); }, tone = i => { const t = rnd(), c = COMB[i]; return c[t < .4 ? 0 : t < .62 ? 1 : t < .78 ? 2 : t < .93 ? 3 : 4]; };
+const tile = (g, i, x, y, lit) => { const c = tone(i); hex(g, DARK, x, y, TR * 1.03); if (lit) soft(g, 10, COMB[i][0], () => hex(g, COMB[i][0], x, y, TR * .95)); hex(g, c, x, y, TR * (lit ? .84 : .9)); g.save(); g.beginPath(); g.rect(x - TR, y - TR, TR * 2, TR); g.clip(); hex(g, 'rgba(255,255,255,.26)', x, y, TR * .86); g.restore(); };
 const outline = i => g => {
-  reseed(31 + i * 7);
-  const c = SHOT[i], route = css(c), x = DW * P / 2, y = REACH.up * P;
-  g.save(); g.translate(x, y); g.lineJoin = 'round';
-  const path = [[-278,410],[-278,-402],[-236,-442],[236,-442],[278,-402],[278,410]];
-  spray(g, path, 91, c, { dots: 84, fuzz: .4, drip: 3 });
-  for (const [width, color] of [[74,ink],[56,route], ...(i ? [[9, ink]] : [])]) {
-    g.beginPath(); path.forEach(([a,b]) => g.lineTo(a,b));
-    g.strokeStyle = color; g.lineWidth = width; g.stroke();
-  }
-  for (const side of [-1,1]) {
-    for (const at of [-335,-80,170,379]) {
-      g.fillStyle = ink; dot(g, side*278, at, 24);
-      g.fillStyle = '#fff6db'; dot(g, side*278, at, 13);
-    }
-    for (let j=0; j<4; j++) R(g, route, side*319, 206+j*21, side*rnd(8,42), 8);
-  }
-  g.fillStyle = ink; g.beginPath(); g.roundRect(-169,-568,338,139,45); g.fill();
-  for (const dx of [-131,131]) { g.fillStyle = route; dot(g,dx,-501,15); }
-  for (const dx of i ? [-46,46] : [0]) {
-    g.save(); g.translate(dx,-502); g.rotate(i ? Math.PI/4 : 0);
-    g.fillStyle = route;
-    if (i) g.fillRect(-32,-32,64,64); else dot(g,0,0,51);
-    g.restore();
-  }
-  g.restore();
+  reseed(31 + i * 7); g.save(); g.translate(DW * P / 2, REACH.up * P); for (const [x, y] of comb(440, 600)) if (y <= 425 && Math.max((Math.abs(x) - 236) / 200, (Math.abs(y) - 396) / 200) <= .42) tile(g, i, x, y, true);
+  for (let n = 0; n < 190; n++) { const a = rnd(6.283), t = rnd(), x = Math.cos(a) * (300 + t * 150), y = Math.sin(a) * (470 + t * 150), z = 28 * (1 - t) + 7; if (y < 400) R(g, tone(i), Math.round((x - z / 2) / 10) * 10, Math.round((y - z / 2) / 10) * 10, z, z); }
+  g.globalCompositeOperation = 'destination-out'; for (const [x, y] of INSIDE) hex(g, '#000', x, y, TR * 1.03); g.restore();
 };
-const LW = 480, LH = 800, panels = i => g => {
-  const route = css(SHOT[i]);
-  function panel(x,y,w,h,r,c) {
-    g.fillStyle = c; g.beginPath(); g.roundRect(x,y,w,h,r); g.fill();
-  }
-  g.strokeStyle = route; g.lineWidth = 24; g.strokeRect(18,18,444,764);
-  panel(51,75,378,365,74,ink); panel(71,94,338,325,57,route);
-  panel(87,110,306,292,46,'#24474b');
-  g.save(); g.clip();
-  // The express rider is pressed against the glass. The local rider is asleep.
-  g.translate(240,i ? 381 : 299); g.rotate(i ? .28 : -.14);
-  panel(-105,-113,210,270,65,'#fff0c4');
-  for (const side of [-1,1]) {
-    panel(side*50-17,-45,34,i ? 11 : 58,10,ink);
-    panel(side*120-34,50,68,75,30,route);
-  }
-  panel(-17,30,34,i ? 12 : 50,16,ink);
-  g.restore();
-  for (let j=0;j<3;j++) {
-    panel(116,576+j*47,248,28,14,ink); panel(120,576+j*47,240,13,6,route);
-  }
-  panel(348,469,96,44,20,ink); panel(353,473,84,28,12,route);
-};
+const LW = 480, LH = 800, panels = i => g => { reseed(77 + i); g.save(); g.translate(LW / 2, LH / 2); for (const [x, y] of INSIDE) tile(g, i, x, y, false); g.restore(); };
 const FW = DW * P, FH = DH * P; export const ON_DOORS = { frame: [0, 1].map(i => [i * (FW + 8) / DS, 1 - FH / DS, (i * (FW + 8) + FW) / DS, 1]), leaf: [0, 1].map(i => [i * (LW + 8) / DS, 1 - (FH + 8 + LH) / DS, (i * (LW + 8) + LW) / DS, 1 - (FH + 8) / DS]) };
 let doors = null; export function doorArt(aniso = 8) {
   if (doors) return doors; const c = canvas(DS, DS), t = doors = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;

@@ -20,7 +20,7 @@ This repo is public. Anything the owner should hear privately goes to him in cha
 
 A first-person puzzle game for iPhone, sideways or upright. You spray two linked doors onto any flat wall, floor or ceiling and use them to get yourself, and a talking block, where you need to be. Two buttons shoot, wherever you look. 25 rooms with three stars each (get out, be quick, don't waste paint), then a free roam world of floating islands. It's a web page now and headed for the App Store. No ads, accounts, tracking, picture files or sound files. The only files that aren't code are three fonts, two under the Open Font License and one under Apache 2.0 (`fonts/`, licenses included). "Room for Trouble" is a working title. The code and this file call a door a portal and a stop a room.
 
-All of it is an old subway line whose last stop drifted off into space. You carry two cans of paint. A door you spray is only paint until there's a second one, then both swing open. The way out is a train. Rooms 1 to 5 teach one thing at a time with a card, a finger and a dashed door. Some rooms drop you in from high up, chewing gum throws you where it's aimed, you can crash through billboards, and a few machines only work after a good hit. Doris from Announcements comments on what you do. Outside is the end of the line, in pieces: a street, a park, a club, a greenhouse, a pool of gelatin with three strict ducks, a car wash where trains hang out to dry, a basketball court, an escalator somebody was going to fix, trains that park and one that never stops. You can ride that one, on the roof. Twelve goofs live there, and each of them is up to something: a cactus gives hugs, a cone follows you when you look away, a goldfish drives.
+All of it is an old subway line whose last stop drifted off into space. You carry two cans of paint. A door grows on the wall as glowing honeycomb. It's shut until there's a second one, then its tiles fly off. The way out is a train. Rooms 1 to 5 teach one thing at a time with a card, a finger and a dashed door. Some rooms drop you in from high up, chewing gum throws you where it's aimed, you can crash through billboards, and a few machines only work after a good hit. Doris from Announcements comments on what you do. Outside is the end of the line, in pieces: a street, a park, a club, a greenhouse, a pool of gelatin with three strict ducks, a car wash where trains hang out to dry, a basketball court, an escalator somebody was going to fix, trains that park and one that never stops. You can ride that one, on the roof. Twelve goofs live there, and each of them is up to something: a cactus gives hugs, a cone follows you when you look away, a goldfish drives.
 
 These are the owner's calls, so they aren't findings:
 - A portal can go anywhere there's a flat spot 1.2 m wide and 2 m tall. Raised strips, rails and beams are how rooms block them.
@@ -76,7 +76,7 @@ The rules need only Node:
 | `node test/roam.test.mjs` | Outside from the first step with thumbs only: ten blocks brought home, then three in a row | 45 s |
 | `node test/places.test.mjs` | The newest places outside, thumbs only: once around on the roof of the express, three diving boards, the Car Wash with nothing but the ray gun, both hoops, Kevin and his escalator | 15 s |
 | `node test/rooms.test.mjs` | All 25 rooms played fairly several times over, what each character does, blind luck with a limit for each room, six minutes of nonsense in every room | 2 min |
-| `node test/breaks.mjs` | Breaks 253 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
+| `node test/breaks.mjs` | Breaks 252 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
 | `node test/hunter.mjs [room] [runs] [seed]` | A pushy player looking for shortcuts. Prints the moves if it finds one | 2 min for 40 runs a room |
 
 `player.mjs` is the player: a stick, swipes, buttons and taps, the same path the phone uses. A referee throws `CHEAT` if anything moves without one of those. `solve.mjs` has one fair way through every room, so it's one big spoiler.
@@ -133,7 +133,8 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `clutter.js` | What stands around in the big stops: skeletons, beds, hay, machines, boilers, elevators, vats |
 | `stops.js`, `art.js`, `dress.js` | What's in each stop, the signs only that stop has, and the things every stop has: lamps, pipes, posters, dirt. `dress.js` finds free wall for them |
 | `fixtures.js` | Things with rules: scales, thick glass, gum, billboards, broken machines, shafts |
-| `doors.js`, `hinge.js` | What a portal looks like (paint, then a slab of the wall on a hinge), and which way it opens |
+| `doors.js` | What a portal looks like: glowing honeycomb around the hole, pixels that break loose, and the tiles in the middle that fly off when there's a second one |
+| `haze.js` | The hazy trail behind a shot |
 | `gear.js`, `locker.js` | Tools, who you can be, their arms, and the screen for picking them |
 | `goofs.js` | The twelve goofs: how they're built, how they move, and how each one is melted into a single shape |
 | `locals.js`, `crowd.js` | The goofs who live outside: what each of them does, also when something hits him (no drawing), and how they're drawn: nobody before you're close, with fewer corners from farther away |
@@ -167,7 +168,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 6. **Saves.** Damaged, half missing, from the version before free roam, or blocked by the browser. Close the page in the middle of carrying a block home.
 7. **Comfort and access.** Motion sickness: tumbling, slow motion, the view that turns by itself. Does Reduce Motion do enough? Yellow against pink for color blind players, text size, contrast, menus with VoiceOver, left-handed play.
 8. **Sound.** Everything at full volume with the loudest track. Do the drips and rats get on your nerves after ten minutes? Coming back from another app, a phone call, the silent switch.
-9. **The tests themselves.** `test/breaks.mjs` breaks 253 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
+9. **The tests themselves.** `test/breaks.mjs` breaks 252 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
 10. **Would you keep playing?** Where does it get boring, where does it get annoying, and is anything actually funny?
 
 ## Funny stuff
