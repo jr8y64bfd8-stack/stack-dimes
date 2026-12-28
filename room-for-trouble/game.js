@@ -512,6 +512,17 @@ function moveBubbles(dt) {
 function reactOut(e) {
   if (e.k === 'accepted') snd.play('click');
   if (e.k === 'returned') {
+  if (e.k === 'unhook') snd.play(e.b.it.cargo === 'clock' ? 'ring' : 'click');
+  if (e.k === 'raceStart') snd.play('ring', .8);
+  if (e.k === 'raceEnd') {
+    snd.play('whistle');
+    toasts.push(['Bloom Blitz · ' + e.score, 'Best this visit · ' + e.best, 'hop']);
+  }
+  if (e.k === 'bloom') {
+    snd.play('boing', .8);
+    poof(e.at, 0xff6799, 24);
+    if (!s.out.blitz) toasts.push(['Bloom Depot · ' + e.n, ['Now a climbing plant.', 'Repotted.', 'Still needs water.'][e.n%3], 'hop']);
+  }
     const air = e.n % 3 === 0;
     snd.play(air ? 'boing' : 'throw', .8);
     poof(e.at, air ? 0xffcf30 : 0x7feedd, air ? 22 : 8);

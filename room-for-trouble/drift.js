@@ -27,6 +27,29 @@ export const shine = (s, m, x, y, z, { c = AMBER, r = 1.9, size = 1.6, a = .3, c
 export const lit = (s, p, n, { c = AMBER, color = 0xffd8a0, r = 1.7, size = 1.3, a = .3 } = {}) => { const M = frame(p, n), at = move(M, 0, 0, .16); s.with(M, STAY, k => { k.rod([0, 0, 0], [0, 0, .08], .13, .1, IRON, 'dark', { sides: 7 }); k.ball(0, 0, .15, .085, color, 'glow', { detail: 1 }); }); s.halo(at, size, c, a, STAY); s.halo(at, .22, [1, .95, .8], .55, STAY); s.lamps.push({ p: move(M, 0, 0, .34), c, r }); };
 
 const BUILD = {
+  nursery({ mid }, { at }) {
+    mid.with(stand(at), STAY, k => {
+      // Tile flowers at the ends of the wall leave the hooks and paint lanes open.
+      for (const x of [-14,-5,1]) {
+        k.box(x,1,3.97,.14,2,.05,0x38aa76,'shell');
+        for (const side of [-1,1]) {
+          k.box(x+side*.33,1+side*.25,3.96,.6,.26,.055,0x77c665,'shell');
+          k.box(x+side*.59,2.5,3.96,.5,.55,.06,0xff688b,'shell');
+          k.box(x,2.5+side*.59,3.96,.55,.5,.06,0xff9877,'shell');
+        }
+        k.box(x,2.5,3.95,.62,.62,.09,0xffd151,'glow');
+      }
+      for (let i=0; i<24; i++) {
+        const a=i*Math.PI/12;
+        k.box(1.4*Math.cos(a),.014,1.4*Math.sin(a),.28,.022,.28,i%2 ? 0xffcb33 : 0xff6847,'glow');
+      }
+      for (const d of [-1,1]) k.box(0,.018,0,d>0?1.6:.18,.02,d>0?.18:1.6,0xffdf76,'glow');
+      for (let i=0; i<20; i++) {
+        k.box(i-15.5,4.78,3.8,.99,.35,.4,i%2 ? 0x168670 : 0xffeba9,'shell');
+        k.box(i-15.5,4.45,3.93,.99,.18,.14,0x95ffdb,'glow');
+      }
+    });
+  },
   returns({ mid }, { at }) {
     mid.with(stand(at), STAY, k => {
       // Illuminated jambs and a dashed threshold painted on the desk.

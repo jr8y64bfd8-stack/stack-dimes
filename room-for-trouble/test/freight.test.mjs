@@ -15,7 +15,7 @@ function stand(x,z) {
 }
 advance(90);
 assert.equal(lostOnes(s).length,16);
-assert.equal(s.out.cargo.length,14);
+assert.equal(s.out.cargo.length,22);
 for (const b of s.out.cargo) {
   assert(S.len(S.sub(b.c,b.home)) < .15, b.it.cargo+' shifted at '+b.home+' to '+b.c);
   assert(!S.inSolid(b.c));
@@ -45,3 +45,49 @@ stand(20, 36.5); for (const [b, z] of [[one, 36.2], [two, 36.8]]) { b.c = [38.7,
 three.c = [38.7, .4, 40.5]; three.v = [0, 0, 0]; three.sleep = false; const before = s.out.returns; advance(300);
 assert.equal(s.out.returns, before + 2, 'returned ' + (s.out.returns - before)); assert(S.len(S.sub(one.c, two.c)) > .4, 'two bags in one place'); assert(Math.abs(three.c[2] - 40.5) < 1, 'took one that was not in the frame');
 console.log('Two at once, and one beside the frame, passed');
+
+const pot = s.out.cargo.find(b=>b.home[0]===23 && b.it.cargo==='pot');
+const clock = s.out.cargo.find(b=>b.home[0]===24 && b.it.mount);
+const paint = (i,point)=>assert(S.shoot(s,i,s.p.e,S.norm(S.sub(point,s.p.e))));
+stand(23,48);
+advance(50);
+assert.equal(s.out.zone,'Bloom Depot');
+assert(clock.pin);
+paint(0,[24,2.3,58]);
+advance(120);
+assert(!clock.pin && clock.c[1]<.6);
+assert.equal(events.filter(e=>e.k==='unhook').length,1);
+assert(!pot.trips);
+paint(1,[23,0,51]);
+advance(120);
+assert.equal(pot.trips,1);
+assert(pot.c[2]>55);
+console.log('Mounted clock dropped and floor pot traveled through the pair');
+for (let i=1;i<=3;i++) {
+  pot.c=[36,1.8,54];pot.v=[0,-1,0];pot.sleep=false;
+  advance(40);
+  assert.equal(s.out.blooms,i);
+  assert(pot.v[1]>(i===3?12:4));
+}
+console.log('Third landing gets the high launch');
+advance(240);
+for (const item of [clock, pot]) {
+  stand(36,49);
+  s.p.yaw = Math.PI;
+  s.p.pitch = -.7;
+  item.c = [36,.31,50.5];
+  item.v = [0,0,0];
+  assert.equal(S.canGrab(s), item);
+  assert(S.grab(s));
+  s.p.pitch = 0;
+  advance(80);
+  assert.equal(s.held,item);
+  h.toss();
+  advance(125);
+  assert.equal(s.out.blitz.score, item === clock ? 0 : 1);
+}
+advance(3600);
+assert(!s.out.blitz);
+assert.equal(s.out.bestBloom,1);
+assert.equal(events.filter(e=>e.k==='raceEnd').length,1);
+console.log('Clock starts one timed round and keeps the best score for the visit');

@@ -90,7 +90,16 @@ export function contraryDoor(D) {
 // Packed into the same instanced box pool as loose blocks.
 export function cargoModel({ cargo, color }) {
   const g = new THREE.Group(), cream = 0xffefbe, ink = 0x202d39;
-  const boxes = cargo === 'cone' ? [
+  const boxes = cargo === 'pot' ? [
+    [0,-.18,0,.39,.24,.39,0xbf5332], [0,-.085,0,.48,.09,.48,0xff9252],
+    [0,-.035,0,.4,.025,.4,0x4e2d24], [0,.08,0,.055,.22,.055,0x378c46],
+    ...mir([[.11,.055,0,.17,.08,.14,0x7fca49]]),
+    [0,.21,0,.34,.1,.15,color],[0,.21,0,.13,.21,.16,color],[0,.21,0,.11,.11,.19,cream]
+  ] : cargo === 'clock' ? [
+    [0,0,0,.57,.57,.45,color], [0,0,0,.47,.47,.48,cream],
+    [0,.08,0,.035,.19,.5,ink], [.065,0,0,.16,.04,.51,ink],
+    [0,0,0,.06,.06,.53,0xef4026]
+  ] : cargo === 'cone' ? [
     [0,-.26,0,.59,.08,.59,ink], [0,-.14,0,.39,.17,.39,0xff6014],
     [0,.01,0,.29,.14,.29,cream], [0,.18,0,.19,.22,.19,0xff6014]
   ] : cargo === 'parcel' ? [

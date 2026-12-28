@@ -2,6 +2,7 @@
 // all hand placed. This file is where everything is and the rules out here. What it looks like is in land.js (the ground) and drift.js (the rest).
 // No drawing. Sizes are in meters: x is left to right, y is up, minus z is straight ahead from where you walk out.
 import { carve, inside, inSolid, castWalls, add, sub, mul, dot, len, norm, T } from './sim.js';
+import { nursery, tend } from './bloom.js';
 import { freightYard, returns } from './freight.js';
 import { mendWorld } from './saves.js';
 import { carry, speedOf } from './express.js';
@@ -200,6 +201,7 @@ local('nub', 4.6, .14, 6.4, S); local('detour', 3.4, 0, 28.6, S); local('hugs', 
 things.push({ kind: 'sock', who: 'righty', at: [-84.1, 15.24, -123], yaw: S }); put('pin', -84.1, 15.68, -123); // on the line since laundry day
 sign(8.5, 0, 25.1, -.7, 'FREE HUGS|BRING BANDAGES', 1.1); sign(5.7, 0, 28.8, -.5, 'DETOUR|IT IS BEHIND YOU', 1.1); sign(-24.6, 0, -13.2, .5, 'FISH CROSSING|AT SPEED', 1.1); sign(-36.2, 0, 1.4, 1.3, 'SUGAR FREE|SINCE NEVER'); sign(-4.8, -14, 67.6, S + .3, 'RETURN FLIGHT|ASK THE PLUNGER', 1.1); sign(10.2, 19, 104.6, S - .4, 'DO NOT FEED|THE BREAD');
 freightYard({ box, sign, things, zones, pave, lamp });
+nursery({box, put, lamp, sign, zones, things, pave});
 put('returns', 37.8, 0, 36.5);
 const TOP = 36; // as fast as anybody goes out here
 // ---------- hoops: fly through every one without touching down ----------
@@ -226,6 +228,7 @@ export function begin(s, stored) {
   s.out = { returns: 0, cargo: s.bodies.filter(b => b.it?.cargo), feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, phone: 2, rang: false, rings: 0, calls: w.seen.length + w.pops.length + w.falls, was: [...s.p.e], falls: w.falls, ...fresh() };
   for (const b of lostOnes(s)) { const n = home.indexOf(b.it.lost.name), at = w.moved[b.it.lost.name]; if (n < 0) { if (at && !inSolid(at) && castWalls(at, [0, -1, 0], 3)) { b.c = [...at]; b.good = [...at]; } continue; } b.homed = n + 1; b.off = b.nograb = true; b.c = [...seats[n]]; b.q = [...sit]; b.seat = [...b.c]; }
   if (w.plus) { const a = s.actors.find(a => a.kind === 'fake'); if (a) { a.mode = 'home'; a.b.homed = a.b.off = a.b.nograb = true; a.b.c = [...PLUS]; a.b.q = [...sit]; a.b.seat = [...PLUS]; } }
+  for (const b of s.out.cargo) if (b.it.mount) b.pin = b.sleep = true;
   settle(s); movein(s); return s;
 }
 // where you left the ones you've picked up. If you were carrying him when the game closed, he's where you last stood on solid ground
@@ -274,7 +277,7 @@ function tick(s, dt) {
   if (z && z.name !== o.zone && (p.ground || z.name === 'The Well')) { o.zone = z.name; const first = !o.seen.has(z.name); o.seen.add(z.name); s.events.push({ k: 'zone', name: z.name, first }); if (z.name === 'The Big Block' && p.e[1] > BIG.c[1] + .29 * BIG.S) { feat(s, 'head'); s.events.push({ k: 'say', who: 'big', mood: 'head' }); } }
   if (inside(p.e, CLUB)) feat(s, 'club'); if (len(p.v) > 35.4) feat(s, 'fast');
   if (s.falls > (o.f0 || 0)) { o.f0 = s.falls; if (++o.falls >= 5) feat(s, 'fall'); }
-  returns(s, dt); play(s, dt); mingle(s, dt); // what goes on at the newer places, and what the locals are up to
+  tend(s); returns(s, dt); play(s, dt); mingle(s, dt); // what goes on at the newer places, and what the locals are up to
   let naps = 0; for (const a of s.actors) if (a.kind === 'goat' && a.mode === 'out') naps++; if (naps >= 4) feat(s, 'herd'); if (!o.feats.has('glass') && crack.every(isOpen)) feat(s, 'glass');
 }
 

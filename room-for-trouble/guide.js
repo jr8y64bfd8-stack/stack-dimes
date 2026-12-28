@@ -26,6 +26,13 @@ export class Guide {
     if (at >= 0) this.had = true; if (s.fly.length) this.fired = true;
     if (o.run) return `Hoop ${o.run.i + 1} of ${o.run.h.rings.length}`;
 
+    if (o.blitz) return 'Bloom Blitz · ' + Math.ceil(o.blitz.end - s.time) + ' s · Pots on target ' + o.blitz.score;
+    if (o.zone === 'Bloom Depot' && !h?.it?.lost && h?.name !== 'kevin') {
+      if (h?.it?.cargo === 'clock') return 'Throw the clock onto the target for a 30-second round';
+      if (h?.it?.cargo === 'pot') return 'Throw the pot onto the glowing target';
+      if (!h) return this.once('bloom', 'Paint behind the clock or link a door under a pot', 8, dt)
+        || this.once('blitz', 'Land the clock on the target to start Bloom Blitz', 8, dt);
+    }
     if (o.zone === 'Baggage Returns') {
       if (h?.it?.cargo) return 'Throw through the yellow frame from the dotted line';
       if (!h) return this.once('returns', 'Grab something from either counter', 7, dt);
