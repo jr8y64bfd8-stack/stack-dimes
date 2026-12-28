@@ -18,7 +18,18 @@ export function makeHaze(st) {
       float a=side*side*fade*mix(1.,smoothstep(.2,.75,puff),smoothstep(0.,.3,age))*smoothstep(0.,.3,vFar)*.95;gl_FragColor=vec4(mix(vTint,vec3(1.),.28*fade),a);\n#include <colorspace_fragment>\n}` })), mesh = new THREE.Mesh(G, m); mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.visible = false; let next = 0; const known = new Array(MANY).fill(null), live = new Array(MANY).fill(0);
   return { mesh, uni,
     // f: a shot from the rules (s.fly). It already knows where it comes from and where it's going
-    add(f, hex) { if (known.includes(f)) return; const k = next; next = (next + 1) % MANY; known[k] = f; live[k] = f.T + LASTS; uni.uFrom.value[k].set(...f.from); uni.uTo.value[k].set(...f.to); uni.uTint.value[k].setHex(hex); uni.uAge.value[k] = f.t; uni.uTrip.value[k] = f.T; mesh.visible = true; },
+    add(f, hex) {
+      if (known.includes(f)) return;
+      // Launch replaces a paint shot of the same color. Keep the trail already
+      // deposited but stop its tip at the last position the blob reached.
+      for (let i = 0; i < MANY; i++) {
+        const old = known[i];
+        if (!old || old.which !== f.which || old.t >= uni.uTrip.value[i]) continue;
+        uni.uTo.value[i].lerp(uni.uFrom.value[i], 1 - old.t / old.T);
+        uni.uTrip.value[i] = old.t;
+        live[i] = old.t + LASTS;
+      }
+      const k = next; next = (next + 1) % MANY; known[k] = f; live[k] = f.T + LASTS; uni.uFrom.value[k].set(...f.from); uni.uTo.value[k].set(...f.to); uni.uTint.value[k].setHex(hex); uni.uAge.value[k] = f.t; uni.uTrip.value[k] = f.T; mesh.visible = true; },
     tick(dt) { let any = false; for (let k = 0; k < MANY; k++) if (known[k]) { uni.uAge.value[k] += dt; if (uni.uAge.value[k] > live[k]) { known[k] = null; uni.uAge.value[k] = 9; } else any = true; } mesh.visible = any; },
     clear() { known.fill(null); uni.uAge.value.fill(9); mesh.visible = false; } };
 }

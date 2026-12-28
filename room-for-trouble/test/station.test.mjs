@@ -78,6 +78,27 @@ test('a door is full of tiles until there is a second one, then they fly off', (
 test('the tiles fill the hole, the rim covers its corners, and both stay on the door', () => {
   const W = S.T.portalW / 2, H = S.T.portalH / 2; for (const [x, y] of TILES) assert(Math.abs(x) + TILE * .9 < W + .02 && Math.abs(y) + TILE * .87 < H + .02, 'a tile sticks out at ' + x + ', ' + y); assert(RIM > FRONT, 'the hole would hide the rim'); let miss = 0, all = 0; for (let x = -W + .13; x < W - .13; x += .03) for (let y = -H + .13; y < H - .13; y += .03) { all++; if (!TILES.some(t => Math.hypot(t[0] - x, t[1] - y) < TILE * 1.03)) miss++; } assert.equal(miss, 0, `${miss} of ${all} spots in the middle have no tile`);
 });
+test('repainting mid-flight leaves no haze past the cancelled shot', () => {
+  const s = S.newState(0), h = makeHaze(m => m);
+  const launch = which => {
+    S.launch(s, which, s.p.e, S.norm([0, -.2, -1]));
+    const f = s.fly.at(-1);
+    f.from = [...s.p.e];
+    h.add(f, 0xffff00);
+    return f;
+  };
+  const first = launch(0), other = launch(1);
+  S.step(s, {}, .01);
+  h.tick(.01);
+  const replacement = launch(0);
+  assert.deepEqual(s.fly, [other, replacement]);
+  assert.equal(h.uni.uTrip.value[0], first.t);
+  assert.equal(h.uni.uTrip.value[1], other.T);
+  const end = S.add(first.from, S.mul(S.sub(first.to, first.from), first.t / first.T));
+  assert(S.len(S.sub(h.uni.uTo.value[0].toArray(), end)) < 1e-6);
+  h.tick(2);
+  assert(!h.mesh.visible);
+});
 test('every shot leaves haze behind, and it goes away', () => {
   const h = makeHaze(m => m), shot = z => ({ from: [0, 1, 0], to: [0, 1, z], t: 0, T: .2 }), f = shot(-9); assert(!h.mesh.visible); h.add(f, 0xffd23f); h.add(f, 0xffd23f); assert.equal(h.uni.uAge.value.filter(a => a < 9).length, 1, 'one shot, one trail'); assert(h.mesh.visible); assert.deepEqual(h.uni.uTo.value[0].toArray(), [0, 1, -9]); for (let i = 0; i < 6; i++) h.tick(1 / 60); assert(h.mesh.visible); for (let t = 0; t < .2 + LASTS; t += 1 / 60) h.tick(1 / 60); assert(!h.mesh.visible, 'it never goes away'); for (let i = 0; i < MANY + 3; i++) h.add(shot(-i - 1), 0xff4d94); assert.equal(h.uni.uAge.value.filter(a => a < 9).length, MANY); h.clear(); assert(!h.mesh.visible);
 });
