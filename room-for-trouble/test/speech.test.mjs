@@ -109,3 +109,21 @@ console.log('Passed stalled decode, late completion and request cancellation');
   assert(seen[0] >= START && seen[1] >= .4, 'subtitles ran ahead of audio at ' + seen);
   console.log('Both subtitles wait for the audio clock');
 }
+
+// Slow but advancing playback must not be mistaken for a missing ended event.
+{
+  let start, failed = false;
+  const ac = {
+    state: 'running', get currentTime() { return start ? (performance.now() - start) / 4000 : 0; },
+    decodeAudioData: async () => ({ duration: 1 }),
+    createGain: () => ({ gain: {}, connect() {}, disconnect() {} }),
+    createBufferSource() {
+      return { connect(x) { return x; }, start() { start = performance.now(); setTimeout(() => this.onended(), 4000); }, stop() {} };
+    }
+  };
+  const host = { fetch: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) }) };
+  const speech = makeSpeech({ context: ac }, { voice: .5, vol: .6 }, new Map([['A|B', { file: 'x', beat: .4 }]]), host);
+  await new Promise(done => speech.play(['A', 'B'], { fallback: () => { failed = true; }, done }));
+  assert(!failed, 'watchdog cut off a progressing recording');
+  console.log('Slow playback reached its own end');
+}

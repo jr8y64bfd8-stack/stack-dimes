@@ -52,7 +52,7 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
         if (current !== job) return;
         later(() => { job.source = null; finish(false); }, 350);
       };
-      const gain = ac.createGain(), at = Math.max(from, ac.currentTime), wait = at - ac.currentTime;
+      const gain = ac.createGain(), at = Math.max(from, ac.currentTime);
       gain.gain.value = volume();
       source.connect(gain).connect(ac.destination);
       source.start(at);
@@ -66,18 +66,25 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
       ac.addEventListener?.('statechange', interrupted);
       job.unlisten = () => ac.removeEventListener?.('statechange', interrupted);
       // Timers only wake us up. Anchor both cues to the same audio sample clock.
-      const deadline = performance.now() + (wait + buffer.duration + 2) * 1000;
+      let lastClock = ac.currentTime, lastProgress = performance.now();
       function cue(i, offset) {
         if (interrupted()) return;
-        const remaining = at + offset - ac.currentTime;
-        if (remaining > 0) {
-          if (performance.now() >= deadline) return finish(true);
-          return later(() => cue(i, offset), Math.max(5, remaining * 1000));
+        const now = ac.currentTime;
+        if (now > lastClock) {
+          lastClock = now;
+          lastProgress = performance.now();
+        }
+        // The device can play slowly under load. Only give up on a stalled
+        // clock or a missing ended event after the buffer should have ended.
+        if (performance.now() - lastProgress >= 2000 || now > at + buffer.duration + 2) return finish(true);
+        const remaining = at + offset - now;
+        if (remaining > 0 || i === 2) {
+          return later(() => cue(i, offset), Math.min(2000, Math.max(i === 2 ? 250 : 5, remaining * 1000)));
         }
         part?.(i);
         if (current !== job) return;
         if (i === 0) cue(1, clip.beat);
-        else later(() => finish(true), Math.max(0, deadline - performance.now()));
+        else cue(2, buffer.duration);
       }
       cue(0, START);
     }).catch(unavailable);
