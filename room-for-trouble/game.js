@@ -208,7 +208,7 @@ function flopModel() { // the tube man
 const makeModel = b => b.it?.cargo ? cargoModel(b.it) : ({ block: blockModel, carton: cartonModel, goat: goatModel, cat: catModel, tiny: tinyModel, fake: () => fakeModel(time, () => (talkT.fake || 0) > 0), kevin: () => kevinModel(time, () => talkT.kevin || 0) })[b.name]();
 let models = [], tubes = []; // one for each loose box, plus a twin for whatever is half way through a portal
 let crowd = null; const folks = () => { crowd = makeCrowd(st, shine, time); scene.add(crowd.g); return crowd; }; // the goofs who live outside
-function stock() { for (const m of models) scene.remove(m.a.g, m.b.g); models = s.bodies.map(b => { const m = b.it?.who ? (crowd || folks()).model() : { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
+function stock() { for (const m of models) scene.remove(m.a.g, m.b.g); models = (s.renderBodies || s.bodies).map(b => { const m = b.it?.who ? (crowd || folks()).model() : { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
 const talkT = {}; // who is talking, and for how long
 
 // shots in flight: a fat blob of paint, with drops trailing behind it
@@ -434,11 +434,11 @@ function pose() {
     basis(p, 1, gates[i].g.matrix); basis(p, 1, cuts[i].matrix); cuts[i].matrixWorld.copy(cuts[i].matrix);
   });
   if (S.openPair(s)) for (let i = 0; i < 2; i++) through[i].multiplyMatrices(basis(s.portals[1 - i]), TURN).multiply(basis(s.portals[i]).invert());
-  s.bodies.forEach((b, k) => {
+  (s.renderBodies || s.bodies).forEach((b, k) => {
     if (b.it?.cargo) {
       // Skip distant hand props. A portal can bring a far prop into view.
       const model = models[k], close = S.openPair(s) || Math.abs(b.c[0] - e[0]) + Math.abs(b.c[2] - e[2]) < 62;
-      model.a.g.visible = close;
+      model.a.g.visible = close && !b.off;
       if (!close) { model.b.g.visible = false; return; }
     }
     const m = models[k], act = s.actors.find(o => o.b === b); m.a.g.position.set(...b.c); m.a.g.quaternion.set(...b.q); m.b.g.visible = false; if (act && act.mode === 'box') { const bx = s.bodies.find(o => o.name === 'carton'); m.a.g.quaternion.set(...bx.q).multiply(Q.setFromAxisAngle(PIV.set(0, 1, 0), Math.PI)); }
@@ -512,7 +512,7 @@ function moveBubbles(dt) {
 // news from outside
 function reactOut(e) {
   if (e.k === 'accepted') snd.play('click');
-  if (e.k === 'unhook') snd.play(e.b.it.cargo === 'clock' ? 'ring' : 'click');
+
   if (e.k === 'raceStart') snd.play('ring', .8);
   if (e.k === 'raceEnd') {
     snd.play('whistle');
@@ -560,6 +560,7 @@ function react() {
     e.at ??= e.b?.c || s.bodies.find(o => o.name === e.who)?.c || s.p.e; doris.hear(e); (S.LV.wide ? isles : dressed)?.poke(e); if (e.b?.it?.who && HEARD.has(e.k) && !earshot(e)) continue; // (somebody falling over on the next island is none of your business)
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
+    if (e.k === 'unhook') snd.play(e.b.it.cargo === 'clock' ? 'ring' : 'click');
     if (e.k === 'launch') { snd.play('launch', e.which, set.gear.gun); feel.kick[e.which] = 1; feel.back = 1.5; feel.up = 1.5; feel.spinV = 26; kick = Math.max(kick, 3.5); const f = s.fly.find(f => f.which === e.which); if (f) { f.from = muzzle(e.which); puff(f.from, f.d, COLOR[e.which]); } }
     if (e.k === 'shoot') { const p = s.portals[e.which]; snd.play('shoot', e.which); snd.play('spray', e.which); if (S.openPair(s)) snd.play('slab', e.which); burst(p.c, p.n, p.r, p.u, COLOR[e.which]); }
     if (e.k === 'fizzle') { const why = dressed && e.why === 'flat' ? 'Paint only sticks to tile and concrete' : dressed && e.why === 'hall' ? 'Not on the train' : WHY[e.why]; if (why && (whys[e.why] = (whys[e.why] || 0) + 1) < 3) { shout = why; shoutT = 2.2; } snd.play('fizzle'); feel.jam = .3; if (e.at) puff(e.at, [0, 1, 0], 0x9aa3a0); $('cross').classList.add('no'); setTimeout(() => $('cross').classList.remove('no'), 180); }

@@ -99,5 +99,7 @@ export class Coach {
   get which() { const k = this.list?.[this.i], i = k?.keep ? this.s.portals.findIndex(p => p && k.keep(p)) : -1; return i < 0 ? 0 : 1 - i; }
   // would a door right there do the job?
   fits(spot) { const k = this.list?.[this.i], s = this.s; if (!spot || k?.do !== 'door') return false; const i = this.which, was = s.portals; s.portals = [...was]; s.portals[i] = spot; const ok = k.done(s, this); s.portals = was; return !!ok; }
-  get now() { const k = this.list?.[this.i]; if (!k) return null; const at = k.at?.(this.s, this) || null; if (this.blind > .35) { const from = k.from(this.s); return { do: 'back', text: k.lost || 'Something is in the way. Step over here first', at: from, spot: from, which: this.which, step: this.i, of: this.list.length }; } return { do: k.do, text: typeof k.text === 'function' ? k.text(this) : k.text, at: this.t >= (k.late || 0) ? at : null, spot: at, which: this.which, step: this.i, of: this.list.length }; }
+  get now() {
+    if (this.list && this.s.held?.it?.cargo) return { do: FREE.do, text: FREE.text, at: null, spot: null, which: 0, step: this.i, of: this.list.length };
+    const k = this.list?.[this.i]; if (!k) return null; const at = k.at?.(this.s, this) || null; if (this.blind > .35) { const from = k.from(this.s); return { do: 'back', text: k.lost || 'Something is in the way. Step over here first', at: from, spot: from, which: this.which, step: this.i, of: this.list.length }; } return { do: k.do, text: typeof k.text === 'function' ? k.text(this) : k.text, at: this.t >= (k.late || 0) ? at : null, spot: at, which: this.which, step: this.i, of: this.list.length }; }
 }

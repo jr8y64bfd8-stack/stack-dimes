@@ -9,6 +9,8 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["paint leaves decorations in place", "sim.js", "settle(s); loosen(s);", "settle(s);", "rig", "reachable hooks"],
+  ["ray gun back to five", "sim.js", "kicks: 10", "kicks: 5", "float"],
   ['wall hooks ignore paint', 'bloom.js', 'b.pin = false;', 'continue;', 'freight'],
   ['the nursery clock never starts', 'bloom.js', 'if (b.rang || o.blitz)', 'if (true)', 'freight'],
   ['every pot flies at the same speed', 'bloom.js', 'n%3 ? 7 : 15', '7', 'freight'],

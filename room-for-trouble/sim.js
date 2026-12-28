@@ -417,7 +417,7 @@ export function shoot(s, which, o, d) {
   s.portals[which] = makePortal(a.spot.c, a.spot.n, a.spot.u);
   s.shots++;
   s.events.push({ k: 'shoot', which, at: a.hit.first });
-  rebuild(s); settle(s); scare(s, s.portals[which]);
+  rebuild(s); settle(s); loosen(s); scare(s, s.portals[which]);
   return true;
 }
 // A portal moved while something was partway through it: put it back on the solid side.
@@ -487,6 +487,11 @@ export function newState(n) {
     actors, bodies, held: null, moved: false, view: VIEW
   };
   rebuild(s);
+  const index = LEVELS.indexOf(LV);
+  if (index >= 0) {
+    s.decor = fixtures(index);
+    s.renderBodies = bodies.concat(s.decor);
+  }
   return s;
 }
 // your view, plus a full tumble when something has just sent you flying
@@ -540,6 +545,7 @@ function sweep(b, ax, d, list, out = WENT) {
 export function grab(s) {
   if (s.held) return letGo(s, forward(s), 1.4);
   const b = canGrab(s); if (!b) return false;
+  if (b.mount) b.mount = null;
   s.held = b; b.held = true; b.far = 0; wake(b); s.moved = true; s.events.push({ k: 'grab', who: b.name, b }); return true;
 }
 export function letGo(s, dir, power) {
@@ -552,8 +558,13 @@ export function letGo(s, dir, power) {
 export function canGrab(s) {
   if (s.held) return null;
   const e = s.p.e, f = forward(s); let best = null, top = 0.72;
-  for (let j = 0; j < s.bodies.length; j++) {
-    const b = s.bodies[j];
+  const count = s.bodies.length + (s.decor?.length || 0);
+  for (let j = 0; j < count; j++) {
+    if (j === s.bodies.length) {
+      if (best) return best;
+      top = .96;
+    }
+    const b = j < s.bodies.length ? s.bodies[j] : s.decor[j - s.bodies.length];
     if (b.nograb || b.off) continue;
     if (!openPair(s) && apart(b.c, e) > T.reach) continue;
     const spots = [b.c]; if (openPair(s)) for (let i = 0; i < 2; i++) spots.push(mapPoint(s.portals[1 - i], s.portals[i], b.c));
@@ -576,6 +587,7 @@ function teleportView(s, a, b) {
 }
 
 // ---------- one small step of time ----------
+import { fixtures, loosen } from './fittings.js';
 export function step(s, inp, dt) {
   s.time += dt;
   for (const p of s.portals) if (p) p.t += dt;
@@ -583,6 +595,7 @@ export function step(s, inp, dt) {
   s.fly = s.fly.filter(f => f.t < f.T);
   stepPlayer(s, inp, dt);
   stepBodies(s, dt);
+  if (s.decor) stepDecor(s,dt);
   if (s.actors.length) stepActors(s, dt);
   stepRoom(s, dt);
 }
@@ -789,6 +802,28 @@ function stepBodies(s, dt) {
     const bad = inSolid(b.c, wallsFor(s, b.c, true)) || !Number.isFinite(b.c[0] + b.c[1] + b.c[2] + b.q[0]) || (!LV.sky && b.c[1] < LV.low) || Math.abs(b.c[0]) > edge || Math.abs(b.c[2]) > edge + 10;
     if (!bad) { b.lost = 0; if (!b.held && !inSolid(b.c) && (!LV.sky || ((b.touch || b.sleep) && len(b.v) < 1))) { const g = b.good ||= [0, 0, 0]; g[0] = b.c[0]; g[1] = b.c[1]; g[2] = b.c[2]; } continue; }
     if ((b.lost += dt) > 0.12) { b.c = [...(b.good || b.home)]; b.v = [0, 0, 0]; b.w = [0, 0, 0]; if (!Number.isFinite(b.q[0])) b.q = viewQuat(b.homeYaw, 0); b.lost = 0; if (b.held) { b.held = false; s.held = null; } wake(b); }
+  }
+}
+function stepDecor(s,dt) {
+  let n=0, fast=0;
+  for (let i=0; i<s.decor.length; i++) {
+    const b=s.decor[i];
+    if (b.sleep || b.mount || b.off) continue;
+    if (b.c[1]<LV.low || inSolid(b.c,wallsFor(s,b.c,true))) {
+      if (s.held===b) letGo(s,[0,0,0],0);
+      b.off=true;
+      continue;
+    }
+    if (!b.held) b.v[1] -= T.gravity*dt;
+    fast=Math.max(fast,len(b.v));
+    LOOSE[n++]=b;
+  }
+  if (!n) return;
+  const steps=Math.min(4,Math.max(1,Math.ceil(fast*dt/.1)));
+  for(let j=0;j<steps;j++) {
+    for(let i=0;i<n;i++) LOOSE[i].was=[...LOOSE[i].c];
+    moveBodies(LOOSE,n,solidsNear,s,dt/steps,s.events);
+    for(let i=0;i<n;i++) throughPortal(s,LOOSE[i],LOOSE[i].was);
   }
 }
 function throughPortal(s, b, was) {
