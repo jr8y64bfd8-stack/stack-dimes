@@ -134,6 +134,8 @@ const BREAKS = [
   ['a single door stands open', 'doors.js', 'd.t = pair ? Math.min(', 'd.t = true ? Math.min(', 'station', 'full of tiles until'],
   ['a new door never tells the wet floor', 'doors.js', [['d.seen = pair ? .55 : 0; news = true; put(', 'd.seen = pair ? .55 : 0; put('], ['d.o = s.portals[1 - i]; news = true; }', 'd.o = s.portals[1 - i]; }']], '', 'station', 'full of tiles until'],
   ['the door tiles take two passes', 'doors.js', 'side: THREE.DoubleSide, forceSinglePass: true', 'side: THREE.DoubleSide', 'station', 'full of tiles until'],
+  ['Doris talks over the ding-dong', 'speech.js', 'chime ? CHIME : 0', '0', 'speech', ''],
+  ['the punchline subtitle comes early', 'speech.js', '(clip.beat - START) * 1000', '100', 'speech', ''],
   ['the haze never goes away', 'haze.js', 'if (uni.uAge.value[k] > live[k]) {', 'if (false) {', 'station', 'leaves haze'],
   ['the hole hides the rim', 'doors.js', 'RIM = FRONT + .012', 'RIM = FRONT - .012', 'station', 'rim covers'],
   ['paint hangs over an edge', 'doors.js', 'ok = !S.inSolid(at(a, b, .03)) && S.inSolid(at(a, b, -.03));', 'ok = !S.inSolid(at(a, b, .03));', 'station', 'paint stops'],

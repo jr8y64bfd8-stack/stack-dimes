@@ -76,7 +76,7 @@ The rules need only Node:
 | `node test/roam.test.mjs` | Outside from the first step with thumbs only: ten blocks brought home, then three in a row | 45 s |
 | `node test/places.test.mjs` | The newest places outside, thumbs only: once around on the roof of the express, three diving boards, the Car Wash with nothing but the ray gun, both hoops, Kevin and his escalator | 15 s |
 | `node test/rooms.test.mjs` | All 25 rooms played fairly several times over, what each character does, blind luck with a limit for each room, six minutes of nonsense in every room | 2 min |
-| `node test/breaks.mjs` | Breaks 252 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
+| `node test/breaks.mjs` | Breaks 254 rules one at a time in a copy. Every one has to be noticed. `FIND=1` only checks that each break still finds its line. `COVER=1` also lists tests that no break ever trips | 14 min |
 | `node test/hunter.mjs [room] [runs] [seed]` | A pushy player looking for shortcuts. Prints the moves if it finds one | 2 min for 40 runs a room |
 
 `player.mjs` is the player: a stick, swipes, buttons and taps, the same path the phone uses. A referee throws `CHEAT` if anything moves without one of those. `solve.mjs` has one fair way through every room, so it's one big spoiler.
@@ -128,7 +128,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `cull.js` | Leaves out what you can't see. A door is another look at the whole place, so that's most of the speed. Everything made of the same stuff is one shape (a pack), and only the stretches of it you can see get drawn, in one go |
 | `station.js`, `paint.js` | The look: walls, lamps, the wet floor and the train, and the tiles, signs and graffiti (painted when the game starts) |
 | `halls.js` | What makes a stop big: columns, girders, galleries, lamps on long rods, tunnels, trains, escalators, shut shops, shelves |
-| `speech.js`, `recordings.js`, `platform.js` | Doris out loud: which lines are recorded, when they play, and the loudspeaker they come out of. Everybody else mumbles (`talk` in `sound.js`) |
+| `speech.js`, `recordings.js` | Doris out loud: which lines are recorded and when each half starts. She waits for the ding-dong. The loudspeaker and the echo are in the recordings. Everybody else mumbles (`talk` in `sound.js`) |
 | `freight.js`, `fares.js`, `sputter.js` | The returns desk outside. The little ticket in the corner. The gun that sneezes |
 | `clutter.js` | What stands around in the big stops: skeletons, beds, hay, machines, boilers, elevators, vats |
 | `stops.js`, `art.js`, `dress.js` | What's in each stop, the signs only that stop has, and the things every stop has: lamps, pipes, posters, dirt. `dress.js` finds free wall for them |
@@ -168,7 +168,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 6. **Saves.** Damaged, half missing, from the version before free roam, or blocked by the browser. Close the page in the middle of carrying a block home.
 7. **Comfort and access.** Motion sickness: tumbling, slow motion, the view that turns by itself. Does Reduce Motion do enough? Yellow against pink for color blind players, text size, contrast, menus with VoiceOver, left-handed play.
 8. **Sound.** Everything at full volume with the loudest track. Do the drips and rats get on your nerves after ten minutes? Coming back from another app, a phone call, the silent switch.
-9. **The tests themselves.** `test/breaks.mjs` breaks 252 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
+9. **The tests themselves.** `test/breaks.mjs` breaks 254 rules, all of them get noticed, and every rules test has been made to fail at least once. Find a rule that isn't on its list. The page tests have nothing like it.
 10. **Would you keep playing?** Where does it get boring, where does it get annoying, and is anything actually funny?
 
 ## Funny stuff

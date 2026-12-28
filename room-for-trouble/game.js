@@ -862,10 +862,11 @@ function showDoris() {
     line.original ??= { T: line.T, at: H.map(h => h.at) };
     line.t = .001;
     line.T = Infinity;
-    H.forEach((h, i) => h.at = i ? Infinity : 0);
+    H.forEach(h => h.at = Infinity); // (each half shows up with its first word)
     line.captions = set.subtitles;
     speech.play(H.map(h => h.text), {
-      part: i => { if (i) H[i].at = line.t; },
+      chime: true,
+      part: i => { H[i].at = line.t; },
       fallback: () => {
         line.captions = true;
         line.t = .001;

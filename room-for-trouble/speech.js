@@ -1,4 +1,6 @@
-import { platform } from './platform.js';
+import { START } from './recordings.js';
+// She waits for the ding-dong. Talking over it is what made her hard to follow.
+export const CHIME = 1.1;
 // Only approved recordings play. Unrecorded lines stay in captions.
 export function makeSpeech(sound, settings, clips = new Map(), host = globalThis) {
   let current;
@@ -11,7 +13,7 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
     job.request?.abort();
     if (job.source) job.source.stop();
   }
-  function play(parts, { fallback, part, done } = {}) {
+  function play(parts, { fallback, part, done, chime } = {}) {
     stop();
     const job = current = {};
     const finish = failed => {
@@ -26,7 +28,7 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
     };
     const clip = clips.get(parts.join('|'));
     if (!volume() || !clip || !sound.context) { finish(true); return false; }
-    const ac = sound.context;
+    const ac = sound.context, from = ac.currentTime + (chime ? CHIME : 0);
     // Don't delay a punchline if the connection is poor.
     const request = job.request = new AbortController();
     // Aborting a fetch does not cancel decodeAudioData. Give the entire
@@ -49,13 +51,19 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
         if (current !== job) return;
         later(() => { job.source = null; finish(false); }, 350);
       };
-      job.source = platform(ac, source, volume());
-      part?.(0);
+      const gain = ac.createGain(), at = Math.max(from, ac.currentTime), wait = at - ac.currentTime;
+      gain.gain.value = volume();
+      source.connect(gain).connect(ac.destination);
+      source.start(at);
+      job.source = { stop() { gain.disconnect(); source.stop(); } };
       later(() => {
-        part?.(1);
-        // Some interrupted mobile contexts never dispatch ended.
-        later(() => finish(true), (buffer.duration - clip.beat + 2) * 1000);
-      }, (clip.beat + job.source.lead) * 1000);
+        part?.(0);
+        later(() => {
+          part?.(1);
+          // Some interrupted mobile contexts never dispatch ended.
+          later(() => finish(true), (buffer.duration - clip.beat + 2) * 1000);
+        }, (clip.beat - START) * 1000);
+      }, (wait + START) * 1000);
     }).catch(unavailable);
     return true;
   }

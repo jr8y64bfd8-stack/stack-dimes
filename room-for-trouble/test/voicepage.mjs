@@ -12,7 +12,7 @@ try {
   });
   await p.tap('#setBtn2');
   await p.evaluate(() => { const v = document.getElementById('voice'); v.value = .5; v.dispatchEvent(new Event('input')); v.dispatchEvent(new Event('change')); });
-  await p.waitForFunction(() => clips.some(d => d > 5.6 && d < 5.85));
+  await p.waitForFunction(() => clips.some(d => d > 7.2 && d < 7.5));
   await p.evaluate(() => { clips.length = 0; });
   await p.setViewportSize({ width: 755, height: 396 });
   await p.tap('#setBack');
@@ -23,7 +23,7 @@ try {
     t.tick(1 / 60);
     t.tick(1 / 60);
   });
-  await p.waitForFunction(() => clips.some(d => d > 5.6 && d < 5.85));
+  await p.waitForFunction(() => clips.some(d => d > 5.2 && d < 5.5));
   assert.equal(await p.locator('#pa').evaluate(el => el.classList.contains('on')), false);
   await p.evaluate(() => {
     const t = __roomTest;
