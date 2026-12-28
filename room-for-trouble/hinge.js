@@ -6,7 +6,7 @@ import * as S from './sim.js';
 
 export const LEAF = S.T.portalW - .03; // how wide the leaf is
 const W = S.T.portalW, H = S.T.portalH, DEG = Math.PI / 180;
-const UP = [-.97, -.73, -.49, -.24, 0, .24, .49, .73, .97]; // where to feel along the hinge. Posts are 25 cm wide, so closer together than that
+const UP = [-.97, -.81, -.65, -.49, -.32, -.16, 0, .16, .32, .49, .65, .81, .97]; // where to feel along the hinge. The thinnest posts are 20 cm wide, so closer together than that
 
 // side: -1 it hangs on the left, 1 on the right. open: how far it swings, in radians. wide: 1, or less if there's no room for all of it.
 // was: the way it opens now, if it's already there. It only changes sides for a good reason

@@ -2,7 +2,7 @@ import { platform } from './platform.js';
 // Only approved recordings play. Unrecorded lines stay in captions.
 export function makeSpeech(sound, settings, clips = new Map(), host = globalThis) {
   let current;
-  const volume = () => settings.vol > 0 && !settings.muteVoice ? settings.voice : 0;
+  const volume = () => settings.muteVoice ? 0 : settings.voice * Math.min(1.5, settings.vol / .6);
   function stop() {
     const job = current;
     current = null;

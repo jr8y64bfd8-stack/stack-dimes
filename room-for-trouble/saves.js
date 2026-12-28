@@ -93,6 +93,7 @@ export function mendSet(d, fresh, look, bad = () => {}) {
   if ("voice" in fresh) {
     if (!d.voiceMix && d.voice === .85) out.voice = fresh.voice;
     out.voiceMix = 1;
+    if (out.muteVoice) { out.voice = 0; out.muteVoice = false; } // (the switch is gone, the slider goes all the way down)
   }
   if (d.snd === false) out.vol = 0; delete out.snd; // the old on and off switch
   delete out.tap; // so is this one. Touching a wall used to shoot unless you turned it off, now it doesn't unless you turn it on (tapWall)

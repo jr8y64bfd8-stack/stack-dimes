@@ -2,6 +2,8 @@
 
 Sunday, December 27, 2026. Claude, with two helpers: one played ten stops and free roam without seeing the code, one only reviewed the code. No game code was changed. **Spoilers** from "The 10 biggest problems" on.
 
+**Fixed the same day on `room-for-trouble`, after this was written:** problems 1, 2 and 4, all red suites, two bags melting into one, and the sound slider that didn't turn the announcer down. The rest is still open.
+
 ## Verdict
 
 **6 out of 10.** The physics and the characters can be really funny. Most of what got added this round isn't: it's captions, and a small drawing in the corner. The ten new halls are one hall ten times. One of them has a shortcut, and five of the 24 rule suites fail on this commit. All five passed on the version before it (48f47b6).

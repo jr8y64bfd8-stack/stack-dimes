@@ -39,3 +39,9 @@ for (let i=0;i<3;i++){
 }
 assert.equal(events.filter(e=>e.k==='returned').length,3);
 console.log('Three real throws, two returns and air mail passed');
+// two at once come out next to each other, one that stands beside the frame stays where it is
+const [one, two, three] = bags; for (const b of bags) b.home = b.home;
+stand(20, 36.5); for (const [b, z] of [[one, 36.2], [two, 36.8]]) { b.c = [38.7, 1, z]; b.v = [0, 0, 0]; b.sleep = false; b.waiting = 0; }
+three.c = [38.7, .4, 40.5]; three.v = [0, 0, 0]; three.sleep = false; const before = s.out.returns; advance(300);
+assert.equal(s.out.returns, before + 2, 'returned ' + (s.out.returns - before)); assert(S.len(S.sub(one.c, two.c)) > .4, 'two bags in one place'); assert(Math.abs(three.c[2] - 40.5) < 1, 'took one that was not in the frame');
+console.log('Two at once, and one beside the frame, passed');

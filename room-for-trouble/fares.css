@@ -43,3 +43,6 @@
 @keyframes lateBag{0%,30%{transform:translateY(-60vh) rotate(-16deg);animation-timing-function:ease-in}46%,69%,100%{transform:none}56%{transform:translateY(-25%) rotate(8deg)}}
 @keyframes lateFare{0%,42%{transform:none}46%,69%,100%{transform:translateY(12%) scale(1.08,.52)}56%{transform:scale(.93,.72)}}
 #stub.baggage .fare path:first-child{stroke:#ffe6a6;stroke-width:2}
+
+.twin{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.twin .row{min-width:0}
+@media(max-height:600px) and (orientation:portrait){#settings .row{min-height:45px}}

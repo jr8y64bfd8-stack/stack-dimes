@@ -11,10 +11,7 @@ try {
     };
   });
   await p.tap('#setBtn2');
-  await p.tap('#muteVoice');
-  assert(await p.isDisabled('#hearDoris'));
-  await p.tap('#muteVoice');
-  await p.tap('#hearDoris');
+  await p.evaluate(() => { const v = document.getElementById('voice'); v.value = .5; v.dispatchEvent(new Event('input')); v.dispatchEvent(new Event('change')); });
   await p.waitForFunction(() => clips.some(d => d > 5.6 && d < 5.85));
   await p.evaluate(() => { clips.length = 0; });
   await p.setViewportSize({ width: 755, height: 396 });
@@ -30,7 +27,7 @@ try {
   assert.equal(await p.locator('#pa').evaluate(el => el.classList.contains('on')), false);
   await p.evaluate(() => {
     const t = __roomTest;
-    t.set.muteVoice = true;
+    t.set.voice = 0;
     t.doris.now = null;
     t.doris.next = { k: 'enter', wait: 0 };
     for (let i = 0; i < 50; i++) t.tick(1 / 60);

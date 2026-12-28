@@ -41,7 +41,7 @@ const BREAKS = [
   ['glass counts sideways speed too', 'sim.js', 'const hard = Math.abs(v[k.ax]);', 'const hard = sp;', 'blocks'],
   ['glass never breaks', 'sim.js', 'if (hard < (k.need || SMASH)) {', 'if (true) {', 'rooms'],
   ['you bounce off glass, however fast you are', 'sim.js', "crash(s, mid, half, p.v, dt, 'you')", "crash(s, mid, half, [0, 0, 0], dt, 'you')", 'blocks', '23 stand on the mat'],
-  ['the cage in 25 has no bars', 'levels.js', 'bars: [box(-3.11', 'gone: [box(-3.11', 'blocks'],
+  ['the cage in 25 has no bars', 'levels.js', 'bars: [box(43, 0, -2, 43.1, 5, 2)', 'gone: [box(43, 0, -2, 43.1, 5, 2)', 'blocks'],
   ['shots stop at bars', 'sim.js', 'if (!b.thin) meet(o, d, b, max)', 'meet(o, d, b, max)', 'blocks'],
   ['the impostor walks into holes in the floor', 'actors.js', 'skirt(s, b, goal)', 'goal', 'blocks'],
   // pads and doors
@@ -120,7 +120,7 @@ const BREAKS = [
   ['a time gets rounded your way', 'stars.js', 'Math.ceil(t * 10 - 1e-6)', 'Math.round(t * 10)', 'stars', 'rounded'],
   ['motion switches decide for themselves', 'saves.js', 'bad(); out[k] = null; }', 'bad(); out[k] = false; }', 'saves'],
   // memory
-  ['the last game leaks into the next one', 'world.js', '  s.out = { feats: new Set(', '  globalThis.games = (globalThis.games || 0) + 1; if (globalThis.games % 2) Math.random(); s.out = { feats: new Set(', 'perf', 'same luck'],
+  ['the last game leaks into the next one', 'world.js', '  s.out = { returns: 0,', '  globalThis.games = (globalThis.games || 0) + 1; if (globalThis.games % 2) Math.random(); s.out = { returns: 0,', 'perf', 'same luck'],
   ['every step makes copies of all the walls', 'sim.js', 'function stepRoom(s, dt) {', 'function stepRoom(s, dt) { globalThis.trash = Array.from({ length: 90 }, () => SOLIDS.map(b => ({ ...b, min: [...b.min], max: [...b.max] })));', 'perf'],
   ['the block physics makes garbage again', 'bodies.js', 'function push(c, n, j) {', 'globalThis.trash = []; function push(c, n, j) { trash = [[n[0], n[1], n[2]], [j, j + .5, j + .1], [c.d, c.d + .5, .1]];', 'perf'],
   // drawing
@@ -131,7 +131,7 @@ const BREAKS = [
   ['tile everywhere, whether a door fits or not', 'station.js', "if (!fit && !ghosts.some(b => t.mid.every((v, i) => v > b.min[i] - 1.3 && v < b.max[i] + 1.3))) return 'steel';", '', 'station', 'a door fits wherever'],
   ['steel where a door would fit', 'station.js', "if (!fit && !ghosts.some(", "if (t.mid[0] > 2) return 'steel'; if (!fit && !ghosts.some(", 'station', 'a door fits wherever'],
   ['the steel is decided from a search with a blind corner', 'sim.js', 'const TA = touch(r, W), TB = touch(u, H);', 'const TA = [], TB = [];', 'spots', 'exactly as wide'],
-  ['a door only looks for things halfway up', 'hinge.js', 'const UP = [-.97, -.73, -.49, -.24, 0, .24, .49, .73, .97];', 'const UP = [0];', 'station', 'through a wall'],
+  ['a door only looks for things halfway up', 'hinge.js', 'const UP = [-.97, -.81, -.65, -.49, -.32, -.16, 0, .16, .32, .49, .65, .81, .97];', 'const UP = [0];', 'station', 'through a wall'],
   ['a door always opens as wide as it can', 'hinge.js', 'if (l > wide + .01) { open = a * DEG; wide = l; } if (l >= LEAF - .001) break; }', 'open = a * DEG; wide = LEAF; break; }', 'station', 'through a wall'],
   ['a hatch lies down without looking at the floor', 'hinge.js', 'if (d > .4 || d < .27) flat = false; }', '}', 'station', 'on real floor'],
   ['a hatch lies down over the other one', 'hinge.js', 'if (flat && other && S.dot(', 'if (false && other && S.dot(', 'station', 'on real floor'],
@@ -156,7 +156,13 @@ const BREAKS = [
   ['the train leaves with its doors open', 'station.js', 'const want = s.won ? 1 : gate', 'const want = gate', 'station', 'the train opens'],
   ['a stop uses the old words', 'levels.js', "'Paint one door on a wall on the far side.", "'Paint one portal on a wall on the far side.", 'station', 'talks about doors'],
   ['nobody says why a sign is there', 'stops.js', "r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 });", '', 'station', 'only one stop has'],
-  ['the hot floor takes a door in some places', 'levels.js', "...EIGHT.map(x => box(x, 0, -16.8, x + .25, .25, -5)),", "...EIGHT.slice(0, 3).map(x => box(x, 0, -16.8, x + .25, .25, -5)),", 'station', 'a door fits wherever'],
+  ['the hot floor takes a door in some places', 'levels.js', '...Array.from({ length: 19 }, (_, i) =>', '...Array.from({ length: 9 }, (_, i) =>', 'station', 'a door fits wherever'],
+  ['the hall floor in 16 takes a door', 'levels.js', 'steel: [box(-61, -.1, -2.1, -4, .1, 22), box(-4, -.1, 6, 4.1, .1, 16.1), ', 'steel: [', 'spots', '16 the wall'],
+  ['nobody minds getting hit', 'locals.js', 'struck(s, q, b); one(s', 'one(s', 'locals', 'hit somebody'],
+  ['the third bag does not come back', 'locals.js', "way = third ? 'back' : WAY[q.who]", 'way = WAY[q.who]', 'locals', 'hit somebody'],
+  ['a gentle push counts as a hit', 'locals.js', '!(o.fast > 4.5)', '!(o.fast > .5)', 'locals', 'only rolls'],
+  ['nobody mumbles', 'game.js', 'if (hz) snd.talk(', 'if (0) snd.talk(', 'locals', 'mumbles'],
+  ['two returned bags melt into one', 'freight.js', '35.7 + n % 3 * .8', '36.5', 'freight', ''],
   ['the words in the shaft are upside down', 'fixtures.js', '[-Math.round(Math.sin(L.start[3])), 0, -Math.round(Math.cos(L.start[3]))]', '[0, 0, -1]', 'station', 'can read it'],
   // the look outside
   ['a lamp hangs in the air', 'world.js', 'lamp(-72, -4, -46, 3.8', 'lamp(-72, -3, -46, 3.8', 'land', 'stands on something'],

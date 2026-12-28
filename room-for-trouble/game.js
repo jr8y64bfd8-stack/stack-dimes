@@ -489,8 +489,11 @@ function say(who, mood, force, body, n) {
   quiet[who] = now + 2.4; if (found) body.met = true; const text = found ? body.it.lost.found : n >= 0 ? box[mood][n % box[mood].length] : pick(box[mood]), old = bubbles.find(b => b.who === who && (!body || !b.body || b.body === body)); if (old) { old.el.remove(); bubbles.splice(bubbles.indexOf(old), 1); }
   const el = document.createElement('div'); el.className = 'say ' + who; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = body?.it?.lost?.name || HERD[s.actors.filter(q => q.kind === 'goat').findIndex(q => q.b === body)] || { big: 'The Big Block', block: 'Block', gus: 'Gus', fake: 'Definitely a Block', goat: 'Gertie', cat: 'Duchess', flop: 'Flop', tiny: 'Tiny', phone: 'Phone', duck: 'The small duck', kevin: 'Kevin', righty: 'Righty' }[who] || GOOFS.find(g => g.id === who)?.name; el.lastChild.textContent = text; $('talk').append(el);
   bubbles.push({ who, el, body, until: now + 1.5 + text.length * .045 }); talkT[who] = Math.min(1.5, .3 + text.length * .035);
+  const hz = body?.it?.lost ? 176 + body.it.lost.name.charCodeAt(0) % 9 * 13 : THROAT[who]; if (hz) snd.talk(text, hz, who === 'tiny' ? .5 : .34); // (a mumble in no language. Only Doris uses words)
 }
 const tallTalkers = new Set(GOOFS.map(g => g.id));
+// how low everybody mumbles
+const THROAT = { block: 205, fake: 172, tiny: 82, flop: 290, big: 46, gus: 118, phone: 344, duck: 392, kevin: 92, nub: 150, lefty: 226, righty: 262, detour: 132, crumbs: 318, plunk: 98, moe: 184, hugs: 162, gil: 300, spooks: 246, pete: 206, pail: 276, floatie: 236 };
 const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there are more goats outside
 const bubbles = [], bv = new THREE.Vector4();
 function moveBubbles(dt) {
@@ -524,6 +527,7 @@ function reactOut(e) {
   // the locals. poof: what flies off them, in their own color
   if (e.b?.it?.who && earshot(e)) {
     const own = GOOFS.find(g => g.id === (e.who === 'righty' ? 'lefty' : e.who))?.own ?? 0xffffff; if (['poke', 'honk', 'hug', 'prick', 'plop', 'stretch', 'twang', 'bong', 'coo', 'boo', 'shriek', 'bumped', 'pair'].includes(e.k)) snd.play(e.k, e.v ?? 1);
+    if (e.k === 'hit') { snd.play('bump', Math.min(1, e.v / 14)); poof(S.add(e.b.c, [0, .3, 0]), own, 12); } if (e.k === 'catch') snd.play('plop'); if (e.k === 'toss') snd.play('throw', .9);
     if (e.k === 'poke') poof(S.add(e.b.c, [0, .3, 0]), own, 7); if (e.k === 'coo') poof(e.b.c, 0xd9a45e, 9); if (e.k === 'pair') for (let i = 0; i < 4; i++) poof(S.add(e.b.c, [Math.random() - .5, .4 + Math.random(), Math.random() - .5]), i & 1 ? 0xff7fb1 : own, 12);
     if (e.k === 'prick' || e.k === 'bumped' || e.k === 'twang') { feel.dip = 1; kick += 14; shout = ''; } if (e.k === 'bong' && e.v === 1) { feel.dip = 1; kick += 8; }
   }
@@ -779,26 +783,10 @@ for (const k of MOTION) $(k).onchange = e => { set[k] = e.target.checked; motion
 const howTo = () => { $('how').textContent = `${set.left ? 'Right thumb walks, left thumb looks.' : 'Left thumb walks, right thumb looks.'}${set.tapWall ? ' A tap on a wall shoots.' : ''}`; };
 const side = () => { document.body.classList.toggle('left', set.left); howTo(); if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = e.target.checked; side(); save(); }; side();
 $('sens').oninput = e => { sens(+e.target.value); save(); }; $('tapWall').onchange = e => { set.tapWall = hands.touch = coach.tap = e.target.checked; howTo(); save(); };
-function voiceControls() {
-  speech.stop();
-  $('hearDoris').disabled = set.muteVoice || !set.vol || !set.voice;
-  $('hearDoris').textContent = $('hearDoris').disabled ? 'Voices muted' : 'Hear Doris';
-}
-$('hearDoris').onclick = () => {
-  wake();
-
-  speech.play(sample.split('|'), {
-    fallback: () => { $('hearDoris').textContent = 'Voice unavailable'; }
-  });
-};
-voiceControls();
-$('voice').value = set.voice;
-$('voice').oninput = e => { set.voice = +e.target.value; voiceControls(); save(); };
-for (const key of ['muteVoice', 'subtitles']) {
-  $(key).checked = set[key];
-  $(key).onchange = e => { set[key] = e.target.checked; voiceControls(); save(); };
-}
-$('vol').value = set.vol; $('vol').oninput = e => { set.vol = +e.target.value; snd.volume(set.vol); voiceControls(); save(); }; $('vol').onchange = () => { wake(); snd.play('launch', 0, set.gear.gun); setTimeout(() => snd.play('shoot', 0), 160); };
+$('voice').value = set.voice; $('voice').oninput = e => { set.voice = +e.target.value; speech.stop(); save(); };
+$('voice').onchange = () => { wake(); speech.play(sample.split('|')); }; // (let go of the slider and she says something, so you can tell how loud that is)
+$('subtitles').checked = set.subtitles; $('subtitles').onchange = e => { set.subtitles = e.target.checked; save(); };
+$('vol').value = set.vol; $('vol').oninput = e => { set.vol = +e.target.value; snd.volume(set.vol); speech.stop(); save(); }; $('vol').onchange = () => { wake(); snd.play('launch', 0, set.gear.gun); setTimeout(() => snd.play('shoot', 0), 160); };
 $('mus').value = set.music; $('mus').oninput = e => { set.music = +e.target.value; wake(); snd.music(set.music); nameTrack(); save(); };
 
 // what you hear while nothing happens: drips, trains and rats at the stops, music outside and only there.

@@ -40,7 +40,8 @@ test('no doors in the train, in the corridor to it, or up the shaft you fell out
   assert(zones > 30 && shots > zones * 25, `${zones} places, ${shots} shots`); return `${zones} places, ${shots} shots`;
 });
 
-test('16 the strip under the second ledge does not open a hole in the wall', () => { const s = S.newState(15), o = [8.7, 3.86, -2.3]; stand(s, o); const a = S.aim(s, 0, o, S.norm([.39, .899, .198])); assert(a.hit && a.hit.n[1] < -.9, 'this shot should land on the underside of the strip'); assert(!a.spot, a.spot && 'it opened at ' + f1(a.spot.c)); });
+test('16 the wall by the second ledge opens nowhere up high, and the hall floor nowhere at all', () => { const s = S.newState(15), o = [8.7, 3.86, -2.3]; stand(s, o); const a = S.aim(s, 0, o, S.norm([.39, .899, .198])); assert(a.hit && !a.spot, a.spot && 'it opened at ' + f1(a.spot.c));
+  dice(SEED); let n = 0; for (let i = 0; i < 4000; i++) { const p = [rnd(-24, 4), 0, rnd(-2, 16)]; if (p[0] > -4.6 && p[2] < 6.6) continue; n++; const k = S.takes(s, p, [0, 1, 0]); assert(!k || k.c[0] > -4 && k.c[2] < 6, 'a door in the hall floor at ' + (k && f1(k.c))); } assert(n > 2000); return n + ' spots'; });
 
 // no stop has one of these (station.test makes sure), so this is a room of its own
 test('a slot exactly as wide as a door still counts as a place for one', () => {

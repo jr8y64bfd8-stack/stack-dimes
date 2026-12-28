@@ -16,7 +16,7 @@ export function freightYard({ box, sign, things, zones, pave, lamp }) {
   for (const z of [34, 38.5]) box(37.8, 0, z, 39.3, 3, z + .5, 'brick');
   box(37.8, 3, 34, 39.3, 3.5, 39, 'stone');
   sign(38.5, 3.5, 36.5, -Math.PI / 2, 'RETURNS|NO REFUNDS', 2);
-  for (const z of [33, 40]) box(28, 0, z, 33, .62, z + 1, 'stone');
+  for (const z of [33, 40]) box(27.6, 0, z, 32.6, .62, z + 1, 'stone');
   const add = (cargo, x, floor, z, color) => things.push({
     kind: 'cargo', cargo, color, at: [x, floor + .31, z], yaw: Math.PI / 2
   });
@@ -48,7 +48,7 @@ export function returns(s, dt) {
     const n = ++o.returns;
     wake(b);
     b.waiting = 0;
-    b.c = [38.1, 1.35, 36.5];
+    b.c = [38.1, 1.35, 35.7 + n % 3 * .8]; // side by side, so two at once don't come out as one
     b.v = n % 3 ? [-9, 4, 0] : [-12, 10, 0];
     b.w = [0, 3, n % 3 ? 7 : 17];
     s.events.push({ k: 'returned', b, n, at: [...b.c] });

@@ -129,13 +129,13 @@ h1.sub{font-size:31px}
 h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5px}h1.plate span{font-size:50px;padding:5px 20px 13px}
 .back.big.alt{position:absolute;right:0;top:0;width:104px;min-height:44px;margin:0}#feats .tabs{width:max-content;margin:0 122px 6px 0}#feats .tabs button{flex:none;min-width:150px}#rooms h1,#settings h1{min-height:44px;margin:0 122px 6px 0;align-items:center;line-height:44px}#rooms h1{justify-content:flex-start;gap:22px}
 .tiles{gap:9px 0;margin:10px 0 0}#feats ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin:0}#feats li{font-size:14px}#feats li b{font-size:15px}#feats p{font-size:15px;margin:0 0 6px}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 38px}.cols .row{min-height:44px}.cols #lookBtn{margin-top:4px;min-height:44px}.cols h2{margin-top:6px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 38px}.cols .row{min-height:44px}.cols .row{min-height:42px}.cols #lookBtn{margin-top:4px;min-height:44px}.cols h2{margin-top:6px}
 #got{margin-bottom:8px}#got .s{width:64px;height:64px}
 .pad{right:max(16px,env(safe-area-inset-right));bottom:16px}#stick{left:max(28px,env(safe-area-inset-left));bottom:22px}.left .pad{right:auto;left:max(16px,env(safe-area-inset-left))}.left #stick{left:auto;right:max(28px,env(safe-area-inset-right))}
 #title{top:27%}#title.low{top:32%}#coach{max-width:min(520px,calc(100% - 330px));font-size:18px;padding:9px 15px 6px}#hint{max-width:min(520px,calc(100% - 330px))}
 #pa{top:auto!important;bottom:14px;left:43%;max-width:min(400px,calc(100% - 390px))}} /* (Doris goes where subtitles go) */
 @media(orientation:landscape) and (max-height:540px) and (max-width:740px){#feats li{font-size:12px;letter-spacing:-.01em;gap:0 6px;padding-right:8px;padding-left:28px}#feats li::before{left:8px}#feats li b{font-size:14px}#feats ul{gap:4px 8px}}
-@media(orientation:landscape) and (max-height:362px){#veil{padding-top:9px;padding-bottom:9px}.cols h2{display:none}.cols .row{min-height:41px}#feats li{padding-top:1px;padding-bottom:1px;font-size:11.5px}#feats li b{font-size:13px}#feats ul{gap:3px 8px}#feats p{margin-bottom:4px;font-size:14px}.tiles{margin-top:4px;gap:6px 0}.two .big.alt{min-height:44px;margin-top:9px}h1.plate{margin-bottom:10px}#got .s{width:56px;height:56px}}
+@media(orientation:landscape) and (max-height:362px){#veil{padding-top:9px;padding-bottom:9px}.cols h2{display:none}.cols .row{min-height:36px}.cols .row input[type=range]{height:36px}#feats li{padding-top:1px;padding-bottom:1px;font-size:11.5px}#feats li b{font-size:13px}#feats ul{gap:3px 8px}#feats p{margin-bottom:4px;font-size:14px}.tiles{margin-top:4px;gap:6px 0}.two .big.alt{min-height:44px;margin-top:9px}h1.plate{margin-bottom:10px}#got .s{width:56px;height:56px}}
 @media(min-width:800px) and (pointer:fine){#stick{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#aim i,#finger path,#got .s.new,.pad button.now{animation:none!important}.pad button.now{filter:brightness(1.12) drop-shadow(0 0 9px #fff)}}
 </style>
@@ -234,11 +234,8 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
     <label class="row" for="vol">Sounds <input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
     <label class="row" for="mus">Music in free roam <input type="range" id="mus" min="0" max="1" step="0.05" value="0.6"></label>
     <div class="row">Track <span class="pickr"><button id="trackL" aria-label="Previous track">&#8249;</button><output id="trackV">Shuffle</output><button id="trackR" aria-label="Next track">&#8250;</button></span></div>
-    <label class="row" for="doris">Announcements <input type="checkbox" id="doris" checked></label>
-    <label class="row" for="voice">PA volume <input type="range" id="voice" min="0" max="1" step="0.05" value="0.4"></label>
-    <button class="big alt" id="hearDoris">Hear Doris</button>
-    <label class="row" for="muteVoice">Mute PA audio <input type="checkbox" id="muteVoice"></label>
-    <label class="row" for="subtitles">Subtitles <input type="checkbox" id="subtitles"></label>
+    <label class="row" for="voice">Announcer <input type="range" id="voice" min="0" max="1" step="0.05" value="0.4"></label>
+    <div class="twin"><label class="row" for="doris">Announcer on <input type="checkbox" id="doris" checked></label><label class="row" for="subtitles">Subtitles <input type="checkbox" id="subtitles"></label></div>
     </div><div>
     <label class="row" for="tapWall">Touching a wall shoots <input type="checkbox" id="tapWall"></label>
     <label class="row" for="floaty">Floating jumps in free roam <input type="checkbox" id="floaty" checked></label>

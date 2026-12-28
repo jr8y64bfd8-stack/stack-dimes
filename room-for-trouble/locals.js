@@ -130,9 +130,40 @@ const MIND = {
 };
 // away from you, or to whichever side has more room
 function room(s, b, a) { let best = a, far = 0; for (const w of [a, [-a[2], 0, a[0]], [a[2], 0, -a[0]]]) { const l = look(s, b.c, w, 9)?.dist ?? 9; if (l > far + (w === a ? 0 : 1.5)) { far = l; best = w; } } return best; }
-function flutter(s, q, b, to, d) { const k = d > .1 ? 1 / d : 0, a = Math.random() < .5 ? .7 : -.7, x = -to[0] * k, z = -to[2] * k, c = Math.cos(a), n = Math.sin(a); q.cool = 2.6; q.hop = 1.4; b.v = [(x * c - z * n) * 3.3, 5.8, (x * n + z * c) * 3.3]; b.touch = false; tell(s, 'coo', b); talk(s, b, 'flutter'); }
+function flutter(s, q, b, to, d, quiet) { const k = d > .1 ? 1 / d : 0, a = Math.random() < .5 ? .7 : -.7, x = -to[0] * k, z = -to[2] * k, c = Math.cos(a), n = Math.sin(a); q.cool = 2.6; q.hop = 1.4; b.v = [(x * c - z * n) * 3.3, 5.8, (x * n + z * c) * 3.3]; b.touch = false; tell(s, 'coo', b); if (!quiet) talk(s, b, 'flutter'); }
 const jig = (q, b, dt) => { if ((q.beat = (q.beat ?? rnd(0, .3)) - dt) <= 0) { q.beat = .8; q.step = (q.step || 0) + 1; if (stands(b) && q.step % 5) b.v[1] = 1.9; } b.face = q.yaw + (q.step & 1 ? .3 : -.3); };
 function together(s, q, b) { const L = s.out.crew.lefty; q.home = [L.home[0] - 1, L.home[1], L.home[2]]; q.yaw = L.yaw; land(b, q); b.nograb = true; }
+
+// ---------- getting hit ----------
+// Throw something at somebody and he does something about it. flat: it knocks him over. up: it bounces off him, way up. side: he sends it on, around the corner.
+// keep: he holds on to it for a while. back: he catches it, thinks about it and throws it at you. The third one always comes back, whoever he is
+const WAY = { nub: 'up', lefty: 'flat', righty: 'flat', detour: 'side', crumbs: 'up', plunk: 'back', moe: 'flat', hugs: 'keep', gil: 'back', spooks: 'up', pete: 'back', pail: 'flat', floatie: 'flat' };
+function struck(s, q, b) {
+  if (q.mode !== 'up' || q.has || s.time < (q.sore || 0)) return;
+  for (const o of s.bodies) {
+    if (o === b || o.held || o.off || o.upright || o.pin || !(o.fast > 4.5)) continue;
+    const x = b.c[0] - o.c[0], y = b.c[1] - o.c[1], z = b.c[2] - o.c[2]; if (abs(x) > .85 || abs(z) > .85 || abs(y) > b.half[1] + .5 || o.fx * x + o.fz * z <= 0) continue;
+    const l = flatLen(o.fx, o.fz) || 1, dx = o.fx / l, dz = o.fz / l; q.hits = s.time - (q.sore || -99) < 25 ? (q.hits || 0) + 1 : 1; q.sore = s.time + .9; q.hush = 2.2; const third = q.hits >= 3, way = third ? 'back' : WAY[q.who];
+    tell(s, 'hit', b, { v: o.fast }); talk(s, b, third ? 'enough' : 'hit'); wake(o); if (b.pin) { b.pin = false; wake(b); } if (q.who === 'pail') tell(s, 'bong', b, { v: .8 });
+    if (way === 'back' || way === 'keep') { q.has = o; q.hx = -dx; q.hz = -dz; o.v[0] = o.v[1] = o.v[2] = b.v[0] = b.v[2] = 0; q.keep = way === 'keep' ? 2.6 : .7; q.mine = way === 'keep'; tell(s, 'catch', b); if (third) q.hits = 0; }
+    else if (way === 'up') { o.v = [dx * -1.2, 15, dz * -1.2]; if (stands(b)) b.v[1] = 3; if (q.who === 'crumbs') flutter(s, q, b, [-dx, 0, -dz], 1, true); }
+    else if (way === 'side') { const k = Math.random() < .5 ? 1 : -1; o.v = [-dz * k * 10, 4, dx * k * 10]; if (stands(b)) b.v[1] = 2.4; }
+    else { b.m > 9 || drop(b, q, 2); b.v = [dx * 5.5, 4.2, dz * 5.5]; b.w = [dz * 7, rnd(-2, 2), -dx * 7]; o.v = [-dx * 2, 3, -dz * 2]; }
+    return;
+  }
+}
+function carry(s, q, b, dt) {
+  const o = q.has; if (!o) return; if (o.held || o.off || q.mode !== 'up') { q.has = null; return; }
+  wake(o); o.v[0] = (b.c[0] + q.hx * .8 - o.c[0]) * 12; /* (on the side it came from) */ o.v[1] = (b.c[1] + .3 - o.c[1]) * 12; o.v[2] = (b.c[2] + q.hz * .8 - o.c[2]) * 12; o.w[0] *= .8; o.w[1] *= .8; o.w[2] *= .8;
+  if ((q.keep -= dt) > 0) return; q.has = null; q.sore = s.time + 1.2; if (q.mine || len3(s.p.e, b.c) > 26) { o.v = [q.hx * 2, 2, q.hz * 2]; return; }
+  o.v = throwTo(o.c, [s.p.e[0], s.p.e[1] - .3, s.p.e[2]], .5); o.w = [rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)]; o.yours = s.time + 2; tell(s, 'toss', b);
+}
+const len3 = (a, b) => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
+// what he threw gets to you
+function incoming(s, o) {
+  const p = s.p, x = p.e[0] - o.c[0], z = p.e[2] - o.c[2]; if (o.held || s.time > o.yours) { o.yours = 0; return; } if (abs(x) > .75 || abs(z) > .75 || abs(p.e[1] - .7 - o.c[1]) > 1.2) return;
+  o.yours = 0; const l = flatLen(o.v[0], o.v[2]) || 1, a = o.v[0] / l, c = o.v[2] / l; fling(s, [a * 7.5, 5.5, c * 7.5], .9); o.v = [-a * 2, 4, -c * 2]; s.events.push({ k: 'bonk', who: o.name, b: o });
+}
 
 // ---------- talking ----------
 function chat(s, q, b, dt, near, d, mood = 'hi') {
@@ -140,7 +171,8 @@ function chat(s, q, b, dt, near, d, mood = 'hi') {
 }
 
 // ---------- one step for everybody ----------
-export function mingle(s, dt) { for (const b of s.bodies) if (b.it?.who && !b.idle && !b.off) { const q = s.out.crew[b.name]; one(s, q, b, dt); if (b.upright && q.mode === 'up') doze(q, b, dt); } }
+export function mingle(s, dt) { for (const b of s.bodies) if (b.it?.who && !b.idle && !b.off) { const q = s.out.crew[b.name]; struck(s, q, b); one(s, q, b, dt); carry(s, q, b, dt); if (b.upright && q.mode === 'up') doze(q, b, dt); }
+  for (const o of s.bodies) { if (o.yours) incoming(s, o); o.fx = o.v[0]; o.fz = o.v[2]; o.fast = o.held || o.sleep ? 0 : Math.sqrt(o.v[0] * o.v[0] + o.v[1] * o.v[1] + o.v[2] * o.v[2]); } } // (how fast it came. After the bump it's too late to ask)
 // nothing to do for a moment: he stands there without the physics having to hold him up, and only turns his head around. Anything that touches or moves him gets him going again
 function doze(q, b, dt) {
   const v = b.v, busy = b.want[0] || b.want[2] || abs(v[0]) > .06 || abs(v[2]) > .06 || abs(v[1]) > (b.rest ? 0 : .3); if (busy || b.held) { q.calm = 0; if (b.rest) { b.rest = false; wake(b); } return; }
