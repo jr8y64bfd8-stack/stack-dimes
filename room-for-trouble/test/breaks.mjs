@@ -9,6 +9,7 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ['one air shot is credited as two', 'test/hunter.mjs', "'Hot floor': g => g.air >= 1", "'Hot floor': g => g.air >= 2", 'rooms', '11 Hot floor'],
   ['slow cargo screened repeatedly', 'locals.js', 'if (o.fast > 4.5)', 'if (o.fast > 4.5 || o.fast > 4.5)', 'locals', 'slow cargo'],
   ['cancelled paint still reaches the wall', 'haze.js', 'old.which !== f.which', 'true', 'station', 'repainting'],
   ['subtitles advance through a call', 'speech.js', "if (ac.state === 'running') return false;", 'return false;', 'speech'],
