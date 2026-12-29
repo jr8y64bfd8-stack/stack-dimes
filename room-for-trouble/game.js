@@ -1,4 +1,6 @@
 import { sputter } from './sputter.js';
+import { serviceDay, punch, prizes, earned } from './expressPass.js';
+import { departures, stampResult } from './departures.js';
 import { inspector, passenger, receipt } from './fares.js';
 // Room for Trouble: drawing, touch controls and sound. The rules live in sim.js.
 import * as THREE from 'three';
@@ -9,7 +11,7 @@ import { SAY } from './lines.js';
 import { LEVELS, airOf } from './levels.js';
 import { cutTiles } from './walls.js';
 import { part, dye, grp, bit, mir, blocks, Pool } from './parts.js';
-import { GUNS, LOOKS, GOOFS, PAINT, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js'; import { makeCrowd } from './crowd.js';
+import { GUNS, LOOKS, GOOFS, PAINT as regularPaint, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js'; import { makeCrowd } from './crowd.js';
 import { makeLocker } from './locker.js';
 import { cargoModel, blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
 import { FAINT } from './actors.js';
@@ -38,6 +40,7 @@ const { T } = S, $ = id => document.getElementById(id), COLOR = DOOR;
 
 // what the phone remembers (saves.js keeps it safe). Motion switches nobody has touched follow the phone's Reduce Motion setting
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const PAINT = regularPaint.concat(prizes.map(p=>[p.name,p.color]));
 const memory = openSaves(() => localStorage, {
   rooms: LEVELS.map(l => l.name),
   fresh: { sens: 1, boost: true, tapWall: false, doris: true, voice: .4, muteVoice: false, subtitles: false, vol: .6, music: .6, track: 'shuffle', left: false, floaty: true, flip: null, steer: null, sway: null, gear: null },
@@ -735,21 +738,28 @@ for (const [id, act] of [['ba', () => fire(0)], ['bb', () => fire(1)], ['jump', 
 for (const k of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) touch.addEventListener(k, e => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.target.matches?.('input,select')) return; if (e.code === 'Escape') return dressing ? dress(false) : tuning ? tune(false) : playing ? pause() : !$('rooms').hidden || !$('settings').hidden || !$('feats').hidden ? show(base) : s.won || $('menu').hidden ? 0 : go();
+  if (e.target.matches?.('input,select')) return; if (e.code === 'Escape') return dressing ? dress(false) : tuning ? tune(false) : playing ? pause() : !$('rooms').hidden || !$('settings').hidden || !$('feats').hidden || !$('daily').hidden ? show(base) : s.won || $('menu').hidden ? 0 : go();
   if (!playing || e.repeat) return; keys.add(e.code); wake();
   if (e.code === 'Space') { e.preventDefault(); inp.jump = true; } if (e.code === 'KeyE') S.grab(s); if (e.code === 'Digit1' || e.code === 'KeyQ') fire(0); if (e.code === 'Digit2' || e.code === 'KeyR') fire(1);
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); handsOff(); });
 
 // ---------- screens ----------
-const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats'], hudEl = document.querySelector('.hud');
+const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats', 'daily'], hudEl = document.querySelector('.hud');
 const show = id => {
   if (id) { snd.hush(); if (id !== 'win') resetSpeech(); } $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
   if (id) aimDoor.visible = false; document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
-  handsOff(); keys.clear(); if (id === 'rooms') tiles(); if (id === 'start' || id === 'menu') { base = id; sumUp(); } if (id === 'settings') { snd.warm(); nameTrack(); }
+  handsOff(); keys.clear();
+  if (id === 'daily' || id === 'start') refreshTitle();
+  if (id === 'rooms') tiles();
+  if (id === 'start' || id === 'menu') {
+    base = id; sumUp();
+    if (id==='start') $('play').textContent = Object.keys(saved.best).length ? 'Keep going' : 'Play';
+  }
+  if (id === 'settings') { snd.warm(); nameTrack(); }
   for (const w of document.querySelectorAll('.warn')) w.hidden = memory.ok; const h = $(id).querySelector('h1'); $('veil').setAttribute('aria-label', h.textContent); h.tabIndex = -1; h.focus({ preventScroll: true }); $('veil').scrollTop = 0; // a screen reader starts at the top of the card
 };
-const sumUp = () => { const n = total(NAMES, saved); for (const k of ['roomsBtn', 'roomsBtn2']) $(k).innerHTML = 'All stops' + (n ? ` <small>${n} ${star(true)}</small>` : ''); };
+const sumUp = () => { const n = total(NAMES, saved); $('roomsBtn').innerHTML = 'All stops' + (n ? ` <small>${n} ${star(true)}</small>` : ''); };
 let base = 'start'; // the screen that Back goes back to
 let below = 0; // the first card shows the stop from where you'd stand, and not the shaft you're about to fall out of
 const go = () => { wake(); if (below) { s.p.e[1] += below; below = 0; } show(null); last = 0; hands.resume(); if (!named) nameIt(); }; // (in mid-air, time starts slow)
@@ -772,9 +782,15 @@ let told = 0;
 const bank = () => { if (trial) return; if (room === OUT && s.out) saved.world = keep(s); }; // put away what's been done outside
 const tellHint = () => { const h = LEVELS[room].hints; $('hintList').textContent = ''; h.slice(0, told).forEach(t => { const p = document.createElement('p'); p.textContent = t; $('hintList').append(p); }); $('tell').textContent = told ? 'Another hint' : 'Give me a hint'; $('tell').hidden = told >= h.length; };
 const seenAt = {}; // when each place outside last had its name shown
-function load(n) { resetSpeech(); // walk into a room, or outside
+let expressDay = null, split = null, ticks = -1;
+function load(n, day = null) {
+  expressDay = day;
+  ticks = -1;
+  $('watch').hidden = day===null;
+  split = null;
+  resetSpeech(); // walk into a room, or outside
   ticket.start(null); gunGag.reset();
-  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.plunger = set.gear.gun === 'plunger'; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; trail.clear(); for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial && day===null) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.plunger = set.gear.gun === 'plunger'; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; trail.clear(); for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
@@ -789,11 +805,19 @@ const ready = new Set(); function rehearse() {
   if (guest) { scene.remove(guest); guest.position.set(0, 0, 0); } [s.portals, s.fly, live, depthMax] = was; s.p.e = up; ghost.visible = false; trail.clear(); moveBits(0); doors.live(s, 0); dressed?.mirror?.fresh();
 }
 const goals = el => { const nm = NAMES[room], got = room === OUT ? null : starsAt(nm, saved); el.hidden = !got?.[0]; if (el.hidden) return; el.innerHTML = goalText(nm).map((t, i) => `<span>${star(got[i + 1])}${t}</span>`).join(''); };
-let named = false; function nameIt() { named = true; goals($('rGoal')); $('rName').textContent = S.LV.wide ? 'Free roam' : `Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
-const restart = () => { if (room === OUT) { s.rope = null; bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
+let named = false; function nameIt() { named = true; goals($('rGoal')); $('rName').textContent = S.LV.wide ? 'Free roam' : `${expressDay!==null?'Express · ':''}Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
+const restart = () => { if (room === OUT) { s.rope = null; bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room,expressDay); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
 // the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
 let had = [], bestT = 0, run = [0, 0]; // the stars and the best time you had before, and this run: seconds and doors. (The clock keeps going while the train leaves)
-function bankWin() { const nm = LEVELS[room].name; bestT = saved.best[nm] ?? 0; run = [s.time, s.shots]; had = bankRun(nm, saved, ...run); saved.last = Math.min(LEVELS.length - 1, room + 1); save(); }
+function bankWin() {
+  const nm = LEVELS[room].name;
+  bestT = saved.best[nm] ?? 0;
+  run = [s.time, s.shots];
+  had = bankRun(nm, saved, ...run);
+  if (expressDay===null) saved.last = Math.min(LEVELS.length - 1, room + 1);
+  else split = punch(saved,expressDay,room,s.time);
+  save();
+}
 const open = () => LEVELS.map((l, i) => i).filter(i => !saved.best[LEVELS[i].name]); // rooms you haven't finished
 // the three stars on the card. The new ones get sprayed on one at a time
 const NAMES = LEVELS.map(l => l.name), star = on => `<svg class="s${on ? ' on' : ''}" viewBox="0 0 48 48" aria-hidden="true"><use href="#star"/></svg>`;
@@ -807,11 +831,32 @@ function showWin() {
   const t = run[0], all = total(NAMES, saved), end = room + 1 >= LEVELS.length, left = open(), miss = $('missBtn'); miss.hidden = !end || !left.length; if (left.length) miss.textContent = `Go back to stop ${left[0] + 1}`;
   $('wHead').textContent = end && !left.length ? `All ${LEVELS.length} stops done` : `Stop ${room + 1} done`; stars(); $('wTop').textContent = `Top speed ${Math.round(s.top * 2.237)} mph${bestT && t < bestT ? '. Your best time so far' : ''}`;
   $('wNote').textContent = !end ? `Next stop: ${LEVELS[room + 1].name}${LEVELS[room + 1].who ? '. Good luck.' : ''}` : left.length ? `${LEVELS.length - left.length} of ${LEVELS.length} stops finished. ${left.length === 1 ? 'Only one left' : `${left.length} are still waiting for you`}: ${left.slice(0, 6).map(i => i + 1).join(', ')}${left.length > 6 ? ' and more' : ''}.` : all < LEVELS.length * 3 ? `That was every stop so far. ${LEVELS.length * 3 - all} stars are still out there, and so is a whole world.` : 'Every stop, every star. There is a whole world outside.';
-  $('nextBtn').textContent = end ? 'Go outside' : 'Next stop'; show('win');
+  $('nextBtn').textContent = end ? 'Go outside' : 'Next stop'; $('dailyLink').hidden = !split;
+  if (split) stampResult(expressDay,split,NAMES,t);
+  show('win');
 }
 const sideways = () => matchMedia('(orientation:landscape) and (max-height:540px)').matches; // (the same question the styles ask)
 function tiles() { const W = sideways() ? 9 : 5; $('sum').innerHTML = `${total(NAMES, saved)} of ${NAMES.length * 3} ${star(true)}`; for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; el.style.setProperty('--per', W); LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; const up = Math.floor(i / W), back = up & 1, last = i === LEVELS.length - 1; b.className = 'tile' + (i === room ? ' at' : '') + (t ? ' done' : '') + (i ? '' : ' first') + (last ? back ? ' last back' : ' last' : i % W === W - 1 ? ' turn ' + (back ? 'l' : 'r') : '') + (i && i % W === 0 ? ' from ' + (back ? 'r' : 'l') : ''); b.style.gridArea = `${up + 1}/${back ? W - i % W : i % W + 1}`; const got = starsAt(l.name, saved); b.innerHTML = `<b></b><em>${t ? got.map(star).join('') : ''}</em><i></i>`; b.children[0].textContent = i + 1; b.children[2].textContent = t ? clock(t) : 'new'; b.setAttribute('aria-label', `Stop ${i + 1}, ${l.name}. ${t ? `Best time ${clock(t)}, ${count(got)} of 3 stars` : 'Not finished yet'}`); if (i === room) b.setAttribute('aria-current', 'true'); b.onclick = () => { load(i); go(); }; el.append(b); }); } }
-$('play').onclick = go; $('resume').onclick = go; $('again').onclick = restart; $('replay').onclick = restart; $('menuBtn').onclick = pause; $('missBtn').onclick = () => { load(open()[0] ?? 0); go(); }; $('nextBtn').onclick = e => { if (room + 1 >= LEVELS.length) return walkOut(e); load(room + 1); go(); }; $('roamBtn').onclick = $('roamBtn2').onclick = walkOut; $('callBtn').onclick = () => { wake(); if (playing && s.out) call(s); };
+const ride = (n, day) => { load(n, day); go(); };
+const refreshTitle = departures(NAMES,saved,ride,late=>snd.play(late?'fizzle':'whistle'));
+$('dailyBtn').onclick = () => show('daily');
+$('dailyLink').onclick = () => show(split?.count===3 || serviceDay()!==expressDay ? 'start' : 'daily');
+$('dailyBack').onclick = $('homeBtn').onclick = () => show('start');
+$('play').onclick = () => {
+  if (room!==saved.last || expressDay!==null || s.won) load(saved.last);
+  go();
+};
+$('resume').onclick = go; $('again').onclick = restart; $('replay').onclick = restart; $('menuBtn').onclick = pause; $('missBtn').onclick = () => { load(open()[0] ?? 0); go(); };
+$('nextBtn').onclick = e => {
+  if (split) {
+    const next = split.times.indexOf(0);
+    if (next===-1 || serviceDay()!==expressDay) return show('daily');
+    return ride(split.stops[next],expressDay);
+  }
+  if (room + 1 >= LEVELS.length) return walkOut(e);
+  load(room + 1); go();
+};
+$('roamBtn').onclick = $('roamBtn2').onclick = walkOut; $('callBtn').onclick = () => { wake(); if (playing && s.out) call(s); };
 $('tell').onclick = () => { told++; tellHint(); }; $('teach').onclick = () => { teach(true); go(); };
 for (const [id, to] of [['roomsBtn', 'rooms'], ['roomsBtn2', 'rooms'], ['setBtn', 'settings'], ['setBtn2', 'settings'], ['todoBtn', 'feats']]) $(id).onclick = () => { wake(); show(to); }; $('roomsBack').onclick = $('setBack').onclick = $('featsBack').onclick = () => show(base); $('roamBtn').hidden = $('roamBtn2').hidden = false;
 // your gear: pick a gun and an outfit, and paint them
@@ -828,8 +873,9 @@ function racks(which) {
   if (had) for (const b of row.children) { const on = b.dataset.id === at; b.ariaPressed = on; if (on && b.firstChild.ink !== facing(at)) b.firstChild.ink = ''; } // (they stay where you swiped them)
   else { row.textContent = ''; for (const it of list) { const b = document.createElement('button'); if (isGun) { b.className = 'chip'; b.textContent = it.name; } else { b.className = 'face'; b.dataset.id = it.id; b.ariaLabel = it.name; const c = document.createElement('canvas'); c.width = 132; c.height = 160; c.ink = ''; b.append(c); } b.ariaPressed = it.id === at; b.onclick = () => pick(() => { if (isGun) G.gun = it.id; else G.look = it.id; }); row.append(b); } }
   const w = $('who'), me = worn(); w.hidden = isGun; if (!isGun) { w.children[0].textContent = me.name; w.children[1].textContent = me.say || ''; w.children[2].textContent = me.does || ''; const b = row.querySelector('[aria-pressed=true]'); if (b) { const x = b.offsetLeft - row.offsetLeft, W = row.clientWidth; if (!had || x < row.scrollLeft + 10 || x + 76 > row.scrollLeft + W) row.scrollTo({ left: x - (W - 66) / 2, behavior: had && !calm.matches ? 'smooth' : 'auto' }); } }
-  const roll = n => Math.random() * n | 0; $('any').onclick = () => pick(() => { if (isGun) { G.gun = GUNS[roll(GUNS.length)].id; G.paint[G.gun] = roll(PAINT.length); } else { G.look = LOOKS[roll(LOOKS.length)].id; if (worn().hex && Math.random() < .5) delete G.suit[G.look]; else G.suit[G.look] = roll(PAINT.length); } });
-  const first = !isGun && me.hex ? [['His own color', me.hex]] : []; own($('colors'), [...first, ...PAINT], (isGun ? gunInk() : suitInk()) + first.length, 0, i => { if (isGun) G.paint[G.gun] = i; else if (first.length && !i) delete G.suit[G.look]; else G.suit[G.look] = i - first.length; }); own($('skins'), SKIN.map((c, i) => ['Skin tone ' + (i + 1), c]), G.skin, 0, i => { G.skin = i; }); $('skins').hidden = isGun || !me.face;
+  const palette = PAINT.slice(0,regularPaint.length + prizes.filter(p=>p.tickets<=earned(saved)).length);
+  const roll = n => Math.random() * n | 0; $('any').onclick = () => pick(() => { if (isGun) { G.gun = GUNS[roll(GUNS.length)].id; G.paint[G.gun] = roll(palette.length); } else { G.look = LOOKS[roll(LOOKS.length)].id; if (worn().hex && Math.random() < .5) delete G.suit[G.look]; else G.suit[G.look] = roll(palette.length); } });
+  const first = !isGun && me.hex ? [['His own color', me.hex]] : []; own($('colors'), [...first, ...palette], (isGun ? gunInk() : suitInk()) + first.length, 0, i => { if (isGun) G.paint[G.gun] = i; else if (first.length && !i) delete G.suit[G.look]; else G.suit[G.look] = i - first.length; }); own($('skins'), SKIN.map((c, i) => ['Skin tone ' + (i + 1), c]), G.skin, 0, i => { G.skin = i; }); $('skins').hidden = isGun || !me.face;
 }
 // one face for each picture we draw, until everybody has his. They wear the color you gave them
 const facing = id => `${id} ${set.gear.suit[id] ?? 'own'} ${set.gear.skin}`;
@@ -873,6 +919,10 @@ $('trackL').onclick = () => flip(-1); $('trackR').onclick = () => flip(1); if (s
 for (let i = 0; i < T.kicks; i++) $("puffs").append(document.createElement("i"));
 let hintNow = null, ghostT = 0, heldT = 0, puffs = -1;
 function hud(dt) {
+  if (expressDay!==null && ticks!==Math.floor(s.time*10)) {
+    ticks = Math.floor(s.time*10);
+    $('watch').textContent = (ticks/10).toFixed(1)+'s';
+  }
   suction.hidden = !s.plunger || !s.out || !!s.out.run || !!s.held;
   const label = s.rope ? (s.rope.reel ? 'Reeling' : 'Let go') : 'Stick';
   if (suction.textContent !== label) suction.textContent = label;
@@ -997,16 +1047,17 @@ let speedSecs = 2.5; const ask = (text, yes, no) => { $('speedT').textContent = 
 $('fps').onclick = () => { if (trial || !playing) return; pause(); ask(room === OUT ? 'Speed test: about 35 seconds, hands off. It turns parts of the game off, one at a time, to see what slows your phone down.' : 'Speed test: about 25 seconds, hands off. It looks around in all five stops of this line and writes down how fast each one is.', 'Start', 'Not now'); };
 $('speedNo').onclick = () => { $('speed').hidden = true; };
 $('speedGo').onclick = async () => {
-  wake(); const { speedTest, table, tour } = await import('./speed.js'), was = [prI, pinned], note = $('speedN'), back = room; if (back === OUT) load(OUT); $('title').classList.remove('go'); named = true; show(null); playing = false; hudEl.inert = true; $('speed').hidden = true; note.hidden = false;
+  wake(); const { speedTest, table, tour } = await import('./speed.js'), was = [prI, pinned], note = $('speedN'), back = room, day = expressDay; if (back === OUT) load(OUT); $('title').classList.remove('go'); named = true; show(null); playing = false; hudEl.inert = true; $('speed').hidden = true; note.hidden = false;
   const G = { get s() { return s; }, get start() { return S.LV.start; }, load, gl, scene, sky: sky.g, hud: hudEl, snd, tick, draw, time, sharp: v => { const k = v ? 0 : PR.length - 1; if (k !== prI) { prI = k; resize(); } } };
   trial = speedTest(G, { ...(back !== OUT && { steps: tour(LEVELS, back) }), secs: speedSecs, tell: (i, n) => { note.textContent = `Speed test, ${i + 1} of ${n}. Hands off`; }, done: rows => {
-    load(back); trial = null; note.hidden = true; [prI, pinned] = was; resize(); pause(); if (!rows) return; // (you went to another app in the middle of it)
+    load(back,day); trial = null; note.hidden = true; [prI, pinned] = was; resize(); pause(); if (!rows) return; // (you went to another app in the middle of it)
     $('speedL').replaceChildren(...table(rows).map(r => { const l = document.createElement('tr'); l.append(...r.map(c => { const d = document.createElement(r[0] ? 'td' : 'th'); d.textContent = c; return d; })); return l; }));
     ask(`Take a screenshot of this. (${vw} x ${vh}, sharp is ${PR[0]}x, open for ${Math.round(performance.now() / 60000)} min)`, 'Again', 'Done'); } });
 };
 function loop(now) {
   requestAnimationFrame(loop); if (trial) return trial.step(now); const ms = last ? now - last : 16, t0 = performance.now(); last = now;
   if (dressing) { const b = $('gearBar').getBoundingClientRect(), side = b.height > vh * .8; locker.tick(Math.min(.05, ms / 1000)); portraits(); locker.draw(vw, vh, side ? { right: b.width, bottom: 0 } : { right: 0, bottom: b.height }); return; }
+  if (!playing && !tuning && (!$('start').hidden || !$('daily').hidden)) return;
   if (tuning) tick(Math.min(.05, ms / 1000));
   if (playing || tuning) idle = 0; else if ((idle += ms) > 2500 && ++skip % 3) return; // (behind a menu a third of the pictures is plenty, and your phone stays cool)
   if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += idle > 2500 ? .048 : .016;
@@ -1015,6 +1066,8 @@ function loop(now) {
 teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; sumUp(); addEventListener('resize', resize); fittings(0); rehearse(); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
+refreshTitle();
+$('dailyBtn').disabled = $('whistle').disabled = false;
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;
 const test = window.__roomTest; // the automatic tests step the clock themselves
 if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, trial: () => trial, speed: v => { speedSecs = v; }, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });

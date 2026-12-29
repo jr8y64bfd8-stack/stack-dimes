@@ -147,6 +147,7 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#aim i,#finger path,#got .s.new,.pad button.now{animation:none!important}.pad button.now{filter:brightness(1.12) drop-shadow(0 0 9px #fff)}}
 </style>
 <link rel="stylesheet" href="./fares.css">
+<link rel="stylesheet" href="./title.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="0 0 48 48"><path d="M24.2 5.2 29.9 16.8 43 19.1 32.5 27.8 35.2 41.9 24.2 33.7 12.4 39.6 15 28.6 4.2 17.1 18.5 17.1z"/></symbol></svg>
@@ -155,6 +156,7 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
 <div class="hud">
   <div id="stub" hidden aria-hidden="true"></div>
   <div id="fps">-- fps</div>
+  <div id="watch" hidden></div>
   <div id="hint" role="status"></div>
   <div id="coach" role="status" hidden><span></span><button id="skip">I know this</button></div>
   <div id="aim" aria-hidden="true" hidden><i></i></div>
@@ -193,19 +195,90 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
 <div id="speedN" hidden></div>
 <div id="speed" role="dialog" aria-label="Speed test" hidden><p id="speedT"></p><table id="speedL"></table><div><button class="big" id="speedGo">Start</button><button class="big alt" id="speedNo">Not now</button></div></div>
 <div id="veil" role="dialog" aria-modal="true" aria-label="Menu">
-  <div class="card two" id="start">
-    <div>
-    <h1 class="plate"><i id="early" aria-hidden="true"></i><small>Room for</small> <span>Trouble</span></h1>
-    <p>The last stop drifted off into space. No stairs, one train, two cans of paint.</p>
-    <p>Yellow and Pink spray a door on any wall, floor or ceiling. <span id="how">Left thumb walks, right thumb looks.</span></p>
-    <p class="tilt"><svg viewBox="0 0 40 24" aria-hidden="true"><rect x="2" y="3" width="36" height="18" rx="4"/><path d="M33 9v6"/></svg>Plays best with your phone sideways</p>
-    <p id="err" hidden></p>
-    <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
-    </div><div>
-    <button class="big" id="play" disabled>Loading</button>
-    <div class="pair"><button class="big alt" id="roamBtn2" hidden>Free roam</button><button class="big alt" id="roomsBtn2">All stops</button></div>
-    <div class="pair"><button class="big alt" id="gearBtn2">Your gear</button><button class="big alt" id="setBtn2">Settings</button></div>
+  <div class="card" id="start">
+    <div class="poster">
+      <h1 aria-label="Room for Trouble"><small>Room for</small> Trouble</h1>
+      <svg class="orbit" viewBox="0 0 500 264" aria-hidden="true">
+        <defs>
+          <linearGradient id="teal" x2=".3" y2="1"><stop stop-color="#7ee5cf"/><stop offset="1" stop-color="#197d82"/></linearGradient>
+          <linearGradient id="car" x2="0" y2="1"><stop stop-color="#fff4cf"/><stop offset=".68" stop-color="#ffc056"/><stop offset=".69" stop-color="#ed7036"/><stop offset="1" stop-color="#9d3d36"/></linearGradient>
+          <linearGradient id="tunnel" x2=".8" y2="1"><stop stop-color="#ac275b"/><stop offset=".6" stop-color="#431955"/><stop offset="1" stop-color="#200d38"/></linearGradient>
+          <linearGradient id="glass" x2=".6" y2="1"><stop stop-color="#41688b"/><stop offset=".62" stop-color="#142745"/></linearGradient>
+          <path id="spark" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10" fill="#fff8c5"/>
+        </defs>
+        <g transform="translate(425 66) rotate(-24)">
+          <circle r="44" fill="url(#teal)"/><path d="M-43 -9Q0 4 43 -9M-34 26Q0 36 34 26" stroke="#175570" stroke-width="7" opacity=".4" fill="none"/>
+          <path d="M-43 -6C-131 13 137 14 43 -6" fill="none" stroke="#ffdb83" stroke-width="7"/>
+          <circle cx="66" cy="-16" r="5" fill="#ff8590"/>
+        </g>
+        <g fill="none" stroke-linejoin="round">
+          <path d="M123 20L186 50 206 131 165 200 97 195 52 133 66 56Z" fill="url(#tunnel)" stroke="#ce3372" stroke-width="17"/>
+          <path d="M123 20L186 50 206 131 165 200 97 195 52 133 66 56Z" stroke="#ff95bd" stroke-width="7"/>
+          <path d="M121 40L169 65 183 122 150 176 105 171 72 127 84 69Z" stroke="#f34d91" stroke-width="3"/>
+          <path d="M25 104L105 119M14 132L112 145M41 166L158 173M91 213L215 199" stroke="#ff548d" stroke-width="5"/>
+        </g>
+        <g fill="#ff86a1"><path d="M59 31l-16 10-5-17 11-7zM34 67L16 71 12 55 30 53zM59 190l-8 14-12-8 5-14z"/><circle cx="16" cy="178" r="4"/></g>
+        <g class="coachCar" stroke="#10172d" stroke-width="5" stroke-linejoin="round">
+          <g transform="rotate(-10 300 148)">
+            <path d="M110 66L273 53 307 201 126 136Z" fill="#11162b"/>
+            <path d="M110 50L285 22 353 44 320 194 113 121Z" fill="url(#teal)"/>
+            <path d="M112 55L269 34 274 66 113 74Z" fill="#fbedbd"/>
+            <path d="M111 104L287 141 287 155 111 112Z" fill="#ffb338" stroke="none"/>
+            <path d="M125 77L145 77 148 100 126 96ZM160 76L189 76 192 108 163 103ZM209 76L246 76 251 119 213 112Z" fill="url(#glass)" stroke-width="4"/>
+            <path d="M137 78L130 87M182 78L166 95M237 78L214 104" stroke="#76d4dd" opacity=".5"/>
+            <path d="M161 132L168 151M212 149L220 171M244 159L251 181" stroke="#060c1b" stroke-width="13"/>
+            <rect x="253" y="21" width="149" height="182" rx="26" fill="url(#car)"/>
+            <rect x="266" y="35" width="123" height="90" rx="14" fill="url(#glass)"/>
+            <path d="M268 60H388" stroke="#0a1426" stroke-width="9"/>
+            <rect x="270" y="37" width="115" height="22" rx="7" fill="#10172d"/>
+            <text id="headsign" x="327" y="55" text-anchor="middle" font-family="Transit,sans-serif" font-weight="800" font-size="17" fill="#ffd352" stroke="none">ON TIME</text>
+            <path d="M272 85L290 66M370 94L385 79" stroke="#97e8ef" opacity=".45"/>
+            <g transform="translate(324 94) rotate(9)">
+              <rect x="-26" y="-24" width="56" height="53" rx="10" fill="#70e2c5"/>
+              <path d="M-24 -15L-31 -26 23 -33 35 -24 -8 -13Z" fill="#f15064"/>
+              <path d="M-31 -25L-42 -17 -20 -18" fill="#ffdc76"/>
+              <g fill="white" stroke-width="3"><ellipse cx="-9" cy="1" rx="10" ry="14"/><ellipse cx="12" cy="-1" rx="10" ry="14"/></g>
+              <path d="M-5 3v4M15 1v4" stroke-linecap="round" stroke-width="7"/>
+              <ellipse cy="20" rx="5" ry="6" fill="#10172d"/>
+            </g>
+            <path d="M266 123H389M258 165H398" stroke-width="7"/>
+            <path d="M268 180H388" stroke="#30394e" stroke-width="13" stroke-linecap="round"/>
+            <path d="M311 144H345" stroke-width="7"/>
+            <g fill="#fffbc1"><circle cx="283" cy="144" r="13"/><circle cx="372" cy="144" r="13"/></g>
+            <rect x="307" y="177" width="42" height="27" rx="5" fill="#4d5774"/>
+            <path d="M317 190H339"/>
+          </g>
+          <g transform="translate(453 169) rotate(27)" stroke-width="4">
+            <path d="M-3 -4Q-20 -24 -4 -42M-8 -16Q7 -40 14 -25L-8 -12" stroke="#65dd81" fill="none"/>
+            <path d="M-25 -6H20L14 27H-18Z" fill="#f47846"/><rect x="-28" y="-11" width="51" height="12" rx="3" fill="#ffb35c"/>
+            <path d="M-7 -45C-33 -67 -29 -28 -10 -36Q-12 -11 1 -33Q26 -24 4 -45Q9 -68 -7 -45" fill="#ff6294"/>
+            <circle cx="-5" cy="-40" r="7" fill="#ffde53"/>
+          </g>
+        </g>
+        <g fill="#fff"><use href="#spark" x="219" y="36"/><use href="#spark" x="481" y="114"/><use href="#spark" x="406" y="223"/><use href="#spark" x="57" y="227"/><use href="#spark" x="24" y="89"/></g>
+        <path d="M114 211l76-14M170 226l86-15M207 241l130-27" stroke="#54ddd1" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <button id="whistle" aria-label="Blow the train whistle" disabled></button>
+      <i id="early" aria-hidden="true"></i>
     </div>
+    <div class="depart">
+      <div class="platform"><span id="boarding">Next departure</span><span id="tallyStars"></span></div>
+      <button class="big" id="play" disabled>Loading</button>
+      <button id="dailyBtn" disabled><span>Daily Express<small id="dailyInfo">Three stops · One ticket</small></span><span id="punches"></span></button>
+      <div class="pair"><button class="big alt" id="roamBtn2" hidden>Free roam</button><button class="big alt" id="roomsBtn2">All stops</button></div>
+      <div class="pair"><button class="big alt" id="gearBtn2">Your gear</button><button class="big alt" id="setBtn2">Settings</button></div>
+      <p id="how"></p>
+      <p id="err" hidden></p>
+      <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
+    </div>
+  </div>
+  <div class="card" id="daily" hidden>
+    <h1 class="sub">Daily Express</h1>
+    <p id="schedule"></p>
+    <div id="legs"></div>
+    <p id="passBook"></p>
+    <div id="rewards"></div>
+    <button class="big alt back" id="dailyBack">Back</button>
   </div>
   <div class="card two" id="menu" hidden>
     <div>
@@ -219,6 +292,7 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
       <small id="travelNote"></small>
     </div>
     <div id="hintList"></div>
+    <button id="homeBtn">Title screen</button>
     </div><div>
     <button class="big" id="resume">Keep playing</button>
     <div class="pair"><button class="big alt" id="tell">Give me a hint</button><button class="big alt" id="todoBtn" hidden></button><button class="big alt" id="again">Start over</button></div>
@@ -264,6 +338,7 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
     <h1 id="wHead"></h1>
     <div id="got" role="img"></div>
     <p id="wTop"></p>
+    <button id="dailyLink" hidden>Daily Express</button>
     </div><div>
     <div id="receipt"></div>
     <p id="wNote"></p>

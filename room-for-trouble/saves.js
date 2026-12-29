@@ -1,3 +1,4 @@
+import { combinePasses } from './expressPass.js';
 // Everything the phone remembers between visits.
 //
 // The rules, so nobody loses their progress:
@@ -73,6 +74,7 @@ export function mendSave(d, rooms, bad = () => {}) {
   }
   const out = { ...d, v: Math.max(VERSION, inside(d.v, 0, 1e6) ? d.v : 0), best, few: pickCounts(d.few, bad), last: Math.min(rooms.length - 1, last) };
   if (d.taught !== undefined) out.taught = pickList(d.taught, isName, bad); // stops where nobody has to point at things anymore
+  if (d.express !== undefined) out.express = combinePasses(d.express);
   if (d.world !== undefined) out.world = mendWorld(d.world, bad);
   return out;
 }
@@ -80,6 +82,7 @@ export function mendSave(d, rooms, bad = () => {}) {
 export const merge = (mine, theirs) => {
   const out = { ...theirs, ...mine, v: Math.max(mine.v, theirs.v), best: quicker(mine.best, theirs.best), few: quicker(mine.few, theirs.few) };
   if (mine.taught || theirs.taught) out.taught = union(mine.taught || [], theirs.taught || []);
+  if (mine.express || theirs.express) out.express = combinePasses(mine.express, theirs.express);
   if (mine.world && theirs.world) out.world = mergeWorld(mine.world, theirs.world); else if (theirs.world || mine.world) out.world = mine.world || theirs.world;
   return out;
 };
