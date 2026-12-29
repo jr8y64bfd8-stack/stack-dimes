@@ -1,3 +1,4 @@
+import { combineBooks } from './clubBook.js';
 import { combinePasses } from './expressPass.js';
 // Everything the phone remembers between visits.
 //
@@ -51,14 +52,14 @@ export function mendWorld(w, bad = () => {}) {
   const d = isObj(w) ? w : {};
   if (d.falls !== undefined && !inside(d.falls, 0, 1e9)) bad();
   return {
-    ...d,
+    ...d, ...(d.album && {album:combineBooks(d.album)}),
     feats: pickList(d.feats, isName, bad), seen: pickList(d.seen, isName, bad), home: pickList(d.home, isName, bad),
     pops: pickList(d.pops, v => Number.isInteger(v) && v >= 0 && v < 1000, bad),
     best: pickTimes(d.best, bad), falls: inside(d.falls, 0, 1e9) ? Math.floor(d.falls) : 0, plus: d.plus === true, moved: pickSpots(d.moved, bad)
   };
 }
 const mergeWorld = (a, b) => ({
-  ...b, ...a, feats: union(a.feats, b.feats), seen: union(a.seen, b.seen), home: union(a.home, b.home), pops: union(a.pops, b.pops),
+  ...b, ...a, ...((a.album || b.album) && {album:combineBooks(a.album,b.album)}), feats: union(a.feats, b.feats), seen: union(a.seen, b.seen), home: union(a.home, b.home), pops: union(a.pops, b.pops),
   best: quicker(a.best, b.best), falls: Math.max(a.falls, b.falls), plus: a.plus || b.plus
 });
 

@@ -1,3 +1,7 @@
+import { markers } from './course.js';
+import { board } from './clubhouse.js';
+import { gates as raceGates, pin } from './stunts.js';
+import { souvenir } from './clubBook.js';
 import { sputter } from './sputter.js';
 import { serviceDay, punch, prizes, earned } from './expressPass.js';
 import { departures, stampResult } from './departures.js';
@@ -40,7 +44,7 @@ const { T } = S, $ = id => document.getElementById(id), COLOR = DOOR;
 
 // what the phone remembers (saves.js keeps it safe). Motion switches nobody has touched follow the phone's Reduce Motion setting
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-const PAINT = regularPaint.concat(prizes.map(p=>[p.name,p.color]));
+const PAINT = regularPaint.concat(prizes.map(p=>[p.name,p.color]),[souvenir]);
 const memory = openSaves(() => localStorage, {
   rooms: LEVELS.map(l => l.name),
   fresh: { sens: 1, boost: true, tapWall: false, doris: true, voice: .4, muteVoice: false, subtitles: false, vol: .6, music: .6, track: 'shuffle', left: false, floaty: true, flip: null, steer: null, sway: null, gear: null },
@@ -157,7 +161,8 @@ const paint = () => st(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const O = 0xf58a35, DK = 0x2b2320;
 // every loose box in the room goes into one pool and is drawn in one go
 const pool = new Pool(st(new THREE.MeshLambertMaterial()), 2600); scene.add(pool.mesh);
-const fillBoxes = () => pool.fill(world, S.LV.wide && roam.g, S.LV.wide && crowd?.g, ...models.flatMap(m => [m.a.g, m.b.g]), ...tubes.map(f => f.m.g));
+const course = markers();
+const fillBoxes = () => pool.fill(world, s.out && course(s,hands.calm), S.LV.wide && roam.g, S.LV.wide && crowd?.g, ...models.flatMap(m => [m.a.g, m.b.g]), ...tubes.map(f => f.m.g));
 // models are drawn facing +z, but everything in the physics faces -z
 function goatModel() {
   const g = new THREE.Group(), b = grp(g, 0, -.5, 0), BR = 0xb9774a, FW = 0xfbf4e6; b.rotation.y = Math.PI; b.scale.set(1, .97, 1);
@@ -532,7 +537,40 @@ function moveBubbles(dt) {
   }
 }
 // news from outside
+const notices={
+  chain:'The orchestra has lost its luggage.',
+  flower:'One adult fare. Two leaves under five.',
+  passenger:'Please collect your passenger at baggage claim.',
+  tow:'The wall has requested a little space.',
+  luggage:'Please remain seated until your bag lands.',
+  secret:'Signal lime unlocked in Your gear!'
+};
 function reactOut(e) {
+  if (e.k==='kickup') {
+    poof(e.at, e.n%3 ? 0xffdf67 : 0xff6587, 16);
+    snd.play('hoop',Math.min(5,e.n));
+  }
+  if (e.k==='gate') {
+    snd.play('hoop',Math.min(5,e.n));
+    poof(e.at,0xffcf30,14);
+  }
+  if (e.k==='chainEnd') {
+    toasts.unshift(['Chain ×'+e.n,'Best '+e.best+' · All items travel separately.','hop']);
+    bank(); save();
+  }
+  if (e.k==='finishLap') {
+    const diff=e.time-e.previous;
+    const result=!e.previous ? 'Race your ghost in Stunt Club' : Math.abs(diff)<.005 ? 'A tie. Both of you came first.' :
+      e.record ? 'Beat your ghost by '+(-diff).toFixed(2)+' s' : diff.toFixed(2)+' s behind · Best '+e.best.toFixed(2)+' s';
+    toasts.unshift([(e.record?'New best · ':'Last train · ')+e.time.toFixed(2)+' s',result,'course']);
+    bank(); save();
+  }
+  if (e.k==='lateLap') toasts.unshift(['The train waited three minutes.','Back to the start ring for another go.']);
+  if (e.k==='repeatStunt') toasts.unshift([e.name,'Repeat performance.','hop']);
+  if (e.k==='souvenir') {
+    if (e.id!=='lap' || e.today) toasts.unshift([e.name,e.today?'Daily dare complete!':notices[e.id],'feat']);
+    bank(); save();
+  }
   if (e.k === 'accepted') snd.play('click');
 
   if (e.k === 'raceStart') snd.play('ring', .8);
@@ -738,14 +776,14 @@ for (const [id, act] of [['ba', () => fire(0)], ['bb', () => fire(1)], ['jump', 
 for (const k of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) touch.addEventListener(k, e => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.target.matches?.('input,select')) return; if (e.code === 'Escape') return dressing ? dress(false) : tuning ? tune(false) : playing ? pause() : !$('rooms').hidden || !$('settings').hidden || !$('feats').hidden || !$('daily').hidden ? show(base) : s.won || $('menu').hidden ? 0 : go();
+  if (e.target.matches?.('input,select')) return; if (e.code === 'Escape') return dressing ? dress(false) : tuning ? tune(false) : playing ? pause() : !$('rooms').hidden || !$('settings').hidden || !$('feats').hidden || !$('daily').hidden || !$('club').hidden ? show(base) : s.won || $('menu').hidden ? 0 : go();
   if (!playing || e.repeat) return; keys.add(e.code); wake();
   if (e.code === 'Space') { e.preventDefault(); inp.jump = true; } if (e.code === 'KeyE') S.grab(s); if (e.code === 'Digit1' || e.code === 'KeyQ') fire(0); if (e.code === 'Digit2' || e.code === 'KeyR') fire(1);
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); handsOff(); });
 
 // ---------- screens ----------
-const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats', 'daily'], hudEl = document.querySelector('.hud');
+const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats', 'daily', 'club'], hudEl = document.querySelector('.hud');
 const show = id => {
   if (id) { snd.hush(); if (id !== 'win') resetSpeech(); } $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
   if (id) aimDoor.visible = false; document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
@@ -769,7 +807,15 @@ function travelNote() {
   $('travelNote').textContent = route.value === 'Bloom Depot' ? 'Past Returns. Drop pots on the glowing target.' :
     route.value ? 'Across a gap? Link two doors to cross.' : 'Choose a place to see its direction and distance.';
 }
-route.onchange = travelNote;
+route.onchange = () => { if (s.out) pin(s,null); travelNote(); };
+$('clubBtn').onclick=()=>{
+  board(s,id=>{
+    route.value=({flower:'Bloom Depot',luggage:'Baggage Returns',passenger:'Playground',chain:'Train'})[id] || '';
+    travelNote();
+    go();
+  },()=>show('menu'));
+  show('club');
+};
 const pause = () => { $('travel').hidden = room !== OUT; travelNote(); flightNotice(s.p); const out = room === OUT; $('mName').textContent = out ? 'Free roam' : `Stop ${room + 1}: ${LEVELS[room].name}`; goals($('mGoal')); $('again').textContent = out ? 'Take me home' : 'Start over'; $('roamBtn').hidden = out; $('todoBtn').hidden = !out; $('hintList').hidden = out; $('teach').hidden = out || !STEPS[S.LV.name] || !!coach.list; if (out) { bank(); save(); feats(); $('tell').hidden = true; } else tellHint(); show('menu'); };
 // what you've done outside, and what's left to do
 let folksUp = false; function feats() {
@@ -806,7 +852,7 @@ const ready = new Set(); function rehearse() {
 }
 const goals = el => { const nm = NAMES[room], got = room === OUT ? null : starsAt(nm, saved); el.hidden = !got?.[0]; if (el.hidden) return; el.innerHTML = goalText(nm).map((t, i) => `<span>${star(got[i + 1])}${t}</span>`).join(''); };
 let named = false; function nameIt() { named = true; goals($('rGoal')); $('rName').textContent = S.LV.wide ? 'Free roam' : `${expressDay!==null?'Express · ':''}Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
-const restart = () => { if (room === OUT) { s.rope = null; bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room,expressDay); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
+const restart = () => { if (room === OUT) { pin(s,null); s.rope = null; bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room,expressDay); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
 // the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
 let had = [], bestT = 0, run = [0, 0]; // the stars and the best time you had before, and this run: seconds and doors. (The clock keeps going while the train leaves)
 function bankWin() {
@@ -874,8 +920,10 @@ function racks(which) {
   else { row.textContent = ''; for (const it of list) { const b = document.createElement('button'); if (isGun) { b.className = 'chip'; b.textContent = it.name; } else { b.className = 'face'; b.dataset.id = it.id; b.ariaLabel = it.name; const c = document.createElement('canvas'); c.width = 132; c.height = 160; c.ink = ''; b.append(c); } b.ariaPressed = it.id === at; b.onclick = () => pick(() => { if (isGun) G.gun = it.id; else G.look = it.id; }); row.append(b); } }
   const w = $('who'), me = worn(); w.hidden = isGun; if (!isGun) { w.children[0].textContent = me.name; w.children[1].textContent = me.say || ''; w.children[2].textContent = me.does || ''; const b = row.querySelector('[aria-pressed=true]'); if (b) { const x = b.offsetLeft - row.offsetLeft, W = row.clientWidth; if (!had || x < row.scrollLeft + 10 || x + 76 > row.scrollLeft + W) row.scrollTo({ left: x - (W - 66) / 2, behavior: had && !calm.matches ? 'smooth' : 'auto' }); } }
   const palette = PAINT.slice(0,regularPaint.length + prizes.filter(p=>p.tickets<=earned(saved)).length);
-  const roll = n => Math.random() * n | 0; $('any').onclick = () => pick(() => { if (isGun) { G.gun = GUNS[roll(GUNS.length)].id; G.paint[G.gun] = roll(palette.length); } else { G.look = LOOKS[roll(LOOKS.length)].id; if (worn().hex && Math.random() < .5) delete G.suit[G.look]; else G.suit[G.look] = roll(palette.length); } });
-  const first = !isGun && me.hex ? [['His own color', me.hex]] : []; own($('colors'), [...first, ...palette], (isGun ? gunInk() : suitInk()) + first.length, 0, i => { if (isGun) G.paint[G.gun] = i; else if (first.length && !i) delete G.suit[G.look]; else G.suit[G.look] = i - first.length; }); own($('skins'), SKIN.map((c, i) => ['Skin tone ' + (i + 1), c]), G.skin, 0, i => { G.skin = i; }); $('skins').hidden = isGun || !me.face;
+  if (saved.world?.album?.stamps?.secret) palette.push(souvenir);
+  const inkId = i=>PAINT.indexOf(palette[i]);
+  const roll = n => Math.random() * n | 0; $('any').onclick = () => pick(() => { if (isGun) { G.gun = GUNS[roll(GUNS.length)].id; G.paint[G.gun] = inkId(roll(palette.length)); } else { G.look = LOOKS[roll(LOOKS.length)].id; if (worn().hex && Math.random() < .5) delete G.suit[G.look]; else G.suit[G.look] = inkId(roll(palette.length)); } });
+  const first = !isGun && me.hex ? [['His own color', me.hex]] : []; own($('colors'), [...first, ...palette], palette.indexOf(PAINT[isGun ? gunInk() : suitInk()]) + first.length, 0, i => { if (isGun) G.paint[G.gun] = inkId(i); else if (first.length && !i) delete G.suit[G.look]; else G.suit[G.look] = inkId(i - first.length); }); own($('skins'), SKIN.map((c, i) => ['Skin tone ' + (i + 1), c]), G.skin, 0, i => { G.skin = i; }); $('skins').hidden = isGun || !me.face;
 }
 // one face for each picture we draw, until everybody has his. They wear the color you gave them
 const facing = id => `${id} ${set.gear.suit[id] ?? 'own'} ${set.gear.skin}`;
@@ -1004,11 +1052,12 @@ function showDoris() {
 const wayV = new THREE.Vector4(); let wayAt = '';
 function showWay() {
   const kev = s.held?.name === 'kevin', lost = !!s.held?.it?.lost;
-  const el = $('way'), e = s.p.e, name = kev ? 'Escalator' : lost ? 'Home' : route.value;
+  const race=s.out.club.race;
+  const el = $('way'), e = s.p.e, name = race ? (race.next===0?'Start':race.next===raceGates.length-1?'Finish':'Gate '+race.next) : kev ? 'Escalator' : lost ? 'Home' : route.value;
   if (!name) { el.hidden = true; return; }
-  const target = kev ? [LIFT[0], -9, -15] : destination(name, e);
+  const target = race ? raceGates[race.next] : kev ? [LIFT[0], -9, -15] : destination(name, e);
   const far = Math.hypot(e[0]-target[0], e[1]-target[1], e[2]-target[2]);
-  el.hidden = far < (kev || lost ? 13 : 4);
+  el.hidden = far < (race ? 1.8 : kev || lost ? 13 : 4);
   if (el.hidden) return;
   wayV.set(...target, 1).applyMatrix4(cams[0].matrixWorldInverse); const back = wayV.z > 0; wayV.applyMatrix4(cams[0].projectionMatrix);
   // Vector4 still holds clip coordinates. A point behind us must keep its left/right sign.

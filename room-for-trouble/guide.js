@@ -2,6 +2,7 @@
 //
 // The one trick that makes free roam work is leaving a portal at home, so it gets taught where it helps:
 // first a block that's right in front of you, then the portal on the plaza, then everybody else.
+import { gates } from './stunts.js';
 import * as S from './sim.js';
 import { PLAZA, NETS, LIFT, homeCount } from './world.js';
 import { due } from './express.js';
@@ -15,6 +16,25 @@ export const homePortal = s => { const at = [0, 1].filter(i => s.portals[i] && o
 // can you shoot the plaza from where you're standing?
 const seesPlaza = s => [[0, .3, 4], [-6, .3, 10], [6, .3, 10]].some(c => { const d = S.sub(c, s.p.e), l = S.len(d); return !S.castWalls(s.p.e, S.mul(d, 1 / l), l - .6); });
 
+const tips = {
+  chain:'Throw a cone at the bags or other cones',
+  flower:'Link the floor under a flowerpot to a wall',
+  tow:'Plunger · Hold Stick to reel in 5 m',
+  luggage:'Throw items into the yellow frame at Returns',
+  passenger:'Give a goof a ride through a door',
+  secret:'Try the other side of the parked train'
+};
+function prompt(s) {
+  const c=s.out.club;
+  if (!c?.pin) return '';
+  const r=c.race;
+  if (r) return r.next ? 'Last train · '+r.next+'/'+(gates.length-1)+' · '+r.time.toFixed(1)+' s'
+    : 'Step into the gold ring to start · 3 min';
+  if (c.pin==='tow' && !s.plunger) return 'Pause → Your gear → Plunger';
+  if (c.pin==='luggage') return tips.luggage+' · '+s.out.returns%3+'/3';
+  return tips[c.pin];
+}
+
 export class Guide {
   constructor() { this.shown = {}; this.held = 0; this.look = 0; this.sees = false; this.had = false; this.fired = false; }
   // show a line for so many seconds, once
@@ -26,6 +46,8 @@ export class Guide {
     if (at >= 0) this.had = true; if (s.fly.length) this.fired = true;
     if (o.run) return `Hoop ${o.run.i + 1} of ${o.run.h.rings.length}`;
 
+    if (o.club?.pin && !h?.it?.lost && h?.name!=='kevin') return prompt(s);
+    if (h?.it?.cargo==='cone') return 'Throw it near loose things to set off a chain';
     if (s.rope) return 'Hold to reel in · Tap to let go';
     if (s.plunger && !h && !o.blitz) {
       const tip = this.once('plunger', 'Aim high · Tap Stick to swing or hold to reel', 7, dt);
@@ -74,6 +96,10 @@ export class Guide {
     if (n > 0 && at < 0 && !this.had && away < 26) { const t = this.once('leave', 'The rest are far off. Paint the ground here and leave that door behind', 14, dt); if (t) return t; }
     if (n === 0 && at < 0 && this.fired && s.time > 1) { const t = this.once('shot', 'Leave one door on the plaza. Then every block is one step from home', 7, dt); if (t) return t; }
 
+    if (o.club && !h && s.time>27 && away<40) {
+      const msg=this.once('club','Pause → Stunt Club · Race your ghost or try a dare',5,dt);
+      if (msg) return msg;
+    }
     // the first minute
     if (n === 0) {
       const t = s.time; if (t < 5.5) return 'Sixteen blocks got lost out here. Bring them home';

@@ -552,6 +552,7 @@ export function letGo(s, dir, power) {
   const b = s.held; if (!b) return false; b.held = false; s.held = null; wake(b);
   const hard = power > 4; b.v = add(s.on ? add(s.p.v, LV.pace(s)) : s.p.v, [dir[0] * power, dir[1] * power + (hard ? 1.6 : 0.5), dir[2] * power]);
   if (hard) b.w = add(b.w, mul(cross([0, 1, 0], dir), 5 + Math.random() * 4));
+  if (hard) LV.toss?.(s,b);
   s.events.push({ k: hard ? 'throw' : 'drop', who: b.name, b }); return true;
 }
 // the loose box nearest the middle of your view that you could pick up, straight or through a portal
@@ -832,7 +833,7 @@ function throughPortal(s, b, was) {
   const i = crossing(s, was, b.c); if (i < 0) return;
   const a = s.portals[i], k = s.portals[1 - i];
   b.q = qNorm(qMul(mapQuat(a, k), b.q)); b.v = mapDir(a, k, b.v); b.w = mapDir(a, k, b.w);
-  b.c = tidyExit(k, mapPoint(a, k, b.c), reach(b, k.u)); b.trips = (b.trips || 0) + 1; wake(b); s.events.push({ k: 'bodywarp', who: b.name, b, v: len(b.v) });
+  b.c = tidyExit(k, mapPoint(a, k, b.c), reach(b, k.u)); b.trips = (b.trips || 0) + 1; wake(b); LV.arrived?.(s,b); s.events.push({ k: 'bodywarp', who: b.name, b, v: len(b.v) });
   if (k.n[1] > 0.5 && b.v[1] < 4.8 && !b.held) { b.v[1] = 4.8; b.v[0] += (Math.random() - 0.5) * 2; b.v[2] += (Math.random() - 0.5) * 2; }
 }
 // a throw that is nearly on target gets steered into the opening

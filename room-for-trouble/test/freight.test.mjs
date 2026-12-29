@@ -38,6 +38,7 @@ for (let i=0;i<3;i++){
   advance(160);
 }
 assert.equal(events.filter(e=>e.k==='returned').length,3);
+assert(s.out.club.book.stamps.luggage);
 console.log('Three real throws, two returns and air mail passed');
 // two at once come out next to each other, one that stands beside the frame stays where it is
 const [one, two, three] = bags; for (const b of bags) b.home = b.home;
@@ -65,6 +66,7 @@ assert(!pot.trips);
 paint(1,[23,0,51]);
 advance(120);
 assert.equal(pot.trips,1);
+assert(s.out.club.book.stamps.flower);
 assert(pot.c[2]>55);
 console.log('Mounted clock dropped and floor pot traveled through the pair');
 for (let i=1;i<=3;i++) {

@@ -9,6 +9,15 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["the conductor discards another tab's stamps", "saves.js", "combineBooks(a.album,b.album)", "combineBooks(a.album)", "saves", "faster ghost"],
+  ["the conductor loses the race replay", "stunts.js", "if (record) c.book.best=", "if (false) c.book.best=", "stunts", "complete footrace"],
+  ["the conductor skips the cone wave", "stunts.js", "w.pending.push(other);", "", "stunts", "throw a cone"],
+  ["the conductor forgets the luggage switch", "stunts.js", "c.twist===0?3", "c.twist===0?1", "stunts", "weekly switch"],
+  ["the conductor hides the paint forever", "stunts.js", "near(s.p.e,hiddenStop,1.3)", "false", "stunts", "parked train"],
+  ["the conductor misses the goof", "stunts.js", "if (b.it?.who) stamp", "if (false) stamp", "locals", "door under his feet"],
+  ["the conductor ignores the plunger", "stunts.js", "r.from-d>=5", "r.from-d>=50", "rig", "reels to the wall"],
+  ["the conductor misses a flowerpot", "stunts.js", "if (b.it?.cargo==='pot') stamp", "if (false) stamp", "freight"],
+  ["the conductor sends mail by road", "stunts.js", "if (batches>c.sent)", "if (false)", "freight"],
   ["daily express forgets the faster run", "expressPass.js", "t<row[i]", "t>row[i]", "pass", "one punch"],
   ["daily express repeats its opener", "expressPass.js", "day * 3 % 5", "0", "pass", "three new"],
   ["plunger never reels in", "plunger.js", "r.length - 12*dt", "r.length", "rig", "reels to the wall"],

@@ -69,4 +69,14 @@ test('a softer voice on first play and one upgrade for old phones', () => {
   for (const voice of [0, .25, .95]) assert.equal(read({ voice }).voice, voice);
   assert.equal(read({ ...updated, voice: .85 }).voice, .85);
 });
+test('two tabs keep the faster ghost, the longest chain and both souvenirs',()=>{
+  const phone=good(), a=open(phone), b=open(phone);
+  const best={time:.05,path:[10,16,340,1]};
+  a.saved.world.album={best,chain:4,stamps:{lap:21000}};
+  b.saved.world.album={best:{...best,time:.08},chain:3,stamps:{secret:21001}};
+  a.save(); b.save();
+  const fresh=open(phone).saved;
+  has(fresh,'after a race');
+  assert.deepEqual(fresh.world.album,{best,chain:4,stamps:{lap:21000,secret:21001}});
+});
 end();

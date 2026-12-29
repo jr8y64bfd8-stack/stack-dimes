@@ -62,6 +62,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-29, Codex added Free roam Stunt Club on codex/room-for-trouble-audit2. Throw a cone at the red case, race your ghost twice and check the hidden paint survives reopening on iPhone. See docs/room-for-trouble-stunts.md. Private copy unchanged.
 - 2026-12-28, Codex added the animated title, train whistle gag and Daily Express with three unlockable gear colors on codex/room-for-trouble-audit2. Try the cream ticket, retry a stamped stop and check Your gear. See docs/room-for-trouble-daily.md. Private copy unchanged.
 - 2026-12-28, Codex added 74 loose props across 25 stops, ten airborne ray shots and a free roam Plunger on codex/room-for-trouble-audit2. Check Stick, hold to reel and tap to release on a phone. See docs/room-for-trouble-free-roam.md. Private copy unchanged.
 - 2026-12-28, Codex expanded free roam on codex/room-for-trouble-audit2. Try Follow the arrow from the pause menu, shoot behind the Bloom Depot clock, then throw it on the target. Check frame rate on iPhone with both doors open. Private copy unchanged.

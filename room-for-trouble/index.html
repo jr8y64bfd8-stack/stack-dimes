@@ -148,6 +148,7 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
 </style>
 <link rel="stylesheet" href="./fares.css">
 <link rel="stylesheet" href="./title.css">
+<link rel="stylesheet" href="./club.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="0 0 48 48"><path d="M24.2 5.2 29.9 16.8 43 19.1 32.5 27.8 35.2 41.9 24.2 33.7 12.4 39.6 15 28.6 4.2 17.1 18.5 17.1z"/></symbol></svg>
@@ -280,6 +281,24 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
     <div id="rewards"></div>
     <button class="big alt back" id="dailyBack">Back</button>
   </div>
+  <div id="club" class="card" hidden>
+    <header><h1>Stunt Club</h1><button id="clubBack">Back</button></header>
+    <div class="boards">
+      <div class="activities">
+        <button id="dareBtn"><small id="dareLabel"></small><b id="dareName"></b><span id="dareInfo"></span></button>
+        <button id="raceBtn"><small>Ghost race</small><b id="raceName"></b><span id="raceInfo"></span></button>
+        <button id="weekBtn" aria-pressed="false"><small id="weekLabel"></small><b id="weekName"></b><span id="weekInfo"></span></button>
+      </div>
+      <div class="album">
+        <h2>My stunts <span id="bookCount"></span></h2>
+        <div id="collection"></div>
+        <div class="assignment">
+          <span id="cardHint"></span><button id="cardGo">Try it</button>
+        </div>
+        <button id="cancelStunt" hidden>End activity</button>
+      </div>
+    </div>
+  </div>
   <div class="card two" id="menu" hidden>
     <div>
     <h1 id="mName" class="sub"></h1>
@@ -287,6 +306,7 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
     <p id="mGoal" class="goals" hidden></p>
     <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
     <div id="travel" hidden>
+      <button id="clubBtn">Stunt Club</button>
       <label for="route">Follow the arrow</label>
       <select id="route"><option value="">No destination</option></select>
       <small id="travelNote"></small>

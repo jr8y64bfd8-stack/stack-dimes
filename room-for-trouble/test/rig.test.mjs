@@ -21,7 +21,8 @@ test('plunger reels to the wall, then releases on a gear change',()=>{
   const r=s.rope;
   assert.equal(r.at[2],58);
   r.reel=true;
-  advance(s,60);
+  advance(s,75);
+  assert(s.out.club.book.stamps.tow);
   assert(s.p.e[2]>53 && s.p.e[1]>2);
   assert(s.rope);
   s.plunger=false;

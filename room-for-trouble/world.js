@@ -2,6 +2,7 @@
 // all hand placed. This file is where everything is and the rules out here. What it looks like is in land.js (the ground) and drift.js (the rest).
 // No drawing. Sizes are in meters: x is left to right, y is up, minus z is straight ahead from where you walk out.
 import { carve, inside, inSolid, castWalls, add, sub, mul, dot, len, norm, T } from './sim.js';
+import { arrived, club, stuntTick, toss } from './stunts.js';
 import { nursery, tend } from './bloom.js';
 import { freightYard, returns } from './freight.js';
 import { mendWorld } from './saves.js';
@@ -225,7 +226,7 @@ const NAMES = things.filter(t => t.lost).map(t => t.lost.name), IDS = FEATS.map(
 // walk out. stored: what's been done before. It can be damaged or from another version, so only names we know get a seat
 export function begin(s, stored) {
   const w = mendWorld(stored), home = w.home.filter(n => NAMES.includes(n)).slice(0, seats.length);
-  s.out = { returns: 0, cargo: s.bodies.filter(b => b.it?.cargo), feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, phone: 2, rang: false, rings: 0, calls: w.seen.length + w.pops.length + w.falls, was: [...s.p.e], falls: w.falls, ...fresh() };
+  s.out = { returns: 0, club:club(w.album), cargo: s.bodies.filter(b => b.it?.cargo), feats: new Set(w.feats.filter(id => IDS.includes(id))), pops: new Set(w.pops.filter(i => i < balloons.length)), best: { ...w.best }, seen: new Set(w.seen), zone: null, run: null, call: 0, bell: 0, chat: 4, phone: 2, rang: false, rings: 0, calls: w.seen.length + w.pops.length + w.falls, was: [...s.p.e], falls: w.falls, ...fresh() };
   for (const b of lostOnes(s)) { const n = home.indexOf(b.it.lost.name), at = w.moved[b.it.lost.name]; if (n < 0) { if (at && !inSolid(at) && castWalls(at, [0, -1, 0], 3)) { b.c = [...at]; b.good = [...at]; } continue; } b.homed = n + 1; b.off = b.nograb = true; b.c = [...seats[n]]; b.q = [...sit]; b.seat = [...b.c]; }
   if (w.plus) { const a = s.actors.find(a => a.kind === 'fake'); if (a) { a.mode = 'home'; a.b.homed = a.b.off = a.b.nograb = true; a.b.c = [...PLUS]; a.b.q = [...sit]; a.b.seat = [...PLUS]; } }
   for (const b of s.out.cargo) if (b.it.mount) b.pin = b.sleep = true;
@@ -236,7 +237,7 @@ const spots = s => {
   const out = {}, feet = s.p.safe && [s.p.safe[0], s.p.safe[1] - T.eye + .31, s.p.safe[2]];
   for (const b of lostOnes(s)) { if (b.homed || b.ride) continue; const at = b.held ? feet : b.sleep || b.touch ? b.c : b.good; if (at && len(sub(at, b.home)) > 2) out[b.it.lost.name] = at.map(v => Math.round(v * 100) / 100); } return out;
 };
-export const keep = s => ({ moved: spots(s), feats: [...s.out.feats], pops: [...s.out.pops], best: s.out.best, seen: [...s.out.seen], falls: s.out.falls, home: lostOnes(s).filter(b => b.homed || b.ride).sort((a, b) => (a.homed || a.ride.n) - (b.homed || b.ride.n)).map(b => b.it.lost.name), plus: s.actors.some(a => a.mode === 'home') });
+export const keep = s => ({ moved: spots(s), album:s.out.club.book, feats: [...s.out.feats], pops: [...s.out.pops], best: s.out.best, seen: [...s.out.seen], falls: s.out.falls, home: lostOnes(s).filter(b => b.homed || b.ride).sort((a, b) => (a.homed || a.ride.n) - (b.homed || b.ride.n)).map(b => b.it.lost.name), plus: s.actors.some(a => a.mode === 'home') });
 // everybody lights up. The four closest ones shout back
 export const call = s => { if (s.out.call > 0) return false; s.out.call = 7.5; s.events.push({ k: 'whistle' }); lostOnes(s).filter(b => !b.homed && !b.held && !b.ride).sort((a, b) => len(sub(a.c, s.p.e)) - len(sub(b.c, s.p.e))).slice(0, 4).forEach((b, i) => { b.shout = .5 + i * .45; }); return true; };
 
@@ -277,12 +278,12 @@ function tick(s, dt) {
   if (z && z.name !== o.zone && (p.ground || z.name === 'The Well')) { o.zone = z.name; const first = !o.seen.has(z.name); o.seen.add(z.name); s.events.push({ k: 'zone', name: z.name, first }); if (z.name === 'The Big Block' && p.e[1] > BIG.c[1] + .29 * BIG.S) { feat(s, 'head'); s.events.push({ k: 'say', who: 'big', mood: 'head' }); } }
   if (inside(p.e, CLUB)) feat(s, 'club'); if (len(p.v) > 35.4) feat(s, 'fast');
   if (s.falls > (o.f0 || 0)) { o.f0 = s.falls; if (++o.falls >= 5) feat(s, 'fall'); }
-  tend(s); returns(s, dt); play(s, dt); mingle(s, dt); // what goes on at the newer places, and what the locals are up to
+  tend(s); returns(s, dt); play(s, dt); mingle(s, dt); stuntTick(s, dt); // what goes on at the newer places, and what the locals are up to
   let naps = 0; for (const a of s.actors) if (a.kind === 'goat' && a.mode === 'out') naps++; if (naps >= 4) feat(s, 'herd'); if (!o.feats.has('glass') && crack.every(isOpen)) feat(s, 'glass');
 }
 
 export const WORLD = {
-  name: 'Outside', wide: true, solids, solid: nop, props, hot, pads: [], jelly, crack, glass, saws, things, zones, balloons, hoops, seats, signs, marks, skins, lit, rugs: [], tick, shot, pop, carry, pace: s => speedOf(s.on.i, s.time),
+  name: 'Outside', toss, arrived, wide: true, solids, solid: nop, props, hot, pads: [], jelly, crack, glass, saws, things, zones, balloons, hoops, seats, signs, marks, skins, lit, rugs: [], tick, shot, pop, carry, pace: s => speedOf(s.on.i, s.time),
   plaza: PLAZA, start: [0, 0, 32, 0], sky: 62, void: FLOOR, range: 330, top: TOP, faint: 16, back: [], look: { wall: 0x0b1022, floor: 0x7cc79a, ceiling: 0x7d74ad },
   // falling forever in the Well: time slows a little where you can see out
   peek: { min: [-83, -5, -41], max: [-77, 20, -35] }
