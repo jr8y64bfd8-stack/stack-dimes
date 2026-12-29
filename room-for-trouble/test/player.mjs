@@ -8,6 +8,7 @@
 // It isn't perfect on purpose: the view turns at a human speed, and taps land a few points off.
 import * as S from '../sim.js'; import { LEVELS } from '../levels.js'; import { Hands } from '../hands.js';
 import * as W from '../world.js';
+import { ride } from '../transit.js';
 
 export const FRAME = 1 / 60, TURN = 5.5; // radians a second, about as fast as a quick swipe
 export const roomNo = n => { const i = typeof n === 'number' ? n : LEVELS.findIndex(l => l.name === n); if (i < 0) throw new Error('no room called ' + n); return i; };
@@ -18,6 +19,7 @@ export class Stuck extends Error {}
 export class Player {
   constructor(room, { steer = true, saved, wobble = 4, touch = false, ray = false } = {}) { this.touch = touch; this.zap = ray; this.size = [396, 755]; this.wobble = wobble; // size: of the screen, in points
     this.seen = {}; this.told = []; this.watch = null; this.open(room, steer, saved); this.sign(); }
+  travel(name) { this.check(); this.need(ride(this.s,name),'no arrival at '+name); this.hands.start(this.s); this.sign(); return this; }
   open(room, steer, saved) { this.s = room === 'out' ? W.begin(S.newState(W.WORLD), saved) : S.newState(roomNo(room)); this.s.ray = this.zap; this.hands = new Hands(this.s, { steer, touch: this.touch }); }
   get p() { return this.s.p; } get won() { return this.s.won; } get at() { return this.s.p.e; } get feet() { return this.s.p.e[1] - this.s.p.h; }
   body(name) { return this.s.bodies.find(b => b.name === name || b.it?.lost?.name === name); }

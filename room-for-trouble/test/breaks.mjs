@@ -9,6 +9,11 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["express loses its activity hint", "transit.js", "arrivalTip:stop.tip", "arrivalTip:''", "transit", "early travel"],
+  ["express forgets the ride home", "guide.js", "away>45 && this.held>1.2", "away>450 && this.held>1.2", "transit", "Pip rides home"],
+  ["express leaves suitcases behind", "transit.js", "c:hand,net:", "net:", "transit", "stable platform"],
+  ["express forgets the race", "transit.js", "if (o.club.race) pin(s,null);", "", "transit", "train ride ends"],
+  ["express stands on a door", "transit.js", "!s.portals.some", "true || !s.portals.some", "transit", "two doors"],
   ["the conductor discards another tab's stamps", "saves.js", "combineBooks(a.album,b.album)", "combineBooks(a.album)", "saves", "faster ghost"],
   ["the conductor loses the race replay", "stunts.js", "if (record) c.book.best=", "if (false) c.book.best=", "stunts", "complete footrace"],
   ["the conductor skips the cone wave", "stunts.js", "w.pending.push(other);", "", "stunts", "throw a cone"],

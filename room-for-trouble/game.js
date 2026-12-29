@@ -1,3 +1,4 @@
+import { lines as railLines, ride as takeTrain } from './transit.js';
 import { markers } from './course.js';
 import { board } from './clubhouse.js';
 import { gates as raceGates, pin } from './stunts.js';
@@ -596,7 +597,7 @@ function reactOut(e) {
   if (e.k === 'whistle') snd.play('whistle'); if (e.k === 'here') say('block', 'here', true, e.b);
   if (e.k === 'hoop') { snd.play('hoop', e.n); burst(e.at, [0, 1, 0], [1, 0, 0], [0, 0, 1], 0xffd23f, 26); } if (e.k === 'hoopfail') snd.play('off'); if (e.k === 'course') { toasts.push([e.name, `${e.t.toFixed(1)} seconds`, 'course']); bank(); save(); }
   if (e.k === 'ring') snd.play('ring', e.v); if (e.k === 'bell') { snd.play('bell'); roam.ring(); } if (e.k === 'wrap') { snd.play('wrap'); $('fade').classList.add('blue'); shout = pick(SAY.you.fall); shoutT = 2.4; } if (e.k === 'bodywrap' && S.len(S.sub(e.b.c, s.p.e)) < 90) say(e.who, 'fell', true, e.b);
-  if (e.k === 'zone' && !(seenAt[e.name] > s.time - 100)) { seenAt[e.name] = s.time; if (s.time > .6) { $('rName').textContent = e.first ? 'You found' : 'Welcome back to'; $('rWhat').textContent = e.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); if (e.first) snd.play('place'); } }
+  if (e.k === 'zone' && !(s.out.arrivedAt > s.time - .25) && !(seenAt[e.name] > s.time - 100)) { seenAt[e.name] = s.time; if (s.time > .6) { $('rName').textContent = e.first ? 'You found' : 'Welcome back to'; $('rWhat').textContent = e.name; $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); if (e.first) snd.play('place'); } }
   if (e.k === 'confetti') { poof(e.at, [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff][Math.random() * 5 | 0], 14); if (Math.random() < .3) snd.play('pop', 1 + Math.random() * 10 | 0); }
   if (e.k === 'feat') { toasts.push([e.name, e.what, e.id === 'all' ? 'course' : 'feat']); bank(); save(); }
   // the locals. poof: what flies off them, in their own color
@@ -776,14 +777,14 @@ for (const [id, act] of [['ba', () => fire(0)], ['bb', () => fire(1)], ['jump', 
 for (const k of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) touch.addEventListener(k, e => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.target.matches?.('input,select')) return; if (e.code === 'Escape') return dressing ? dress(false) : tuning ? tune(false) : playing ? pause() : !$('rooms').hidden || !$('settings').hidden || !$('feats').hidden || !$('daily').hidden || !$('club').hidden ? show(base) : s.won || $('menu').hidden ? 0 : go();
+  if (e.target.matches?.('input,select')) return; if (e.code === 'Escape') return dressing ? dress(false) : tuning ? tune(false) : playing ? pause() : !$('rooms').hidden || !$('settings').hidden || !$('feats').hidden || !$('daily').hidden || !$('club').hidden || !$('rail').hidden ? show(base) : s.won || $('menu').hidden ? 0 : go();
   if (!playing || e.repeat) return; keys.add(e.code); wake();
   if (e.code === 'Space') { e.preventDefault(); inp.jump = true; } if (e.code === 'KeyE') S.grab(s); if (e.code === 'Digit1' || e.code === 'KeyQ') fire(0); if (e.code === 'Digit2' || e.code === 'KeyR') fire(1);
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); handsOff(); });
 
 // ---------- screens ----------
-const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats', 'daily', 'club'], hudEl = document.querySelector('.hud');
+const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats', 'daily', 'club', 'rail'], hudEl = document.querySelector('.hud');
 const show = id => {
   if (id) { snd.hush(); if (id !== 'win') resetSpeech(); } $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
   if (id) aimDoor.visible = false; document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
@@ -805,9 +806,47 @@ const route = $('route');
 for (const name of Object.keys(routes)) route.add(new Option(name, name));
 function travelNote() {
   $('travelNote').textContent = route.value === 'Bloom Depot' ? 'Past Returns. Drop pots on the glowing target.' :
-    route.value ? 'Across a gap? Link two doors to cross.' : 'Choose a place to see its direction and distance.';
+    route.value ? 'Follow the arrow or take Fast travel.' : 'Choose a place to see its direction and distance.';
 }
 route.onchange = () => { if (s.out) pin(s,null); travelNote(); };
+function setupRail() {
+  const hint=$('railHint');
+  $('transitBtn').onclick=()=>{
+    const racing=s.out.club.race || s.out.run;
+    hint.textContent=racing ? 'Taking a train ends your current race.' :
+      s.held ? 'Tap a stop. Your passenger rides free.' : 'Tap a stop to travel instantly.';
+    show('rail');
+  };
+  $('railBack').onclick=()=>show('menu');
+  for(const [i,[label,color,stops]] of railLines.entries()){
+    const section=document.createElement('section');
+    section.style.setProperty('--rail',color);
+    section.innerHTML='<h2><i>'+(i+1)+'</i>'+label+'</h2>';
+    for(const [name,activity] of stops){
+      const b=document.createElement('button');
+      b.dataset.stop=name;
+      b.innerHTML=name+'<small>'+activity+'</small>';
+      b.onclick=()=>{
+        if(!takeTrain(s,name)){
+          hint.textContent='Platform blocked. Try another stop.';
+          return;
+        }
+        route.value='';
+        hands.start(s);
+        bank(); save(); go();
+        $('rName').textContent='Island Express';
+        $('rWhat').textContent=name;
+        $('title').classList.remove('go');
+        void $('title').offsetWidth;
+        $('title').classList.add('go');
+        snd.play('ring',.6);
+      };
+      section.append(b);
+    }
+    $('lines').append(section);
+  }
+}
+setupRail();
 $('clubBtn').onclick=()=>{
   board(s,id=>{
     route.value=({flower:'Bloom Depot',luggage:'Baggage Returns',passenger:'Playground',chain:'Train'})[id] || '';
