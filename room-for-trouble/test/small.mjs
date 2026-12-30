@@ -15,7 +15,12 @@ for (const [w, h] of [[375, 548], [396, 700], [740, 320], [844, 390]]) {
   // the card at the end
   await p.evaluate(() => { const t = __roomTest; t.load(5); t.go(); t.hands.calm = true; const g = t.S.LV.goal; t.s.door = 1; t.s.p.e = [(g.min[0] + g.max[0]) / 2, g.min[1] + 1.6, (g.min[2] + g.max[2]) / 2]; t.s.time = 33; t.s.shots = 5; }); await step(12); await p.waitForFunction(() => !document.getElementById('win').hidden, null, { timeout: 9000 }); await card('the end of a stop', wide ? 0 : 40);
   if (wide) { // turning the phone with the map open
-    await click('replay'); await click('menuBtn'); await click('roomsBtn'); await p.setViewportSize({ width: h, height: w }); await p.waitForTimeout(150); const n = await p.evaluate(() => { const t = [...document.querySelectorAll('.tile')], y = t[0].getBoundingClientRect().top; return t.filter(o => Math.abs(o.getBoundingClientRect().top - y) < 2).length; }); ok(`${who}: turn the phone, and the map turns with it`, n === 5, String(n)); }
+    await click('replay'); await click('menuBtn'); await click('roomsBtn'); await p.evaluate(async () => {
+      window.portraitMapReady = (await import('./test/pagefixtures.mjs')).portraitMapReady;
+    });
+    await p.setViewportSize({ width: h, height: w });
+    await p.waitForFunction(() => window.portraitMapReady(window));
+    const n = await p.evaluate(() => { const t = [...document.querySelectorAll('.tile')], y = t[0].getBoundingClientRect().top; return t.filter(o => Math.abs(o.getBoundingClientRect().top - y) < 2).length; }); ok(`${who}: turn the phone, and the map turns with it`, n === 5, String(n)); }
   ok(who + ': no errors', !errs.length, errs.slice(0, 3).join(' | ')); await b.close();
 }
 console.log(bad ? bad + ' failed' : 'all good'); done();

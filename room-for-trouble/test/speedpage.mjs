@@ -18,6 +18,19 @@ await p.click('#fps'); await p.click('#speedGo'); await p.waitForFunction(() => 
   Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await st(() => { delete document.hidden; }); await settle(); const z = await look(); ok('leaving in the middle of it puts everything back, too', !(await st(() => !!__roomTest.trial())) && same(z, new2) && await st(() => !document.getElementById('menu').hidden && document.getElementById('speed').hidden), text(z) + ' ' + text(new2));
 // at a stop: once through the five stops of that line
 await st(() => { const t = __roomTest; t.load(1); t.go(); for (let i = 0; i < 30; i++) t.tick(1 / 60); t.draw(); }); await settle(); const at = await st(() => [__roomTest.S.LV.name, __roomTest.saved.last]); await p.click('#fps'); ok('at a stop it says what it will do there', /five stops/.test(await p.textContent('#speedT'))); await st(() => __roomTest.speed(.3)); await p.click('#speedGo'); await p.waitForFunction(() => __roomTest.trial(), null, { timeout: 20000 });
-const seen = new Set(); now = 9000; for (let i = 0; i < 900; i++) { const r = await st(n => { const t = __roomTest; if (!t.trial()) return null; for (let k = 0; k < 4 && t.trial(); k++) t.trial().step(n + k * 45); return t.S.LV.name; }, now); now += 180; if (!r) break; seen.add(r); } const five = await st(() => [...document.querySelectorAll('#speedL tr')].map(r => [...r.children].map(c => c.textContent)));
+await st(async () => { window.tourStep = (await import('./test/pagefixtures.mjs')).tourStep; });
+const seen = new Set(); now = 9000;
+for (let i = 0; i < 900; i++) {
+  const r = await st(n => {
+    const t = __roomTest;
+    if (!t.trial()) return null;
+    for (let k = 0; k < 4 && t.trial(); k++) n = window.tourStep(t, n);
+    return { name: t.S.LV.name, now: n };
+  }, now);
+  if (!r) break;
+  now = r.now;
+  seen.add(r.name);
+}
+const five = await st(() => [...document.querySelectorAll('#speedL tr')].map(r => [...r.children].map(c => c.textContent)));
 ok('it goes through all five', ['Mind the gap', 'Look up', 'Fall fast', 'Heavy lifting', 'Boing'].every(n => seen.has(n)), [...seen].join(', ')); ok('a row for each, with how long it took to build', five.length === 8 && five.slice(2, 7).every(r => r.length === 7 && +r[1] > 0 && +r[6] > 0), five.slice(2, 4).map(r => r.join(' ')).join(' | ')); await p.screenshot({ path: 'shots/speed-stops.png' }); ok('and you are back where you were', JSON.stringify(await st(() => [__roomTest.S.LV.name, __roomTest.saved.last])) === JSON.stringify(at), at.join(', '));
 ok('no errors', !errs.length, errs.slice(0, 3).join(' | ')); console.log(bad ? bad + ' failed' : 'all good'); await b.close(); done();

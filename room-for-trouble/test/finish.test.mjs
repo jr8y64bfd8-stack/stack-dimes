@@ -26,7 +26,7 @@ for(const event of ['interrupt','ended','clock']){
     });
   } finally {globalThis.setTimeout=timer;speech.stop()}
 }
-import {wallDoor,worldText} from './pagefixtures.mjs';
+import {wallDoor,worldText,tourStep,portraitMapReady} from './pagefixtures.mjs';
 import * as S from '../sim.js';
 test('wall fixture has a rotation',()=>{
   for(const n of [[0,0,-1],[-1,0,0]]) assert(S.len(S.sub(S.qRot(wallDoor(S,[0,0,0],n).q,[0,0,1]),n))<.001);
@@ -36,5 +36,24 @@ test('speed snapshot recognizes only an empty extra album',()=>{
   assert.equal(worldText(before),worldText(after));
   after.album.chain=4;
   assert.notEqual(worldText(before),worldText(after));
+});
+test('tour clock includes load but ignores drawing cost',()=>{
+  let elapsed=0;
+  const t={s:{},trial:()=>({step(){elapsed+=5000; t.s={};}})};
+  const now=tourStep(t,1000,()=>elapsed);
+  assert.equal(now,6045);
+  t.trial=()=>({step(){elapsed+=500;}});
+  assert.equal(tourStep(t,now,()=>elapsed),6090);
+});
+test('portrait check waits for the map to reflow',()=>{
+  let columns='9';
+  const view={innerWidth:390,innerHeight:844,document:{
+    querySelector:()=>({style:{getPropertyValue:()=>columns}})
+  }};
+  assert(!portraitMapReady(view));
+  columns='5';
+  assert(portraitMapReady(view));
+  view.innerWidth=900;
+  assert(!portraitMapReady(view));
 });
 end();

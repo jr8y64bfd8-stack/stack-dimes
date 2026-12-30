@@ -9,6 +9,8 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["tour clock forgets room construction", "test/pagefixtures.mjs", "now + 45 + load", "now + 45", "finish", "tour clock"],
+  ["rotation test reads stale landscape tiles", "test/pagefixtures.mjs", "view.document.querySelector('.tiles')?.style.getPropertyValue('--per') === '5'", "true", "finish", "portrait check"],
   ["suitcases miss the train", "places.js", "b.it?.cargo==='case' && s.rope?.body!==b", "false", "toys", "express at Track 2"],
   ["the conductor holds luggage forever", "places.js", "s.time<ticket.after", "true", "toys", "northbound luggage"],
   ["first playable frame has to draw six reflections", "station.js", "first = true; wait = 0; render();", "first = true; wait = 0;", "station", "wet floor captures"],

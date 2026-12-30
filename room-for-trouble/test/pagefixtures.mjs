@@ -8,3 +8,17 @@ export function worldText(world) {
     !v || typeof v!=='object' || Array.isArray(v) ? v :
       Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])));
 }
+
+// A new stop is loaded synchronously. The benchmark subtracts this interval,
+// so our synthetic frame clock must include it exactly once.
+export function tourStep(t, now, clock = () => performance.now()) {
+  const before = t.s, start = clock();
+  t.trial().step(now);
+  const load = before === t.s ? 0 : clock() - start;
+  return now + 45 + load;
+}
+
+export function portraitMapReady(view) {
+  return view.innerWidth < view.innerHeight &&
+    view.document.querySelector('.tiles')?.style.getPropertyValue('--per') === '5';
+}
