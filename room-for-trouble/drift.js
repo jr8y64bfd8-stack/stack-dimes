@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import * as S from './sim.js';
 import { RATIO } from './paint.js';
+import { docks } from './crossings.js';
+import { crossings } from './crossingArt.js';
 import { outside } from './art.js';
 import { gum } from './fixtures.js';
 import { Shop, bake, written, frame, IRON, BLACK, ZINC, YELLOW, GREEN, DEEP, RUST, TUBE, AMBER } from './station.js';
@@ -96,7 +98,9 @@ const BUILD = {
   // grass, where it wasn't planned
   weeds({ big: b, small: s }, { at: [x0, y, z0], x1, z1, n }) {
     const R = dice(3 + Math.abs(x0 * 13 + z0 * 7 | 0) % 900), P = [], C = [], col = new THREE.Color(), dry = [0x5c6a34, 0x74783c, 0x47562c, 0x8f8448, 0x687a3a]; for (let i = 0; i < n; i++) {
-      const x = R(x0, x1), z = R(z0, z1); if (S.near([x, y, z]).some(o => x > o.min[0] - .15 && x < o.max[0] + .15 && z > o.min[2] - .15 && z < o.max[2] + .15 && o.max[1] > y + .02 && o.min[1] < y + 1) || WORLD.marks.some(m => S.inside([x, y, z], m, .12)) || !S.inSolid([x, y - .05, z])) continue; const big = R() < .16 ? 1.7 : 1, many = 4 + (R(4) | 0), c = dry[R(5) | 0];
+      const x = R(x0, x1), z = R(z0, z1);
+      if (docks.some(({a})=>y===a[1] && Math.abs(x-a[0])<2.2 && Math.abs(z-a[2])<2.2)) continue;
+      if (S.near([x, y, z]).some(o => x > o.min[0] - .15 && x < o.max[0] + .15 && z > o.min[2] - .15 && z < o.max[2] + .15 && o.max[1] > y + .02 && o.min[1] < y + 1) || WORLD.marks.some(m => S.inside([x, y, z], m, .12)) || !S.inSolid([x, y - .05, z])) continue; const big = R() < .16 ? 1.7 : 1, many = 4 + (R(4) | 0), c = dry[R(5) | 0];
       for (let j = 0; j < many; j++) { const a = R(6.3), l = R(.05, .16) * big, h = R(.14, .34) * big, w = R(.016, .03) * big, bx = x + Math.cos(a) * l * .5, bz = z + Math.sin(a) * l * .5, dx = -Math.sin(a) * w, dz = Math.cos(a) * w, tx = bx + Math.cos(a) * l, tz = bz + Math.sin(a) * l; P.push(bx - dx, y, bz - dz, bx + dx, y, bz + dz, tx, y + h, tz, bx + dx, y, bz + dz, bx - dx, y, bz - dz, tx, y + h, tz); for (const f of [.55, .55, 1.25, .55, .55, 1.25]) { col.setHex(c).multiplyScalar(f); C.push(col.r, col.g, col.b); } }
       if (R() < .07) { const h = R(.2, .4), k = [0xf4ead0, 0xe8b83a, 0xd86a8a][R(3) | 0]; for (let q = 0; q < 3; q++) { const a = q * 2.1, r = .05; P.push(x, y + h, z, x + Math.cos(a) * r, y + h + .03, z + Math.sin(a) * r, x + Math.cos(a + 1.4) * r, y + h + .03, z + Math.sin(a + 1.4) * r, x, y + h, z, x + Math.cos(a + 1.4) * r, y + h + .03, z + Math.sin(a + 1.4) * r, x + Math.cos(a) * r, y + h + .03, z + Math.sin(a) * r); for (let v = 0; v < 6; v++) { col.setHex(k); C.push(col.r, col.g, col.b); } } }
     }
@@ -237,4 +241,4 @@ function street(b, s) {
 }
 
 export function build(to, p) { const f = BUILD[p.kind] || FAIR[p.kind]; if (!f) throw new Error('nobody knows how to build a ' + p.kind); f(to, p); }
-export function drift(to, W) { street(to.wall, to.small); plain(to.big, W); boards(to.big, to.small, W); for (const p of W.props) build(to, p); }
+export function drift(to, W) { crossings(to); street(to.wall, to.small); plain(to.big, W); boards(to.big, to.small, W); for (const p of W.props) build(to, p); }

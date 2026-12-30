@@ -1,5 +1,26 @@
 # Free roam
 
+## Ride between islands
+
+From the starting point, turn right and go around the end of the parked train. Follow the turquoise arrows toward **Lower Deck**. Walk in the direction the arrows point to board. You can let go of the stick once you start moving.
+
+Try a lap with a suitcase. Zip down to Lower Deck, swing to Deep End, walk around the pool and take the catapult to the Twins. Go around the towers to the next zip line. At Goat Rock, the orange catapult takes you home to Goat Field.
+
+Every crossing goes both ways.
+
+| Ride | Connections |
+| --- | --- |
+| Turquoise zip line | Train ↔ Lower Deck • Twins ↔ Goat Rock • Greenhouse ↔ Car Wash |
+| Yellow rope swing | Lower Deck ↔ Deep End • Car Wash ↔ Well |
+| Orange catapult | Deep End ↔ Twins • Goat Rock ↔ Goat Field • Tiny’s Place ↔ Greenhouse • Well ↔ Home |
+| Pink double spring | Goat Rock ↔ Tiny’s Place • Escalator ↔ Court |
+| Blue air lift | Lower Deck ↔ Track 2 • Greenhouse ↔ Home above the arches • Greenhouse ↔ Big Block view |
+| Suspension bridge | Gum Garden ↔ Court |
+
+**Jump** lets you bail out of a swing, zip line or air lift. Try jumping at the bottom of the long swing for a running start in midair. On a spring, give the first little bounce a moment. The second one gets you across.
+
+Run `node test/crossings.test.mjs` for the round trip, each direction, luggage, early release and arrival checks.
+
 ## Island Express
 
 Open **Pause → Fast travel** anywhere outside, even in midair. Tap one of the 20 stops to arrive on foot, facing the activity. Every stop is open from the start. Back returns to pause without moving you.
@@ -15,7 +36,7 @@ Run `node test/transit.test.mjs` for landings, passengers and race rules. Run `n
 
 ## Bloom Depot
 
-Pause outside and choose **Bloom Depot** under **Follow the arrow**. Resume and walk right from the train toward Baggage Returns. The marker turns toward the striped garden wall as you reach the platform. Other islands may require linked doors. The arrow shows a bearing, not a walking route across empty space. Select **No destination** to turn it off. Carrying a lost block or the escalator mechanic temporarily overrides a selected destination.
+Pause outside and choose **Bloom Depot** under **Follow the arrow**. Resume and walk right from the train toward Baggage Returns. The marker turns toward the striped garden wall as you reach the platform. The arrow points directly at your destination. Use the rides or linked doors to cross gaps. Select **No destination** to turn it off. Carrying a lost block or the escalator mechanic temporarily overrides a selected destination.
 
 - Paint under a flowerpot and put the second door on a wall. The pot falls through. There are also loose pots outside the greenhouse.
 - Paint behind a clock or the hanging pot. A single shot releases it. Try the clock beside the returns counter too.

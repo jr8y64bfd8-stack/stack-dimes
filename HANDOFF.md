@@ -62,6 +62,7 @@ Script tags use `?v=9` to bust the phone's cache. Bump the number on every push 
 
 Claude and ChatGPT both work in this repo, one at a time. Before you start, pull the latest and read this log. When you finish, add one dated line at the top: who, what changed, what the owner needs to test. Update the matching `docs/` file too.
 
+- 2026-12-30, Codex added 15 two-way crossings to Free roam on `codex/room-for-trouble-toys`. Start right of the parked train at the turquoise zip line. See `docs/room-for-trouble-free-roam.md` for the routes. All 33 crossing checks passed on both seeds, plus Linux WebKit. Check swing release, landings and frame rate on iPhone. The private play copy is unchanged.
 - 2026-12-30, Codex on `codex/room-for-trouble-toys` finished fixes 1–6, Plunger yanks, reactive props, cone chains, stop dressing and train luggage. Goat rides deferred. All 25 solved with and without props. Full suite status and phone checks in [the toys report](docs/audits/2026-12-29-codex-toys.md). Private phone copy unchanged. Check music startup and sustained frame rate on device.
 - 2026-12-29, Codex added Island Express on codex/room-for-trouble-audit2. Try Pause → Fast travel on iPhone with a block in hand, then return to Home with a floor door open. See docs/room-for-trouble-free-roam.md. Private copy unchanged.
 - 2026-12-29, Codex added Free roam Stunt Club on codex/room-for-trouble-audit2. Throw a cone at the red case, race your ghost twice and check the hidden paint survives reopening on iPhone. See docs/room-for-trouble-stunts.md. Private copy unchanged.

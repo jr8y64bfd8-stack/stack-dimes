@@ -46,6 +46,11 @@ export class Guide {
     if (at >= 0) this.had = true; if (s.fly.length) this.fired = true;
     if (o.run) return `Hoop ${o.run.i + 1} of ${o.run.h.rings.length}`;
 
+    if (s.crossing) {
+      const {d,launch}=s.crossing;
+      return d.kind+' → '+d.to+(launch?'':' · Jump to let go');
+    }
+    if (o.dock && !o.blitz) return o.dock.kind+' → '+o.dock.to+' · Walk along the arrows';
     if (o.club?.pin && !h?.it?.lost && h?.name!=='kevin') return prompt(s);
     if (h?.it?.cargo==='cone') return 'Throw it near loose things to set off a chain';
     if (s.rope?.yank) return 'Incoming!';
@@ -91,7 +96,10 @@ export class Guide {
     if (!s.ray && s.p.ground && (n > 0 ? s.time > 25 : s.time > 80)) { const t = this.once('gear', 'The ray gun can do more than doors out here. It is in Your gear', 8, dt); if (t) return t; }
 
     if (!h && s.p.ground && away>40 && o.arrivedAt===undefined) {
-      const tip=this.once('trainMap','Pause → Fast travel · Pick any island',6,dt);
+      const [x,,z]=s.p.e;
+      if (x>=-78 && x<=-39 && Math.abs(z-13.9)<2.5)
+        return 'Suspension bridge → '+(Math.sin(s.p.yaw)>0?'Court':'Gum Garden');
+      const tip=this.once('islandRides','Follow the striped ramps to ride between islands',6,dt);
       if (tip) return tip;
     }
 

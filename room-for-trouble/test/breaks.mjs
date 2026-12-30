@@ -9,6 +9,14 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["route sign blocks the return with Pip", "world.js", "sign(6.1,0,23.8,-.62", "sign(4.9,0,25.4,-.54", "guide", "carrying somebody far"],
+  ["route sign blocks the walk to Kevin", "world.js", "sign(-41, 0, 15.2, .9", "sign(-41, 0, 9, .9", "places", "carry Kevin to his escalator"],
+  ["goat headbutts the spring landing", "actors.js", "s.time<s.out.goatsWait", "false", "crossings", "13 double spring"],
+  ["walk off the zip line", "crossings.js", "wx*d.dx+wz*d.dz<1.2", "true", "crossings", "zip line from home"],
+  ["no early release", "crossings.js", "inp.jump && r.t>.1", "false", "crossings", "leave a swing"],
+  ["no planks", "crossings.js", "no(x-.375,y-.28", "if(false) no(x-.375,y-.28", "crossings", "walk across"],
+  ["a flat rope swing", "crossings.js", "y=arc.y-5", "y=5+(b[1]-a[1])*u-5", "crossings", "swing from lower"],
+  ["catapult misses the shore", "crossings.js", "vy=Math.sqrt(2*g*(peak-a[1]))", "vy=1", "crossings", "catapult from deep"],
   ["tour clock forgets room construction", "test/pagefixtures.mjs", "now + 45 + load", "now + 45", "finish", "tour clock"],
   ["rotation test reads stale landscape tiles", "test/pagefixtures.mjs", "view.document.querySelector('.tiles')?.style.getPropertyValue('--per') === '5'", "true", "finish", "portrait check"],
   ["suitcases miss the train", "places.js", "b.it?.cargo==='case' && s.rope?.body!==b", "false", "toys", "express at Track 2"],

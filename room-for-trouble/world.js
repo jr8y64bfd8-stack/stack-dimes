@@ -6,6 +6,7 @@ import { arrived, club, stuntTick, toss } from './stunts.js';
 import { nursery, tend } from './bloom.js';
 import { freightYard, returns } from './freight.js';
 import { mendWorld } from './saves.js';
+import { platforms, cross } from './crossings.js';
 import { carry, speedOf } from './express.js';
 import { play, fresh, settle, duckShot } from './places.js';
 import { mingle, pokes, settle as movein } from './locals.js';
@@ -204,6 +205,8 @@ sign(8.5, 0, 25.1, -.7, 'FREE HUGS|BRING BANDAGES', 1.1); sign(5.7, 0, 28.8, -.5
 freightYard({ box, sign, things, zones, pave, lamp });
 nursery({box, put, lamp, sign, zones, things, pave});
 put('returns', 37.8, 0, 36.5);
+platforms(no);
+sign(6.1,0,23.8,-.62,'ZIP LINE  →|PAST THE TRAIN',1.5);
 const TOP = 36; // as fast as anybody goes out here
 // ---------- hoops: fly through every one without touching down ----------
 // from: where you leave the wall. v: how you're moving. The hoops sit on the path that makes
@@ -283,7 +286,7 @@ function tick(s, dt) {
 }
 
 export const WORLD = {
-  name: 'Outside', toss, arrived, wide: true, solids, solid: nop, props, hot, pads: [], jelly, crack, glass, saws, things, zones, balloons, hoops, seats, signs, marks, skins, lit, rugs: [], tick, shot, pop, carry, pace: s => speedOf(s.on.i, s.time),
+  name: 'Outside', cross, toss, arrived, wide: true, solids, solid: nop, props, hot, pads: [], jelly, crack, glass, saws, things, zones, balloons, hoops, seats, signs, marks, skins, lit, rugs: [], tick, shot, pop, carry, pace: s => speedOf(s.on.i, s.time),
   plaza: PLAZA, start: [0, 0, 32, 0], sky: 62, void: FLOOR, range: 330, top: TOP, faint: 16, back: [], look: { wall: 0x0b1022, floor: 0x7cc79a, ceiling: 0x7d74ad },
   // falling forever in the Well: time slows a little where you can see out
   peek: { min: [-83, -5, -41], max: [-77, 20, -35] }

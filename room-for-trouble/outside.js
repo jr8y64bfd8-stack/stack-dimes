@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import * as S from './sim.js';
 import { part, grp, bit, mir, dye, Pool } from './parts.js';
 import { RING, BIG, BELL, lostOnes, homeCount } from './world.js';
+import { rider } from './crossingArt.js';
 import { makeJudges, makeBoards } from './folk.js';
 
 const PARTY = [0xff6f61, 0xffd23f, 0xff7fb1, 0x55d6c2, 0xa98bff, 0xffa04d, 0x7fc8ff];
 export function makeOutside(W, st, talk = () => 0) {
   const g = new THREE.Group(), glow = new Pool(st(new THREE.MeshBasicMaterial()), 420), lights = new THREE.Group(); glow.mesh.castShadow = glow.mesh.receiveShadow = false; glow.mesh.frustumCulled = false;
 
+  const grip = rider(g);
   const air = W.balloons.map((c, i) => { const k = PARTY[i % PARTY.length], m = bit(g, [[0, 0, 0, 1.02, .84, 1.02, k], [0, 0, 0, .8, 1.16, .8, k], [0, .02, 0, .84, .84, .84, k], [-.3, .28, .3, .2, .24, .2, 0xffffff], [0, -.66, 0, .18, .16, .18, k], [0, -1.35, 0, .035, 1.3, .035, 0xfff3dc]], ...c); m.at = c; return m; });
 
   // hoops: four bars each. The next one to fly through is gold
@@ -37,6 +39,7 @@ export function makeOutside(W, st, talk = () => 0) {
   return {
     g, lights, glow, beams, home, ring() { ding = 0; },
     live(dt, s, t) {
+      grip(s);
       const o = s.out, e = s.p.e; ding += dt; blink -= dt; if (blink < 0) blink = 2.5 + Math.random() * 4;
       air.forEach((m, i) => { m.visible = !o.pops.has(i); if (m.visible) { m.position.set(m.at[0] + Math.sin(t * .5 + i * 1.7) * .18, m.at[1] + Math.sin(t * .9 + i * 2.3) * .22, m.at[2]); m.rotation.set(Math.sin(t * .7 + i) * .07, i, Math.sin(t * .8 + i * 3) * .07); } });
       for (const m of rings) { const run = o.run?.h === m.h ? o.run : null, next = run ? run.i === m.i : m.i === 0, done = run && m.i < run.i; dye(m, done ? 0x9be36a : next ? 0xffd23f : o.feats.has(m.h === W.hoops[0] ? 'jump' : 'well') ? 0x8fd8c4 : 0x9fb8ff); const k = 1 + (next ? Math.sin(t * 6) * .05 + .03 : 0); m.scale.set(k, k, next ? 1.5 : 1); }

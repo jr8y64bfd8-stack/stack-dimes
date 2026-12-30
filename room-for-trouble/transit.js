@@ -65,8 +65,8 @@ export function ride(s,name) {
   const {eye,hand,yaw,pitch}=place;
   if(local) letGo(s,[0,0,0],0);
   if (o.club.race) pin(s,null);
-  Object.assign(o,{arrivedAt:s.time,arrivalName:name,arrivalTip:local ? local+" got off at the first stop. Before departure." : stop.tip,zone:null,run:null,feet:null,was:[...eye],climb:null,lap:0});
-  Object.assign(s,{rope:null,on:null,deck:null,into:-1,flying:false,tripAt:null,kicks:T.kicks});
+  Object.assign(o,{dock:null,ridingUntil:0,arrivedAt:s.time,arrivalName:name,arrivalTip:local ? local+" got off at the first stop. Before departure." : stop.tip,zone:null,run:null,feet:null,was:[...eye],climb:null,lap:0});
+  Object.assign(s,{crossing:null,rope:null,on:null,deck:null,into:-1,flying:false,tripAt:null,kicks:T.kicks});
   Object.assign(s.p,{e:eye,safe:[...eye],v:[0,0,0],h:T.eye,yaw,pitch,tilt:[0,0,0,1],
     ground:true,air:0,bonk:0,light:false,own:true,from:eye[1],flip:null,calm:0,splat:0});
   if (s.held) Object.assign(s.held,{c:hand,net:[...hand],v:[0,0,0],w:[0,0,0],far:0});

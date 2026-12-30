@@ -2,6 +2,7 @@
 //
 // ART_OF[name](ink) gives a list of pictures: [how wide, how tall, how to draw it]. They go on a sheet of their own that gets painted when you walk in.
 // Keep the words short. You read these while falling.
+import { docks } from './crossings.js';
 import { BRUSH } from './paint.js'; import { POSTERS } from './posters.js';
 const { R, dot, round, words, tag, enamel, poster, worn, flaps, px, old, goat, cat, face, scratches, dirt, spray, soft, reseed, rnd, MARKER, TRANSIT, BLOCK, TIP, HOT } = BRUSH;
 
@@ -178,6 +179,10 @@ export const SHOPS = [shop('NEWS', 'yesterday\'s. every day', '#b0342a', '#fff6d
 const LOST_STOPS = [['UP', [38, 74, 60]], ['ALSO UP', [36, 62, 104]], ['NOT THIS', [116, 40, 30]], ['ELSEWHERE', [120, 86, 28]], ['GOAT ST', [78, 50, 108]], ['CLOSED', [38, 74, 60]], ['THE GOOD ONE', [36, 62, 104]], ['NEARLY', [120, 86, 28]]];
 const small = (k, [w, h, f]) => [Math.round(w * k), Math.round(h * k), g => { g.save(); g.scale(k, k); f(g, w, h); g.restore(); }]; // the same picture, for something you only see from farther away
 export const outside = signs => ({
+  ...Object.fromEntries(docks.map(({to})=>['via'+to,[208,46,(g,w,h)=>{
+    R(g,'#203143',0,0,w,h);
+    words(g,to.toUpperCase(),w/2,h*.53,32,TRANSIT,{fill:'#fff2c9',max:w-8});
+  }]])),
   ...Object.fromEntries([...'TROUBLE'].filter((c, i, a) => a.indexOf(c) === i).map(c => ['n' + c, [200, 230, neon(c, 214, '255,84,44')]])), ...Object.fromEntries(SHOPS.map((s, i) => ['shop' + i, s])),
   tinys: [560, 190, neon("TINY'S", 170, '255,70,190', MARKER, 520)], nono: [200, 120, neon('NO.', 96, '70,220,255', TRANSIT, 180)],
   mural: [300, 1260, (g, w, h) => { reseed(71); R(g, '#c9b98a', 0, 0, w, h); R(g, '#2c4f7c', 14, 14, w - 28, 330); words(g, 'TRY\nFALLING', w / 2, 128, 84, BLOCK, { fill: '#f3eeda', max: w - 56, gap: 1 }); words(g, 'it does most of\nthe work', w / 2, 272, 34, MARKER, { fill: '#ffd23f', max: w - 50, gap: 1 }); [[150, 470, 2.2, 0], [128, 660, 2.4, .7], [176, 850, 2.6, 2.2]].forEach(([x, y, k, a]) => { g.save(); g.translate(x, y); g.rotate(a); you(g, 0, 10, k, '#1f2c44'); g.restore(); }); g.strokeStyle = 'rgba(31,44,68,.6)'; g.lineWidth = 7; for (const x of [60, 238]) for (let y = 400; y < 960; y += 70) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 38); g.stroke(); } R(g, '#8a2a1c', 14, 990, w - 28, 256); words(g, 'FREE', w / 2, 1075, 96, BLOCK, { fill: '#f3eeda', max: w - 60 }); words(g, 'landing not\nincluded', w / 2, 1180, 40, MARKER, { fill: '#ffd23f', max: w - 60, gap: .95 });
@@ -211,5 +216,5 @@ export const outside = signs => ({
   forge: [300, 170, note('KEVIN WAS\n(NEARLY) HERE', '', { size: 46, seed: 14 })],
   ...POSTERS,
   // the signs with a rule or a secret on them. world.js knows the words
-  ...Object.fromEntries(signs.map((s, i) => { const [a, b] = s.text.split('|'); return ['s' + i, [392, 104, (g, w, h) => { round(g, '#e8e2cc', 0, 0, w, h, 11); round(g, '#1f4a3c', 5, 5, w - 10, h - 10, 8); words(g, a, w / 2, h * (b ? .35 : .53), b ? 44 : 57, TRANSIT, { fill: '#f3ecd6', max: w - 34 }); if (b) words(g, b, w / 2, h * .74, 34, TRANSIT, { fill: '#ffc93a', max: w - 34 }); dirt(g, w, h, { cells: 5, seed: 3 + i, lo: .55, hi: .95, c: [20, 20, 14], a: .45 }); }]]; }))
+  ...Object.fromEntries(signs.map((s, i) => { const [a, b] = s.text.split('|'); return ['s' + i, small(.9, [392, 104, (g, w, h) => { round(g, '#e8e2cc', 0, 0, w, h, 11); round(g, '#1f4a3c', 5, 5, w - 10, h - 10, 8); words(g, a, w / 2, h * (b ? .35 : .53), b ? 44 : 57, TRANSIT, { fill: '#f3ecd6', max: w - 34 }); if (b) words(g, b, w / 2, h * .74, 34, TRANSIT, { fill: '#ffc93a', max: w - 34 }); dirt(g, w, h, { cells: 5, seed: 3 + i, lo: .55, hi: .95, c: [20, 20, 14], a: .45 }); }])]; }))
 });

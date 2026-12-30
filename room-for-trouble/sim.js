@@ -651,6 +651,7 @@ function stepPlayer(s, inp, dt) {
   if (inp.jump && (p.ground || p.air < 0.1) && p.v[1] < 1) { p.light = !!(LV.wide && s.floaty); p.from = p.e[1]; p.v[1] = p.light ? T.float.jump : T.jump; p.ground = false; p.air = 1; s.jumps++; s.events.push({ k: 'jump', light: p.light }); }
   if (p.light && p.v[1] < 0 && p.e[1] < p.from - T.float.below) p.light = false; p.v[1] -= pull(p) * dt;
   if (s.rope) pullLine(s, dt);
+  if (LV.cross) LV.cross(s, inp, dt, wx, wz, T.gravity);
   const sp = len(p.v), cap = LV.top || T.maxSpeed; if (sp > cap) p.v = mul(p.v, cap / sp);
   s.top = Math.max(s.top, Math.min(sp, cap)); if (p.ground) s.ride = null; // (ride: the gum that threw you)
   const mid = [p.e[0], p.e[1] + (T.head - p.h) / 2, p.e[2]], half = [T.radius, (p.h + T.head) / 2, T.radius]; if (crash(s, mid, half, p.v, dt, 'you')) { p.v = mul(p.v, 0.88); list = solidsHere(s); } if (LV.bangs.length && ram(s, mid, half, p.v, dt, 'you')) { p.v = mul(p.v, 0.8); list = solidsHere(s); }
