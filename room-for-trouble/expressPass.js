@@ -16,7 +16,8 @@ export function lineup(day) {
 
 // Keep just the latest runs and the dates of completed tickets. Merge both
 // copies by fastest split so another tab cannot erase a punch or a prize.
-export function combinePasses(...copies) {
+export const combinePasses = (...copies) => collect(serviceDay(),copies);
+function collect(active,copies) {
   const runs = {}, dates = new Set();
   const valid = day => /^\d{1,6}$/.test(day);
   for (const pass of copies) {
@@ -33,7 +34,11 @@ export function combinePasses(...copies) {
       if (row.every(Boolean)) dates.add(+day);
     }
   }
-  for (const d of Object.keys(runs).slice(0,-7)) delete runs[d];
+  // A clock correction must never evict the ticket in hand. Keep earned dates separately.
+  const now=serviceDay();
+  const rank=d=>d===active ? Infinity : d>now ? -d : d;
+  const ordered=Object.keys(runs).map(Number).sort((a,b)=>rank(b)-rank(a));
+  for (const d of ordered.slice(7)) delete runs[d];
   return {runs, dates:[...dates].sort((a,b)=>a-b)};
 }
 
@@ -49,7 +54,7 @@ export function punch(saved, day, stop, seconds) {
   if (i<0 || !Number.isFinite(seconds) || seconds<=0) return;
   const row = [0,0,0], old = earned(saved);
   row[i] = seconds;
-  saved.express = combinePasses(saved.express, {runs:{[day]:row}});
+  saved.express = collect(day,[saved.express, {runs:{[day]:row}}]);
   return { ...ticketFor(saved,day), previous:before.times[i],
     prize:earned(saved)>old && prizes.find(p=>p.tickets===earned(saved)) };
 }

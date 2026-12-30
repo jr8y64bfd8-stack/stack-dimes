@@ -55,4 +55,23 @@ test('a torn save restores the paint, the gear choice and the campaign stop',()=
   assert.equal(b.saved.last,1);
   assert.equal(ticketFor(b.saved,day+1).count,0);
 });
+import { combineBooks, daily } from '../clubBook.js';
+test('future tickets cannot evict the active punch or erase paint',()=>{
+  const now=serviceDay(), runs={};
+  for(let i=1;i<=9;i++) runs[now+i]=[1,2,3];
+  const s={express:{runs,dates:[]}};
+  const a=ticketFor(s,now).stops[0];
+  punch(s,now,a,7);
+  assert.equal(combinePasses(s.express,{runs}).runs[now]?.[0],7);
+  assert.equal(earned(s),9);
+  assert.equal(Object.keys(s.express.runs).length,7);
+  const old=now-25;
+  punch(s,old,ticketFor(s,old).stops[0],4);
+  assert.equal(s.express.runs[old]?.[0],4);
+});
+test('a future stamp cannot hide today in either save order',()=>{
+  const now=serviceDay(), id=daily(now);
+  const first={stamps:{[id]:now}}, later={stamps:{[id]:now+6}};
+  for(const pair of [[first,later],[later,first]]) assert.equal(combineBooks(...pair).stamps[id],now);
+});
 end();

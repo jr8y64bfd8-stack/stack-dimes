@@ -1,3 +1,4 @@
+import { serviceDay } from './expressPass.js';
 // Only keep a personal best. Four integers per sample, tenths of a metre
 // and the number of doors crossed so a ghost never flies across a warp.
 export const PERIOD = .1, LIMIT = 180;
@@ -26,13 +27,15 @@ function validLap(lap) {
     lap.path.every(n=>Number.isInteger(n) && Math.abs(n)<100000);
 }
 export function combineBooks(...books) {
+  const now=serviceDay();
+  const rank=d=>d>now ? -d : d;
   const out = { stamps:{}, chain:0, best:null };
   for (const book of books) {
     if (!book) continue;
     if (Number.isInteger(book.chain) && book.chain<=100) out.chain=Math.max(out.chain,book.chain);
     for (const id of Object.keys(cards)) {
       const day=book.stamps?.[id];
-      if (Number.isInteger(day) && day>0 && day<1000000) out.stamps[id]=Math.max(day,out.stamps[id]||0);
+      if (Number.isInteger(day) && day>0 && day<1000000 && (!out.stamps[id] || rank(day)>rank(out.stamps[id]))) out.stamps[id]=day;
     }
     if (validLap(book.best) && (!out.best || book.best.time<out.best.time)) out.best=book.best;
   }
