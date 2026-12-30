@@ -106,4 +106,27 @@ test('carry a suitcase down the zip line and stay put at the other end',()=>{
   assert(g.s.held===luggage && luggage.held);
   assert(!g.s.crossing && g.p.ground && Math.hypot(g.at[0]+2,g.at[2]-58)<1);
 });
+function withCase(i) {
+  const g=play(), luggage=g.s.out.cargo.find(b=>b.it.cargo==='case');
+  const [station,...walk]=paths[i];
+  g.take(luggage).travel(station);
+  approach(g,docks[i],walk);
+  assert(g.s.held===luggage && luggage.held);
+  return {g,luggage};
+}
+for(const i of [2,20]) test('keep a suitcase on the '+docks[i].kind+' to '+docks[i].to,()=>{
+  const {g,luggage}=withCase(i);
+  const [x,,z]=docks[i].b;
+  g.watch=()=>assert(g.s.held===luggage && luggage.held,'dropped mid-ride at '+f1(g.at));
+  assert(g.until(()=>!g.s.crossing && g.p.ground,6));
+  g.wait(.5);
+  assert(Math.hypot(g.at[0]-x,g.at[2]-z)<1);
+});
+test('throw the suitcase off the air lift and keep riding',()=>{
+  const {g,luggage}=withCase(2);
+  g.wait(1).press(0);
+  assert(g.s.crossing && !g.s.held && !luggage.held && g.seen.throw);
+  assert(g.until(()=>!g.s.crossing && g.p.ground,5));
+  assert(!g.s.held && g.feet>18);
+});
 end();

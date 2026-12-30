@@ -775,7 +775,11 @@ function stepBodies(s, dt) {
       const a = s.portals[i], b = s.portals[1 - i]; if (len(sub(p.e, a.c)) > 3) continue;
       const m = mapPoint(a, b, near), e = len(sub(m, held.c)); if (e < d - 0.05) { d = e; to = m; goal = qMul(mapQuat(a, b), face); }
     }
-    held.v = mul(sub(to, held.c), 16); const sp = len(held.v), cap = 14 + len(p.v); if (sp > cap) held.v = mul(held.v, cap / sp);
+    held.v = mul(sub(to, held.c), 16);
+    // The hand target already moved by one step. Match the ride's remaining
+    // velocity so a fast crossing cannot stretch the grip into an automatic drop.
+    if (s.crossing) held.v = add(held.v, mul(p.v, 1 - 16 * dt));
+    const sp = len(held.v), cap = 14 + len(p.v); if (sp > cap) held.v = mul(held.v, cap / sp);
     let t = qMul(goal, qConj(held.q)); if (t[3] < 0) t = t.map(x => -x); held.w = mul([t[0], t[1], t[2]], 22); held.sleep = false;
     held.far = d > 1.5 ? held.far + dt : 0; // you fell through a portal and your hands went with you: bring along what they held
     if (held.far > 0.06 && s.time - (s.tripAt ?? -9) < 0.8) { const r = [reach(held, [1, 0, 0]), reach(held, [0, 1, 0]), reach(held, [0, 0, 1])], here = [...wallsFor(s, near, true), ...extras(s, 0.98, near).map(k => k.deep || k)]; for (const k of [1, 0.6]) { const at = add(p.e, mul(sub(near, p.e), k)); if (![-1, 0, 1].some(x => [-1, 0, 1].some(y => [-1, 0, 1].some(z => inSolid([at[0] + x * r[0], at[1] + y * r[1], at[2] + z * r[2]], here))))) { held.c = at; held.v = [...p.v]; held.far = 0; break; } } }
