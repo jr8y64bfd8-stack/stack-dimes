@@ -144,7 +144,7 @@ export function stuntTick(s,dt) {
   const batches=Math.floor(s.out.returns/3);
   if (batches>c.sent) { c.sent=batches; stamp(s,'luggage'); }
   const r=s.rope;
-  if (r?.reel) {
+  if (r?.reel && !r.yank) {
     const d=Math.hypot(r.at[0]-s.p.e[0],r.at[1]-s.p.e[1],r.at[2]-s.p.e[2]);
     r.from ??= d;
     if (r.from-d>=5 && !r.scored) { r.scored=true; stamp(s,'tow'); }

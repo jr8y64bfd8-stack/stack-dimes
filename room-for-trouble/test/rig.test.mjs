@@ -142,4 +142,22 @@ test('a wall brush keeps the clock in hand',()=>{
   advance(s,3);
   assert(!b.off && s.held===b && !S.inSolid(b.c));
 });
+for(const who of ['case','nub','clock']) test('yank '+who+' to the player',()=>{
+  const s=yard();
+  const b=s.bodies.find(b=>b.it?.cargo===who || b.name===who);
+  if(who!=='clock'){ b.c=[24,1,55]; b.v=[0,0,0]; }
+  const eye=[...s.p.e];
+  assert(latch(s,S.norm(S.sub(b.c,eye))) && s.rope.body===b);
+  advance(s,92);
+  assert(!b.pin && S.len(S.sub(b.c,eye))<2.8,who+' at '+b.c);
+  assert(!s.rope && S.len(S.sub(s.p.e,eye))<.2);
+  if(who==='nub') assert(s.events.some(e=>e.k==='yank' && e.b===b));
+});
+test('a heavy upright passenger can tow you',()=>{
+  const s=yard(), b=s.bodies.find(b=>b.name==='tiny');
+  b.c=[24,.85,55];b.v=[0,0,0];
+  assert(latch(s,S.norm(S.sub(b.c,s.p.e))));
+  s.rope.reel=true; advance(s,26);
+  assert(s.p.e[2]>49.5);
+});
 end();

@@ -9,6 +9,8 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["yank leaves light targets", "plunger.js", "body.m<4", "body.m<0", "rig", "yank case"],
+  ["heavy targets come loose", "plunger.js", "body.m<4", "body.m<10", "rig", "heavy upright"],
   ["hang uses a door without rotation", "test/pagefixtures.mjs", "q:S.viewQuat", "missing:S.viewQuat", "finish", "wall fixture"],
   ["speed test mistakes an empty book for progress", "test/pagefixtures.mjs", "album:{stamps:{},chain:0,best:null},", "", "finish", "speed snapshot"],
   ["last words replay", "speech.js", "if (ac.currentTime>=at+(clip.end ?? buffer.duration))", "if(false)", "finish", "interrupt"],
@@ -24,7 +26,7 @@ const BREAKS = [
   ["laundry wall", "transit.js", "-.35,.64", "0,.35", "transit", "first view"],
   ["arrival sign", "transit.js", "title.classList.remove('go');", "", "transit", "arrival clears"],
   ["stale bubbles", "transit.js", "bubbles.splice(0)", "[]", "transit", "arrival clears"],
-  ["thrown luggage becomes a rocket", "plunger.js", "if (b && !b.pin && !b.upright)", "if (false)", "rig", "thrown case"],
+  ["thrown luggage becomes a rocket", "plunger.js", "if (r.yank) {", "if (false) {", "rig", "thrown case"],
   ["daily route ignores progress", "expressPass.js", "played.length===25", "true", "pass", "daily route"],
   ["daily route moves after a punch", "expressPass.js", "routes[day]=route;", "", "pass", "daily route"],
   ["future rows evict the active punch", "expressPass.js", "rank(b)-rank(a)", "b-a", "pass", "future tickets"],

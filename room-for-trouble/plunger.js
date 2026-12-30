@@ -1,6 +1,7 @@
 // A taut line only resists outward speed. Tangential momentum survives release.
 import { LV, T, add, sub, mul, dot, len, look, forward, rayBox, openPair, inRect } from './sim.js';
 
+import { wake } from './bodies.js';
 const hole = (s, at) => openPair(s) && s.portals.some(p =>
   Math.abs(dot(sub(at,p.c),p.n)) < .02 && inRect(p,at));
 
@@ -22,6 +23,14 @@ export function latch(s, d = forward(s)) {
   if (!body && hole(s,at)) return false;
   s.rope = { at, normal, body, offset:body && sub(at,body.c), length:distance, reel:false,
     trips:s.trips, falls:s.falls, bodyTrips:body?.trips, box:!body && hit.box };
+  if(body && body.m<4) {
+    body.pin=false;
+    wake(body);
+    s.rope.yank=true;
+    s.rope.release=s.time+2.5;
+    body.w=[3,0,-5];
+    s.events.push({k:'yank',who:body.name,b:body});
+  }
   return true;
 }
 
@@ -30,13 +39,27 @@ export function pullLine(s, dt) {
   if (!s.plunger || s.held || s.out?.run || s.trips !== r.trips || s.falls !== r.falls ||
       b?.off || b?.trips !== r.bodyTrips || r.box?.gone || (!b && hole(s,r.at))) { s.rope = null; return; }
   // A loose object must never become a moving anchor for its thrower.
-  if (b && !b.pin && !b.upright) { s.rope=null; return; }
+  if (b && !r.yank && !b.upright) { s.rope=null; return; }
   if (b) r.at = add(b.c,r.offset);
   const delta = sub(r.at,p.e), distance = len(delta);
   if (distance < .5 || distance > r.length + 4) { s.rope = null; return; }
   const n = mul(delta,1/distance);
   // Cut the line before it can pull through a solid corner.
   if (look(s,p.e,n,distance-.25)) { s.rope = null; return; }
+  if (r.yank) {
+    const to=sub(p.e,b.c);
+    to[1]-=.42;
+    const left=len(to);
+    if(left<1.9 || s.time>=r.release) {
+      b.v=mul(b.v,.12);
+      s.rope=null;
+      return;
+    }
+    wake(b);
+    b.v=mul(to,Math.min(19, (left-1.45)*10)/left);
+    b.v[1]+=Math.min(3,left*.3);
+    return;
+  }
   if (r.reel) r.length = Math.max(1.35,r.length - 12*dt);
   const stretch = distance - r.length;
   if (stretch < -.02) return;

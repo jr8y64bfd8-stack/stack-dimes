@@ -547,6 +547,10 @@ const notices={
   secret:'Signal lime unlocked in Your gear!'
 };
 function reactOut(e) {
+  if(e.k==='yank'){
+    snd.play('throw');
+    if(e.b.it?.who || e.b.it?.lost || e.who==='kevin') say(e.who,'thrown',true,e.b);
+  }
   if (e.k==='kickup') {
     poof(e.at, e.n%3 ? 0xffdf67 : 0xff6587, 16);
     snd.play('hoop',Math.min(5,e.n));
