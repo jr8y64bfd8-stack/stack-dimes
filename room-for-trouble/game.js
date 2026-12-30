@@ -1,4 +1,4 @@
-import { lines as railLines, ride as takeTrain } from './transit.js';
+import { clearPlatform, lines as railLines, ride as takeTrain } from './transit.js';
 import { markers } from './course.js';
 import { board } from './clubhouse.js';
 import { gates as raceGates, pin } from './stunts.js';
@@ -835,11 +835,7 @@ function setupRail() {
         route.value='';
         hands.start(s);
         bank(); save(); go();
-        $('rName').textContent='Island Express';
-        $('rWhat').textContent=name;
-        $('title').classList.remove('go');
-        void $('title').offsetWidth;
-        $('title').classList.add('go');
+        clearPlatform($('title'),bubbles,quiet,talkT);
         snd.play('ring',.6);
       };
       section.append(b);

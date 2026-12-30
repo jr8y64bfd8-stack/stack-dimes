@@ -25,7 +25,7 @@ test('a stable platform at every station with a case in hand',()=>{
 });
 test('early travel replaces the introduction with the stop activity',()=>{
   const g=play().travel('Deep End').wait(.4);
-  assert.equal(new Guide().line(g.s,g.hands,1/60),'Try a high dive');
+  assert.equal(new Guide().line(g.s,g.hands,1/60),'Deep End · Try a high dive');
 });
 test('Pip and Kevin get off before a train ride',()=>{
   for (const name of ['Pip','kevin']) {
@@ -64,5 +64,30 @@ test('no train ride inside a puzzle or to an unknown station',()=>{
   assert(!ride(g.s,'missing'));
   const stop=new Player(0);
   assert(!ride(stop.s,'Home'));
+});
+test('goats wait until the platform is clear',()=>{
+  for(const name of ['Goat Field','Goat Rock']){
+    const g=play().travel(name).wait(4);
+    assert(!g.seen.butt && !g.seen.bleat,name);
+  }
+});
+import { castWalls, forward } from '../sim.js';
+test('the first view looks down the platform and up at the laundry',()=>{
+  const g=play();
+  for(const name of ['Goat Rock','Track 2','Car Wash']){
+    g.travel(name);
+    assert(!castWalls(g.at,forward(g.s),8),name);
+    if(name==='Car Wash') assert(g.p.pitch>.5);
+    if(name==='Track 2') assert(g.p.yaw<-2.6);
+  }
+});
+import { clearPlatform } from '../transit.js';
+test('arrival clears the old sign and speech bubbles',()=>{
+  const classes=new Set(['go']), quiet={goat:3},talk={goat:4};
+  let removed=0;
+  const bubbles=[{el:{remove(){removed++}}}];
+  clearPlatform({classList:{remove:k=>classes.delete(k)}},bubbles,quiet,talk);
+  assert(!classes.has('go'));
+  assert(!bubbles.length && removed===1 && !quiet.goat && !talk.goat);
 });
 end();

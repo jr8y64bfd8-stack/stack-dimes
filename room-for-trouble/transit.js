@@ -20,14 +20,14 @@ export const lines = [
   ]],
   ['Heights', '#ffa6cc', [
     ['Needle','Fly through rings', -19,46,-31, 3.14,-.2],
-    ['Goat Rock','Climb the hill', 70,6,-19, -1.57,.25],
+    ['Goat Rock','Climb the hill', 70,6,-19, -.13,.08],
     ['Twins','Scale the towers', 110,-8,62, 0,.35],
-    ['Car Wash','Climb the laundry', -85,3,-108, 0,.35],
+    ['Car Wash','Climb the laundry', -85,3,-104, -.35,.64],
     ['Big Block view','Aim for the giant', -27,34,-170, -.54,.52]
   ]],
   ['Detours', '#91d7ff', [
     ['Lower Deck','Find the old train', -8,-14,63, 3.14],
-    ['Track 2','Ride the roof', 1,19,100, -2.1],
+    ['Track 2','Ride the roof', 16,19,105, -3.08],
     ['Greenhouse','Break the glass', -18,10,-110, 0],
     ["Tiny's Place",'Get past the guard', 65,14.05,-72, 0],
     ['Well','Dive into the void', -80,-4,-29, 0,-.28]
@@ -65,10 +65,17 @@ export function ride(s,name) {
   const {eye,hand,yaw,pitch}=place;
   if(local) letGo(s,[0,0,0],0);
   if (o.club.race) pin(s,null);
-  Object.assign(o,{arrivedAt:s.time,arrivalTip:local ? local+" got off at the first stop. Before departure." : stop.tip,zone:null,run:null,feet:null,was:[...eye],climb:null,lap:0});
+  Object.assign(o,{arrivedAt:s.time,arrivalName:name,arrivalTip:local ? local+" got off at the first stop. Before departure." : stop.tip,zone:null,run:null,feet:null,was:[...eye],climb:null,lap:0});
   Object.assign(s,{rope:null,on:null,deck:null,into:-1,flying:false,tripAt:null,kicks:T.kicks});
   Object.assign(s.p,{e:eye,safe:[...eye],v:[0,0,0],h:T.eye,yaw,pitch,tilt:[0,0,0,1],
     ground:true,air:0,bonk:0,light:false,own:true,from:eye[1],flip:null,calm:0,splat:0});
   if (s.held) Object.assign(s.held,{c:hand,net:[...hand],v:[0,0,0],w:[0,0,0],far:0});
   return true;
+}
+
+export function clearPlatform(title,bubbles,quiet,talk) {
+  title.classList.remove('go');
+  for(const b of bubbles.splice(0)) b.el.remove();
+  for(const name in quiet) delete quiet[name];
+  for(const name in talk) talk[name]=0;
 }

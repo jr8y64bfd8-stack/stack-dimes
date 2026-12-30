@@ -49,7 +49,7 @@ export class Guide {
     if (o.club?.pin && !h?.it?.lost && h?.name!=='kevin') return prompt(s);
     if (h?.it?.cargo==='cone') return 'Throw it near loose things to set off a chain';
     if (s.rope) return 'Hold to reel in · Tap to let go';
-    if (!h && !o.blitz && s.time-o.arrivedAt<5) return o.arrivalTip;
+    if (!h && !o.blitz && s.time-o.arrivedAt<5) return o.arrivalName+' · '+o.arrivalTip;
     if (s.plunger && !h && !o.blitz) {
       const tip = this.once('plunger', 'Aim high · Tap Stick to swing or hold to reel', 7, dt);
       if (tip) return tip;
