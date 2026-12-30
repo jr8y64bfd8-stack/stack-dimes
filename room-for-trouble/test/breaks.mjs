@@ -9,6 +9,8 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["all neighbours get the same cone kick", "stunts.js", "near(b.c,other.c,reach)", "near(b.c,other.c,5.2)", "stunts", "direct case hit"],
+  ["a direct hit has no target", "bodies.js", "vn < -2.2 && c.b", "false", "stunts", "direct case hit"],
   ["pot stays whole", "toys.js", "e.v>8", "e.v>60", "toys", "pot bursts"],
   ["late clock", "toys.js", "s.time+2.6", "s.time+26", "toys", "one alarm"],
   ["constant tuning", "toys.js", "const warp=(b.trips||0)!==t.trips", "const warp=false", "toys", "radio bends"],

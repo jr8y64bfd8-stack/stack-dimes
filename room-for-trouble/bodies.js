@@ -116,6 +116,10 @@ export function moveBodies(bodies, n, walls, s, dt, events) {
     c.kn = weight(c, m); c.k1 = weight(c, t); c.k2 = weight(c, u); c.jn = 0; c.j1 = 0; c.j2 = 0;
     c.mu = Math.min(c.a.grip ?? GRIP, c.b ? c.b.grip ?? GRIP : GRIP); if (c.jelly && vn < -1.5 && c.a.hush <= 0) { events.push({ k: 'boing', v: -vn, box: c.jelly, who: c.a.name, b: c.a }); c.a.hush = .12; }
     c.goal = Math.max(vn < -1.2 ? -vn * (c.jelly ? .9 : c.soft ? 0 : BOUNCE) : 0, Math.min(3, Math.max(0, c.d - SLOP) * .2 / dt));
+    if (vn < -2.2 && c.b) {
+      if (c.a.it?.cargo==='cone') c.a.struck=c.b;
+      if (c.b.it?.cargo==='cone') c.b.struck=c.a;
+    }
     if (vn < -2.2) { thud(c.a, vn, events); thud(c.b, vn, events); }
   }
   for (let it = 0; it < 8; it++) for (let i = 0; i < many; i++) {

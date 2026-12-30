@@ -47,6 +47,7 @@ export function toss(s,b) {
   const c=s.out.club, cone=b.it.cargo==='cone';
   if (!cone && c.twist===null) return;
   if (!cone && c.twist===1) b.v[1]+=9;
+  if (cone) b.struck=null;
   c.throws.set(b,{cone,after:s.time+.05,expires:s.time+8,bounces:c.twist===0?3:c.twist===2?1:0});
 }
 
@@ -56,7 +57,7 @@ function landings(s,c) {
     if (s.time<f.after || !b.touch) continue;
     if (f.cone) {
       f.cone=false;
-      c.waves.push({queued:new Set([b]), pending:[b], count:0, next:s.time});
+      c.waves.push({queued:new Set([b]), pending:[b], origin:[...b.c], direct:b.struck, count:0, next:s.time});
       c.throws.delete(b);
       continue;
     }
@@ -77,13 +78,17 @@ function beat(s,c,w) {
   const b=w.pending.shift();
   if (!b.held && !b.off && !b.pin && !b.waiting) {
     const n=++w.count;
+    // A direct hit gives the wave a second centre. Only cones relay far.
+    const reach=n===1 ? (w.direct ? 5 : 3.65) : b===w.direct ? 4.5 : b.it.cargo==='cone' ? 3.25 : 1.6;
     for (const other of s.out.cargo) {
-      if (other.held || other.off || other.pin || w.queued.has(other) || !near(b.c,other.c,5.2)) continue;
+      if (other.held || other.off || other.pin || w.queued.has(other) || other.waiting || (!(n===1 && other===w.direct) && !near(b.c,other.c,reach))) continue;
       w.queued.add(other);
       w.pending.push(other);
     }
     wake(b);
-    b.v=[n%2 ? 1.4 : -1.4,n%3===0 ? 13 : 6, n%2 ? -1 : 1];
+    const dx=b.c[0]-w.origin[0], dz=b.c[2]-w.origin[2];
+    const kick=b===w.direct ? 14 : n===3 ? 11 : Math.max(4,9-Math.hypot(dx,dz));
+    b.v=[dx*.8,kick,dz*.8];
     b.w=[3,5,n%3===0 ? 13 : -4];
     s.events.push({k:'kickup',at:[...b.c],n});
     if (n===3) stamp(s,'chain');

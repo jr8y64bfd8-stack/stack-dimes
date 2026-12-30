@@ -74,4 +74,17 @@ test('the weekly switch changes throws only when enabled',()=>{
   assert.equal(new Set(Array.from({length:6},(_,i)=>daily(i))).size,6);
   assert.equal(weekly(4),weekly(10));
 });
+test('a direct case hit carries farther than empty platform',()=>{
+  const counts=[];
+  for(const [x,z] of [[4,28],[2,25],[-1.3,29.9],[-7,24]]){
+    const g=play(), b=g.s.out.cargo.find(b=>b.home[0]===.7);
+    g.take(b).look([x,0,z]).wait(.3);
+    assert.equal(g.press(0),'throw');
+    g.wait(2.8);
+    if(x===-1.3) assert.equal(b.struck?.it?.cargo,'case');
+    counts.push(g.seen.kickup);
+  }
+  assert(counts[0]===1 && counts[2]>=3 && new Set(counts).size>=3,counts.join());
+  return counts.join(', ');
+});
 end();
