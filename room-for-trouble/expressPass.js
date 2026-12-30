@@ -18,7 +18,7 @@ export function lineup(day) {
 // copies by fastest split so another tab cannot erase a punch or a prize.
 export const combinePasses = (...copies) => collect(serviceDay(),copies);
 function collect(active,copies) {
-  const runs = {}, dates = new Set();
+  const runs = {}, routes={}, dates = new Set();
   const valid = day => /^\d{1,6}$/.test(day);
   for (const pass of copies) {
     if (Array.isArray(pass?.dates)) for (const d of pass.dates) {
@@ -26,6 +26,12 @@ function collect(active,copies) {
     }
     for (const [day, times] of Object.entries(pass?.runs || {})) {
       if (!valid(day) || !Array.isArray(times)) continue;
+      const route=pass.routes?.[day];
+      if (Array.isArray(route) && route.length===3 && new Set(route).size===3 &&
+          route.every(n=>Number.isInteger(n) && n>=0 && n<25)) {
+        if (routes[day] && routes[day].some((n,i)=>route[i]!==n)) continue;
+        routes[day]=route;
+      }
       const row = runs[day] ||= [0,0,0];
       for (let i=0; i<3; i++) {
         const t = times[i];
@@ -38,23 +44,30 @@ function collect(active,copies) {
   const now=serviceDay();
   const rank=d=>d===active ? Infinity : d>now ? -d : d;
   const ordered=Object.keys(runs).map(Number).sort((a,b)=>rank(b)-rank(a));
-  for (const d of ordered.slice(7)) delete runs[d];
-  return {runs, dates:[...dates].sort((a,b)=>a-b)};
+  for (const d of ordered.slice(7)) { delete runs[d]; delete routes[d]; }
+  return {runs, ...(Object.keys(routes).length && {routes}), dates:[...dates].sort((a,b)=>a-b)};
 }
 
 export const earned = saved => saved.express?.dates.length || 0;
-export function ticketFor(saved, day) {
+function available(saved,day,names) {
+  const played=names.flatMap((name,n)=>saved.best?.[name] || n===saved.last ? [n] : []);
+  if (played.length===25) return lineup(day);
+  const pool=played.length<3 ? [0,1,2,3,4] : played;
+  return [0,1,2].map(i=>pool[(day+i)%pool.length]);
+}
+
+export function ticketFor(saved, day, names=[]) {
   const times = saved.express?.runs[day] || [0,0,0];
-  return { stops:lineup(day), times, count:times.filter(Boolean).length,
+  return { stops:saved.express?.routes?.[day] ?? available(saved,day,names), times, count:times.filter(Boolean).length,
     total:times.reduce((a,b)=>a+b,0) };
 }
 
-export function punch(saved, day, stop, seconds) {
-  const before = ticketFor(saved,day), i = before.stops.indexOf(stop);
+export function punch(saved, day, stop, seconds, names) {
+  const before = ticketFor(saved,day,names), i = before.stops.indexOf(stop);
   if (i<0 || !Number.isFinite(seconds) || seconds<=0) return;
   const row = [0,0,0], old = earned(saved);
   row[i] = seconds;
-  saved.express = collect(day,[saved.express, {runs:{[day]:row}}]);
+  saved.express = collect(day,[saved.express, {runs:{[day]:row},routes:{[day]:before.stops}}]);
   return { ...ticketFor(saved,day), previous:before.times[i],
     prize:earned(saved)>old && prizes.find(p=>p.tickets===earned(saved)) };
 }

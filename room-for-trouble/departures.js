@@ -8,7 +8,7 @@ export function departures(names, saved, ride, whistle) {
   let day, honks = 0;
   function refresh() {
     day = serviceDay();
-    const ticket = ticketFor(saved,day);
+    const ticket = ticketFor(saved,day,names);
     el('boarding').textContent = 'Stop ' + (saved.last + 1) + ' · ' + names[saved.last];
     el('tallyStars').textContent = '★ ' + total(names,saved) + ' / ' + names.length*3;
     el('dailyInfo').textContent = ticket.count===3 ? 'Best total · ' + seconds(ticket.total)

@@ -898,9 +898,9 @@ function bankWin() {
   const nm = LEVELS[room].name;
   bestT = saved.best[nm] ?? 0;
   run = [s.time, s.shots];
+  if (expressDay!==null) split = punch(saved,expressDay,room,s.time,NAMES);
   had = bankRun(nm, saved, ...run);
   if (expressDay===null) saved.last = Math.min(LEVELS.length - 1, room + 1);
-  else split = punch(saved,expressDay,room,s.time);
   save();
 }
 const open = () => LEVELS.map((l, i) => i).filter(i => !saved.best[LEVELS[i].name]); // rooms you haven't finished

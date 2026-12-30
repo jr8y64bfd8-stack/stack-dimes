@@ -17,7 +17,7 @@ test('three new stops per local day, the whole line in thirteen days',()=>{
 test('one punch per stop, faster runs stick, missing a day costs nothing',()=>{
   const s={};
   for(let i=1;i<=7;i++){
-    const d=day+i*2,[a,b,c]=lineup(d);
+    const d=day+i*2,[a,b,c]=ticketFor(s,d).stops;
     assert.equal(ticketFor(s,d).count,0);
     punch(s,d,b,10); punch(s,d,b,7); punch(s,d,b,12); punch(s,d,c,6);
     assert.equal(ticketFor(s,d).count,2);
@@ -29,7 +29,7 @@ test('one punch per stop, faster runs stick, missing a day costs nothing',()=>{
   }
 });
 test('two save copies keep the best splits and finish the same ticket once',()=>{
-  const a={best:{},few:{}},b={best:{},few:{}},[x,y,z]=lineup(day);
+  const a={best:{},few:{}},b={best:{},few:{}},[x,y,z]=ticketFor(a,day).stops;
   punch(a,day,x,12); punch(a,day,y,10); punch(b,day,y,18); punch(b,day,z,8);
   const s=mendSave(JSON.parse(JSON.stringify(merge(a,b))),['One']);
   assert.equal(earned(s),1);
@@ -44,7 +44,7 @@ test('a torn save restores the paint, the gear choice and the campaign stop',()=
     look:{guns:['plunger'],looks:['astro'],paints:12,skins:5,tracks:[]}
   });
   const a=open();
-  for(const n of lineup(day)) punch(a.saved,day,n,9);
+  for(const n of ticketFor(a.saved,day).stops) punch(a.saved,day,n,9);
   a.saved.last=1;
   a.set.gear.paint.plunger=9;
   assert(a.save());
@@ -73,5 +73,18 @@ test('a future stamp cannot hide today in either save order',()=>{
   const now=serviceDay(), id=daily(now);
   const first={stamps:{[id]:now}}, later={stamps:{[id]:now+6}};
   for(const pair of [[first,later],[later,first]]) assert.equal(combineBooks(...pair).stamps[id],now);
+});
+test('daily route uses the first five until three stops have been reached',()=>{
+  const names=Array.from({length:25},(_,i)=>'R'+i), s={last:1,best:{R0:10}};
+  for(let i=0;i<25;i++) {
+    const stops=ticketFor(s,day+i,names).stops;
+    assert(stops.every(n=>n<5) && new Set(stops).size===3);
+  }
+  const route=ticketFor(s,day,names).stops;
+  punch(s,day,route[0],9,names);
+  Object.assign(s,{last:12,best:{R0:10,R7:8}});
+  const saved=combinePasses(s.express);
+  assert.deepEqual(ticketFor({...s,express:saved},day,names).stops,route);
+  for(let i=1;i<20;i++) assert.deepEqual(ticketFor(s,day+i,names).stops.sort((a,b)=>a-b),[0,7,12]);
 });
 end();

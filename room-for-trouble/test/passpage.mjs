@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {open,done} from './shots.mjs';
-import {serviceDay,lineup} from '../expressPass.js';
+import {serviceDay,ticketFor} from '../expressPass.js';
 // A local midnight during shader warm-up must not switch the route under the test.
 const noon=new Date(2026,11,28,12);
 const day=serviceDay(noon);
@@ -60,5 +60,5 @@ try {
   await tap('menuBtn');await tap('homeBtn');
   assert(await p.isVisible('#start'));
   assert.deepEqual(errs,[]);
-  console.log('Express ride, retries, ticket, paint and regular Play passed',lineup(day));
+  console.log('Express ride, retries, ticket, paint and regular Play passed',ticketFor({},day).stops);
 } finally {await b.close();done()}
