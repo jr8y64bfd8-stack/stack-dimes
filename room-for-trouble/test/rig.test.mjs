@@ -116,4 +116,15 @@ test('take a clock off a hook, carry and throw it',()=>{
   S.letGo(s,[0,0,-1],9);
   assert(!s.held && b.v[2]<-8);
 });
+test('a thrown case cannot lift its owner',()=>{
+  const s=yard(), b=s.out.cargo.find(b=>b.it.cargo==='case');
+  b.c=[24,3,49];
+  s.held=b; b.held=true;
+  S.letGo(s,[0,1,0],10);
+  advance(s,18);
+  latch(s,S.norm(S.sub(b.c,s.p.e)));
+  if(s.rope) s.rope.reel=true;
+  advance(s,36);
+  assert(s.p.ground && s.p.e[1]<1.61);
+});
 end();

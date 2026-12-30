@@ -29,6 +29,8 @@ export function pullLine(s, dt) {
   const r = s.rope, b = r.body, p = s.p;
   if (!s.plunger || s.held || s.out?.run || s.trips !== r.trips || s.falls !== r.falls ||
       b?.off || b?.trips !== r.bodyTrips || r.box?.gone || (!b && hole(s,r.at))) { s.rope = null; return; }
+  // A loose object must never become a moving anchor for its thrower.
+  if (b && !b.pin && !b.upright) { s.rope=null; return; }
   if (b) r.at = add(b.c,r.offset);
   const delta = sub(r.at,p.e), distance = len(delta);
   if (distance < .5 || distance > r.length + 4) { s.rope = null; return; }
