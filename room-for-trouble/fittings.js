@@ -39,7 +39,7 @@ export function fixtures(index) {
     const b = makeBody('cargo',at,[.3,.3,.3],.45,Math.atan2(n[0],n[2]));
     b.it = { cargo:n[1] ? 'pot' : ['clock','pot','radio'][ (index+i)%3 ],
       color:[0x22be99,0xffb236,0xf95a83,0x47cafa][(index+i)%4] };
-    b.mount = n;
+    b.hook=b.mount=n;
     b.sleep = true;
     return b;
   });

@@ -51,6 +51,14 @@ export function makeSound(given, { pads = null, tell = null } = {}) {
     chicken: k => { const p = k * rnd(.94, 1.08); mouth(300 * p, .05, 1.5, .08, 620, 1300); mouth(560 * p, .085, 2.3, .165, 950, 2100); mouth(400 * p, .11, 1.5, .25, 760, 1700); } // it has opinions
   };
   const SET = {
+    // A broken tuner scanning one empty band. The aerial bends in a door.
+    static: warp=>{
+      wind(warp?4000:1300,warp?200:1750,.32,.36,{type:'bandpass',q:4});
+      osc(warp?1900:412,warp?80:390,.24,.06,{type:'sawtooth'});
+    },
+    alarm: ()=>{
+      for(let i=0;i<6;i++) clank(950+(i%2)*140,.21,.14,{wait:i*.095});
+    },
     // the shot: a fat cork pop, a slap of air, a kick in the chest. Then whatever that gun does afterwards
     launch: (w, gun = 'twin') => {
       const k = (w ? .8 : 1) * rnd(.98, 1.02);

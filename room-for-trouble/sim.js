@@ -552,7 +552,7 @@ export function letGo(s, dir, power) {
   const b = s.held; if (!b) return false; b.held = false; s.held = null; wake(b);
   const hard = power > 4; b.v = add(s.on ? add(s.p.v, LV.pace(s)) : s.p.v, [dir[0] * power, dir[1] * power + (hard ? 1.6 : 0.5), dir[2] * power]);
   if (hard) b.w = add(b.w, mul(cross([0, 1, 0], dir), 5 + Math.random() * 4));
-  if (hard) LV.toss?.(s,b);
+  if (hard) { LV.toss?.(s,b); windUp(s,b); }
   s.events.push({ k: hard ? 'throw' : 'drop', who: b.name, b }); return true;
 }
 // the loose box nearest the middle of your view that you could pick up, straight or through a portal
@@ -589,8 +589,10 @@ function teleportView(s, a, b) {
 
 // ---------- one small step of time ----------
 import { fixtures, loosen } from './fittings.js';
+import { windUp, toyTick } from './toys.js';
 import { pullLine } from './plunger.js';
 export function step(s, inp, dt) {
+  const firstEvent=s.events.length;
   s.time += dt;
   for (const p of s.portals) if (p) p.t += dt;
   for (const f of s.fly) if ((f.t += dt) >= f.T) { if (f.pop !== undefined) LV.pop(s, f); else if (!f.sky) shoot(s, f.which, f.o, f.d); }
@@ -600,6 +602,7 @@ export function step(s, inp, dt) {
   if (s.decor) stepDecor(s,dt);
   if (s.actors.length) stepActors(s, dt);
   stepRoom(s, dt);
+  if (s.toys?.size || s.events.length>firstEvent) toyTick(s,firstEvent);
 }
 
 const beside = (c, q) => flatLen(c[0] - q.at[0], c[2] - q.at[2]) < q.L + 1; // anywhere near a seesaw?

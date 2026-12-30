@@ -625,6 +625,14 @@ function react() {
     e.at ??= e.b?.c || s.bodies.find(o => o.name === e.who)?.c || s.p.e; doris.hear(e); (S.LV.wide ? isles : dressed)?.poke(e); if (e.b?.it?.who && HEARD.has(e.k) && !earshot(e)) continue; // (somebody falling over on the next island is none of your business)
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
+    if(e.k==='alarm' && earshot(e)){ snd.play('alarm'); poof(e.at,0xffd338,22); }
+    if(e.k==='startled' && earshot(e)) say(e.who,'shot',true,e.b);
+    if(e.k==='petals' && earshot(e)){
+      poof(e.at,0xba5426,18); poof(e.at,e.color,20); snd.play('clunk',.65);
+    }
+    if(e.k==='static' && earshot(e)) snd.play('static',e.warp);
+    if(e.k==='unpacked' && earshot(e)){ snd.play('squeak',1); poof(e.at,0xffdf36,12); }
+    if(e.k==='spring' && earshot(e)) snd.play('boing',.6);
     if (e.k === 'unhook') snd.play(e.b.it.cargo === 'clock' ? 'ring' : 'click');
     if (e.k === 'launch') { snd.play('launch', e.which, set.gear.gun); feel.kick[e.which] = 1; feel.back = 1.5; feel.up = 1.5; feel.spinV = 26; kick = Math.max(kick, 3.5); const f = s.fly.find(f => f.which === e.which); if (f) { f.from = muzzle(e.which); puff(f.from, f.d, COLOR[e.which]); } }
     if (e.k === 'shoot') { const p = s.portals[e.which]; snd.play('shoot', e.which); snd.play('spray', e.which); if (S.openPair(s)) snd.play('slab', e.which); burst(p.c, p.n, p.r, p.u, COLOR[e.which]); }

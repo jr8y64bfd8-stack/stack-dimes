@@ -66,6 +66,7 @@ export function tend(s) {
     }
     if (o.blitz) o.blitz.score++;
     const n = o.blooms = (o.blooms || 0)+1;
+    b.bloomSafe=s.time+3;
     b.v = [-5, n%3 ? 7 : 15, -2];
     b.w = [3, 0, 6];
     s.events.push({k:'bloom', n, at:[...b.c]});

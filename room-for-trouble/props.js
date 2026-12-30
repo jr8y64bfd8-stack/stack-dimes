@@ -113,6 +113,14 @@ export function cargoModel({ cargo, color }) {
       ...mir([[.115,-.12,0,.14,.14,.56,0x788899]])
     ] : mir([[.19,-.06,0,.06,.47,.54,cream], [.19,-.04,0,.09,.1,.56,ink]]))
   ];
-  g.add(part(boxes));
-  return { g };
+  const shell=part(boxes);
+  g.add(shell);
+  if (cargo!=='case') return {g};
+  // Swap eight suitcase boxes for seven duck boxes, sharing the same draw.
+  const duck=part([[0,-.09,0,.48,.32,.52,0xffca18],[0,.14,.12,.36,.32,.32,0xffd326],
+    [0,.1,.32,.3,.085,.16,0xff7014],...mir([[.11,.18,.28,.047,.064,.04,ink],
+    [.24,-.07,0,.085,.18,.32,0xffed60]])]);
+  duck.visible=false;
+  g.add(duck);
+  return {g,self(s,b){duck.visible=s.time<b.duckUntil; shell.visible=!duck.visible;}};
 }
