@@ -79,4 +79,13 @@ test('two tabs keep the faster ghost, the longest chain and both souvenirs',()=>
   has(fresh,'after a race');
   assert.deepEqual(fresh.world.album,{best,chain:4,stamps:{lap:21000,secret:21001}});
 });
+for(const key of ['album','express']) test('set aside damaged '+key,()=>{
+  const bad=key==='album'?{world:{album:{stamps:{flower:'oops',chain:101},best:{time:7,path:[]}}}}:
+    {express:{runs:{100:[2,'oops',5]},dates:[99,'bad']}};
+  const raw=text(bad), phone=new Phone({[KEYS.save]:raw});
+  const {saved}=open(phone);
+  assert(phone.json(KEYS.odd)[KEYS.save].includes(raw));
+  if(key==='album') assert.equal(saved.world.album.stamps.chain,101);
+  else assert.deepEqual(saved.express.runs[100],[2,0,5]);
+});
 end();

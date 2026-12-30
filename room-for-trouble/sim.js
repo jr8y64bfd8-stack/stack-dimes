@@ -813,12 +813,16 @@ function stepDecor(s,dt) {
     const b=s.decor[i];
     if (b.sleep || b.mount || b.off) continue;
     if (b.c[1]<LV.low || inSolid(b.c,wallsFor(s,b.c,true))) {
-      if (s.held===b) letGo(s,[0,0,0],0);
-      b.off=true;
-      continue;
+      if (s.held===b) {
+        // Recover on the player's side of the wall, within reach of the grip.
+        b.c=[s.p.e[0],s.p.e[1]-.18,s.p.e[2]];
+        b.v=[0,0,0]; b.far=0;
+      } else { b.off=true; continue; }
     }
     if (!b.held) b.v[1] -= T.gravity*dt;
-    fast=Math.max(fast,len(b.v));
+    const speed=len(b.v);
+    if (speed>T.maxSpeed) b.v=mul(b.v,T.maxSpeed/speed);
+    fast=Math.max(fast,Math.min(speed,T.maxSpeed));
     LOOSE[n++]=b;
   }
   if (!n) return;

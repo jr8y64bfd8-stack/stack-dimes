@@ -9,6 +9,15 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["hang uses a door without rotation", "test/pagefixtures.mjs", "q:S.viewQuat", "missing:S.viewQuat", "finish", "wall fixture"],
+  ["speed test mistakes an empty book for progress", "test/pagefixtures.mjs", "album:{stamps:{},chain:0,best:null},", "", "finish", "speed snapshot"],
+  ["last words replay", "speech.js", "if (ac.currentTime>=at+(clip.end ?? buffer.duration))", "if(false)", "finish", "interrupt"],
+  ["freeze eats punchline", "speech.js", "reveal(1);\n        if (current===job)", "\n        if (current===job)", "finish", "ended"],
+  ["clock loses both halves", "speech.js", "{ reveal(1); return finish(false); }", "{ return finish(false); }", "finish", "clock"],
+  ["no speed ceiling", "sim.js", "if (speed>T.maxSpeed)", "if (false)", "rig", "speed ceiling"],
+  ["wall eats held clock", "sim.js", "if (s.held===b) {\n        // Recover", "if(false) {\n        // Recover", "rig", "wall brush"],
+  ["quietly discard damaged album", "saves.js", "readBook(d.album,bad)", "combineBooks(d.album)", "saves", "damaged album"],
+  ["quietly discard damaged ticket", "saves.js", "readPass(d.express,bad)", "combinePasses(d.express)", "saves", "damaged express"],
   ["boarding goat", "actors.js", "s.time-s.out.arrivedAt<4.5", "false", "transit", "goats wait"],
   ["view of wall", "transit.js", "-.13,.08", "-1.57,.25", "transit", "first view"],
   ["lost track view", "transit.js", "16,19,105, -3.08", "1,19,100, -2.1", "transit", "first view"],

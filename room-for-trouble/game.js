@@ -38,7 +38,7 @@ import { latch } from './plunger.js';
 import { routes, destination } from './routes.js';
 import { makeSpeech } from './speech.js';
 import { recordings, sample } from './recordings.js';
-import { Announcer } from './pa.js';
+import { Announcer, SPEED as captionSpeed } from './pa.js';
 import { Guide, homePortal, COLORS } from './guide.js';
 const OUT = 'out'; // the room number for outside
 const { T } = S, $ = id => document.getElementById(id), COLOR = DOOR;
@@ -1073,7 +1073,8 @@ function showDoris() {
         H.forEach((h, i) => h.at = line.original.at[i]);
         line.T = line.original.T;
       },
-      done: () => { if (!Number.isFinite(line.T)) line.T = line.t + .6; }
+      done: () => { if (!Number.isFinite(line.T)) line.T = Math.max(line.t,
+        ...H.map(h=>h.at+h.text.length/captionSpeed)) + .6; }
     });
   }
   if (!line.captions) { $('pa').classList.remove('on'); dorisAt = ''; return; }

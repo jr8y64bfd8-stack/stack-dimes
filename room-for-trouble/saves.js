@@ -1,5 +1,5 @@
-import { combineBooks } from './clubBook.js';
-import { combinePasses } from './expressPass.js';
+import { combineBooks, readBook } from './clubBook.js';
+import { combinePasses, readPass } from './expressPass.js';
 // Everything the phone remembers between visits.
 //
 // The rules, so nobody loses their progress:
@@ -52,7 +52,7 @@ export function mendWorld(w, bad = () => {}) {
   const d = isObj(w) ? w : {};
   if (d.falls !== undefined && !inside(d.falls, 0, 1e9)) bad();
   return {
-    ...d, ...(d.album && {album:combineBooks(d.album)}),
+    ...d, ...(d.album!==undefined && {album:readBook(d.album,bad)}),
     feats: pickList(d.feats, isName, bad), seen: pickList(d.seen, isName, bad), home: pickList(d.home, isName, bad),
     pops: pickList(d.pops, v => Number.isInteger(v) && v >= 0 && v < 1000, bad),
     best: pickTimes(d.best, bad), falls: inside(d.falls, 0, 1e9) ? Math.floor(d.falls) : 0, plus: d.plus === true, moved: pickSpots(d.moved, bad)
@@ -75,7 +75,7 @@ export function mendSave(d, rooms, bad = () => {}) {
   }
   const out = { ...d, v: Math.max(VERSION, inside(d.v, 0, 1e6) ? d.v : 0), best, few: pickCounts(d.few, bad), last: Math.min(rooms.length - 1, last) };
   if (d.taught !== undefined) out.taught = pickList(d.taught, isName, bad); // stops where nobody has to point at things anymore
-  if (d.express !== undefined) out.express = combinePasses(d.express);
+  if (d.express !== undefined) out.express = readPass(d.express,bad);
   if (d.world !== undefined) out.world = mendWorld(d.world, bad);
   return out;
 }

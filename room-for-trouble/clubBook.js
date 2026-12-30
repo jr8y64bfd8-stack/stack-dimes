@@ -26,6 +26,14 @@ function validLap(lap) {
     Array.isArray(lap.path) && lap.path.length===4*(Math.floor(lap.time/PERIOD)+1) &&
     lap.path.every(n=>Number.isInteger(n) && Math.abs(n)<100000);
 }
+export function readBook(book,bad) {
+  const out=combineBooks(book);
+  const object=v=>v && typeof v==='object' && !Array.isArray(v);
+  if (!object(book) || (book.chain!==undefined && book.chain!==out.chain) ||
+      (book.best!=null && !out.best) || (book.stamps!==undefined &&
+      (!object(book.stamps) || Object.keys(book.stamps).some(k=>!Object.hasOwn(out.stamps,k))))) bad();
+  return out;
+}
 export function combineBooks(...books) {
   const now=serviceDay();
   const rank=d=>d>now ? -d : d;

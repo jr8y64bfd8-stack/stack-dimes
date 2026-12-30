@@ -16,8 +16,16 @@ export function lineup(day) {
 
 // Keep just the latest runs and the dates of completed tickets. Merge both
 // copies by fastest split so another tab cannot erase a punch or a prize.
+export function readPass(pass,bad) {
+  const object=v=>v && typeof v==='object' && !Array.isArray(v);
+  if(!object(pass) || (pass.dates!==undefined && (!Array.isArray(pass.dates) ||
+    pass.dates.some(n=>!Number.isInteger(n) || n<0 || n>=1e6))) ||
+    (pass.runs!==undefined && !object(pass.runs)) ||
+    (pass.routes!==undefined && !object(pass.routes))) bad();
+  return collect(serviceDay(),[pass],bad);
+}
 export const combinePasses = (...copies) => collect(serviceDay(),copies);
-function collect(active,copies) {
+function collect(active,copies,bad=()=>{}) {
   const runs = {}, routes={}, dates = new Set();
   const valid = day => /^\d{1,6}$/.test(day);
   for (const pass of copies) {
@@ -25,13 +33,14 @@ function collect(active,copies) {
       if (Number.isInteger(d) && valid(d)) dates.add(d);
     }
     for (const [day, times] of Object.entries(pass?.runs || {})) {
-      if (!valid(day) || !Array.isArray(times)) continue;
+      if (!valid(day) || !Array.isArray(times)) { bad(); continue; }
+      if(times.length!==3 || times.some(t=>!Number.isFinite(t) || t<0 || t>=1e8)) bad();
       const route=pass.routes?.[day];
       if (Array.isArray(route) && route.length===3 && new Set(route).size===3 &&
           route.every(n=>Number.isInteger(n) && n>=0 && n<25)) {
         if (routes[day] && routes[day].some((n,i)=>route[i]!==n)) continue;
         routes[day]=route;
-      }
+      } else if(route!==undefined) bad();
       const row = runs[day] ||= [0,0,0];
       for (let i=0; i<3; i++) {
         const t = times[i];

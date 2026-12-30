@@ -127,4 +127,19 @@ test('a thrown case cannot lift its owner',()=>{
   advance(s,36);
   assert(s.p.ground && s.p.e[1]<1.61);
 });
+test('loose decorations respect the speed ceiling',()=>{
+  const s=S.newState(0),b=s.decor[0];
+  b.mount=null;b.sleep=false;b.c=[0,1.6,1];b.v=[0,0,160];
+  advance(s,1);
+  assert(S.len(b.v)<=S.T.maxSpeed+.001);
+});
+test('a wall brush keeps the clock in hand',()=>{
+  const s=S.newState(0), b=s.decor[0];
+  Object.assign(s.p,{e:S.add(b.c,S.mul(b.mount,1.3)),yaw:-Math.PI/2,pitch:0});
+  assert(S.grab(s));
+  b.c=S.sub(b.c,S.mul([ -1,0,0 ],.45));
+  assert(S.inSolid(b.c));
+  advance(s,3);
+  assert(!b.off && s.held===b && !S.inSolid(b.c));
+});
 end();

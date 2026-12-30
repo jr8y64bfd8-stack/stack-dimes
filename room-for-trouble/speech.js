@@ -48,9 +48,17 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
       if (ac.state !== 'running') return unavailable();
       const source = ac.createBufferSource();
       source.buffer = buffer;
+      let next=0;
+      function reveal(i) {
+        while(next<=i && current===job) {
+          const half=next++;
+          part?.(half);
+        }
+      }
       source.onended = () => {
         if (current !== job) return;
-        later(() => { job.source = null; finish(false); }, 350);
+        reveal(1);
+        if (current===job) later(() => { job.source = null; finish(false); }, 350);
       };
       const gain = ac.createGain(), at = Math.max(from, ac.currentTime);
       gain.gain.value = volume();
@@ -60,7 +68,10 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
       // An interrupted mobile context can stop advancing while timers still run.
       const interrupted = () => {
         if (ac.state === 'running') return false;
-        finish(true);
+        if (ac.currentTime>=at+(clip.end ?? buffer.duration)) {
+          reveal(1);
+          finish(false);
+        } else finish(true);
         return true;
       };
       ac.addEventListener?.('statechange', interrupted);
@@ -76,12 +87,13 @@ export function makeSpeech(sound, settings, clips = new Map(), host = globalThis
         }
         // The device can play slowly under load. Only give up on a stalled
         // clock or a missing ended event after the buffer should have ended.
-        if (performance.now() - lastProgress >= 2000 || now > at + buffer.duration + 2) return finish(true);
+        if (now>=at+buffer.duration) { reveal(1); return finish(false); }
+        if (performance.now() - lastProgress >= 2000) return finish(true);
         const remaining = at + offset - now;
         if (remaining > 0 || i === 2) {
           return later(() => cue(i, offset), Math.min(2000, Math.max(i === 2 ? 250 : 5, remaining * 1000)));
         }
-        part?.(i);
+        reveal(i);
         if (current !== job) return;
         if (i === 0) cue(1, clip.beat);
         else cue(2, buffer.duration);
