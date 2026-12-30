@@ -1,6 +1,6 @@
 // The Island Express. Each platform has a level landing, a view of the
 // activity and space in front for a passenger. Coordinates are at foot level.
-import { T, castWalls, inSolid, len, sub } from './sim.js';
+import { T, letGo, castWalls, inSolid, len, sub } from './sim.js';
 import { pin } from './stunts.js';
 
 export const lines = [
@@ -59,11 +59,13 @@ function landing(s,[x,y,z,yaw,pitch=0]) {
 export function ride(s,name) {
   const o=s.out, stop=platforms.get(name);
   if (!o || !stop) return false;
+  const local=s.held?.it?.lost?.name || (s.held?.name==='kevin' && 'Kevin');
   const place=landing(s,stop.at);
   if (!place) return false;
   const {eye,hand,yaw,pitch}=place;
+  if(local) letGo(s,[0,0,0],0);
   if (o.club.race) pin(s,null);
-  Object.assign(o,{arrivedAt:s.time,arrivalTip:stop.tip,zone:null,run:null,feet:null,was:[...eye],climb:null,lap:0});
+  Object.assign(o,{arrivedAt:s.time,arrivalTip:local ? local+" got off at the first stop. Before departure." : stop.tip,zone:null,run:null,feet:null,was:[...eye],climb:null,lap:0});
   Object.assign(s,{rope:null,on:null,deck:null,into:-1,flying:false,tripAt:null,kicks:T.kicks});
   Object.assign(s.p,{e:eye,safe:[...eye],v:[0,0,0],h:T.eye,yaw,pitch,tilt:[0,0,0,1],
     ground:true,air:0,bonk:0,light:false,own:true,from:eye[1],flip:null,calm:0,splat:0});

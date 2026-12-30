@@ -27,17 +27,17 @@ test('early travel replaces the introduction with the stop activity',()=>{
   const g=play().travel('Deep End').wait(.4);
   assert.equal(new Guide().line(g.s,g.hands,1/60),'Try a high dive');
 });
-test('Pip rides home but only counts once put down',()=>{
-  const g=play(), pip=g.body('Pip');
-  g.take(pip).travel('Goat Rock').wait(.6);
-  const guide=new Guide();
-  for(let i=0;i<90;i++) guide.line(g.s,g.hands,1/60);
-  assert.match(guide.line(g.s,g.hands,1/60),/Fast travel.*Home.*Pip/);
-  g.travel('Home').wait(.6);
-  assert(g.s.held===pip && !homeCount(g.s));
-  g.grabButton();
-  assert(g.until(()=>pip.homed,5));
-  assert.equal(homeCount(g.s),1);
+test('Pip and Kevin get off before a train ride',()=>{
+  for (const name of ['Pip','kevin']) {
+    const g=play(), b=g.body(name);
+    if(name==='kevin') g.travel('Gum Garden');
+    g.take(b);
+    const before=[...b.c];
+    g.travel(name==='Pip'?'Home':'Escalator').wait(.6);
+    assert(!g.s.held && !b.held && !homeCount(g.s));
+    assert(len(sub(before,b.c))<3 && !b.homed);
+    assert.match(new Guide().line(g.s,g.hands,1/60),/Pip|Kevin/);
+  }
 });
 test('travel preserves two doors and steps around a floor door',()=>{
   const g=play();

@@ -74,7 +74,6 @@ export class Guide {
       if (onPlaza(h.c, -.4)) return 'Set him down';
       if (at >= 0 && s.portals[other] && S.len(S.sub(s.portals[other].c, s.p.e)) < 30) return `Walk ${name} through ${COLORS[other]}. The other side is home`;
       if (at >= 0) return `Set ${name} down, shoot ${COLORS[other]} next to you, then carry him through`; // (your hands are full, so a shot right now would throw him)
-      if (away>45 && this.held>1.2 && this.held<7) return 'Pause → Fast travel → Home · Take '+name+' with you';
       if (this.held > 1.2 && away > 34) { if ((this.look -= dt) <= 0) { this.look = .5; this.sees = seesPlaza(s); } if (this.sees) return this.held % 16 < 9 ? 'Quick way: set him down, paint one door on the plaza from here and one next to you' : `Carry ${name} to the light`; }
       return `Carry ${name} to the light`;
     }

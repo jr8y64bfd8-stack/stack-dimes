@@ -814,7 +814,8 @@ function setupRail() {
   $('transitBtn').onclick=()=>{
     const racing=s.out.club.race || s.out.run;
     hint.textContent=racing ? 'Taking a train ends your current race.' :
-      s.held ? 'Tap a stop. Your passenger rides free.' : 'Tap a stop to travel instantly.';
+      s.held?.it?.lost || s.held?.name==='kevin' ? 'Your passenger will stay here. Use linked doors to travel together.' :
+      s.held ? 'Tap a stop. Your luggage rides free.' : 'Tap a stop to travel instantly.';
     show('rail');
   };
   $('railBack').onclick=()=>show('menu');

@@ -4,12 +4,12 @@
 
 Open **Pause → Fast travel** anywhere outside, even in midair. Tap one of the 20 stops to arrive on foot, facing the activity. Every stop is open from the start. Back returns to pause without moving you.
 
-- Take the **Local** for the train, Home, the playground, returns and flowers. Carry a lost block to Home and put it down on the plaza.
+- Take the **Local** for the train, Home, the playground, returns and flowers. Use linked doors to carry lost blocks to the plaza.
 - **Play** goes to Goat Field, Gum Garden, Deep End, Court and Escalator. Try bringing the mechanic with you.
 - **Heights** goes to the Needle, Goat Rock, the Twins, Car Wash and Big Block view. The last stop overlooks the giant so you can still earn the climb onto his head.
 - **Detours** takes you to the Lower Deck, Track 2, Greenhouse, Tiny’s Place and the Well.
 
-You keep held items, companions and both painted doors. A ride releases the Plunger, ends an active race and clears the navigation arrow. Other pinned dares stay active. If a platform is blocked, the train tries nearby landing spots before asking you to choose another stop.
+Loose luggage and both painted doors stay with you. Lost blocks and Kevin get off before departure. A ride releases the Plunger, ends an active race and clears the navigation arrow. Other pinned dares stay active. If a platform is blocked, the train tries nearby landing spots before asking you to choose another stop.
 
 Run `node test/transit.test.mjs` for landings, passengers and race rules. Run `node test/transitpage.mjs` for the touch menu and two trips in different orientations.
 
