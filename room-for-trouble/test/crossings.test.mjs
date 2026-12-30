@@ -27,13 +27,13 @@ function board(i) {
   const d=docks[i], [station,...walk]=paths[i], g=play().travel(station);
   return approach(g,d,walk);
 }
-function approach(g,d,walk) {
+function approach(g,d,walk,stick=1) {
   for(const [x,z] of walk) g.go(x,z);
   const [x,,z]=d.a;
   g.go(x-d.dx*2,z-d.dz*2,{slow:true,near:.14}).wait(.1);
   assert.match(new Guide().line(g.s,g.hands,.016),/arrows/,f1(g.at));
   g.look([x,g.at[1],z]);
-  assert(g.until(()=>g.s.crossing,1,()=>g.toward(x,z)),'missed '+f1(g.at));
+  assert(g.until(()=>g.s.crossing,1.5,()=>g.toward(x,z,stick)),'missed '+f1(g.at));
   assert.equal(g.s.crossing.d,d);
   return g;
 }
@@ -54,6 +54,17 @@ docks.forEach((d,i)=>test(i+' '+d.kind+' from '+d.from+' to '+d.to,()=>{
   if(d.kind==='Rope swing') assert(min<Math.min(d.a[1],y),'no dip');
   if(d.kind==='Catapult'||d.kind==='Double spring') assert(max>Math.max(d.a[1],y)+6);
 }));
+test('boarding at a slow walk still catches the zip line',()=>{
+  const g=approach(play(),docks[0],[[9,33],[15,36]],.25);
+  g.wait(4);
+  assert(g.p.ground && Math.hypot(g.at[0]+2,g.at[2]-58)<1);
+});
+test('boarding ignores a sideways step off the landing pad',()=>{
+  const g=board(0).wait(4);
+  assert(g.p.ground && !g.s.crossing);
+  g.wait(.15,{x:.92,y:-.35});
+  assert(g.p.ground && !g.s.crossing,'sent back to Home while sidestepping');
+});
 test('walk across the suspension bridge in both directions',()=>{
   const g=play().travel('Gum Garden');
   g.go(-41,14).go(-76,14).go(-41,14).wait(.4);

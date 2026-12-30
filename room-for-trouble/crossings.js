@@ -69,7 +69,9 @@ function board(s,wx,wz) {
     const x=p.e[0]-d.a[0], z=p.e[2]-d.a[2], r=x*x+z*z;
     if(r>=nearest || Math.abs(p.e[1]-p.h-d.a[1])>.2) continue;
     nearest=r; o.dock=d;
-    if(Math.abs(x*d.dz-z*d.dx)>1 || Math.abs(x*d.dx+z*d.dz)>1 || wx*d.dx+wz*d.dz<1.2) continue;
+    if(Math.abs(x*d.dz-z*d.dx)>1 || Math.abs(x*d.dx+z*d.dz)>1) continue;
+    // Within 60 degrees of the arrows, at any stick speed. Standing still never boards.
+    if(wx*d.dx+wz*d.dz<=.5*Math.hypot(wx,wz)) continue;
     const launch=d.kind==='Catapult'||d.kind==='Double spring';
     s.crossing={d,t:0,start:[...p.e],trips:s.trips,launch};
     o.dock=null;
