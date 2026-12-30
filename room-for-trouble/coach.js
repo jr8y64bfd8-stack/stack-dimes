@@ -22,6 +22,9 @@ const FREE = { do: 'drop', text: 'Hands full, so no doors. Press Drop', at: () =
 // down: where to look from the track bed, next to a column and not behind one. Right under the edge you can't see the platform's ceiling, only the one way up over the tracks
 const down = s => { const x = clamp(s.p.e[0], -20.5, 20.5), a = Math.abs(x), post = [5.5, 9.9, 14.3, 18.7].find(p => Math.abs(a - p) < 1.3); return post ? Math.sign(x) * (post + (a < post ? -1.3 : 1.3)) : x; };
 const fell = s => feet(s) < -2, across = s => s.p.e[2] < -6 && feet(s) > -.5, there = p => p.c[2] < -6.1, here = p => p.c[2] > -.5 && p.c[1] > -.5 && low(p), hole = p => p.c[1] < -2.6;
+// Look up: the exit shelf wraps around both sides. Repainting a door up
+// here doesn't undo the climb. Walking back off the ledge does.
+const onShelf = s => feet(s) > 4.3 && (s.p.e[2] < -2.5 || Math.abs(s.p.e[0]) > 16.5);
 // Heavy lifting: you're behind the glass, with him, or without
 const behind = c => c[0] > 2.1 && c[2] < -.9 && c[1] < 3, both = s => boxed(s) && (!!s.held || (behind(s.bodies[0].c) && !s.pads[0].on)), alone = s => boxed(s) && !both(s);
 
@@ -44,9 +47,9 @@ export const STEPS = {
     { do: 'into', text: 'Walk in this one. Come out of that one', at: s => find(s, here), done: across },
     TRAIN('There is your train. Get on')],
   'Look up': [
-    { do: 'door', text: c => (c.tap ? 'Doors go on ceilings, too. Tap the one up there' : `Doors go on ceilings, too. Look up there and press ${ink(c)}`), at: () => [0, 8, -4.6], from: () => [0, 0, 9], late: 2, keep: p => floor(p) && p.c[1] < 1, done: s => has(s, p => roof(p) && p.c[2] < -2.5) },
-    { do: 'door', text: c => (c.tap ? 'And one on the floor' : `And one on the floor, with ${ink(c)}`), at: s => [clamp(s.p.e[0], -3, 3), 0, clamp(s.p.e[2] - 1.9, -1.2, 12)], late: 1.5, keep: p => roof(p) && p.c[2] < -2.5, done: s => has(s, p => roof(p) && p.c[2] < -2.5) && has(s, p => floor(p) && p.c[1] < 1) },
-    { do: 'into', text: 'Step in. You will fall up', at: s => find(s, floor), done: s => feet(s) > 4.3 },
+    { do: 'door', text: c => (c.tap ? 'Doors go on ceilings, too. Tap the one up there' : `Doors go on ceilings, too. Look up there and press ${ink(c)}`), at: () => [0, 8, -4.6], from: () => [0, 0, 9], late: 2, keep: p => floor(p) && p.c[1] < 1, done: s => onShelf(s) || has(s, p => roof(p) && p.c[2] < -2.5) },
+    { do: 'door', text: c => (c.tap ? 'And one on the floor' : `And one on the floor, with ${ink(c)}`), at: s => [clamp(s.p.e[0], -3, 3), 0, clamp(s.p.e[2] - 1.9, -1.2, 12)], late: 1.5, keep: p => roof(p) && p.c[2] < -2.5, done: s => onShelf(s) || has(s, p => roof(p) && p.c[2] < -2.5) && has(s, p => floor(p) && p.c[1] < 1) },
+    { do: 'into', text: 'Step in. You will fall up', at: s => find(s, floor), done: onShelf },
     TRAIN('All aboard')],
   'Fall fast': [
     { do: 'edge', text: 'That is a long way down. Good. Go to the edge', at: s => [clamp(s.p.e[0], -3, 3), 0, 2.2], done: s => s.p.e[2] < 2.42 || has(s, p => p.c[1] < -10) || s.trips > 0 },

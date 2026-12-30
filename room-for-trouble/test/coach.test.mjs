@@ -25,6 +25,20 @@ function pupil(room, seed, { slow = .5, wrong = 0, touch = false, watch, begin }
 const RUNS = QUICK ? 2 : 8;
 for (const name of Object.keys(STEPS)) test(`${name}: doing what the coach says gets you out`, () => { const t = []; let most = 0; for (let r = 0; r < RUNS; r++) { const { g, told } = pupil(name, SEED * 700 + r); t.push(g.s.time); most = Math.max(most, new Set(told).size); } assert(most >= 3, 'it hardly said anything'); return `${RUNS} of ${RUNS}, ${Math.min(...t).toFixed(0)} to ${Math.max(...t).toFixed(0)} s, up to ${most} things to say`; });
 test('it works for somebody who switched touching a wall on, too', () => { for (const name of Object.keys(STEPS)) for (let r = 0; r < (QUICK ? 1 : 3); r++) { const { told } = pupil(name, SEED * 900 + r, { touch: true }); assert(!told.some(t => /press (Yellow|Pink)/i.test(t)), 'it still talks about the buttons'); } });
+test('the exit shelf stays solved after repainting, until you fall off', () => {
+  const g = new Player('Look up'), c = new Coach();
+  c.start(g.s);
+  g.watch = () => c.frame(FRAME);
+  g.wait(2.5).portal(0, [0, 8, -4.6]).portal(1, [0, 0, 9.8]).into(1).settle();
+  assert.equal(c.now.do, 'go');
+  // Replace the ceiling door. Both doors are floors now, but the train is right here.
+  g.portal(0, [4, 4.5, -4]).wait(.2);
+  assert.equal(c.now.do, 'go', c.now.text);
+  g.go(0, -1.3).settle();
+  assert(g.p.ground && g.feet < .1);
+  assert.equal(c.now.do, 'door');
+  assert.match(c.now.text, /ceilings/);
+});
 test('lined up right: the coach can tell', () => { const g = new Player('Mind the gap'), c = new Coach(); c.start(g.s); g.settle(); for (let i = 0; i < 90; i++) { g.frame({ dyaw: .02, y: .6 }); c.frame(FRAME, .02); } assert.equal(c.now.do, 'door'); const see = at => { g.look(at, .03); return c.fits(S.aim(g.s, c.which, g.at, S.forward(g.s)).spot); }; assert(see([-2.5, 1.07, -11]), 'over there is right'); assert(!see([-4, 1.07, 2]), 'over here is wrong'); assert.equal(c.which, 0); g.look([-2.5, 1.07, -11], .03); g.press(1); g.until(() => !g.s.fly.length, 1); c.frame(FRAME); assert.equal(c.which, 0, 'Pink is over there, so now it is Yellow'); assert(c.now.text.includes('Yellow'), c.now.text); assert(see([-4, 1.07, 2])); });
 // things that go wrong for real people, and what it says then
 const free = s => { S.LV.bangs[0].on = true; const b = s.bodies[0]; b.off = b.hid = false; b.v = [0, 0, 0]; return b; }, stand = (s, e) => { s.p.e = e; s.p.v = [0, 0, 0]; }, TROUBLE = [
