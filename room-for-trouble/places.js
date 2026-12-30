@@ -5,6 +5,7 @@ import { add, sub, mul, len, inside, rayBox, thrown, tumble, T } from './sim.js'
 import { POOL, DUCKS, NETS, RIM, NEST, FOOT, HALT, LIFT, feat, say, zones } from './world.js';
 import { LAP, SPEED, CAR, middle, cars } from './express.js';
 import { wake } from './bodies.js';
+import { windUp } from './toys.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, SPLASH = 6;
 export const fresh = () => ({ lap: 0, clack: 0, told: new Set(), guide: 2, dive: null, poked: null, climb: null, score: 0, kevin: 'lost', fix: 0, lift: 0 });
@@ -43,13 +44,54 @@ function climb(s) {
 }
 
 // ---------- the express ----------
+// The conductor stores cases on the roof. At the next bend the entire
+// luggage rack tips sideways, even if its owner got off long ago.
+const drops=[
+  [[108,10,106],[110,-7.7,54]],
+  [[-108,35.6,-124],[-85,3.3,-113]]
+];
+function luggage(s,bags) {
+  const train=cars(s.time);
+  for(const [b,ticket] of bags){
+    if(b.held || b.off || !b.pin){
+      b.pin=false;
+      bags.delete(b);
+      continue;
+    }
+    const q=train[ticket.i];
+    b.c=add(add(q.c,mul(q.x,CAR.roof+.36)),mul(q.f,ticket.x));
+    if(s.time<ticket.after) continue;
+    for(const [bend,to] of drops){
+      if(len(sub(q.c,bend))>2) continue;
+      b.pin=false;
+      wake(b);
+      b.v=throwTo(b.c,to,4);
+      b.w=[4,2,7];
+      bags.delete(b);
+      windUp(s,b);
+      s.events.push({k:'kickup',at:[...b.c],n:1});
+      break;
+    }
+  }
+}
 function train(s, dt) {
   const o = s.out, p = s.p; if (!s.on) { o.lap = 0; if (o.told.size && (o.off = (o.off || 0) + dt) > 6) o.told.clear(); } else {
     o.off = 0; o.lap += SPEED * dt; if ((o.clack += SPEED * dt) > (CAR.long + CAR.gap) / 2) { o.clack = 0; s.events.push({ k: 'clack' }); } if (o.lap >= LAP) feat(s, 'ride');
     let best = null, d = 78; if ((o.guide -= dt) <= 0) for (const z of zones) { if (o.told.has(z.name) || z.box.max[1] - z.box.min[1] < 25) continue; const l = Math.hypot(p.e[0] - (z.box.min[0] + z.box.max[0]) / 2, p.e[2] - (z.box.min[2] + z.box.max[2]) / 2); if (l < d) { d = l; best = z; } } if (best) { o.told.add(best.name); o.guide = 4.8; s.events.push({ k: 'tour', name: best.name }); }
   }
+  if(o.bags?.size) luggage(s,o.bags);
   // whatever lies on the track gets a lift
-  const m = middle(s.time).c; for (let i=0; i<s.bodies.length; i++) { const b = s.bodies[i]; if (b.off || b.held || b.idle || Math.abs(b.c[0] - m[0]) + Math.abs(b.c[2] - m[2]) > 80) continue; for (const q of cars(s.time)) { const a = b.c[0] - q.c[0], u = b.c[1] - q.c[1], c = b.c[2] - q.c[2]; if (a * a + u * u + c * c > 64) continue; const x = a * q.f[0] + u * q.f[1] + c * q.f[2], y = a * q.x[0] + u * q.x[1] + c * q.x[2], z = a * q.z[0] + c * q.z[2]; if (Math.abs(x) > CAR.long / 2 + .3 || Math.abs(z) > CAR.half + .2 || y < CAR.low - .3 || y > CAR.roof + .32) continue; b.v = add(mul(q.f, SPEED * 1.1), [0, 8, 0]); wake(b); s.events.push({ k: 'thud', v: 1, who: b.name, b }); break; } }
+  const m = middle(s.time).c; for (let i=0; i<s.bodies.length; i++) { const b = s.bodies[i]; if (b.off || b.held || b.idle || o.bags?.has(b) || Math.abs(b.c[0] - m[0]) + Math.abs(b.c[2] - m[2]) > 80) continue; for (const q of cars(s.time)) { const a = b.c[0] - q.c[0], u = b.c[1] - q.c[1], c = b.c[2] - q.c[2]; if (a * a + u * u + c * c > 64) continue; const x = a * q.f[0] + u * q.f[1] + c * q.f[2], y = a * q.x[0] + u * q.x[1] + c * q.x[2], z = a * q.z[0] + c * q.z[2]; if (Math.abs(x) > CAR.long / 2 + .3 || Math.abs(z) > CAR.half + .2 || y < CAR.low - .3 || y > CAR.roof + .32) continue;
+    if(b.it?.cargo==='case' && s.rope?.body!==b) {
+      (o.bags ??= new Map()).set(b,{i:cars(s.time).indexOf(q),x:clamp(x,-5,5),after:s.time+1});
+      b.pin=b.sleep=true;
+      s.toys?.delete(b);
+      o.club.throws.delete(b);
+      b.v=[0,0,0]; b.w=[0,0,0];
+      s.events.push({k:'clack'});
+      break;
+    }
+    b.v = add(mul(q.f, SPEED * 1.1), [0, 8, 0]); wake(b); s.events.push({ k: 'thud', v: 1, who: b.name, b }); break; } }
 }
 
 // ---------- Kevin from Escalators. He has been five minutes away for 47 years ----------

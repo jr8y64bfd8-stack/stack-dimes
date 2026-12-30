@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import * as S from '../sim.js';
 import {begin,WORLD} from '../world.js';
 import {suite,dice,SEED} from './kit.mjs';
+import {Player} from './player.mjs';
+import {due,pose} from '../express.js';
 import {ride} from '../transit.js';
 const {test,end}=suite();
 function throwDown(kind) {
@@ -43,5 +45,28 @@ test('radio bends as it crosses linked doors, then falls silent',()=>{
   b.c=[23,1.5,51];step(55);
   assert(b.trips && s.events.some(e=>e.k==='static' && e.warp));
   step(940);assert(!s.toys.size);
+});
+test('throw a suitcase onto the express at Track 2 and find the duck at the Twins',()=>{
+  dice(SEED);
+  const g=new Player('out').wait(.5), s=g.s, b=s.out.cargo.find(b=>b.it.cargo==='case');
+  const point=[14.5,20,112];
+  g.take(b).travel('Track 2').wait(.5).go(14.5,105).go(14.5,109).look(point).wait(.35);
+  assert(g.until(()=>due(point,s.time)<.12,9));
+  assert.equal(g.press(0),'throw');
+  g.wait(.55);
+  assert(s.out.bags?.has(b) && b.pin);
+  g.wait(9);
+  assert(!s.out.bags.has(b) && !b.pin && g.seen.unpacked===1);
+  assert(b.c[0]>88 && b.c[0]<132 && b.c[2]>38 && b.c[2]<66 && b.c[1]<-6);
+});
+test('northbound luggage lands at the Car Wash',()=>{
+  dice(SEED);
+  const s=begin(S.newState(WORLD)), b=s.out.cargo.find(b=>b.it.cargo==='case');
+  s.time=due([0,51,-174],0);
+  const q=pose(0,s.time);
+  s.p.e=S.add(q.c,[0,5,4]); b.c=S.add(q.c,S.mul(q.x,2)); b.sleep=false;
+  for(let i=0;i<120*12;i++) S.step(s,{},1/120);
+  assert(s.events.some(e=>e.k==='unpacked'));
+  assert(!b.pin && b.c[0]>-104 && b.c[0]<-64 && b.c[2]>-131 && b.c[2]<-101);
 });
 end();
