@@ -6,7 +6,9 @@ const { test, end } = suite(), DT = 1 / 120, N = +(process.env.N || (QUICK ? 1 :
 
 LEVELS.forEach((l, i) => test(`${i + 1} ${l.name}`, () => {
   const t = []; let shots = 0;
-  for (let k = 0; k < N; k++) { dice(SEED * 1000 + k * 101 + i * 7); const g = new Player(l.name);
+  for (let k = -1; k < N; k++) { dice(SEED * 1000 + Math.max(k,0) * 101 + i * 7); const g = new Player(l.name);
+    // Repeat the first seed with the fittings removed. No changes to the puzzle bodies.
+    if (k===-1) { g.s.decor=[]; g.s.renderBodies=g.s.bodies; }
     g.air = 0;
     let launches = 0;
     g.watch = () => {
@@ -16,7 +18,7 @@ LEVELS.forEach((l, i) => test(`${i + 1} ${l.name}`, () => {
       g.swung = !!g.seen.slapped;
     };
     try { SOLVE[l.name](g); } catch (e) { throw new Error(`run ${k + 1}: ${e.message}`); } assert(g.won); t.push(g.s.time); shots = Math.max(shots, g.s.shots); assert(IDEA[l.name](g), 'it got out without doing what the room is about'); }
-  return `${N} of ${N}, ${Math.min(...t).toFixed(0)}${Math.max(...t) - Math.min(...t) > 1 ? ' to ' + Math.max(...t).toFixed(0) : ''} s, ${shots} portals`;
+  return `bare and ${N} dressed, ${Math.min(...t).toFixed(0)}${Math.max(...t) - Math.min(...t) > 1 ? ' to ' + Math.max(...t).toFixed(0) : ''} s, ${shots} portals`;
 }));
 test('all 25 have a script', () => { assert.equal(LEVELS.length, 25); for (const l of LEVELS) assert(SOLVE[l.name] && IDEA[l.name], l.name); });
 

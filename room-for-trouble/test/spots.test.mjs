@@ -59,4 +59,10 @@ test('outside it never slides through a wall either', () => {
     shots++; if (S.len(S.sub(c.hit.p, c.spot.c)) > .3) moved++; const w = between(all, c.hit.p, c.spot); assert(!w, `a shot from ${f1(o)} landed at ${f1(c.hit.p)} and opened at ${f1(c.spot.c)}` + (w ? `, through ${f1(w.min)} .. ${f1(w.max)}` : ''));
   } assert(shots > 5000, 'only ' + shots); return shots + ' portals, ' + moved + ' of them had to slide';
 });
+test('a thin wall inside the first five centimetres blocks the entire door',()=>{
+  const s=S.newState(0),p=[4,2,2],n=[-1,0,0];
+  assert(S.takes(s,p,n));
+  S.LV.shy.push({min:[3.989,0,0],max:[3.991,4,4]});
+  try {assert.equal(S.takes(s,p,n),null);} finally {S.LV.shy.pop();}
+});
 end();

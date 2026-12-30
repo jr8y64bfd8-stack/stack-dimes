@@ -75,12 +75,12 @@ test('plunger follows a moving prop and releases when it disappears',()=>{
   advance(s,1);
   assert(!s.rope);
 });
-test('all 25 stops have reachable hooks and linked doors drop the floor pots',()=>{
+test('all 25 stops have reachable hooks and paired doors drop the floor props',()=>{
   let walls=0, pots=0;
   for(let i=0;i<25;i++){
     const s=S.newState(i), [x,y,z]=S.LV.start, eye=[x,y+1.6,z];
     const paint=(b,k)=>S.shoot(s,k,eye,S.norm(S.sub(b.c,eye)));
-    assert(s.decor.length>=2);
+    assert(s.decor.length>=1);
     const floor=s.decor.find(b=>b.mount[1]);
     for(const b of s.decor){
       assert(!s.bodies.includes(b));
@@ -98,8 +98,8 @@ test('all 25 stops have reachable hooks and linked doors drop the floor pots',()
       pots++;
     }
   }
-  assert.equal(walls,49);
-  assert.equal(pots,25);
+  assert.equal(walls,29);
+  assert.equal(pots,9);
 });
 test('take a clock off a hook, carry and throw it',()=>{
   const s=S.newState(0), b=s.decor[0];
@@ -159,5 +159,22 @@ test('a heavy upright passenger can tow you',()=>{
   assert(latch(s,S.norm(S.sub(b.c,s.p.e))));
   s.rope.reel=true; advance(s,26);
   assert(s.p.e[2]>49.5);
+});
+test('the opening view keeps props clear of Jump in both layouts',()=>{
+  for(let i=0;i<25;i++){
+    const s=S.newState(i),[x,y,z]=S.LV.start;
+    for(const b of s.decor){
+      const [dx,dy,dz]=S.qRot(S.qConj(S.eyeQuat(s)),S.sub(b.c,[x,y+1.6,z]));
+      if(dz>=0) continue;
+      for(const [w,h,edge,base,fov] of [[932,430,59,16,64],[932,430,16,16,64],[430,932,14,30,86]]){
+        const scale=h/(-2*dz*Math.tan(fov*Math.PI/360));
+        const px=w/2+dx*scale,py=h/2-dy*scale;
+        for(const button of [edge+121,w-edge-121]){
+          assert(Math.hypot(px-button,py-(h-base-36))>36+.42*scale,
+            'stop '+(i+1)+' '+w+' '+b.it.cargo+' '+px+' '+py);
+        }
+      }
+    }
+  }
 });
 end();

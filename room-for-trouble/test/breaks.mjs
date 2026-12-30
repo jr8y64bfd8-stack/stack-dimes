@@ -9,6 +9,8 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["first playable frame has to draw six reflections", "station.js", "first = true; wait = 0; render();", "first = true; wait = 0;", "station", "wet floor captures"],
+  ["luggage lands behind Jump", "fittings.js", "-2.72, 0, 4.2", "0.7, 0, 5.49", "rig", "opening view"],
   ["all neighbours get the same cone kick", "stunts.js", "near(b.c,other.c,reach)", "near(b.c,other.c,5.2)", "stunts", "direct case hit"],
   ["a direct hit has no target", "bodies.js", "vn < -2.2 && c.b", "false", "stunts", "direct case hit"],
   ["pot stays whole", "toys.js", "e.v>8", "e.v>60", "toys", "pot bursts"],
@@ -82,7 +84,7 @@ const BREAKS = [
   ['blocks come out with half their speed', 'sim.js', 'b.v = mapDir(a, k, b.v);', 'b.v = mul(mapDir(a, k, b.v), .5);', 'blocks'],
   ['portals fit anywhere, strips and rails or not', 'sim.js', 'b.min[j] < b1 && b.max[j] > b0) return false; // something is in the way', 'b.min[j] < b1 && b.max[j] > b0) continue;', 'rooms fly'],
   ['a portal slides through glass and walls', 'sim.js', '&& sameSide(q, h.p, TRY)', '', 'spots'],
-  ['a portal can open inside a wall', 'sim.js', 'b.min[ax] < z && b.max[ax] > a && close(b)', 'b.min[ax] < (up ? z : a) - 1e-9 && b.max[ax] > (up ? z : a) + 1e-9 && close(b)', 'spots'],
+  ['a portal can open inside a wall', 'sim.js', 'b.min[ax] < z && b.max[ax] > a && close(b)', 'b.min[ax] < (up ? z : a) - 1e-9 && b.max[ax] > (up ? z : a) + 1e-9 && close(b)', 'spots', 'a thin wall'],
   ['outside, a portal slides through walls', 'sim.js', [['&& sameSide(q, h.p, TRY)', ''], ['fits(q, c, r, up, n, other) && sameSide(q, h.p, c)) best = c;\n', 'fits(q, c, r, up, n, other)) best = c;\n'], ['fits(q, c, r, up, n, other) && sameSide(q, h.p, c)) best = c; }', 'fits(q, c, r, up, n, other)) best = c; }']], '', 'spots', 'outside it never'],
   ['a portal does not even slide past a rail', 'sim.js', 'fence: 0.6', 'fence: 0', 'spots', 'past a rail'],
   ['a block falls out of a loop', 'sim.js', 'if (b.v[1] < -5) for (const p of s.portals)', 'if (false) for (const p of s.portals)', 'blocks'],
@@ -199,7 +201,7 @@ const BREAKS = [
   ['paint hangs over an edge', 'doors.js', 'ok = !S.inSolid(at(a, b, .03)) && S.inSolid(at(a, b, -.03));', 'ok = !S.inSolid(at(a, b, .03));', 'station', 'paint stops'],
   ['paint goes right through a step', 'doors.js', 'ok = !S.inSolid(at(a, b, .03)) && S.inSolid(at(a, b, -.03));', 'ok = S.inSolid(at(a, b, -.03));', 'station', 'paint stops'],
   ['a sign floats next to its wall', 'stops.js', "r.frame('map', [.1, 1.86, 9], B,", "r.frame('map', [.1, 1.86, 8.6], B,", 'station', 'hang on something'],
-  ['a lamp hangs in the middle of a sign', 'stops.js', 'r.bulb([3.3, -.7, -6], N,', 'r.bulb([2, -3, -6], N,', 'station', 'hang on something'],
+  ['a lamp hangs in the middle of a sign', 'stops.js', 'r.bulb([3.3, -.7, -6], N,', 'r.bulb([2, -1.44, -6], N,', 'station', 'painted gap sign'],
   ['a poster goes around the corner', 'stops.js', "r.tag('fly', [-22, 1.72, 2.6], E,", "r.tag('fly', [-22, 1.72, 3.8], E,", 'station', 'written on a wall'],
   ['two posters in the same place', 'stops.js', "r.tag('lost', [2.4, 1.72, 9], B,", "r.tag('lost', [-2.2, 1.72, 9], B,", 'station', 'written on a wall'],
   ['two signs share a spot on the sheet', 'paint.js', 'AT[k] = [x, y]; TALL', 'AT[k] = [x, Math.max(0, y - 40)]; TALL', 'station', 'its place on the sheet'],

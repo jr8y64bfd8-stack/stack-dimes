@@ -63,4 +63,14 @@ test('before that, the stairs are only stairs', () => { const g = out([-90, -10.
 
 // ---------- everybody who got lost out there ----------
 test('sixteen lost blocks and a seat for each, also for somebody who had twelve', () => { const s = W.begin(S.newState(G)), names = W.lostOnes(s).map(b => b.it.lost.name); assert.equal(names.length, 16); assert.equal(new Set(names).size, 16); assert.equal(G.seats.length, 16); for (let i = 0; i < 16; i++) for (let j = 0; j < i; j++) assert(S.len(S.sub(G.seats[i], G.seats[j])) > .85, 'two on one seat'); const old = names.slice(0, 12), t = W.begin(S.newState(G), { home: old, feats: ['first', 'all'], pops: [0, 3], seen: ['Home'], falls: 2, best: {} }); assert.equal(W.homeCount(t), 12); assert(t.out.feats.has('all')); for (const b of W.lostOnes(t)) assert.equal(!!b.homed, old.includes(b.it.lost.name)); });
+test('a player also scores only from above',()=>{
+  const [x,y,z]=W.NETS[0].c, g=out([-90,6.6,30]);
+  g.s.p.e=[x,y+1.25,z]; g.s.p.ground=false;
+  g.s.p.v=[0,7,0]; g.sign();
+  g.wait(.22);
+  assert(g.feet>y,JSON.stringify(g.s.p));
+  assert.equal(got(g,'swish').length,0);
+  g.wait(.8);
+  assert.equal(got(g,'swish').filter(e=>e.you).length,1);
+});
 end();

@@ -122,4 +122,25 @@ test('the train opens when the rules say so, and shuts behind you', () => {
   for (const n of LEVELS.keys()) { const { s, L, room } = build(n), list = leaves(room), gap = () => Math.abs(list[1].position.x - list[0].position.x), run = k => { for (let i = 0; i < k; i++) room.live(s, i / 60, 1 / 60); }; assert.equal(list.length, 2, L.name + ' has no train'); const gate = gateAt(L, mouth(L)); s.door2 = 0; run(80); if (L.door) { assert(gate, L.name + ': no gate at the train'); assert(gap() < .02, L.name + ': the train is open before it should be'); s[gate] = 1; run(80); } assert(gap() > 1.4, `${L.name}: open, but the doors are still in the way: ${gap().toFixed(2)}`); s.won = true; run(80); assert(gap() < .02, L.name + ': it leaves with its doors open'); }
 });
 test('at a stop everybody talks about doors and paint', () => { const said = o => typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(said) : []; for (const t of [...said(SAY), ...LEVELS.flatMap(l => [l.name, l.teach, ...l.say, ...l.hints]), ...WORLD.signs.map(q => q.text), ...FEATS.flat().filter(t => typeof t === 'string')]) assert(!/portal/i.test(t), 'still the old word: ' + t); for (const n of DRESSED) { const l = LEVELS[n]; for (const t of [l.name, l.teach, ...l.say, ...l.hints]) assert(!/portal|\bgun|\bkeys?\b|elevator|\blift\b|trunk/i.test(t), `${l.name} says: ${t}`); } });
+test('wet floor captures all six faces before play',()=>{
+  const {room}=build(0), floor=room.mirror;
+  let count=0;
+  const update=THREE.CubeCamera.prototype.update;
+  THREE.CubeCamera.prototype.update=()=>{count++};
+  try {
+    const render=()=>floor.draw({getRenderTarget(){},setRenderTarget(){},setScissorTest(){}},{});
+    render(); // shader rehearsal
+    floor.prime(render);
+    assert.equal(count,2);
+    render(); assert.equal(count,2);
+  } finally { THREE.CubeCamera.prototype.update=update; }
+});
+test('lamps hang on something outside the painted gap sign',()=>{
+  const {room,trim}=build(0), sign=room.flat.find(f=>f.key==='trouble');
+  for(const {at} of hung(trim)){
+    const [x,y,z]=S.sub(at,sign.p);
+    assert(Math.abs(z)>.01 || Math.abs(x)>sign.w/2 || Math.abs(y)>sign.h/2,
+      'mount on sign at '+at);
+  }
+});
 end();

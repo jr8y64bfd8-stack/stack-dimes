@@ -234,7 +234,10 @@ let cubes = null;
 function makeMirror(o) {
   let side = -1, first = true, wait = 0; wet.uAt.value.set(...o.at); o.boxes.forEach(([lo, hi], i) => { wet.uLo.value[i].set(...lo); wet.uHi.value[i].set(...hi); }); wet.uLow.value = o.low ?? -99; wet.uShine.value = 0; wet.uPool.value.forEach((v, i) => v.set(...(o.pools?.[i] || [99, 99, 1, 1])));
   const cube = () => { const rt = new THREE.WebGLCubeRenderTarget(512, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType }), cam = new THREE.CubeCamera(.05, 60, rt); return { rt, cam }; };
-  return { again(s = .5) { wait = s; }, fresh() { first = true; wait = 0; }, tick(dt) { if (wait > 0 && (wait -= dt) <= 0) side = 0; },
+  return { again(s = .5) { wait = s; }, prime(render) {
+      // The rehearsal may have used pretend doors. Bake the real room before play.
+      first = true; wait = 0; render();
+    }, tick(dt) { if (wait > 0 && (wait -= dt) <= 0) side = 0; },
     draw(R, scene) {
       if (!first && side < 0) return; cubes ||= [cube(), cube()]; const was = R.autoClear, target = R.getRenderTarget(); R.autoClear = true; R.setScissorTest(false);
       if (wet.uCube.value === cubes[1].rt.texture) cubes.reverse(); const { rt, cam } = cubes[1]; // (never draw into the picture the floor is showing)
