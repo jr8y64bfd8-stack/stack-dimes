@@ -35,7 +35,7 @@ import { GOALS, again, bankRun, card, count, goalText, starsAt, total } from './
 import { Hands } from './hands.js';
 import { Coach, STEPS } from './coach.js';
 import { latch } from './plunger.js';
-import { routes, guidance } from './routes.js';
+import { routes, guidance, arrowPosition } from './routes.js';
 import { makeSpeech } from './speech.js';
 import { recordings, sample } from './recordings.js';
 import { Announcer, SPEED as captionSpeed } from './pa.js';
@@ -1111,9 +1111,12 @@ function showWay() {
   if (el.hidden) return;
   wayV.set(...target, 1).applyMatrix4(cams[0].matrixWorldInverse); const back = wayV.z > 0; wayV.applyMatrix4(cams[0].projectionMatrix);
   // Vector4 still holds clip coordinates. A point behind us must keep its left/right sign.
-  const k0 = .5 / Math.max(.001, Math.abs(wayV.w)), x = wayV.x * k0 * vw, y = back ? Math.min(-vh*.1, wayV.y*k0*vh) : wayV.y*k0*vh, wide = vw / 2 - 91, up = vh * .24, low = vh * .14; // how far from the middle it may sit
-  const out = back || Math.abs(x) > wide || y > up || y < -low, k = out ? 1 / Math.max(Math.abs(x) / wide, y > 0 ? y / up : -y / low, 1e-3) : 1, t = `${name} ${Math.round(far)} m`, to = (v, a, b) => Math.max(a, Math.min(b, v * k));
-  if (t !== wayAt) { wayAt = t; el.lastElementChild.textContent = t; } el.firstElementChild.style.transform = `rotate(${out ? Math.atan2(x, y) : Math.PI}rad)`; el.style.transform = `translate(${vw / 2 + to(x, -wide, wide)}px,${vh / 2 - to(y, -low, up)}px) translate(-50%,-50%)`;
+  const k0 = .5 / Math.max(.001, Math.abs(wayV.w)), x = wayV.x * k0 * vw, y = back ? Math.min(-vh*.1, wayV.y*k0*vh) : wayV.y*k0*vh;
+  const {dx,dy,angle}=arrowPosition(vw,vh,!suction.hidden,x,y,back);
+  const t = `${name} ${Math.round(far)} m`;
+  if (t !== wayAt) { wayAt = t; el.lastElementChild.textContent = t; }
+  el.firstElementChild.style.transform = `rotate(${angle}rad)`;
+  el.style.transform = `translate(${vw/2+dx}px,${vh/2-dy}px) translate(-50%,-50%)`;
 }
 let chips = '', toastT = 0, chipHome = null, keepT = 0, kept = ''; const toasts = [];
 function tally(dt) {

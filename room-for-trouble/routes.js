@@ -127,3 +127,20 @@ export function guidance(name,eye) {
   const beyond=target===routes[name]?0:(plan(goal).metres.get(target)??distance(target,goal))+distance(goal,routes[name]);
   return {target, metres:distance(eye,target)+beyond};
 }
+
+// Keep the whole label clear of thumbs on either control layout. Allow half
+// the longest label, then reserve the button columns on short, wide screens.
+export function arrowPosition(w,h,plunger,x,y,back) {
+  const sideways=w>h;
+  const edge=sideways ? (plunger ? 279 : 205) : 0;
+  const wide=Math.max(16,w/2-110-edge);
+  const up=sideways ? h*.24 : Math.max(15,Math.min(h*.24,h/2-205));
+  const low=sideways ? h*.14 : Math.max(5,Math.min(h*.14,h/2-(plunger?284:210)));
+  const out=back || Math.abs(x)>wide || y>up || y< -low;
+  const k=out ? 1/Math.max(Math.abs(x)/wide, y>0 ? y/up : -y/low, .001) : 1;
+  const dx=x*k;
+  let dy=y*k;
+  // Leave room for the sights when the next waypoint is straight ahead.
+  if(Math.abs(dx)<120 && Math.abs(dy)<38) dy=dy<0 && low>=38 ? -38 : Math.min(up,38);
+  return {dx,dy,angle:out ? Math.atan2(x,y) : Math.PI};
+}

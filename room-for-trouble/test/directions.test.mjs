@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {Player, f1} from './player.mjs';
 import {suite, dice, SEED} from './kit.mjs';
-import {routes, guidance} from '../routes.js';
+import {routes, guidance, arrowPosition} from '../routes.js';
 import {lines} from '../transit.js';
 const {test,end}=suite();
 const stations=lines.flatMap(([, , stops])=>stops.map(([name])=>name));
@@ -47,5 +47,15 @@ test('distances include transfers and end at the chosen stop',()=>{
   const e=[0,1.6,32], {target,metres}=guidance('Track 2',e);
   assert(target[0]>7 && target[2]<35 && metres>70);
   for(const [name,p] of Object.entries(routes)) assert(guidance(name,p).metres<4,name);
+});
+test('distance label clears both thumb layouts',()=>{
+  for(const [w,h] of [[740,320],[852,393],[932,430],[393,852],[375,548]]) {
+    for(const plunger of [false,true]) for(const x of [-800,0,800]) for(const y of [-900,0,900]) {
+      const {dx,dy}=arrowPosition(w,h,plunger,x,y,false);
+      assert(Math.abs(dx)>=120 || Math.abs(dy)>=38,'sights covered');
+      if(w>h) assert(w/2-Math.abs(dx)-100 >= (plunger ? 248 : 175));
+      else assert(h/2+dy>200 && h/2-dy>190 && w/2-Math.abs(dx)>=100);
+    }
+  }
 });
 end();
