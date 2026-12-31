@@ -97,6 +97,23 @@ export function cross(s,inp,dt,wx,wz,g) {
   const {d,start}=r, {a,b,kind,span,dx,dz}=d, p=s.p;
   if(s.rope || s.on || s.trips!==r.trips || (r.next && Math.hypot(...p.e.map((v,i)=>v-r.next[i]))>.48)) return release(s);
   if(inp.jump && r.t>.1) {
+    // Near the bottom, turn some of the swing speed upward to clear the
+    // far lip. Keep the heading and let gravity and steering take over.
+    if(kind==='Rope swing' && r.u>.32 && r.u<.7) {
+      // Use the lower ballistic angle to the lip, 2.5 m before the dock.
+      // At Deep End skip over the bouncy pool to the dry deck beyond it.
+      const shore=d.to==='Deep End' ? 22 : -2.5;
+      const reach=(b[0]-p.e[0])*dx+(b[2]-p.e[2])*dz+shore;
+      const rise=b[1]+.2-(p.e[1]-p.h);
+      const flat=Math.hypot(p.v[0],p.v[2]), speed=Math.hypot(...p.v);
+      const disc=speed**4-g*(g*reach**2+2*rise*speed**2);
+      const slope=(speed**2-Math.sqrt(Math.max(0,disc)))/(g*reach);
+      const up=Math.min(21,speed*slope/Math.hypot(1,slope));
+      if(flat>1 && up>Math.max(5,p.v[1])) {
+        const k=Math.sqrt(speed**2-up**2)/flat;
+        p.v=[p.v[0]*k,up,p.v[2]*k];
+      }
+    }
     p.v[1]=Math.max(5,p.v[1]);
     return release(s);
   }

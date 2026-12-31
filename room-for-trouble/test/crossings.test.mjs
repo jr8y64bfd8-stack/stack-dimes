@@ -76,6 +76,18 @@ test('leave a swing early and keep the speed',()=>{
   g.jump().frame();
   assert(!g.s.crossing && g.p.v[0]>10 && g.p.v[1]>0);
 });
+for(const i of [4,5,20,21]) test('jump at the bottom of the swing to '+docks[i].to,()=>{
+  const g=board(i), d=docks[i];
+  assert(g.until(()=>g.p.v[1]<-4,3) && g.until(()=>g.p.v[1]>=0,2));
+  const speed=Math.hypot(...g.p.v);
+  g.jump().frame();
+  assert(!g.s.crossing && !g.p.ground && Math.abs(Math.hypot(...g.p.v)-speed)<1);
+  assert(g.until(()=>g.p.ground,3),'missed the bank from '+d.from);
+  g.wait(.8);
+  const beyond=(g.at[0]-d.b[0])*d.dx+(g.at[2]-d.b[2])*d.dz;
+  assert(!g.s.falls && g.p.ground && Math.abs(g.feet-d.b[1])<.1 && beyond>-2,'landed '+f1(g.at));
+  if(d.to==='Deep End') assert(beyond>21 && !g.seen.boing,'did not clear the pool');
+});
 test('Express cancels the old cable and its directions',()=>{
   const g=board(0).wait(.7);
   g.travel('Train').wait(.7);
