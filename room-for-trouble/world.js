@@ -206,7 +206,7 @@ freightYard({ box, sign, things, zones, pave, lamp });
 nursery({box, put, lamp, sign, zones, things, pave});
 put('returns', 37.8, 0, 36.5);
 platforms(no);
-sign(6.1,0,23.8,-.62,'ZIP LINE  →|PAST THE TRAIN',1.5);
+sign(5.55,0,21.3,-.5,'ZIP LINE  →|PAST THE TRAIN',1.5);
 const TOP = 36; // as fast as anybody goes out here
 // ---------- hoops: fly through every one without touching down ----------
 // from: where you leave the wall. v: how you're moving. The hoops sit on the path that makes

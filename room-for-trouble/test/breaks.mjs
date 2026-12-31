@@ -10,6 +10,7 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["zip sign obstructs the cactus", "world.js", "sign(5.55,0,21.3,-.5", "sign(6.1,0,23.8,-.62", "locals", "Hugs: walk up"],
   ["miss a wall beside a corner", "bodies.js", "if(z>=r) return false;", "if(z>=r*.5) return false;", "blocks", "wall candidates"],
   ["a timeout counts as a catch", "test/kit.mjs", "Number.isInteger(result.code) && result.code > 0", "result.code !== 0", "kit"],
   ["distance hides behind Pink", "routes.js", "w/2-110-edge", "w/2-91", "directions", "distance label clears"],
@@ -29,7 +30,7 @@ const BREAKS = [
   ["fast rides outrun the grip", "sim.js", "if (s.crossing) held.v = add(held.v, mul(p.v, 1 - 16 * dt));", "", "crossings", "keep a suitcase on"],
   ["slow walkers miss the zip line", "crossings.js", "wx*d.dx+wz*d.dz<=.5*Math.hypot(wx,wz)", "wx*d.dx+wz*d.dz<1.2", "crossings", "boarding at a slow walk"],
   ["sideways step reboards", "crossings.js", "wx*d.dx+wz*d.dz<=.5*Math.hypot(wx,wz)", "wx*d.dx+wz*d.dz<=0", "crossings", "boarding ignores a sideways"],
-  ["route sign blocks the return with Pip", "world.js", "sign(6.1,0,23.8,-.62", "sign(4.9,0,25.4,-.54", "guide", "carrying somebody far"],
+  ["route sign blocks the return with Pip", "world.js", "sign(5.55,0,21.3,-.5", "sign(4.9,0,25.4,-.54", "guide", "carrying somebody far"],
   ["route sign blocks the walk to Kevin", "world.js", "sign(-41, 0, 15.2, .9", "sign(-41, 0, 9, .9", "places", "carry Kevin to his escalator"],
   ["goat headbutts the spring landing", "actors.js", "s.time<s.out.goatsWait", "false", "crossings", "13 double spring"],
   ["walk off the zip line", "crossings.js", "wx*d.dx+wz*d.dz<=.5*Math.hypot(wx,wz)", "true", "crossings", "zip line from home"],
