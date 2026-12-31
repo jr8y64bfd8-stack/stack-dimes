@@ -776,15 +776,15 @@ function stepBodies(s, dt) {
     const tall = held.half[1] > 0.4, carton = held.name === 'carton', pitch = clamp(p.pitch, tall ? -0.45 : -0.75, 1.2), q = qMul(p.tilt, viewQuat(p.yaw, pitch)), f = qRot(q, [0, 0, -1]);
     const full = T.hold + (tall ? 0.2 : 0), wall = look(s, p.e, norm([f[0], 0, f[2]]), full + 0.35, 1), room = wall && !wall.hops ? Math.max(0.5, wall.dist - 0.35) : full; // pull it in close when facing a wall
     const near = add(add(p.e, mul(f, Math.min(full, room))), [0, tall ? -0.5 : -0.5, 0]), face = tall ? qMul(viewQuat(p.yaw + Math.PI / 2, 0), [0, 0, 0.7071, 0.7071]) : viewQuat(p.yaw + Math.PI, 0); // the block looks back at you, the goat goes under your arm
-    let to = near, d = len(sub(near, held.c)), goal = face;
+    let to = near, d = len(sub(near, held.c)), goal = face, through = false;
     if (openPair(s)) for (let i = 0; i < 2; i++) {
       const a = s.portals[i], b = s.portals[1 - i]; if (len(sub(p.e, a.c)) > 3) continue;
-      const m = mapPoint(a, b, near), e = len(sub(m, held.c)); if (e < d - 0.05) { d = e; to = m; goal = qMul(mapQuat(a, b), face); }
+      const m = mapPoint(a, b, near), e = len(sub(m, held.c)); if (e < d - 0.05) { d = e; to = m; through = true; goal = qMul(mapQuat(a, b), face); }
     }
     held.v = mul(sub(to, held.c), 16);
-    // The hand target already moved by one step. Match the ride's remaining
-    // velocity so a fast crossing cannot stretch the grip into an automatic drop.
-    if (s.crossing) held.v = add(held.v, mul(p.v, 1 - 16 * dt));
+    // The hand target already moved by one step. Match the rest of your own speed on a
+    // ride or in a long fall, so the grip can't stretch into an automatic drop.
+    if (s.crossing || (!p.ground && !through && len(p.v) > 12)) held.v = add(held.v, mul(p.v, 1 - 16 * dt));
     const sp = len(held.v), cap = 14 + len(p.v); if (sp > cap) held.v = mul(held.v, cap / sp);
     let t = qMul(goal, qConj(held.q)); if (t[3] < 0) t = t.map(x => -x); held.w = mul([t[0], t[1], t[2]], 22); held.sleep = false;
     held.far = d > 1.5 ? held.far + dt : 0; // you fell through a portal and your hands went with you: bring along what they held

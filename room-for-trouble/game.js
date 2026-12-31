@@ -1098,13 +1098,13 @@ function showDoris() {
   rows.forEach((row, i) => { el.children[i + 1].textContent = row; });
 }
 // outside: which way home is, while you're carrying somebody. On the screen if you can see it, at the edge if you can't
-const wayV = new THREE.Vector4(); let wayAt = '';
+const wayV = new THREE.Vector4(), wayOn = {}; let wayAt = '';
 function showWay() {
   const kev = s.held?.name === 'kevin', lost = !!s.held?.it?.lost;
   const race=s.out.club.race;
   const el = $('way'), e = s.p.e, name = race ? (race.next===0?'Start':race.next===raceGates.length-1?'Finish':'Gate '+race.next) : kev ? 'Escalator' : lost ? 'Home' : route.value;
   if (!name || (!race && s.crossing)) { el.hidden = true; return; }
-  const leg = race ? null : guidance(name,e);
+  const leg = race ? null : guidance(name,e,wayOn);
   const target = race ? raceGates[race.next] : leg.target;
   const far = leg ? leg.metres : Math.hypot(e[0]-target[0], e[1]-target[1], e[2]-target[2]);
   el.hidden = race ? far < 1.8 : guide.hideArrow(s,far);

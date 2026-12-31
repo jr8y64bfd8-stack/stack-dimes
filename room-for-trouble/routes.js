@@ -40,11 +40,12 @@ for(const d of docks) {
   if(transfers.has(d.b)) edge(d.a,d.b,true);
 }
 
-const returns=[22,1,37], west=[-10.5,1,16], north=[-10.5,1,-12.4], stairs=[0,1,-12.4], bend=[8.45,1,33], hub=[0,1,17];
+const returns=[22,1,37], west=[-10.2,1,16], north=[-10.2,1,-12.4], stairs=[0,1,-12.4], bend=[8.45,1,33], hub=[0,1,17];
 const corner=[10.5,1,28.7], turn=[15,1,36], landing=[0,7,-23], needleBase=[-12,7,-30];
 walk('Home',hub,'Train',bend,turn,ramp('Home','Lower Deck'));
 walk(turn,returns,'Baggage Returns');
-walk(landing,[-12,7,-24],needleBase);
+walk(landing,[-7.5,7,-27],needleBase);
+walk([-12,1,-19],north); // where you land after stepping off the roof
 walk(returns,'Bloom Depot');
 walk(bend,[8.2,1,29.9],corner,[10,1,21],[10,1,-5],'Goat Field',[39,1,-13],ramp('Home','Goat Rock'));
 walk(corner,[15,1,28],'Playground');
@@ -59,16 +60,16 @@ walk(ramp('Lower Deck','Home'),'Lower Deck',lower,ramp('Lower Deck','Deep End'))
 walk(ramp('Lower Deck','Home'),lower,ramp('Lower Deck','Track 2'));
 walk(ramp('Track 2','Lower Deck'),[3,20,95],[2,20,100],'Track 2');
 walk(ramp('Deep End','Lower Deck'),[39.5,-9,69],'Deep End',[41,-9,61],[60,-9,61],ramp('Deep End','Twins'));
-walk(ramp('Twins','Deep End'),[105,-7,64],'Twins',[108,-7,41],ramp('Twins','Goat Rock'));
+walk(ramp('Twins','Deep End'),[105,-7,64],'Twins',[108,-7,42.7],ramp('Twins','Goat Rock'));
 walk(ramp('Goat Rock','Twins'),[75,7,-5],'Goat Rock',ramp('Goat Rock','Home'));
 walk('Goat Rock',ramp('Goat Rock',"Tiny's Place"));
-walk(ramp("Tiny's Place",'Goat Rock'),"Tiny's Place",[53,15,-75],ramp("Tiny's Place",'Greenhouse'));
+walk(ramp("Tiny's Place",'Goat Rock'),"Tiny's Place",[54.5,15,-77.7],[53,15,-81.5],ramp("Tiny's Place",'Greenhouse'));
 const runway=[15,11,-96], greenhouse=[-29,11,-111], wash=[-75,4,-105];
 walk(ramp('Greenhouse','Home'),runway,[12,11,-105],'Greenhouse',greenhouse,ramp('Greenhouse','Car Wash'));
 walk(runway,ramp('Greenhouse',"Tiny's Place"));
 walk(ramp('Greenhouse','Car Wash'),[-29,11,-128],[-19,11,-128],ramp('Greenhouse','Big Block view'));
 walk('Big Block view',[-26.5,35,-172],ramp('Big Block view','Greenhouse'));
-walk(ramp('Car Wash','Greenhouse'),[-67,4,-105],ramp('Car Wash','Well'),wash,[-75,4,-102],[-85,4,-102],'Car Wash');
+walk(ramp('Car Wash','Greenhouse'),[-66,4,-118],[-66.5,4,-107],[-67,4,-105],ramp('Car Wash','Well'),wash,[-75,4,-102],[-85,4,-102],'Car Wash');
 walk(ramp('Well','Car Wash'),[-70,-3,-42],[-73,-3,-31],'Well',ramp('Well','Home'));
 
 // Work back from the selected stop once. Each frame just picks the nearest
@@ -99,33 +100,54 @@ function plan(goal) {
 }
 
 const approach=name=>name==='Big Block'?routes['Big Block view']:name==='Needle'?needleBase:routes[name];
-export function destination(name,eye) {
-  const goal=approach(name);
-  if((name==='Needle' && eye[1]>14) || (name==='Big Block' && eye[2]<-171)) return routes[name];
+// Up on the tower itself, or on its way up. High platforms elsewhere don't count.
+const onNeedle=eye=>eye[1]>14 && eye[0]>-32 && eye[0]<-6 && eye[2]>-46 && eye[2]<-16;
+
+// Where to point: along the nearest path, a few steps ahead of you. Off the path it
+// leads back onto it first, so it doesn't cut across a pool or a railing.
+// way remembers the path you're on. Two paths that are equally close would take turns otherwise.
+function heading(name,eye,way) {
+  const goal=approach(name), done=at=>({at,node:at,metres:distance(eye,at)});
+  if((name==='Needle' && onNeedle(eye)) || (name==='Big Block' && eye[2]<-171)) return done(routes[name]);
   // The roof has a single walk-off opening on this side.
-  if(eye[1]>42 && eye[0]>=-26 && eye[0]<=-12 && eye[2]>=-39 && eye[2]<=-25)
-    return Math.abs(eye[0]+19)>1 ? [-19,47,-28] : [-19,47,-23];
-  if(distance(eye,goal)<4) return routes[name];
-  const {costs,next}=plan(goal);
-  let best=Infinity, target;
-  for(const {a,b,length} of walks) {
+  const last=distance(goal,routes[name]);
+  if(eye[1]>42 && eye[0]>=-26 && eye[0]<=-12 && eye[2]>=-39 && eye[2]<=-22) {
+    const at=[-19,47,-27+4*Math.min(1,Math.max(0,(.5-Math.abs(eye[0]+19))/.3))];
+    return {at,node:at,metres:distance(eye,at)+distance(at,goal)+last};
+  }
+  if(distance(eye,goal)<4) return {...done(routes[name]), metres:distance(eye,goal===routes[name]?goal:routes[name])};
+  const {costs,next,metres}=plan(goal);
+  let best, kept;
+  for(const w of walks) {
+    const {a,b,length}=w;
     const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2];
     const x=eye[0]-a[0], y=eye[1]-a[1]-.6, z=eye[2]-a[2];
     const t=Math.min(1,Math.max(0,(x*dx+y*dy+z*dz)/(length*length)));
-    const d=(x-t*dx)**2+(y-t*dy)**2+(z-t*dz)**2;
-    if(d>=best) continue;
-    best=d;
-    target=costs.get(a)+t*length<costs.get(b)+(1-t)*length?a:b;
+    const off=Math.sqrt((x-t*dx)**2+(y-t*dy)**2+(z-t*dz)**2);
+    if(!best || off<best.off) best={w,t,off};
+    if(way && way.name===name && way.w===w) kept={w,t,off};
   }
-  if(next.has(target) && Math.hypot(eye[0]-target[0],eye[2]-target[2])<.92 && !transfers.has(target))
-    target=next.get(target);
-  return target;
+  if(kept && kept.off<best.off+1.2) best=kept;
+  if(way) { way.name=name; way.w=best.w; }
+  const {w:{a,b,length},t,off}=best;
+  const first=costs.get(a)+t*length<costs.get(b)+(1-t)*length;
+  let node=first?a:b, left=(first?t:1-t)*length;
+  if(next.has(node) && Math.hypot(eye[0]-node[0],eye[2]-node[2])<.92 && !transfers.has(node)) {
+    const from=node;
+    node=next.get(node);
+    if(way) way.w=walks.find(w=>w.a===from && w.b===node || w.b===from && w.a===node) ?? way.w;
+    return {at:node,node,metres:distance(eye,node)+metres.get(node)+last};
+  }
+  const ahead=Math.min(left,3+Math.max(0,1.6-off)*20), k=(first?-1:1)*ahead/(length||1);
+  const u=Math.min(1,Math.max(0,t+k));
+  const at=ahead>=left ? node : a.map((v,i)=>v+(b[i]-v)*u);
+  return {at,node,metres:distance(eye,at)+left-ahead+metres.get(node)+last};
 }
+export const destination=(name,eye,way)=>heading(name,eye,way).at;
 
-export function guidance(name,eye) {
-  const goal=approach(name), target=destination(name,eye);
-  const beyond=target===routes[name]?0:(plan(goal).metres.get(target)??distance(target,goal))+distance(goal,routes[name]);
-  return {target, metres:distance(eye,target)+beyond};
+export function guidance(name,eye,way) {
+  const {at,metres}=heading(name,eye,way);
+  return {target:at, metres};
 }
 
 // Keep the whole label clear of thumbs on either control layout. Allow half
