@@ -1,0 +1,51 @@
+// Feed the arrow back to the stick. The Express only sets up the starting island for return trips.
+import assert from 'node:assert/strict';
+import {Player, f1} from './player.mjs';
+import {suite, dice, SEED} from './kit.mjs';
+import {routes, guidance} from '../routes.js';
+import {lines} from '../transit.js';
+const {test,end}=suite();
+const stations=lines.flatMap(([, , stops])=>stops.map(([name])=>name));
+test('all Express stops can be selected on foot',()=>{
+  for(const name of stations) assert(routes[name],name);
+});
+function follow(name,from) {
+  dice(SEED);
+  // Navigation to the Needle ends at its foot. The climb is a door puzzle.
+  const g=new Player('out').wait(.4), final=name==='Needle'?[-12,7,-30]:routes[name];
+  if(from) g.travel(from).wait(.4);
+  assert(final,name);
+  let target,still=0,prev, boarded=[];
+  for(let i=0;i<740;i++) {
+    if(g.s.crossing || !g.p.ground) {
+      if(g.s.crossing && boarded.at(-1)!==g.s.crossing.d) boarded.push(g.s.crossing.d);
+      g.wait(.16);
+      continue;
+    }
+    if(Math.hypot(...final.map((x,i)=>g.at[i]-x))<4) {
+      assert(!g.s.falls && !g.s.trips);
+      return boarded.map(d=>d.kind).join(', ');
+    }
+    const leg=guidance(name,g.at);
+    assert(leg.metres>=4,'arrow disappeared early at '+f1(g.at));
+    target=leg.target;
+    if(name==='Needle' && target===routes.Needle) assert.fail('missed the foot of the tower');
+    if(prev && Math.hypot(g.at[0]-prev[0],g.at[2]-prev[2])<.025) still++;
+    else still=0;
+    if(still>=6 || g.s.falls) break;
+    prev=g.at.slice();
+    const [x,,z]=target;
+    for(let j=0;j<7 && !g.s.crossing;j++) g.frame({...g.toward(x,z),...g.swipe([x,g.at[1],z])});
+  }
+  assert.fail(name+' stopped at '+f1(g.at)+' aiming for '+f1(target)+' after '+boarded.map(d=>d.to));
+}
+for(const name of stations) {
+  test('follow the arrow from spawn to '+name,()=>follow(name));
+  if(name!=='Train') test('follow the arrow back from '+name,()=>follow('Train',name));
+}
+test('distances include transfers and end at the chosen stop',()=>{
+  const e=[0,1.6,32], {target,metres}=guidance('Track 2',e);
+  assert(target[0]>7 && target[2]<35 && metres>70);
+  for(const [name,p] of Object.entries(routes)) assert(guidance(name,p).metres<4,name);
+});
+end();

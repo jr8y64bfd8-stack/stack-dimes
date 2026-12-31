@@ -21,7 +21,7 @@ import { makeLocker } from './locker.js';
 import { cargoModel, blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
-import { WORLD, CHORES, FEATS, GAGS, LIFT, begin, keep, call, lostOnes, homeCount } from './world.js';
+import { WORLD, CHORES, FEATS, GAGS, begin, keep, call, lostOnes, homeCount } from './world.js';
 import { makeLand } from './land.js'; import { drawPacks, quickShadows } from './cull.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
@@ -35,7 +35,7 @@ import { GOALS, again, bankRun, card, count, goalText, starsAt, total } from './
 import { Hands } from './hands.js';
 import { Coach, STEPS } from './coach.js';
 import { latch } from './plunger.js';
-import { routes, destination } from './routes.js';
+import { routes, guidance } from './routes.js';
 import { makeSpeech } from './speech.js';
 import { recordings, sample } from './recordings.js';
 import { Announcer, SPEED as captionSpeed } from './pa.js';
@@ -818,7 +818,7 @@ const route = $('route');
 for (const name of Object.keys(routes)) route.add(new Option(name, name));
 function travelNote() {
   $('travelNote').textContent = route.value === 'Bloom Depot' ? 'Past Returns. Drop pots on the glowing target.' :
-    route.value ? 'Follow the arrow or take Fast travel.' : 'Choose a place to see its direction and distance.';
+    route.value ? 'Follow the arrow to the next turn or ride.' : 'Choose a place to see its direction and distance.';
 }
 route.onchange = () => { if (s.out) pin(s,null); travelNote(); };
 function setupRail() {
@@ -1103,10 +1103,11 @@ function showWay() {
   const kev = s.held?.name === 'kevin', lost = !!s.held?.it?.lost;
   const race=s.out.club.race;
   const el = $('way'), e = s.p.e, name = race ? (race.next===0?'Start':race.next===raceGates.length-1?'Finish':'Gate '+race.next) : kev ? 'Escalator' : lost ? 'Home' : route.value;
-  if (!name) { el.hidden = true; return; }
-  const target = race ? raceGates[race.next] : kev ? [LIFT[0], -9, -15] : destination(name, e);
-  const far = Math.hypot(e[0]-target[0], e[1]-target[1], e[2]-target[2]);
-  el.hidden = far < (race ? 1.8 : kev || lost ? 13 : 4);
+  if (!name || (!race && s.crossing)) { el.hidden = true; return; }
+  const leg = race ? null : guidance(name,e);
+  const target = race ? raceGates[race.next] : leg.target;
+  const far = leg ? leg.metres : Math.hypot(e[0]-target[0], e[1]-target[1], e[2]-target[2]);
+  el.hidden = race ? far < 1.8 : guide.hideArrow(s,far);
   if (el.hidden) return;
   wayV.set(...target, 1).applyMatrix4(cams[0].matrixWorldInverse); const back = wayV.z > 0; wayV.applyMatrix4(cams[0].projectionMatrix);
   // Vector4 still holds clip coordinates. A point behind us must keep its left/right sign.

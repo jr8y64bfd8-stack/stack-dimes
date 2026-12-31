@@ -48,7 +48,8 @@ assert.equal(s.out.returns, before + 2, 'returned ' + (s.out.returns - before));
 console.log('Two at once, and one beside the frame, passed');
 
 import { routes, destination } from '../routes.js';
-assert.deepEqual(destination('Bloom Depot', [0,1.6,32]), [22,1,37]);
+assert.deepEqual(destination('Bloom Depot', [0,1.6,32]), [8.45,1,33]);
+assert.deepEqual(destination('Bloom Depot', [15,1.6,36]), [22,1,37]);
 assert.deepEqual(destination('Bloom Depot', [22,1.6,37]), routes['Bloom Depot']);
 for (const [name, at] of Object.entries(routes)) assert(!S.inSolid(at), name+' marker inside scenery');
 const pot = s.out.cargo.find(b=>b.home[0]===23 && b.it.cargo==='pot');

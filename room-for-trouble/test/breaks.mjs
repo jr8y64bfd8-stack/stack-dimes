@@ -9,10 +9,14 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["lose the arrow before the plaza", "guide.js", "return onPlaza(s.held.c, -.4);", "return metres < 13;", "guide", "brings Pip home"],
+  ["show wrong bank midflight", "guide.js", "s.crossing || this.inFlight(s)", "s.crossing", "guide", "catapult keeps"],
+  ["arrow aims through the parked train", "routes.js", "const goal=approach(name);", "return routes[name]; const goal=approach(name);", "directions", "from spawn to Track 2"],
+  ["metres count only the first turn", "routes.js", "distance(eye,target)+beyond", "distance(eye,target)", "directions", "distances include transfers"],
   ["goats charge before the zip arrives", "actors.js", "s.time<s.out.goatsWait || s.crossing", "s.time<s.out.goatsWait", "crossings", "goats wait for a zip"],
   ["Express sees the ramp first", "guide.js", "(!arriving || inLane)", "true", "guide", "arrival instructions"],
   ["return ramp wins while facing away", "guide.js", "facing>.4", "true", "guide", "ride back"],
-  ["forget catapult destination in flight", "guide.js", "launch && !s.p.ground", "false && !s.p.ground", "guide", "catapult keeps"],
+  ["forget catapult destination in flight", "guide.js", "r?.launch && !r.landed", "false && !r.landed", "guide", "catapult keeps"],
   ["ride tip hides a race", "guide.js", "o.club?.pin && !h?.it?.lost", "false && !h?.it?.lost", "guide", "race progress"],
   ["bridge hint lost after travel", "guide.js", "s.p.ground && away>40", "s.p.ground && away>40 && o.arrivedAt===undefined", "guide", "bridge directions"],
   ["the guide sends you walking across a gap", "guide.js", "(o.zone==='Home' || d<12)", "true", "guide", "ride back"],

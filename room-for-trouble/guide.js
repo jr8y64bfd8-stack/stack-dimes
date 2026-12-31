@@ -40,6 +40,18 @@ function prompt(s) {
 
 export class Guide {
   constructor() { this.shown = {}; this.held = 0; this.look = 0; this.sees = false; this.had = false; this.fired = false; }
+  // A released catapult still has a destination. In midflight the nearest
+  // walking path can be on the bank we just left.
+  inFlight(s) {
+    const r=this.ride;
+    return !!(r?.launch && !r.landed && !s.p.ground && !s.rope && r.trips===s.trips &&
+      s.out.ridingUntil && s.time<s.out.ridingUntil+3);
+  }
+  hideArrow(s, metres) {
+    if (s.crossing || this.inFlight(s)) return true;
+    if (s.held?.it?.lost) return onPlaza(s.held.c, -.4);
+    return metres < (s.held?.name==='kevin' ? 13 : 4);
+  }
   // show a line for so many seconds, once
   once(key, text, sec, dt) { const t = this.shown[key] || 0; if (t >= sec) return ''; this.shown[key] = t + dt; return text; }
 
@@ -57,9 +69,9 @@ export class Guide {
     // A catapult lets go at takeoff. Keep its name until touchdown. Walking
     // onto the other bank shouldn't immediately suggest going straight back.
     if (this.ride) {
-      const {d,launch,trips}=this.ride;
+      const {d,trips}=this.ride;
       if (!o.ridingUntil || s.rope || trips!==s.trips) this.ride=null;
-      else if (launch && !s.p.ground && !this.ride.landed && s.time<o.ridingUntil+3) return d.kind+' → '+d.to;
+      else if (this.inFlight(s)) return d.kind+' → '+d.to;
       else if (Math.hypot(s.p.e[0]-d.b[0],s.p.e[2]-d.b[2])>6) this.ride=null;
       else this.ride.landed ??= s.time;
     }

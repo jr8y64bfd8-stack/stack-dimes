@@ -17,9 +17,9 @@ Every crossing goes both ways.
 | Blue air lift | Lower Deck ↔ Track 2 • Greenhouse ↔ Home above the arches • Greenhouse ↔ Big Block view |
 | Suspension bridge | Gum Garden ↔ Court |
 
-**Jump** lets you bail out of a swing, zip line or air lift. Try jumping at the bottom of the long swing for a running start in midair. On a spring, give the first little bounce a moment. The second one gets you across.
+**Jump** lets you bail out of a swing, zip line or air lift. On the way from Lower Deck to Deep End, jump at the bottom of the swing to fly over the pool. Jumping too early can drop you into space. Staying on gets you to the near bank. On a spring, give the first little bounce a moment. The second one gets you across.
 
-Run `node test/crossings.test.mjs` for the round trip, each direction, luggage, early release and arrival checks.
+Run `node test/crossings.test.mjs` for the round trip, each direction, luggage, early release and arrival checks. Run `node test/directions.test.mjs` to follow the arrow out from the train and back from the Express platforms.
 
 ## Island Express
 
@@ -36,7 +36,11 @@ Run `node test/transit.test.mjs` for landings, passengers and race rules. Run `n
 
 ## Bloom Depot
 
-Pause outside and choose **Bloom Depot** under **Follow the arrow**. Resume and walk right from the train toward Baggage Returns. The marker turns toward the striped garden wall as you reach the platform. The arrow points directly at your destination. Use the rides or linked doors to cross gaps. Select **No destination** to turn it off. Carrying a lost block or the escalator mechanic temporarily overrides a selected destination.
+Pause outside and choose **Bloom Depot** under **Follow the arrow**. Resume and walk right from the train toward Baggage Returns. The marker turns toward the striped garden wall as you reach the platform. The marker points to the next turn, bridge or ramp. The distance estimates the remaining route, including transfers. Ride arcs, detours and the speed of a ride can make the trip feel longer or shorter.
+
+Try **Track 2**. Follow the arrow around the parked train, take the zip line to Lower Deck, then walk to the air lift. **Court** takes you over the suspension bridge instead. All 20 Express stops are in the list. **Needle** leads to the foot of the tower and **Big Block** leads to the lookout. You have to work out how to get up from there. The marker can point up at the goal once you reach the approach.
+
+You can leave the route at any point. It picks the nearest stretch of path when you return. Steer around loose objects yourself and watch the edges when coming back from a detour. Select **No destination** to turn it off. Carrying a lost block or the escalator mechanic temporarily overrides a selected destination.
 
 - Paint under a flowerpot and put the second door on a wall. The pot falls through. There are also loose pots outside the greenhouse.
 - Paint behind a clock or the hanging pot. A single shot releases it. Try the clock beside the returns counter too.
