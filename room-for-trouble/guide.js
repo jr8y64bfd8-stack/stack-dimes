@@ -6,6 +6,9 @@ import { gates } from './stunts.js';
 import * as S from './sim.js';
 import { PLAZA, NETS, LIFT, homeCount } from './world.js';
 import { due } from './express.js';
+import { lines } from './transit.js';
+
+const activities = new Map(lines.flatMap(([, , stops]) => stops.map(([name,tip]) => [name,tip])));
 
 export const COLORS = ['Yellow', 'Pink'];
 // the places where there's something to know: on the roof over Track 2, and on the boards at The Deep End
@@ -48,14 +51,37 @@ export class Guide {
 
     if (s.crossing) {
       const {d,launch}=s.crossing;
-      return d.kind+' → '+d.to+(launch?'':' · Jump to let go');
+      if (this.ride?.d!==d) this.ride = {d,launch,trips:s.trips};
+      return d.kind+' → '+d.to+(launch?'':d.kind==='Rope swing'?' · Jump at the bottom':' · Jump to let go');
     }
-    if (o.dock && !o.blitz) return o.dock.kind+' → '+o.dock.to+' · Walk along the arrows';
+    // A catapult lets go at takeoff. Keep its name until touchdown. Walking
+    // onto the other bank shouldn't immediately suggest going straight back.
+    if (this.ride) {
+      const {d,launch,trips}=this.ride;
+      if (!o.ridingUntil || s.rope || trips!==s.trips) this.ride=null;
+      else if (launch && !s.p.ground && !this.ride.landed && s.time<o.ridingUntil+3) return d.kind+' → '+d.to;
+      else if (Math.hypot(s.p.e[0]-d.b[0],s.p.e[2]-d.b[2])>6) this.ride=null;
+      else this.ride.landed ??= s.time;
+    }
     if (o.club?.pin && !h?.it?.lost && h?.name!=='kevin') return prompt(s);
     if (h?.it?.cargo==='cone') return 'Throw it near loose things to set off a chain';
     if (s.rope?.yank) return 'Incoming!';
     if (s.rope) return 'Hold to reel in · Tap to let go';
-    if (!h && !o.blitz && s.time-o.arrivedAt<5) return o.arrivalName+' · '+o.arrivalTip;
+    if (!o.blitz && !h?.it?.lost && h?.name!=='kevin') {
+      const d=o.dock, returning=this.ride?.d;
+      const arriving=!h && !o.ridingUntil && s.time-o.arrivedAt<5;
+      if (d) {
+        // Someone stepping off the Express can be beside a ramp. Let them
+        // read the activity until they step into the approach lane.
+        const x=s.p.e[0]-d.a[0], z=s.p.e[2]-d.a[2];
+        const inLane=Math.abs(x*d.dz-z*d.dx)<1.1 && x*d.dx+z*d.dz<-.5;
+        const facing=-Math.sin(s.p.yaw)*d.dx-Math.cos(s.p.yaw)*d.dz;
+        if ((!arriving || inLane) && (returning?.from!==d.to || facing>.4))
+          return d.kind+' → '+d.to+' · Walk along the arrows';
+      }
+      if (arriving) return o.arrivalName+' · '+o.arrivalTip;
+      if (returning && s.time-this.ride.landed<4) return returning.to+' · '+activities.get(returning.to);
+    }
     if (s.plunger && !h && !o.blitz) {
       const tip = this.once('plunger', 'Stick yanks loose things · Hold on walls to reel', 7, dt);
       if (tip) return tip;
@@ -95,11 +121,11 @@ export class Guide {
     if (s.ray && (n || s.time > 9)) { const t = this.once('ray', 'Jump, then shoot down. The ray gun kicks', 10, dt); if (t) return t; }
     if (!s.ray && s.p.ground && (n > 0 ? s.time > 25 : s.time > 80)) { const t = this.once('gear', 'The ray gun can do more than doors out here. It is in Your gear', 8, dt); if (t) return t; }
 
-    if (!h && s.p.ground && away>40 && o.arrivedAt===undefined) {
+    if (!h && s.p.ground && away>40) {
       const [x,,z]=s.p.e;
       if (x>=-78 && x<=-39 && Math.abs(z-13.9)<2.5)
         return 'Suspension bridge → '+(Math.sin(s.p.yaw)>0?'Court':'Gum Garden');
-      const tip=this.once('islandRides','Follow the striped ramps to ride between islands',6,dt);
+      const tip=o.arrivedAt===undefined && this.once('islandRides','Follow the striped ramps to ride between islands',6,dt);
       if (tip) return tip;
     }
 
@@ -119,7 +145,7 @@ export class Guide {
     if (n === 0) {
       const t = s.time; if (t < 5.5) return 'Sixteen blocks got lost out here. Bring them home';
       const pip = s.bodies.find(b => b.it?.lost?.name === 'Pip'), d = pip ? S.len(S.sub(pip.c, s.p.e)) : 99;
-      if (d < 4) return 'Press Grab to pick Pip up'; if (t < 26 && d < 45) return 'There is one. Walk over to him'; if (t < 60) return this.once('call', 'Call, and they shout back', 8, dt);
+      if (d < 4) return 'Press Grab to pick Pip up'; if (t < 26 && d < 45 && (o.zone==='Home' || d<12)) return 'There is one. Walk over to him'; if (t < 60) return this.once('call', 'Call, and they shout back', 8, dt);
     }
     return '';
   }

@@ -9,6 +9,12 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["Express sees the ramp first", "guide.js", "(!arriving || inLane)", "true", "guide", "arrival instructions"],
+  ["return ramp wins while facing away", "guide.js", "facing>.4", "true", "guide", "ride back"],
+  ["forget catapult destination in flight", "guide.js", "launch && !s.p.ground", "false && !s.p.ground", "guide", "catapult keeps"],
+  ["ride tip hides a race", "guide.js", "o.club?.pin && !h?.it?.lost", "false && !h?.it?.lost", "guide", "race progress"],
+  ["bridge hint lost after travel", "guide.js", "s.p.ground && away>40", "s.p.ground && away>40 && o.arrivedAt===undefined", "guide", "bridge directions"],
+  ["the guide sends you walking across a gap", "guide.js", "(o.zone==='Home' || d<12)", "true", "guide", "ride back"],
   ["swing misses the far bank", "crossings.js", "kind==='Rope swing' && r.u>.32", "false", "crossings", "jump at the bottom"],
   ["exit shelf loses progress on repaint", "coach.js", "const onShelf = s => feet(s) > 4.3", "const onShelf = s => false", "coach", "exit shelf"],
   ["fast rides outrun the grip", "sim.js", "if (s.crossing) held.v = add(held.v, mul(p.v, 1 - 16 * dt));", "", "crossings", "keep a suitcase on"],
