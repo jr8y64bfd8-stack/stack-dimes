@@ -988,7 +988,7 @@ $('floaty').checked = set.floaty; $('floaty').onchange = e => { set.floaty = s.f
 const motion = () => { s.flips = moves('flip'); hands.steer = s.steer = moves('steer'); hands.calm = !moves('sway'); for (const k of MOTION) $(k).checked = moves(k); };
 for (const k of MOTION) $(k).onchange = e => { set[k] = e.target.checked; motion(); save(); }; calm.addEventListener?.('change', motion); motion();
 const howTo = () => { $('how').textContent = `${set.left ? 'Right thumb walks, left thumb looks.' : 'Left thumb walks, right thumb looks.'}${set.tapWall ? ' A tap on a wall shoots.' : ''}`; };
-const side = () => { document.body.classList.toggle('left', set.left); howTo(); if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = e.target.checked; side(); save(); }; side();
+const side = () => { document.body.classList.toggle('left', set.left); howTo(); if (stick) endStick(); }; $('left').checked = set.left; $('left').onchange = e => { set.left = coach.left = e.target.checked; side(); save(); }; side();
 $('sens').oninput = e => { sens(+e.target.value); save(); }; $('tapWall').onchange = e => { set.tapWall = hands.touch = coach.tap = e.target.checked; howTo(); save(); };
 $('voice').value = set.voice; $('voice').oninput = e => { set.voice = +e.target.value; speech.stop(); save(); };
 $('voice').onchange = () => { wake(); speech.play(sample.split('|')); }; // (let go of the slider and she says something, so you can tell how loud that is)
