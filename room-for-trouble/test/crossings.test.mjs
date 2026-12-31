@@ -141,4 +141,16 @@ test('throw the suitcase off the air lift and keep riding',()=>{
   assert(g.until(()=>!g.s.crossing && g.p.ground,5));
   assert(!g.s.held && g.feet>18);
 });
+test('goats wait for a zip rider to touch down',()=>{
+  const g=board(8);
+  let near=false;
+  assert(g.until(()=>!g.s.crossing,6,()=>{
+    for(const a of g.s.actors) if(a.kind==='goat' && Math.hypot(a.b.c[0]-g.at[0],a.b.c[2]-g.at[2])<14) {
+      near=true;
+      assert.equal(a.mode,'idle');
+    }
+    return {y:1};
+  }));
+  assert(near && !g.s.butts);
+});
 end();

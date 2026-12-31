@@ -37,7 +37,7 @@ function goat(s, a, dt) {
     if (a.t <= 0) { a.warned = false; a.mode = 'idle'; a.t = 1.3; b.upright = true; b.nograb = true; b.face = Math.atan2(-to[0], -to[2]); wake(b); b.v[1] = Math.max(b.v[1], 2.4); say(s, 'goat', 'wake', a.b); s.events.push({ k: 'bleat' }); if (s.held === b) { b.held = false; s.held = null; butt(s, a, norm(to), .6); } }
     return;
   }
-  if (s.out && (s.time-s.out.arrivedAt<4.5 || s.time<s.out.goatsWait) && far<14) {
+  if (s.out && (s.time-s.out.arrivedAt<4.5 || s.time<s.out.goatsWait || s.crossing) && far<14) {
     a.mode='idle'; a.t=.35; a.n=0;
     b.want=b.want || [0,0,0];
     b.want[0]=b.want[2]=0;
