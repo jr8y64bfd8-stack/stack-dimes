@@ -34,7 +34,17 @@ export const reach = (b, n) => reachBy(b, n[0], n[1], n[2]);
 export function wrap(b, k, into) { for (let i = 0; i < 3; i++) { const e = reachBy(b, +(i === 0), +(i === 1), +(i === 2)) * k; into.min[i] = b.c[i] - e; into.max[i] = b.c[i] + e; } return into; }
 export const around = (b, k = 1) => wrap(b, k, { min: [0, 0, 0], max: [0, 0, 0], body: b });
 // is any part of this wall inside the ball around the box?
-export function hugs(b, k) { let d = 0; for (let i = 0; i < 3; i++) { const g = Math.max(k.min[i] - b.c[i], 0, b.c[i] - k.max[i]); d += g * g; } return d < b.rad * b.rad; }
+// Most walls in a grid cell miss sideways. Test those axes first, then
+// add the squared gaps in the original order for exact corner behavior.
+export function hugs(b,k) {
+  const c=b.c, lo=k.min, hi=k.max, r=b.rad;
+  const x=Math.max(lo[0]-c[0],0,c[0]-hi[0]);
+  if(x>=r) return false;
+  const z=Math.max(lo[2]-c[2],0,c[2]-hi[2]);
+  if(z>=r) return false;
+  const y=Math.max(lo[1]-c[1],0,c[1]-hi[1]);
+  return x*x+y*y+z*z < r*r;
+}
 const inBox = (p, k) => p[0] > k.min[0] && p[0] < k.max[0] && p[1] > k.min[1] && p[1] < k.max[1] && p[2] > k.min[2] && p[2] < k.max[2];
 
 // one push from outside, like you walking into it

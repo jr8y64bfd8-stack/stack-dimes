@@ -10,6 +10,7 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["miss a wall beside a corner", "bodies.js", "if(z>=r) return false;", "if(z>=r*.5) return false;", "blocks", "wall candidates"],
   ["a timeout counts as a catch", "test/kit.mjs", "Number.isInteger(result.code) && result.code > 0", "result.code !== 0", "kit"],
   ["distance hides behind Pink", "routes.js", "w/2-110-edge", "w/2-91", "directions", "distance label clears"],
   ["lose the arrow before the plaza", "guide.js", "return onPlaza(s.held.c, -.4);", "return metres < 13;", "guide", "brings Pip home"],

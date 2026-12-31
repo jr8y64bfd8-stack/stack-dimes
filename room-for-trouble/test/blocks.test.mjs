@@ -1,8 +1,18 @@
 // The block rooms, 16 to 25: the ways through that should work, the short ways that shouldn't, and every kind of throw.
 // The player is player.mjs: two thumbs, no reaching in.
-import * as S from '../sim.js'; import { LEVELS, THICK } from '../levels.js'; import assert from 'node:assert/strict';
+import * as S from '../sim.js';
+import {hugs} from '../bodies.js'; import { LEVELS, THICK } from '../levels.js'; import assert from 'node:assert/strict';
 import { Player, f1 } from './player.mjs'; import { SOLVE, loopAt } from './solve.mjs'; import { suite, dice, SEED, QUICK } from './kit.mjs';
 const { test, end } = suite(), fresh = (room, k = 0) => { dice(SEED * 500 + k); const g = new Player(room); if (S.LV.drop) g.settle(8); g.wait(.3); return g; };
+test('wall candidates keep exact sphere contact at faces and corners',()=>{
+  const k={min:[-2,-1,-3],max:[2,1,3]};
+  const gaps=[-5,-3,-2,-1,-.999,0,.999,1,2,3,5];
+  for(const x of gaps) for(const y of gaps) for(const z of gaps) {
+    const c=[x,y,z];
+    const d=c.reduce((sum,v,i)=>sum+Math.max(k.min[i]-v,0,v-k.max[i])**2,0);
+    for(const rad of [.3,1,Math.SQRT2,3]) assert.equal(hugs({c,rad},k),d<rad*rad);
+  }
+});
 const mid = P => [(P.min[0] + P.max[0]) / 2, (P.min[2] + P.max[2]) / 2];
 
 // ---------- the referee itself. If this ever passes a cheat, nothing below means anything ----------

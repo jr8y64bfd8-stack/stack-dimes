@@ -146,7 +146,13 @@ function stepSaws(s, dt) {
   for (const q of LV.rides) {
     const over = (c, foot) => q.segs.find(g => c[0] > g.min[0] - 0.05 && c[0] < g.max[0] + 0.05 && c[2] > g.min[2] - 0.05 && c[2] < g.max[2] + 0.05 && foot > g.max[1] - 0.35 && foot < g.max[1] + 0.2), on = [];
     const mine = (p.ground || p.air < 0.1) && over(p.e, p.e[1] - p.h); if (mine) on.push({ g: mine, m: 2, me: true });
-    for (const b of s.bodies) if (!b.held && !b.off && (b.touch || b.sleep) && beside(b.c, q)) { const g = over(b.c, b.c[1] - reach(b, [0, 1, 0])); if (g) on.push({ g, m: b.m, b }); }
+    // Index the large outdoor body list without allocating iterator results.
+    for (let i=0; i<s.bodies.length; i++) {
+      const b=s.bodies[i];
+      if (b.held || b.off || !(b.touch || b.sleep) || !beside(b.c,q)) continue;
+      const g=over(b.c,b.c[1]-reach(b,[0,1,0]));
+      if (g) on.push({g,m:b.m,b});
+    }
     const load = on.reduce((n, o) => n + o.m * o.g.f, 0); if (Math.abs(load) > 0.12) q.goal = Math.sign(load);
     // something came down hard on the high end: everything on the other end goes flying
     let bang = null; if (p.slam && p.slam.g.saw === q) { bang = { g: p.slam.g, v: p.slam.v, m: 2 }; p.slam = null; }
@@ -881,7 +887,7 @@ function stepRoom(s, dt) {
     if (b.bored?.r !== r) b.bored = { r, t: 0 }; if ((b.bored.t += dt) < (r.after || 5)) continue; b.bored = null; s.events.push({ k: 'poof', at: [...b.c], b }); b.c = [...b.home]; b.v = [0, 2, 0]; b.w = [0, 0, 0]; b.q = viewQuat(b.homeYaw, 0); wake(b); s.events.push({ k: 'poof', at: [...b.c], b }, { k: 'say', who: b.name, mood: 'back', b });
   }
   if (LV.rides.length) stepSaws(s, dt); s.p.slam = null;
-  for (const b of s.bodies) if (b.touch) b.drop = 0;
+  for (let i=0; i<s.bodies.length; i++) if (s.bodies[i].touch) s.bodies[i].drop=0;
   if (LV.goal && !s.won && inside(s.p.e, LV.goal)) { s.won = true; s.events.push({ k: 'win' }); }
   if (LV.tick) LV.tick(s, dt); // the world outside has rules of its own
 }
