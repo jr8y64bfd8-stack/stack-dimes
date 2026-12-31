@@ -19,3 +19,5 @@ export function suite() {
     end() { console.log(bad ? `${bad} of ${ran} failed` : `all ${ran} passed`); if (!ran) { console.log('FAIL nothing ran'); process.exitCode = 1; } }
   };
 }
+
+export const mutationCaught = result => Number.isInteger(result.code) && result.code > 0;

@@ -4,11 +4,13 @@
 //   node test/breaks.mjs glass        only the ones with that word in them, or all the ones a suite should catch: blocks, station, ...
 //   FIND=1 node test/breaks.mjs       runs nothing, only checks that every break still finds the text it wants to break (one second)
 //   COVER=1 node test/breaks.mjs      also lists every test that none of these ever trips. Such a test might not be able to fail at all
+import {mutationCaught} from './kit.mjs';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want = (process.argv[2] || '').toLowerCase();
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ["a timeout counts as a catch", "test/kit.mjs", "Number.isInteger(result.code) && result.code > 0", "result.code !== 0", "kit"],
   ["distance hides behind Pink", "routes.js", "w/2-110-edge", "w/2-91", "directions", "distance label clears"],
   ["lose the arrow before the plaza", "guide.js", "return onPlaza(s.held.c, -.4);", "return metres < 13;", "guide", "brings Pip home"],
   ["show wrong bank midflight", "guide.js", "s.crossing || this.inFlight(s)", "s.crossing", "guide", "catapult keeps"],
@@ -164,7 +166,7 @@ const BREAKS = [
   ['the marker only counts if you hit it dead on', 'hands.js', [['if (miss < 1.5 || miss < far * .08) return true;', 'if (miss < .05) return true;'], ['h.p[2] - land.p[2]) < 2.6;', 'h.p[2] - land.p[2]) < .05;']], '', 'hands', 'on or near the marker'],
   // outside
   ['fall off the world and keep falling', 'sim.js', 'if (p.e[1] < LV.void) {', 'if (false) {', 'world'],
-  ['nobody ever hops to a seat', 'world.js', "b.stay > 1.2)) {", 'b.stay > 1.2) && false) {', 'world guide'],
+  ['nobody ever hops to a seat', 'world.js', "b.stay > 1.2)) {", 'b.stay > 1.2) && false) {', 'world guide', 'Pip'],
   ['hoops do not count', 'world.js', 'export const RING = 2.1;', 'export const RING = -1;', 'world'],
   ['shots go right through balloons', 'world.js', 'miss < .85 + t * .012', 'miss < 0', 'world'],
   ['the tip about a portal at home never comes', 'guide.js', 'if (n === 0 && at < 0 && this.fired', 'if (false && this.fired', 'guide'],
@@ -384,7 +386,11 @@ async function worker(id) {
   while (n < todo.length) {
     const [what, file, a, b, suites, only] = todo[n++], dir = path.join(box, 'w' + id); fs.rmSync(dir, { recursive: true, force: true }); copy(dir); const f = path.join(dir, file); let text = fs.readFileSync(f, 'utf8'), by = '', lost = 0;
     for (const [from, to] of Array.isArray(a) ? a : [[a, b]]) { if (text.split(from).length !== 2) lost++; text = text.replace(from, () => to); } if (lost) { missed++; console.log('FAIL', what + `: can't find what to break in ${file}, fix this list`); continue; } fs.writeFileSync(f, text);
-    for (const s of suites.split(' ')) { const r = await run(dir, s, only); if (/nothing ran/.test(r.out)) continue; if (r.code !== 0) { by = s + ': ' + (r.out.split('\n').find(l => l.startsWith('FAIL')) || r.out.trim().split('\n')[0] || 'crashed').slice(0, 90); if (!COVER) break; } for (const l of COVER ? r.out.split('\n') : []) if (/^(ok {3}|FAIL )/.test(l)) { const t = s + ': ' + l.slice(5).split('  (')[0].replace(/ \d+ s$/, '').trim(); all.add(t); if (l[0] === 'F') tripped.add(t); } }
+    for (const s of suites.split(' ')) {
+      const r = await run(dir, s, only);
+      if (/nothing ran/.test(r.out)) continue;
+      if (r.code === null) console.log('Interrupted test', what, s);
+      if (mutationCaught(r)) { by = s + ': ' + (r.out.split('\n').find(l => l.startsWith('FAIL')) || r.out.trim().split('\n')[0] || 'crashed').slice(0, 90); if (!COVER) break; } for (const l of COVER ? r.out.split('\n') : []) if (/^(ok {3}|FAIL )/.test(l)) { const t = s + ': ' + l.slice(5).split('  (')[0].replace(/ \d+ s$/, '').trim(); all.add(t); if (l[0] === 'F') tripped.add(t); } }
     if (!by) missed++; console.log(by ? 'ok  ' : 'FAIL', what + (by ? `  (caught by ${by})` : `: nobody noticed (${suites})`));
   }
 }
