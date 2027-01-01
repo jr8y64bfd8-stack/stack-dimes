@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Room for Trouble</title>
+<meta name="theme-color" content="#08182c">
+<meta name="apple-mobile-web-app-title" content="Room for Trouble">
+<link id="appMark" rel="icon" type="image/svg+xml">
+<link id="touchMark" rel="apple-touch-icon" sizes="180x180">
 <meta name="claude:search" content="Room for Trouble, a first-person 3D puzzle game in an old subway station that drifted off into space. Two cans of spray paint put linked yellow and pink doors on any wall, floor or ceiling, and you walk, fall or fly through them, in 25 rooms and a free roam world of floating islands. There's a talking block, an impostor, a fainting goat, a cat, a slapping tube man, a penguin bouncer, a skeleton waiting for his train, a seesaw, breakable glass, lost blocks, balloons and hoops. Tools and outfits to paint, six space ambient tracks, hints, look speed.">
 <style>
 @font-face{font-family:Marker;src:url(./fonts/marker.woff2) format('woff2');font-display:swap}@font-face{font-family:Transit;font-weight:800;src:url(./fonts/overpass.woff2) format('woff2');font-display:swap}@font-face{font-family:Bungee;src:url(./fonts/bungee.woff2) format('woff2');font-display:swap}
@@ -199,76 +203,108 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
 <div id="veil" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="card" id="start">
     <div class="poster">
-      <h1 aria-label="Room for Trouble"><small>Room for</small> Trouble</h1>
-      <svg class="orbit" viewBox="0 0 500 264" aria-hidden="true">
+      <h1 aria-label="Room for Trouble"><span><b data-ink="Room">Room</b> <em>for</em></span> <b data-ink="Trouble">Trouble</b></h1>
+      <svg class="orbit" viewBox="0 0 600 336" aria-hidden="true">
         <defs>
-          <linearGradient id="teal" x2=".3" y2="1"><stop stop-color="#7ee5cf"/><stop offset="1" stop-color="#197d82"/></linearGradient>
-          <linearGradient id="car" x2="0" y2="1"><stop stop-color="#fff4cf"/><stop offset=".68" stop-color="#ffc056"/><stop offset=".69" stop-color="#ed7036"/><stop offset="1" stop-color="#9d3d36"/></linearGradient>
-          <linearGradient id="tunnel" x2=".8" y2="1"><stop stop-color="#ac275b"/><stop offset=".6" stop-color="#431955"/><stop offset="1" stop-color="#200d38"/></linearGradient>
-          <linearGradient id="glass" x2=".6" y2="1"><stop stop-color="#41688b"/><stop offset=".62" stop-color="#142745"/></linearGradient>
-          <path id="spark" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10" fill="#fff8c5"/>
+          <linearGradient id="fleet" x2=".08" y2="1"><stop stop-color="#beffe0"/><stop offset=".32" stop-color="#4fe7cd"/><stop offset=".74" stop-color="#1e9eaa"/><stop offset="1" stop-color="#226094"/></linearGradient>
+          <linearGradient id="cab" x2=".12" y2="1"><stop stop-color="#fff6bb"/><stop offset=".21" stop-color="#ffdd50"/><stop offset=".65" stop-color="#ffae26"/><stop offset=".66" stop-color="#ff7141"/><stop offset="1" stop-color="#d63d50"/></linearGradient>
+          <linearGradient id="glass" x2=".7" y2="1"><stop stop-color="#53739d"/><stop offset=".38" stop-color="#254067"/><stop offset="1" stop-color="#121e39"/></linearGradient>
+          <radialGradient id="flare"><stop stop-color="#fffde4"/><stop offset=".38" stop-color="#fff172" stop-opacity=".72"/><stop offset="1" stop-color="#ffa11b" stop-opacity="0"/></radialGradient>
+          <radialGradient id="tunnel"><stop stop-color="#0c1236"/><stop offset=".74" stop-color="#4d186a"/><stop offset="1" stop-color="#da247c"/></radialGradient>
+          <pattern id="tones" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="3" cy="3" r="1.4" fill="#081733" opacity=".28"/></pattern>
+          <path id="doorRim" d="M123 40L189 54 229 104 236 187 188 254 123 264 56 229 34 162 55 91Z"/>
+          <g id="lamp" stroke-width="5">
+            <rect x="-23" y="-18" width="46" height="36" rx="14" fill="#aa572b"/>
+            <circle r="15" fill="#fff9c9"/><circle r="38" fill="url(#flare)" stroke="none"/>
+            <circle r="9" fill="#fff" stroke="none"/>
+          </g>
         </defs>
-        <g transform="translate(425 66) rotate(-24)">
-          <circle r="44" fill="url(#teal)"/><path d="M-43 -9Q0 4 43 -9M-34 26Q0 36 34 26" stroke="#175570" stroke-width="7" opacity=".4" fill="none"/>
-          <path d="M-43 -6C-131 13 137 14 43 -6" fill="none" stroke="#ffdb83" stroke-width="7"/>
-          <circle cx="66" cy="-16" r="5" fill="#ff8590"/>
+        <!-- A moon and a few very late commuters. -->
+        <g transform="translate(523 71) rotate(-24)" stroke="#0b1428" stroke-width="5">
+          <circle r="42" fill="url(#fleet)"/>
+          <path d="M-40 -11Q0 6 40 -11M-32 22Q0 33 32 22" fill="none" stroke="#207a9a"/>
+          <path d="M-41 -5C-145 6 146 13 41 -5L41 -12C187 2 -185 28 -41 -12Z" fill="#ffbd50" stroke-width="2"/>
+          <circle cx="49" cy="-27" r="7" fill="#ff8ba3" stroke-width="3"/>
         </g>
-        <g fill="none" stroke-linejoin="round">
-          <path d="M123 20L186 50 206 131 165 200 97 195 52 133 66 56Z" fill="url(#tunnel)" stroke="#ce3372" stroke-width="17"/>
-          <path d="M123 20L186 50 206 131 165 200 97 195 52 133 66 56Z" stroke="#ff95bd" stroke-width="7"/>
-          <path d="M121 40L169 65 183 122 150 176 105 171 72 127 84 69Z" stroke="#f34d91" stroke-width="3"/>
-          <path d="M25 104L105 119M14 132L112 145M41 166L158 173M91 213L215 199" stroke="#ff548d" stroke-width="5"/>
+        <g transform="translate(7 1) rotate(-8 130 155)">
+          <use href="#doorRim" stroke="#ff368a" stroke-width="50" opacity=".13"/>
+          <use href="#doorRim" stroke="#f23480" stroke-width="25" fill="url(#tunnel)"/>
+          <use href="#doorRim" fill="none" stroke="#ffb7d6" stroke-width="8"/>
+          <use href="#doorRim" fill="none" stroke="#fff5f1" stroke-width="3" stroke-dasharray="34 8 17 4"/>
+          <use href="#doorRim" fill="none" stroke="#ff579d" stroke-width="4" transform="translate(22 22) scale(.84)"/>
+          <path fill="#ff5b91" d="M28 56l-19 5-5-24 17-3ZM39 241l-26 13-8-14 18-12ZM123 290l-18 5-4-17 18-5Z"/>
+          <path fill="#ffafda" d="M14 216l-19-9 5-17 21 8ZM63 51l-10-5 2-10 10 2Z"/>
         </g>
-        <g fill="#ff86a1"><path d="M59 31l-16 10-5-17 11-7zM34 67L16 71 12 55 30 53zM59 190l-8 14-12-8 5-14z"/><circle cx="16" cy="178" r="4"/></g>
-        <g class="coachCar" stroke="#10172d" stroke-width="5" stroke-linejoin="round">
-          <g transform="rotate(-10 300 148)">
-            <path d="M110 66L273 53 307 201 126 136Z" fill="#11162b"/>
-            <path d="M110 50L285 22 353 44 320 194 113 121Z" fill="url(#teal)"/>
-            <path d="M112 55L269 34 274 66 113 74Z" fill="#fbedbd"/>
-            <path d="M111 104L287 141 287 155 111 112Z" fill="#ffb338" stroke="none"/>
-            <path d="M125 77L145 77 148 100 126 96ZM160 76L189 76 192 108 163 103ZM209 76L246 76 251 119 213 112Z" fill="url(#glass)" stroke-width="4"/>
-            <path d="M137 78L130 87M182 78L166 95M237 78L214 104" stroke="#76d4dd" opacity=".5"/>
-            <path d="M161 132L168 151M212 149L220 171M244 159L251 181" stroke="#060c1b" stroke-width="13"/>
-            <rect x="253" y="21" width="149" height="182" rx="26" fill="url(#car)"/>
-            <rect x="266" y="35" width="123" height="90" rx="14" fill="url(#glass)"/>
-            <path d="M268 60H388" stroke="#0a1426" stroke-width="9"/>
-            <rect x="270" y="37" width="115" height="22" rx="7" fill="#10172d"/>
-            <text id="headsign" x="327" y="55" text-anchor="middle" font-family="Transit,sans-serif" font-weight="800" font-size="17" fill="#ffd352" stroke="none">ON TIME</text>
-            <path d="M272 85L290 66M370 94L385 79" stroke="#97e8ef" opacity=".45"/>
-            <g transform="translate(324 94) rotate(9)">
-              <rect x="-26" y="-24" width="56" height="53" rx="10" fill="#70e2c5"/>
-              <path d="M-24 -15L-31 -26 23 -33 35 -24 -8 -13Z" fill="#f15064"/>
-              <path d="M-31 -25L-42 -17 -20 -18" fill="#ffdc76"/>
-              <g fill="white" stroke-width="3"><ellipse cx="-9" cy="1" rx="10" ry="14"/><ellipse cx="12" cy="-1" rx="10" ry="14"/></g>
-              <path d="M-5 3v4M15 1v4" stroke-linecap="round" stroke-width="7"/>
-              <ellipse cy="20" rx="5" ry="6" fill="#10172d"/>
-            </g>
-            <path d="M266 123H389M258 165H398" stroke-width="7"/>
-            <path d="M268 180H388" stroke="#30394e" stroke-width="13" stroke-linecap="round"/>
-            <path d="M311 144H345" stroke-width="7"/>
-            <g fill="#fffbc1"><circle cx="283" cy="144" r="13"/><circle cx="372" cy="144" r="13"/></g>
-            <rect x="307" y="177" width="42" height="27" rx="5" fill="#4d5774"/>
-            <path d="M317 190H339"/>
+        <g fill="#89feeb"><path d="M-69 134L102 146 23 152ZM-50 282L192 249 115 270ZM38 331L249 282 171 312Z"/></g>
+        <g fill="#fc5689"><path d="M-14 177L155 162 146 178ZM21 226L269 198 203 220ZM157 329L369 287 336 301Z"/></g>
+        <g class="coachCar">
+          <g transform="rotate(-10 315 172)" stroke="#09152b" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+            <!-- Receding carriage, wheel bogies and speed flashes. -->
+            <path fill="#12182c" d="M106 166L367 215 426 298 322 291 118 201Z"/>
+            <path d="M126 200L169 219 169 236 140 221ZM216 234L296 265 296 293 232 263Z" fill="#354062"/>
+            <path fill="url(#fleet)" d="M101 105Q99 82 120 79L327 49 402 75 357 281 104 189Z"/>
+            <path fill="#fff1c3" d="M103 107L322 89 338 116 103 119Z" stroke-width="3"/>
+            <path fill="#12182c" d="M104 106L312 88 309 114 104 119Z" stroke="none"/>
+            <path d="M116 95L295 68" stroke="#ecfff0" stroke-width="5"/>
+            <path d="M108 166L317 207 310 238 107 175Z" fill="#ffbc32" stroke-width="3"/>
+            <path d="M107 179L306 244" stroke="#f15052" stroke-width="5"/>
+            <path d="M121 127L139 127 139 156 121 153ZM160 127L194 126 196 166 161 160ZM223 127L276 126 280 183 226 173Z" stroke-width="5" fill="url(#glass)"/>
+            <path d="M127 148L135 135M167 148L182 132M234 159L255 133M253 163L270 141" stroke-width="5" stroke="#97f9fa" opacity=".65"/>
+            <path d="M206 111L213 218M290 102L297 246M148 120L151 201" stroke-width="3" opacity=".65"/>
+            <path d="M113 153L303 174 307 261 108 188Z" fill="url(#tones)" stroke="none"/>
+            <path d="M46 150H145M15 159H81M106 173L217 181M167 224L239 248" stroke="#fff2ac" stroke-width="4"/>
+            <!-- Cab -->
+            <path d="M321 51Q289 51 289 87L294 255Q295 282 328 288L457 301Q497 303 497 267L498 93Q498 55 460 54Z" fill="url(#cab)"/>
+            <path d="M299 95Q296 61 327 61L458 64" stroke="#fffac6" fill="none" stroke-width="6"/>
+            <path d="M309 103Q310 77 334 76L455 78Q479 78 479 101V184Q479 201 462 201L325 193Q308 193 308 173Z" fill="url(#glass)"/>
+            <path d="M316 141L340 117M314 169L354 129M449 159L472 136" stroke="#87ecff" opacity=".49" stroke-width="6"/>
+            <g id="driver" transform="translate(396 156) scale(.52)"></g>
+            <path d="M307 191L481 201 480 214 307 202Z" fill="#ffbc36" stroke-width="5"/>
+            <rect x="314" y="70" width="163" height="39" rx="14" fill="#0a1524" stroke="#d48223" stroke-width="3"/>
+            <text id="headsign" x="396" y="97" text-anchor="middle" font-family="Transit,sans-serif" font-weight="800" font-size="19" fill="#ffda54" stroke="none">ON TIME</text>
+            <path fill="#34486a" d="M304 245L483 258Q499 259 496 276L492 285Q488 292 472 291L307 275Q289 270 291 258Q292 244 304 245Z"/>
+            <path d="M315 256L472 271" stroke="#7386a1" stroke-width="5"/>
+            <rect x="369" y="267" width="55" height="39" rx="8" fill="#5c6980" transform="rotate(5 393 286)"/>
+            <path d="M387 285l20 2M378 224l35 2M384 235l23 1"/>
+            <use href="#lamp" x="333" y="223"/><use href="#lamp" x="459" y="231"/>
+            <use href="#glint" x="487" y="109"/>
           </g>
-          <g transform="translate(453 169) rotate(27)" stroke-width="4">
-            <path d="M-3 -4Q-20 -24 -4 -42M-8 -16Q7 -40 14 -25L-8 -12" stroke="#65dd81" fill="none"/>
-            <path d="M-25 -6H20L14 27H-18Z" fill="#f47846"/><rect x="-28" y="-11" width="51" height="12" rx="3" fill="#ffb35c"/>
-            <path d="M-7 -45C-33 -67 -29 -28 -10 -36Q-12 -11 1 -33Q26 -24 4 -45Q9 -68 -7 -45" fill="#ff6294"/>
-            <circle cx="-5" cy="-40" r="7" fill="#ffde53"/>
+        </g>
+        <g class="pot" stroke="#0b1428" stroke-width="5" stroke-linejoin="round">
+          <g transform="translate(553 222) rotate(28)">
+            <path d="M-5 3Q-17 -32 -4 -47M-8 -20Q12 -44 24 -25L-7 -10" stroke="#54ed87" fill="none"/>
+            <path d="M-29 -6H26L19 34H-19Z" fill="#f47846"/><rect x="-32" y="-12" width="63" height="15" rx="4" fill="#ffbf54"/>
+            <path d="M-7 -53C-37 -75 -34 -36 -17 -42Q-13 -11 1 -39Q31 -26 10 -53Q11 -78 -7 -53Z" fill="#ff5e99"/>
+            <circle cx="-4" cy="-48" r="8" fill="#ffe661"/>
+            <path d="M-15 11L-12 23" stroke="#ffc564" stroke-width="4"/>
           </g>
         </g>
-        <g fill="#fff"><use href="#spark" x="219" y="36"/><use href="#spark" x="481" y="114"/><use href="#spark" x="406" y="223"/><use href="#spark" x="57" y="227"/><use href="#spark" x="24" y="89"/></g>
-        <path d="M114 211l76-14M170 226l86-15M207 241l130-27" stroke="#54ddd1" stroke-width="4" stroke-linecap="round"/>
+        <g><use href="#glint" x="74" y="73"/><use href="#glint" x="487" y="288"/><use href="#glint" x="560" y="135"/><use href="#glint" x="68" y="291"/><use href="#glint" x="192" y="247"/></g>
       </svg>
       <button id="whistle" aria-label="Blow the train whistle" disabled></button>
       <i id="early" aria-hidden="true"></i>
     </div>
     <div class="depart">
-      <div class="platform"><span id="boarding">Next departure</span><span id="tallyStars"></span></div>
+      <div class="platform">
+        <span id="boarding">Next departure</span><span id="tallyStars"></span>
+      </div>
       <button class="big" id="play" disabled>Loading</button>
-      <button id="dailyBtn" disabled><span>Daily Express<small id="dailyInfo">Three stops · One ticket</small></span><span id="punches"></span></button>
-      <div class="pair"><button class="big alt" id="roamBtn2" hidden>Free roam</button><button class="big alt" id="roomsBtn2">All stops</button></div>
-      <div class="pair"><button class="big alt" id="gearBtn2">Your gear</button><button class="big alt" id="setBtn2">Settings</button></div>
+      <div class="pair destinations">
+        <button class="big alt" id="roamBtn2" hidden>
+          <svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-28 20 20)"><circle cx="20" cy="20" r="13" fill="#60eed0"/><path d="M8 19C-18 27 57 27 32 19" stroke="#132b37" stroke-width="6"/><path d="M8 18C-18 26 57 26 32 18" stroke="#ffdd61" stroke-width="3.5"/><path d="M14 14l4-2" stroke="white" stroke-width="3"/></g><path d="M32 1l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z" fill="#fff"/></svg>Free roam</button>
+        <button class="big alt" id="roomsBtn2">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32L18 22H23L33 8" stroke="#ff7599" stroke-width="5"/><g fill="#15283b" stroke="#fff3dd" stroke-width="3"><circle cx="8" cy="32" r="5"/><circle cx="20" cy="22" r="5"/><circle cx="33" cy="8" r="5"/></g></svg>All stops</button>
+      </div>
+      <button id="dailyBtn" disabled>
+        <svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)" stroke-width="3"><rect x="6" y="4" width="28" height="28" rx="7" fill="#ed5060"/><path d="M12 31L8 36M28 31L32 36M15 9H25"/><rect x="11" y="14" width="18" height="7" fill="#fff8db" stroke-width="2"/><path d="M13 26h1m12 0h1" stroke="#fff6cd" stroke-width="4"/></g></svg>
+        <span>Daily Express<small id="dailyInfo">Three stops · One ticket</small></span><span id="punches"></span>
+      </button>
+      <div class="pair utilities">
+        <button class="big alt" id="gearBtn2">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 10V6Q11 4 14 4H18Q21 4 21 6V10M10 10V27M22 10V27"/><rect x="2.5" y="10" width="27" height="17" rx="3"/></svg>Your gear</button>
+        <button class="big alt" id="setBtn2">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8H8M14 8H29M3 16H18M24 16H29M3 24H9M15 24H29"/><circle cx="11" cy="8" r="3"/><circle cx="21" cy="16" r="3"/><circle cx="12" cy="24" r="3"/></svg>Settings</button>
+      </div>
       <p id="how"></p>
       <p id="err" hidden></p>
       <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
@@ -378,6 +414,20 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js"}}</script>
 <link rel="modulepreload" href="./sim.js"><link rel="modulepreload" href="./bodies.js"><link rel="modulepreload" href="./actors.js"><link rel="modulepreload" href="./levels.js"><link rel="modulepreload" href="./hands.js"><link rel="modulepreload" href="./saves.js"><link rel="modulepreload" href="./stars.js"><link rel="modulepreload" href="./guide.js"><link rel="modulepreload" href="./lines.js"><link rel="modulepreload" href="./walls.js"><link rel="modulepreload" href="./halls.js"><link rel="modulepreload" href="./clutter.js"><link rel="modulepreload" href="./parts.js"><link rel="modulepreload" href="./props.js"><link rel="modulepreload" href="./world.js"><link rel="modulepreload" href="./land.js"><link rel="modulepreload" href="./sky.js"><link rel="modulepreload" href="./outside.js"><link rel="modulepreload" href="./gear.js"><link rel="modulepreload" href="./goofs.js"><link rel="modulepreload" href="./crowd.js"><link rel="modulepreload" href="./locals.js"><link rel="modulepreload" href="./locker.js"><link rel="modulepreload" href="./sound.js"><link rel="modulepreload" href="./music.js"><link rel="modulepreload" href="./pads.js"><link rel="modulepreload" href="./station.js"><link rel="modulepreload" href="./stops.js"><link rel="modulepreload" href="./paint.js"><link rel="modulepreload" href="./doors.js"><link rel="modulepreload" href="./haze.js"><link rel="modulepreload" href="./under.js"><link rel="modulepreload" href="./fixtures.js"><link rel="modulepreload" href="./dress.js"><link rel="modulepreload" href="./art.js"><link rel="modulepreload" href="./cull.js"><link rel="modulepreload" href="./drift.js"><link rel="modulepreload" href="./express.js"><link rel="modulepreload" href="./places.js"><link rel="modulepreload" href="./fair.js"><link rel="modulepreload" href="./folk.js"><link rel="modulepreload" href="./coach.js"><link rel="modulepreload" href="./pa.js"><link rel="preload" href="./fonts/marker.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/overpass.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<script src="./conductor.js"></script>
+<script>
+  document.getElementById('driver').innerHTML = stationArt.shades + stationArt.driver;
+  const mark = document.getElementById('appMark');
+  mark.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(stationArt.icon('sunrise',180));
+  const iconSource = new Image();
+  iconSource.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 180;
+    canvas.getContext('2d',{alpha:false}).drawImage(iconSource,0,0);
+    document.getElementById('touchMark').href = canvas.toDataURL('image/png');
+  };
+  iconSource.src = mark.href;
+</script>
 <script type="module" src="./game.js" onerror="play.textContent='Didn\'t load';err.hidden=false;err.textContent='The game didn\'t finish loading. Check your signal and reload the page.'"></script>
 </body>
 </html>

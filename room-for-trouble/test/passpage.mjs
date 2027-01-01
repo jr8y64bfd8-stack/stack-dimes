@@ -14,6 +14,14 @@ try {
   const fit=async()=>{
     assert(await p.evaluate(()=>veil.scrollHeight<=innerHeight && veil.scrollWidth<=innerWidth));
   };
+  // The conductor is drawn in code for the browser tab and phone home screen.
+  await p.waitForFunction(()=>document.querySelector('link[rel="apple-touch-icon"]').href.startsWith('data:image/png;base64,'));
+  assert.deepEqual(await p.evaluate(async()=>Promise.all(['icon','apple-touch-icon'].map(async rel=>{
+    const img=new Image();
+    img.src=document.querySelector('link[rel="'+rel+'"]').href;
+    await img.decode();
+    return [img.naturalWidth,img.naturalHeight];
+  }))),[[180,180],[180,180]]);
   await tap('dailyBtn'); await tap('dailyBack');
   await fit(); await shot('depart');
   for(let i=0;i<3;i++) await tap('whistle');
