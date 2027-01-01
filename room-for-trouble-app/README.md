@@ -1,16 +1,14 @@
-# Don't Spook It: iPhone app
+# Room for Trouble: iPhone app
 
-The iPhone package (Capacitor 9). The game itself lives in `../dont-spook-it`. Change the game there, never in `www/`.
+The iPhone package (Capacitor 9). The game itself lives in `../room-for-trouble`. Change the game there, never in `www/`.
 
 - `npm ci && npm run sync` copies the game in and updates the Xcode project. Needs Node 24.
-- `.github/workflows/dont-spook-it-ios.yml` builds it on a GitHub Mac after every change and opens it in a simulated iPhone. Screenshots are under the run's "iphone-screens".
-- `native.js` keeps a second copy of the saves in the app's own storage.
-- App ID `com.dontspookit.app` can still change. After the first upload to Apple it can't.
-- iPhone only, portrait only, iOS 16 or later. No tracking, no data collected, no internet needed.
+- `.github/workflows/room-for-trouble-ios.yml` checks the quick rules, builds the app on a GitHub Mac, lets it play by itself on a simulated iPhone (`demo.js`) and builds the release version. Pictures are under the run's "app-screens". Run it by hand with "Send to TestFlight" ticked to send a signed build to Apple (needs four secrets, see `../docs/room-for-trouble-store.md`).
+- `native.js` runs before the game. It puts back saves iOS cleared, keeps a second copy of them in the app's own storage, and turns hits into vibration.
+- In the app free roam opens after 15 stops (`roamAfter` in `native.js`). On the web it's open from the start.
+- `about.html` is Help, Privacy and Credits. It's in the app under Settings, and it's the support and privacy page for the App Store once it's on the web. `licenses.txt` has every license in full.
+- Icon and launch picture: `art/icon.html`, drawn in code. `node art/make-icons.mjs` makes the pictures.
+- App ID `com.roomfortrouble.app` can still change. After the first upload to Apple it can't.
+- iPhone only, upright and sideways, iOS 16 or later. No tracking, no data collected, no internet needed.
 
-## Left before the App Store
-1. Apple Developer account, $99 a year (owner)
-2. Signing and TestFlight upload, added to the workflow as GitHub secrets (owner enters them)
-3. Play on a real iPhone: heat, battery, frame rate, touch, sound, vibration, saves after a restart
-4. Store page: name check, screenshots, 15 to 30 second video, description, age rating answers, support page, privacy page
-5. Read `../docs/launch-check.md`: name and email for the legal pages, age signals, EU trader status
+What's left before the App Store is in `../docs/room-for-trouble-store.md`.

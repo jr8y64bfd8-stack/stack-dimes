@@ -1,0 +1,129 @@
+# Room for Trouble: App Store page
+
+2026-12-31, Claude. Everything to paste into App Store Connect, and the owner's steps in order. A practical check, not legal advice.
+
+The app package is `room-for-trouble-app/` (read its README). GitHub's Macs build it: workflow "Room for Trouble app" in `.github/workflows/room-for-trouble-ios.yml`.
+
+## Before sending it in
+These are open on purpose. The first three can't be done from here.
+
+- [ ] **Ten minutes on a real iPhone** in free roam with both doors open. Write down the frame rate and how warm it gets. No number from a phone exists for this version
+- [ ] **Three people who have never seen it** play the first five stops while somebody watches and says nothing
+- [ ] **A lawyer's look** at the name and the game before it's sold. Questions are at the bottom
+- [ ] **The price** (see Price)
+- [ ] **The name.** A web search on 2026-12-31 found no game called Room for Trouble in the App Store. That isn't a trademark check, and App Store Connect has the last word
+
+## Owner steps, in order
+1. **Apple Developer account**, $99 a year, covers every app. Who enrolls decides the name under the app: see "Decide before enrolling" in `docs/app-store-setup.md`.
+2. **API key and GitHub secrets.** Steps 2 and 4 in `docs/app-store-setup.md`. The key needs Admin access. The four secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`. Same four for every game.
+3. **Register the App ID.** developer.apple.com > Certificates, IDs & Profiles > Identifiers > + > App IDs > App. Description: Room for Trouble. Explicit bundle ID: `com.roomfortrouble.app`. No capabilities to tick. The bundle ID can't change after this.
+4. **Make the app.** App Store Connect > Apps > + > New App: iOS, name "Room for Trouble", English (U.S.), that bundle ID, SKU `roomfortrouble1`.
+5. **Put the support and privacy page live.** It's `room-for-trouble-app/about.html`. Merging the app folder into `main` does it. Needs the owner's OK. The game itself doesn't have to go on the web for that.
+6. **TestFlight.** GitHub > Actions > "Room for Trouble app" > Run workflow > tick "Send to TestFlight" > Run. Apple takes 5 to 30 minutes to process it. App Store Connect > the app > TestFlight > add yourself as an internal tester, then open it in the TestFlight app on the iPhone. No review needed for this.
+7. **Agreements, if it costs anything.** App Store Connect > Business: accept the Paid Apps agreement, add the tax form (W-9) and a bank account. Then join the Small Business Program (free) so Apple keeps 15% instead of 30%.
+8. **Store page.** Paste in the sections below, upload the screenshots, answer age rating and privacy.
+9. **Submit.** App Store tab > version 1.0.0 > pick the build > Add for Review > Submit. Usually a day or two (verify). If it comes back rejected, paste the message to the AI.
+
+## App information
+- **Name:** Room for Trouble
+- **Subtitle** (30 max): Paint a door. Walk through it.
+- **Category:** Games. Subcategories: Puzzle and Adventure
+- **Content rights:** No, it doesn't contain, show or access third-party content
+- **Copyright:** 2026 FW Creates
+- **Support URL:** https://jr8y64bfd8-stack.github.io/stack-dimes/room-for-trouble-app/about.html#help (works after step 5)
+- **Privacy Policy URL:** https://jr8y64bfd8-stack.github.io/stack-dimes/room-for-trouble-app/about.html#privacy (works after step 5)
+- **Marketing URL:** leave blank
+- **Made for Kids:** No
+- **Mac and Apple Vision Pro:** under Pricing and Availability, untick making the iPhone app available on them for 1.0. It hasn't been tried there
+
+## Price
+Nothing is picked yet. The app has no purchase in it today, so it's ready for the first one as it is.
+
+| | What it takes | Good and bad |
+|---|---|---|
+| **Paid up front** | Nothing to build. Pick a price in App Store Connect | Simplest. Fewer people try a game they've never heard of |
+| **Free, one purchase opens the rest** | A day or two of work. The code from the other two games can be copied in | More people try it. Where to put the line matters, somewhere after stop 8 |
+| **Free** | Nothing to build | Most players, no money. A purchase can come in an update |
+
+- Selling in Europe makes you a "trader" there. Apple shows a trader's address, phone and email on the EU page, so use a P.O. box and a business number, or leave the EU countries off.
+
+## Store text
+In the owner's voice. Fine to edit.
+
+**Promotional text** (170 max, can change any time without a review):
+
+An old subway broke loose and drifted into space. Nobody told the staff. Paint two doors on any wall and find your way out of 25 stops.
+
+**Description:**
+
+You have two cans of spray paint. Spray a yellow door on one wall and a pink door on another, and walk in one and out the other.
+
+Works on walls, floors and ceilings. Speed comes along with you, so if you fall into a door in the floor you come flying out of the one on the wall. Most of the game is working out how to use that.
+
+25 stops. The first few show you how the doors work. After that you get a goat that faints, a cat that sits in any empty box, a tube man who slaps you across the room and a block that isn't really a block.
+
+Finish 15 stops and the exit opens up. Outside there's a pile of islands floating in space with catapults, zip lines, rope swings and a train you can ride on the roof of. There are 16 lost blocks to bring home, balloons to pop and a lot to throw.
+
+Doris from Announcements talks over all of it. She isn't much help.
+
+Stars for being quick and not wasting paint. A daily ticket with three stops on it.
+
+No ads, no account, nothing tracked. Works with no signal. Play it upright or sideways, sideways is better.
+
+If it makes you dizzy there are switches for that in Settings.
+
+**Keywords** (100 max): `puzzle,physics,first person,doors,subway,goat,funny,3d,brain,space,train,ragdoll,offline,jump,fly`
+
+Keep other games' names out of the page, the keywords and every ad. Apple rejects for that and it invites trouble.
+
+## Screenshots
+- iPhone 6.9", sideways (2868 x 1320): `room-for-trouble-app/store/1-doors.jpg` to `6-gear.jpg`
+- Apple shrinks these for smaller iPhones, so this one set is all it needs (verify on the upload page).
+- Real game screens with a caption on top. To remake them: `node room-for-trouble-app/store/make-shots.mjs`, then `python3 room-for-trouble-app/store/captions.py`
+- A 15 to 30 second app preview video is optional and has to be footage of the game itself. This game moves, so it's worth making one for 1.1.
+
+## Age rating answers
+Apple works out the rating from these. Expect 9+ (verify).
+
+In-app controls: Parental Controls **No**. Age Assurance **No**.
+Capabilities: Unrestricted Web Access **No** (links open Safari). User-Generated Content **No**. Messaging and Chat **No**. Advertising **No**.
+Mature themes: Profanity or Crude Humor **Infrequent** (giant underpants on a clothesline, a plunger, toilet paper). Horror or Fear **None**. Alcohol, Tobacco or Drugs **None**.
+Medical or wellness: **None** for both.
+Sexuality or nudity: **None** for both.
+Violence: Cartoon or Fantasy Violence **Infrequent** (goats butt you, a tube man slaps you, characters get thrown and bounce). Realistic Violence **None**. Graphic or sadistic violence **None**. Guns or Other Weapons **None** (the tools shoot paint, a toy ray gun is one of the looks).
+Chance: Gambling **No**. Simulated Gambling **None**. Contests **None**. Loot Boxes **No**.
+
+## App Privacy
+**Data Not Collected.** No analytics, ads, accounts or servers. Saves and settings stay on the phone, with a second copy in the app's own storage. `PrivacyInfo.xcprivacy` in the app says the same: no tracking, no collected data, and UserDefaults used only by the app itself (reason CA92.1).
+
+## App Review notes
+Paste into App Review Information > Notes. Sign-in required: **No**. Contact details there are only for Apple. Use the business email.
+
+No account or sign-in. The whole game is inside the app and works offline. It vibrates when something hits, keeps a second copy of the saves in the app's own storage, and plays upright or sideways.
+
+To play: tap Play. The left thumb walks and the right thumb looks around. Point at a wall and press Yellow, point at another one and press Pink, then walk into one of the two doors. The first five stops show each step. If you want to see a later part, All stops on the title screen opens any stop.
+
+Free roam opens after 15 finished stops.
+
+The announcer's recorded lines and the other voices are computer made. No ads, no analytics, no data collected.
+
+## Encryption
+`Info.plist` sets ITSAppUsesNonExemptEncryption to NO, so App Store Connect won't ask the export compliance questions.
+
+## Rights
+- Code, rooms, characters, icon and sounds: made for this game with AI help. How much of that can be protected is a lawyer question.
+- Announcer: 16 recorded lines made with Higgsfield. Its help page says it doesn't claim ownership of what users make and doesn't limit commercial use (read 2026-12-31). The rest is the phone's own voice.
+- three.js and Capacitor are MIT. The fonts are Apache 2.0 and the SIL Open Font License. All licenses are in the app.
+
+## Version numbers
+- The App Store version is `MARKETING_VERSION` in `room-for-trouble-app/ios/App/App.xcodeproj/project.pbxproj` (1.0.0 now, both Debug and Release).
+- The build number is the workflow's run number, so every TestFlight upload is higher than the last.
+
+## Not checked yet (needs the account or a real phone)
+- The signed TestFlight upload has never run for this app.
+- Frame rate, heat, sound, vibration, the phone's own voice and saves after a restart, on a real iPhone.
+
+## Lawyer questions
+1. Is "Room for Trouble" clear to use for a game, and worth registering?
+2. Texas and California age-signal laws: what must a game with no accounts and the same content for every age actually do?
+3. Which entity should own and publish it?
