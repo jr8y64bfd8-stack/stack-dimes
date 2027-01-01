@@ -16,8 +16,8 @@ try {
   };
   await tap('dailyBtn'); await tap('dailyBack');
   await fit(); await shot('depart');
-  for(let i=0;i<3;i++) await tap('whistle');
-  assert.equal(await p.textContent('#headsign'),'YESTERDAY');
+  for(let i=0;i<3;i++) await tap('whistle'); // poking at the title goes nowhere
+  assert(await p.isVisible('#start'));
   for(const [width,height] of [[740,320],[375,548],[430,932],[932,430]]) {
     await p.setViewportSize({width,height});
     await fit();
