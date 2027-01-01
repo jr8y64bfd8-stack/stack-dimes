@@ -62,7 +62,7 @@ final class WholeLineTests: XCTestCase {
     @MainActor func openCard() async throws {
         try await until("Stop 9 is locked", Self.locked, is: "true")
         _ = try await js("document.querySelectorAll('.tile')[8].click(); return 'ok'")
-        try await until("Apple's price shows", "return document.getElementById('lineBuy').innerText", is: "$1.99")
+        try await until("Apple's price shows", "return document.getElementById('lineBuy').innerText", is: "$0.99")
     }
 
     func testBuyThenRefund() async throws {

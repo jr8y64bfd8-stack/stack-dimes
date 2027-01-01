@@ -10,7 +10,7 @@ The open ones can't be done from here.
 - [x] **Ten minutes on a real iPhone** in free roam. Done 2026-12-31 by the owner on an iPhone 15 Pro Max, in the browser copy: 58 to 60 fps, 2.0 ms, the phone stayed cool
 - [ ] **Three people who have never seen it** play the first five stops while somebody watches and says nothing
 - [ ] **A lawyer's look** at the name and the game before it's sold. Questions are at the bottom
-- [x] **The price.** Free to start, $1.99 for the rest. The owner picked it on 2026-12-31 (see Price)
+- [x] **The price.** Free to start, $0.99 for the rest. The owner picked it on 2026-12-31 (see Price)
 - [ ] **The name.** A web search on 2026-12-31 found no game called Room for Trouble in the App Store. That isn't a trademark check, and App Store Connect has the last word
 
 ## Owner steps, in order
@@ -37,12 +37,12 @@ The open ones can't be done from here.
 - **Mac and Apple Vision Pro:** under Pricing and Availability, untick making the iPhone app available on them for 1.0. It hasn't been tried there
 
 ## Price
-The app is free. Stops 1 to 8 are free, and one purchase opens stops 9 to 25, free roam and the Daily Express for good. $1.99, about $1.69 to the owner on the Small Business Program. Free roam still waits for 15 finished stops, and the card says so before anybody pays.
+The app is free. Stops 1 to 8 are free, and one purchase opens stops 9 to 25, free roam and the Daily Express for good. $0.99, about $0.84 to the owner on the Small Business Program. Free roam still waits for 15 finished stops, and the card says so before anybody pays.
 
 **In-app purchase** (App Store Connect > the app > In-App Purchases > +):
 - Type: Non-Consumable. Reference name: The Whole Line
 - Product ID: `com.roomfortrouble.app.wholeline`. It has to match `WholeLinePlugin.swift`, and it can't be used again once it's made
-- Price: $1.99 (United States), let Apple fill in the other countries. Family Sharing: off (it can be turned on later, never off again)
+- Price: $0.99 (United States), let Apple fill in the other countries. Family Sharing: off (it can be turned on later, never off again)
 - Display name: The Whole Line
 - Description (45 max): Stops 9 to 25, free roam and the Daily.
 - Review screenshot: `room-for-trouble-app/store/purchase.jpg`
