@@ -550,11 +550,12 @@ const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there a
 const bubbles = [], bv = new THREE.Vector4();
 function moveBubbles(dt) {
   for (const k in talkT) talkT[k] -= dt;
-  const spots = []; for (let i = bubbles.length - 1; i >= 0; i--) {
+  const spots = [], card = bubbles.length && $('toast'), lid = !card ? 0 : s.out && toastT > 0 ? card.offsetTop + card.offsetHeight + 6 : card.offsetTop - (s.out ? 4 : 16); // (under the hint or the yellow card, which both move down on a phone with a camera in the screen)
+  for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i], tube = b.who === 'flop' && tubes[0], body = tube ? { c: S.add(tube.a.at, [0, 1.9, 0]) } : b.who === 'big' ? { c: S.add(s.p.e, S.mul(S.forward(s), 4)) } : b.body || s.bodies.find(o => o.name === b.who); if (body && b.near === undefined) b.near = Math.max(12, S.len(S.sub(body.c, s.p.e))); if (s.time > b.until || !body || (s.out && S.len(S.sub(body.c, s.p.e)) > b.near + 10)) { b.el.remove(); bubbles.splice(i, 1); continue; } // (you can't hear him from the next island)
     bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72, kevin: .62, duck: .3, righty: .7 }[b.who] || (tallTalkers.has(b.who) ? 1.02 : 0)), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
     let x = bv.x / Math.abs(bv.w || 1), y = bv.y / Math.abs(bv.w || 1); if (bv.w < 0) { x = -Math.sign(x || 1); y = .1; }
-    const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + (!s.out ? 62 : toastT > 0 ? 144 : 74) + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); if (s.out) { for (const id of ['tally', 'callBtn']) { const r = $(id).getBoundingClientRect(); if (r.width && X - w + 8 < r.right && X + w - 8 > r.left && Y - h < r.bottom && Y > r.top) Y = r.bottom + h + 6; } for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody, or over the numbers)
+    const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + lid + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); if (s.out) { for (const id of ['tally', 'callBtn']) { const r = $(id).getBoundingClientRect(); if (r.width && X - w + 8 < r.right && X + w - 8 > r.left && Y - h < r.bottom && Y > r.top) Y = r.bottom + h + 6; } for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody, or over the numbers)
   }
 }
 // news from outside
