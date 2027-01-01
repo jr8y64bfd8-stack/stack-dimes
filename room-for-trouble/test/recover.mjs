@@ -5,7 +5,7 @@ const GOOD = JSON.stringify({ best: { Boing: 31.2, 'Mind the gap': 12.5 }, last:
 const stored = p => p.evaluate(() => JSON.parse(localStorage.getItem('rft-save'))), card = p => p.evaluate(() => [...document.querySelectorAll('.card')].filter(c => !c.hidden).map(c => c.id).join());
 
 // broken settings, good progress. Picking a room used to write an empty save over the good one
-{ const { b, p, errs } = await open(396, 755, { store: { 'rft-set': '{', 'rft-save': GOOD } }); ok('broken settings: Play works', !(await p.isDisabled('#play')) && await p.textContent('#play') === 'Keep going');
+{ const { b, p, errs } = await open(396, 755, { store: { 'rft-set': '{', 'rft-save': GOOD } }); ok('broken settings: Play works', !(await p.isDisabled('#play')) && /Stop 12/.test(await p.textContent('#play')));
   await p.tap('#roomsBtn2'); await p.tap('.tile:nth-child(2)'); const d = await stored(p); ok('and picking a room keeps every time and block', d.best.Boing === 31.2 && d.best['Mind the gap'] === 12.5 && d.world.home[0] === 'Pip' && d.last === 1, JSON.stringify(d).slice(0, 90));
   ok('the unreadable text is still there, put aside', await p.evaluate(() => JSON.parse(localStorage.getItem('rft-odd'))['rft-set'][0] === '{')); ok('no errors', !errs.length, errs[0]); await b.close(); }
 

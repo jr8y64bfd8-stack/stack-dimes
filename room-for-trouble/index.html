@@ -10,7 +10,7 @@
 /* the station: green enamel, cream lettering, and paint over all of it. Marker for whatever somebody wrote, Transit for the signs, the phone's own letters for reading */
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);color-scheme:dark;--ink:#f2ecd8;--dark:#17181a;--a:#ffd23f;--b:#ff4d94;--green:#1f4a3c;--cream:#efe8d2;--sign:0 0 0 3px var(--cream),0 5px 14px rgba(0,0,0,.55);--big:Marker,"Marker Felt",cursive;--label:Transit,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0c0f0e;color:var(--ink);font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a4a50;color:var(--ink);font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #game,#touch{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #game{display:block}
 .hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
@@ -78,7 +78,7 @@ h1.ear{position:absolute;width:1px;height:1px;margin:0!important;overflow:hidden
 .tile::before{content:"";position:absolute;z-index:0;left:0;right:0;top:16px;height:9px;background:#3c9a6a}.tile.first::before{left:50%}.tile.last::before{right:50%}
 .tile.turn::after{content:"";position:absolute;z-index:0;left:50%;top:20px;width:9px;height:calc(100% + 12px);margin-left:-4.5px;background:#3c9a6a}.tile.turn.r::before{right:50%}.tile.turn.l::before{left:50%}.tile.from.r::before{right:50%}.tile.from.l::before{left:50%}
 .tile b{position:relative;z-index:1;width:41px;height:41px;border-radius:50%;display:grid;place-items:center;padding-top:3px;background:#0f1413;border:4px solid var(--cream);color:var(--cream);font:800 16px/1 var(--label)}.tile em{position:relative;z-index:1;display:flex;gap:1px;min-height:13px;margin:-1px 0 -2px;padding:1px 3px;border-radius:4px;background:#0f1413;font-size:12px;color:var(--cream)}.tile em:empty{background:none}.tile i{position:relative;z-index:1;padding:1px 5px;border-radius:4px;background:#0f1413;font-style:normal;color:rgba(242,236,216,.8)}
-.tile.done b{background:var(--cream);color:var(--dark)}.tile.at b{border-color:var(--b);box-shadow:0 0 0 4px rgba(255,77,148,.35)}
+.tile.paid b{border-style:dashed;border-color:#8f8a78;color:#b9b39d}.tile.paid i{color:#ffd23f}.tile.done b{background:var(--cream);color:var(--dark)}.tile.at b{border-color:var(--b);box-shadow:0 0 0 4px rgba(255,77,148,.35)}
 #hintList p{padding:10px 13px;border-radius:4px;background:var(--cream);color:var(--dark);font-size:15px;margin:0 0 8px}
 #stick{left:22px;bottom:36px;width:112px;height:112px;border-radius:50%;border:9px solid rgba(242,244,238,.62);box-shadow:0 0 9px 1px rgba(242,244,238,.3),inset 0 0 9px 1px rgba(242,244,238,.24)}
 #stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50% 48% 52% 50%;background:rgba(242,244,238,.88);box-shadow:0 0 10px 2px rgba(242,244,238,.3)}
@@ -205,77 +205,13 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
 <div id="speed" role="dialog" aria-label="Speed test" hidden><p id="speedT"></p><table id="speedL"></table><div><button class="big" id="speedGo">Start</button><button class="big alt" id="speedNo">Not now</button></div></div>
 <div id="veil" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="card" id="start">
-    <div class="poster">
-      <h1 aria-label="Room for Trouble"><small>Room for</small> Trouble</h1>
-      <svg class="orbit" viewBox="0 0 500 264" aria-hidden="true">
-        <defs>
-          <linearGradient id="teal" x2=".3" y2="1"><stop stop-color="#7ee5cf"/><stop offset="1" stop-color="#197d82"/></linearGradient>
-          <linearGradient id="car" x2="0" y2="1"><stop stop-color="#fff4cf"/><stop offset=".68" stop-color="#ffc056"/><stop offset=".69" stop-color="#ed7036"/><stop offset="1" stop-color="#9d3d36"/></linearGradient>
-          <linearGradient id="tunnel" x2=".8" y2="1"><stop stop-color="#ac275b"/><stop offset=".6" stop-color="#431955"/><stop offset="1" stop-color="#200d38"/></linearGradient>
-          <linearGradient id="glass" x2=".6" y2="1"><stop stop-color="#41688b"/><stop offset=".62" stop-color="#142745"/></linearGradient>
-          <path id="spark" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10" fill="#fff8c5"/>
-        </defs>
-        <g transform="translate(425 66) rotate(-24)">
-          <circle r="44" fill="url(#teal)"/><path d="M-43 -9Q0 4 43 -9M-34 26Q0 36 34 26" stroke="#175570" stroke-width="7" opacity=".4" fill="none"/>
-          <path d="M-43 -6C-131 13 137 14 43 -6" fill="none" stroke="#ffdb83" stroke-width="7"/>
-          <circle cx="66" cy="-16" r="5" fill="#ff8590"/>
-        </g>
-        <g fill="none" stroke-linejoin="round">
-          <path d="M123 20L186 50 206 131 165 200 97 195 52 133 66 56Z" fill="url(#tunnel)" stroke="#ce3372" stroke-width="17"/>
-          <path d="M123 20L186 50 206 131 165 200 97 195 52 133 66 56Z" stroke="#ff95bd" stroke-width="7"/>
-          <path d="M121 40L169 65 183 122 150 176 105 171 72 127 84 69Z" stroke="#f34d91" stroke-width="3"/>
-          <path d="M25 104L105 119M14 132L112 145M41 166L158 173M91 213L215 199" stroke="#ff548d" stroke-width="5"/>
-        </g>
-        <g fill="#ff86a1"><path d="M59 31l-16 10-5-17 11-7zM34 67L16 71 12 55 30 53zM59 190l-8 14-12-8 5-14z"/><circle cx="16" cy="178" r="4"/></g>
-        <g class="coachCar" stroke="#10172d" stroke-width="5" stroke-linejoin="round">
-          <g transform="rotate(-10 300 148)">
-            <path d="M110 66L273 53 307 201 126 136Z" fill="#11162b"/>
-            <path d="M110 50L285 22 353 44 320 194 113 121Z" fill="url(#teal)"/>
-            <path d="M112 55L269 34 274 66 113 74Z" fill="#fbedbd"/>
-            <path d="M111 104L287 141 287 155 111 112Z" fill="#ffb338" stroke="none"/>
-            <path d="M125 77L145 77 148 100 126 96ZM160 76L189 76 192 108 163 103ZM209 76L246 76 251 119 213 112Z" fill="url(#glass)" stroke-width="4"/>
-            <path d="M137 78L130 87M182 78L166 95M237 78L214 104" stroke="#76d4dd" opacity=".5"/>
-            <path d="M161 132L168 151M212 149L220 171M244 159L251 181" stroke="#060c1b" stroke-width="13"/>
-            <rect x="253" y="21" width="149" height="182" rx="26" fill="url(#car)"/>
-            <rect x="266" y="35" width="123" height="90" rx="14" fill="url(#glass)"/>
-            <path d="M268 60H388" stroke="#0a1426" stroke-width="9"/>
-            <rect x="270" y="37" width="115" height="22" rx="7" fill="#10172d"/>
-            <text id="headsign" x="327" y="55" text-anchor="middle" font-family="Transit,sans-serif" font-weight="800" font-size="17" fill="#ffd352" stroke="none">ON TIME</text>
-            <path d="M272 85L290 66M370 94L385 79" stroke="#97e8ef" opacity=".45"/>
-            <g transform="translate(324 94) rotate(9)">
-              <rect x="-26" y="-24" width="56" height="53" rx="10" fill="#70e2c5"/>
-              <path d="M-24 -15L-31 -26 23 -33 35 -24 -8 -13Z" fill="#f15064"/>
-              <path d="M-31 -25L-42 -17 -20 -18" fill="#ffdc76"/>
-              <g fill="white" stroke-width="3"><ellipse cx="-9" cy="1" rx="10" ry="14"/><ellipse cx="12" cy="-1" rx="10" ry="14"/></g>
-              <path d="M-5 3v4M15 1v4" stroke-linecap="round" stroke-width="7"/>
-              <ellipse cy="20" rx="5" ry="6" fill="#10172d"/>
-            </g>
-            <path d="M266 123H389M258 165H398" stroke-width="7"/>
-            <path d="M268 180H388" stroke="#30394e" stroke-width="13" stroke-linecap="round"/>
-            <path d="M311 144H345" stroke-width="7"/>
-            <g fill="#fffbc1"><circle cx="283" cy="144" r="13"/><circle cx="372" cy="144" r="13"/></g>
-            <rect x="307" y="177" width="42" height="27" rx="5" fill="#4d5774"/>
-            <path d="M317 190H339"/>
-          </g>
-          <g transform="translate(453 169) rotate(27)" stroke-width="4">
-            <path d="M-3 -4Q-20 -24 -4 -42M-8 -16Q7 -40 14 -25L-8 -12" stroke="#65dd81" fill="none"/>
-            <path d="M-25 -6H20L14 27H-18Z" fill="#f47846"/><rect x="-28" y="-11" width="51" height="12" rx="3" fill="#ffb35c"/>
-            <path d="M-7 -45C-33 -67 -29 -28 -10 -36Q-12 -11 1 -33Q26 -24 4 -45Q9 -68 -7 -45" fill="#ff6294"/>
-            <circle cx="-5" cy="-40" r="7" fill="#ffde53"/>
-          </g>
-        </g>
-        <g fill="#fff"><use href="#spark" x="219" y="36"/><use href="#spark" x="481" y="114"/><use href="#spark" x="406" y="223"/><use href="#spark" x="57" y="227"/><use href="#spark" x="24" y="89"/></g>
-        <path d="M114 211l76-14M170 226l86-15M207 241l130-27" stroke="#54ddd1" stroke-width="4" stroke-linecap="round"/>
-      </svg>
-      <button id="whistle" aria-label="Blow the train whistle" disabled></button>
-      <i id="early" aria-hidden="true"></i>
-    </div>
+    <div class="stage" id="stage"><h1 aria-label="Room for Trouble"><small>Room for</small> Trouble</h1><button id="whistle" aria-label="Poke somebody" disabled></button></div>
     <div class="depart">
-      <div class="platform"><span id="boarding">Next departure</span><span id="tallyStars"></span></div>
+      <div class="platform"><span id="tallyStars"></span></div>
       <button class="big" id="play" disabled>Loading</button>
-      <button id="dailyBtn" disabled><span>Daily Express<small id="dailyInfo">Three stops · One ticket</small></span><span id="punches"></span></button>
-      <div class="pair"><button class="big alt" id="roamBtn2" hidden>Free roam</button><button class="big alt" id="roomsBtn2">All stops</button></div>
-      <div class="pair"><button class="big alt" id="gearBtn2">Your gear</button><button class="big alt" id="setBtn2">Settings</button></div>
+      <button class="enamel" id="dailyBtn" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 8v10"/></svg><span>Daily Express<small id="dailyInfo">Three stops, one ticket</small></span><span id="punches"></span></button>
+      <div class="pair"><button class="enamel" id="roamBtn2" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M5.5 15.5C2 18 2 20 4 20c4 0 16-9 17-14 .3-2-2-2-5.5.5"/></svg><span>Free roam</span></button><button class="enamel" id="roomsBtn2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V9l6-4v9l4 3h6"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="17" r="1.6"/></svg><span>All stops</span></button></div>
+      <div class="pair"><button class="enamel" id="gearBtn2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V6h6v3M12 6V3M17 3h3"/></svg><span>Your gear</span></button><button class="enamel" id="setBtn2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.3"/><circle cx="8" cy="17" r="2.3"/></svg><span>Settings</span></button></div>
       <p id="how"></p>
       <p id="err" hidden></p>
       <p class="warn" hidden>This phone isn't letting the game save. What you do counts until you close it.</p>
@@ -340,6 +276,19 @@ h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5p
     <h1 class="sub">All stops <small id="sum"></small></h1>
     <div class="tiles"></div>
     <button class="big alt back" id="roomsBack">Back</button>
+  </div>
+  <div class="card" id="line" hidden>
+    <h1 class="sub">The Whole Line</h1>
+    <p id="lineLead"></p>
+    <ul>
+      <li><b>17 more stops.</b> The bouncer, the flying ones and a block you can't trust</li>
+      <li><b>Free roam.</b> 20 islands and 28 rides. It opens once you've finished 15 stops</li>
+      <li><b>The Daily Express.</b> Three stops a day, and paint you can't get any other way</li>
+    </ul>
+    <button class="big" id="lineBuy">Buy it</button>
+    <p id="lineSay" role="status"></p>
+    <p class="fine">Pay once and it's yours. No subscription, no ads.</p>
+    <div class="pair"><button class="big alt" id="lineBack">Not now</button><button class="big alt" id="lineRestore">Restore purchase</button></div>
   </div>
   <div class="card" id="feats" hidden>
     <h1 class="ear">Things to do out here</h1>

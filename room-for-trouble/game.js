@@ -18,7 +18,9 @@ import { cutTiles } from './walls.js';
 import { part, dye, grp, bit, mir, blocks, Pool } from './parts.js';
 import { GUNS, LOOKS, GOOFS, PAINT as regularPaint, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js'; import { makeCrowd } from './crowd.js';
 import { makeLocker } from './locker.js';
-import { cargoModel, shelfModel, blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
+import { makeParade } from './parade.js';
+import { makeLine, FREE } from './wholeline.js';
+import { cargoModel, shelfModel, blockModel, goatModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
 import { WORLD, CHORES, FEATS, GAGS, begin, keep, call, lostOnes, homeCount } from './world.js';
@@ -170,18 +172,6 @@ const pool = new Pool(st(new THREE.MeshLambertMaterial()), 2600); scene.add(pool
 const course = markers();
 const fillBoxes = () => pool.fill(world, s.out && course(s,hands.calm), S.LV.wide && roam.g, S.LV.wide && crowd?.g, ...models.flatMap(m => [m.a.g, m.b.g]), ...shelves.map(q => q.g), ...tubes.map(f => f.m.g));
 // models are drawn facing +z, but everything in the physics faces -z
-function goatModel() {
-  const g = new THREE.Group(), b = grp(g, 0, -.5, 0), BR = 0xb9774a, FW = 0xfbf4e6; b.rotation.y = Math.PI; b.scale.set(1, .97, 1);
-  bit(b, [[0, .68, 0, .46, .44, .86, FW], [0, .72, -.2, .48, .38, .34, BR], [.1, .92, .16, .28, .02, .3, BR], [0, .84, -.47, .1, .2, .1, FW]]);
-  const legs = [[-.15, .3], [.15, .3], [-.15, -.3], [.15, -.3]].map(([x, z]) => bit(b, [[0, -.2, 0, .13, .42, .13, FW], [0, -.45, 0, .14, .1, .15, 0x4a3a30]], x, .5, z)), h = grp(b, 0, .88, .36);
-  bit(h, [[0, .02, .02, .26, .34, .24, FW], [0, .22, .14, .3, .3, .36, FW], [0, .3, .06, .31, .15, .22, BR], [0, .14, .36, .22, .18, .14, 0xf0bfae], ...mir([[.05, .17, .435, .03, .04, .01, 0x7d4a3c], [.08, .44, .02, .07, .18, .08, 0xd8c39a], [.08, .55, -.05, .06, .1, .14, 0xc4ab7c], [.23, .22, .04, .18, .07, .11, BR]]), [0, 0, .3, .1, .16, .07, 0xfffaf0]]);
-  const eyes = [-1, 1].map(k => bit(h, [[0, 0, 0, .03, .12, .14, 0xffe07a], [k * .012, 0, 0, .02, .035, .11, DK]], k * .15, .27, .2)), mouth = bit(h, [[0, 0, 0, .16, .05, .1, 0x9a3b3b]], 0, .055, .37);
-  return { g, b, legs, h, eyes, mouth, live(a, body) {
-    const sp = Math.hypot(body.v[0], body.v[2]), t = time.value, out = a.mode === 'out', run = out ? 0 : Math.min(1, sp / 4), f = (this.f = (this.f || 0) + sp * .016 * 3.4), talk = (talkT.goat || 0) > 0, kick = out && a.t < 1.4 ? Math.sin(t * 40) * .16 : 0;
-    legs.forEach((l, i) => { l.rotation.x = out ? (i < 2 ? -.4 : .4) + kick : Math.sin(f + (i % 3 ? Math.PI : 0)) * .75 * Math.min(1, sp) + (a.mode === 'paw' && i === 1 ? -Math.abs(Math.sin(t * 9)) * .9 : 0); });
-    h.rotation.set(out ? -.35 : a.mode === 'paw' ? .55 : a.mode === 'charge' ? .7 : a.mode === 'idle' && sp < .3 ? Math.max(0, Math.sin(t * .7)) * .9 : .15, 0, a.mode === 'dizzy' ? Math.sin(t * 14) * .4 : 0); b.position.y = -.5 + Math.abs(Math.sin(f)) * .05 * run; eyes.forEach(e => e.scale.set(1, out ? 1.5 : 1, out ? 1.35 : 1)); mouth.scale.y = talk ? 1 + Math.abs(Math.sin(t * 22)) * 3 : 1;
-  } };
-}
 function catModel() {
   const g = new THREE.Group(), all = grp(g, 0, -.31, 0), G = 0x7a8492, D = 0x58616e, WT = 0xfffaf0; all.rotation.y = Math.PI; const sit = grp(all), up = grp(all); sit.scale.setScalar(.6);
   const head = to => { const h = grp(to); bit(h, [[0, 0, 0, .46, .36, .36, G], [0, -.08, .17, .24, .16, .08, WT], [0, -.02, .215, .06, .04, .02, 0xf09aa0], ...mir([[.15, .22, -.02, .13, .1, .1, G], [.17, .3, -.02, .08, .07, .08, G], [.15, .22, .035, .07, .07, .02, 0xf0b0b4], [.29, -.06, .16, .16, .012, .012, WT], [.29, -.1, .16, .15, .012, .012, WT], [.115, .05, .186, .13, .1, .02, 0xc6ec5e], [.115, .05, .2, .035, .1, .01, DK], [.115, .098, .195, .15, .045, .03, G]]), [0, .185, .05, .06, .02, .2, D]]); return h; }, tail = (to, x, y, z) => { const t = [grp(to, x, y, z)]; for (let i = 0; i < 4; i++) { bit(t[i], [[0, .1, 0, .1, .22, .1, i === 3 ? WT : i % 2 ? D : G]]); if (i < 3) t.push(grp(t[i], 0, .2, 0)); } return t; };
@@ -220,7 +210,7 @@ function flopModel() { // the tube man
     arm.forEach((r, j) => r.forEach((o, i) => { const k = j ? 1 : -1, calm = j ? lazy : 1; o.rotation.z = k * (Math.sin(t * 10.5 - i * .85 + j * 2) * .42 + .25) * calm; o.rotation.y = Math.cos(t * 8.3 - i * .7 + j) * .35 * calm + (j ? wind * .5 - sw * .42 : 0); }));
   } };
 }
-const makeModel = b => b.it?.cargo ? cargoModel(b.it) : ({ block: blockModel, carton: cartonModel, goat: goatModel, cat: catModel, tiny: tinyModel, fake: () => fakeModel(time, () => (talkT.fake || 0) > 0), kevin: () => kevinModel(time, () => talkT.kevin || 0) })[b.name]();
+const makeModel = b => b.it?.cargo ? cargoModel(b.it) : ({ block: blockModel, carton: cartonModel, goat: () => goatModel(time, () => (talkT.goat || 0) > 0), cat: catModel, tiny: tinyModel, fake: () => fakeModel(time, () => (talkT.fake || 0) > 0), kevin: () => kevinModel(time, () => talkT.kevin || 0) })[b.name]();
 let models = [], tubes = []; // one for each loose box, plus a twin for whatever is half way through a portal
 let crowd = null; const folks = () => { crowd = makeCrowd(st, shine, time); scene.add(crowd.g); return crowd; }; // the goofs who live outside
 let shelves = [];
@@ -287,6 +277,12 @@ const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V3 = (a) => new THRE
 const handScene = new THREE.Scene(), handCam = new THREE.PerspectiveCamera(50, 1, .02, 5), gun = new THREE.Group(), spinner = grp(gun, 0, -.034, -.012); let held = null, arms = null, seat = [0, 0, 1]; // seat: a long tool sits lower, more to the side and smaller, so it doesn't cover what you aim at. A phone held sideways has room for a bigger one (moveGun). held: the gun you picked. spinner: it can twirl around the trigger
 const handSky = new THREE.HemisphereLight(0xffffff, 0x9aa9a4, .35), handKey = new THREE.DirectionalLight(0xfff0cf, 1.15); handKey.position.set(-1.5, 3, 2); handScene.add(handSky, handKey, gun);
 let shine = null; try { shine = light(R); } catch (e) { console.warn('no reflections', e); }
+// The title screen is a scene of its own, next to the menu. It gets drawn before the heavy work starts, so there's something to look at while the rest loads
+let parade = null; try { parade = makeParade(R, shine, { still: matchMedia('(prefers-reduced-motion:reduce)').matches }); } catch (e) { console.warn('no title', e); document.body.classList.add('flat'); }
+const curtain = () => { const q = $('stage').getBoundingClientRect(); if (q.width) parade?.size(innerWidth, innerHeight, q); };
+const POKED = { hugs: 'hug', crumbs: 'coo', plunk: 'plop', spooks: 'boo', gil: 'honk', lefty: 'twang', nub: 'grunt', moe: 'pickup', pail: 'bell', pete: 'pair', floatie: 'float', goat: 'bleat', letter: 'grab' };
+$('whistle').onclick = e => { wake(); const box = $('stage').getBoundingClientRect(), who = parade?.poke(e.clientX || box.left + box.width / 2, e.clientY || box.top + box.height * .7); if (!who) return; snd.play(POKED[who] || 'hop'); if (who === 'goat') snd.play('faint'); if (APP.haptic) APP.haptic(who === 'goat' ? 'medium' : 'light'); };
+if (parade && !window.__roomTest) { R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(innerWidth, innerHeight, false); curtain(); parade.tick(0); parade.draw(); await new Promise(go => requestAnimationFrame(() => setTimeout(go))); }
 const junk = o => o && o.traverse(q => { q.geometry?.dispose(); });
 // what's picked, with the colors looked up. Every gun and outfit remembers its own color
 const gunInk = () => set.gear.paint[set.gear.gun] ?? GUNS.find(g => g.id === set.gear.gun).own, worn = () => LOOKS.find(l => l.id === set.gear.look), suitInk = () => set.gear.suit[set.gear.look] ?? worn().own ?? -1; // (-1: a goof in his own color)
@@ -395,7 +391,7 @@ const lens = new THREE.PerspectiveCamera(70, 1, .01, 60);
 let vw = 1, vh = 1, depthMax = 4, kick = 0;
 const PR = [Math.min(2, devicePixelRatio || 1), 1.6, 1.3, 1].filter((v, i, a) => i === 0 || v < a[0]); let prI = 0;
 function resize() {
-  vw = innerWidth; vh = innerHeight; R.setPixelRatio(PR[prI]); R.setSize(vw, vh, false); lens.aspect = handCam.aspect = vw / vh; handCam.updateProjectionMatrix(); layT = 1; idle = 0; if (!$('rooms').hidden) tiles(); // (sideways the map has longer rows)
+  vw = innerWidth; vh = innerHeight; R.setPixelRatio(PR[prI]); R.setSize(vw, vh, false); lens.aspect = handCam.aspect = vw / vh; handCam.updateProjectionMatrix(); layT = 1; idle = 0; if (!$('rooms').hidden) tiles(); if (!$('start').hidden) curtain(); // (sideways the map has longer rows)
 }
 const baseFov = () => vw < vh ? 86 : 64;
 
@@ -645,7 +641,13 @@ const BUZZ = { win: 'good', butt: 'heavy', splat: 'heavy', bang: 'heavy', smash:
 const buzz = e => { if (!APP.haptic || (e.b && e.b !== s.held && e.k !== 'flung' && e.k !== 'faint' && e.k !== 'throw' && e.k !== 'grab') || (e.who && e.who !== 'you' && ['boing', 'launched', 'splat'].includes(e.k))) return; const k = e.k === 'land' ? (e.v > 9 ? 'medium' : '') : BUZZ[e.k]; if (k) APP.haptic(k); };
 // In the app, free roam opens once you've been through enough stops. Once it's open it stays open.
 const stopsDone = () => Object.keys(saved.best).length, shut = () => !!APP.roamAfter && stopsDone() < APP.roamAfter && !saved.world;
-function roamSigns() { for (const id of ['roamBtn', 'roamBtn2']) { const b = $(id); b.disabled = shut(); b.classList.toggle('shut', shut()); b.innerHTML = shut() ? `Free roam<small>${stopsDone()} of ${APP.roamAfter} stops</small>` : 'Free roam'; } }
+// The Whole Line, in the iPhone app: what's free, what isn't, and the card that sells it (wholeline.js)
+let soldFrom = 'start'; const onTop = () => CARDS.find(c => !$(c).hidden) || 'menu', whole = makeLine({ store: APP.store, disk: (() => { try { return localStorage; } catch { return null; } })(),
+  paint({ price, busy, say, what }) { if ($('line').hidden) { soldFrom = onTop(); show('line'); } $('lineLead').textContent = `${what === 'roam' ? 'Free roam is' : what === 'daily' ? 'The Daily Express is' : `Stop ${what + 1}, ${NAMES[what]}, is`} part of the Whole Line. The first ${FREE} stops are free.`; $('lineBuy').textContent = busy ? 'Talking to the App Store' : price ? `Buy it, ${price}` : 'Buy it'; $('lineBuy').disabled = $('lineRestore').disabled = busy; $('lineSay').textContent = say; },
+  done(go) { snd.play('feat'); if (APP.haptic) APP.haptic('good'); show(soldFrom); go?.(); },
+  changed() { roamSigns(); playSign(); if (!$('rooms').hidden) tiles(); } });
+$('lineBuy').onclick = whole.buy; $('lineRestore').onclick = whole.restore; $('lineBack').onclick = () => { whole.close(); show(soldFrom); };
+function roamSigns() { for (const id of ['roamBtn', 'roamBtn2']) { const b = $(id), sale = whole.locked('roam'); b.disabled = shut() && !sale; b.classList.toggle('shut', shut() || sale); (b.querySelector('span') || b).innerHTML = sale ? 'Free roam<small>In the Whole Line</small>' : shut() ? `Free roam<small>${stopsDone()} of ${APP.roamAfter} stops</small>` : 'Free roam'; } }
 const ticket = inspector(document.getElementById("stub"));
 function react() {
   for (const e of s.events) {
@@ -824,7 +826,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); handsOff(); });
 
 // ---------- screens ----------
-const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats', 'daily', 'club', 'rail'], hudEl = document.querySelector('.hud');
+const CARDS = ['start', 'menu', 'win', 'rooms', 'settings', 'feats', 'daily', 'club', 'rail', 'line'], hudEl = document.querySelector('.hud');
 const show = id => {
   if (id) { snd.hush(); if (id !== 'win') resetSpeech(); } $('veil').hidden = !id; $('veil').classList.toggle('solid', !!id && id !== 'start' && id !== 'win'); for (const c of CARDS) $(c).hidden = c !== id;
   if (id) aimDoor.visible = false; document.body.classList.toggle('on', !id); playing = !id; hudEl.inert = !!id; still(); if (!id) return;
@@ -833,11 +835,12 @@ const show = id => {
   if (id === 'rooms') tiles();
   if (id === 'start' || id === 'menu') {
     base = id; sumUp(); roamSigns();
-    if (id==='start') $('play').textContent = Object.keys(saved.best).length ? 'Keep going' : 'Play';
+    if (id === 'start') { playSign(); requestAnimationFrame(curtain); }
   }
   if (id === 'settings') { snd.warm(); nameTrack(); }
   for (const w of document.querySelectorAll('.warn')) w.hidden = memory.ok; const h = $(id).querySelector('h1'); $('veil').setAttribute('aria-label', h.textContent); h.tabIndex = -1; h.focus({ preventScroll: true }); $('veil').scrollTop = 0; // a screen reader starts at the top of the card
 };
+const playSign = () => { $('play').innerHTML = 'Play<small></small>'; $('play').lastChild.textContent = `Stop ${saved.last + 1}, ${NAMES[saved.last]}`; }; // (Play takes you to the last stop you were at)
 const sumUp = () => { const n = total(NAMES, saved); $('roomsBtn').innerHTML = 'All stops' + (n ? ` <small>${n} ${star(true)}</small>` : ''); };
 let base = 'start'; // the screen that Back goes back to
 let below = 0; // the first card shows the stop from where you'd stand, and not the shaft you're about to fall out of
@@ -928,7 +931,7 @@ const ready = new Set(); function rehearse() {
 }
 const goals = el => { const nm = NAMES[room], got = room === OUT ? null : starsAt(nm, saved); el.hidden = !got?.[0]; if (el.hidden) return; el.innerHTML = goalText(nm).map((t, i) => `<span>${star(got[i + 1])}${t}</span>`).join(''); };
 let named = false; function nameIt() { named = true; goals($('rGoal')); $('rName').textContent = S.LV.wide ? 'Free roam' : `${expressDay!==null?'Express · ':''}Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
-const restart = () => { if (room === OUT) { pin(s,null); s.rope = null; bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room,expressDay); go(); }, walkOut = e => { wake(); if (shut()) return show('rooms'); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
+const restart = () => { if (room === OUT) { pin(s,null); s.rope = null; bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room,expressDay); go(); }, walkOut = e => { wake(); if (whole.locked('roam')) return whole.gate('roam', () => show('start')); if (shut()) return show('rooms'); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
 // the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
 let had = [], bestT = 0, run = [0, 0]; // the stars and the best time you had before, and this run: seconds and doors. (The clock keeps going while the train leaves)
 function bankWin() {
@@ -958,17 +961,17 @@ function showWin() {
   show('win');
 }
 const sideways = () => matchMedia('(orientation:landscape) and (max-height:540px)').matches; // (the same question the styles ask)
-function tiles() { const W = sideways() ? 9 : 5; $('sum').innerHTML = `${total(NAMES, saved)} of ${NAMES.length * 3} ${star(true)}`; for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; el.style.setProperty('--per', W); LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; const up = Math.floor(i / W), back = up & 1, last = i === LEVELS.length - 1; b.className = 'tile' + (i === room ? ' at' : '') + (t ? ' done' : '') + (i ? '' : ' first') + (last ? back ? ' last back' : ' last' : i % W === W - 1 ? ' turn ' + (back ? 'l' : 'r') : '') + (i && i % W === 0 ? ' from ' + (back ? 'r' : 'l') : ''); b.style.gridArea = `${up + 1}/${back ? W - i % W : i % W + 1}`; const got = starsAt(l.name, saved); b.innerHTML = `<b></b><em>${t ? got.map(star).join('') : ''}</em><i></i>`; b.children[0].textContent = i + 1; b.children[2].textContent = t ? clock(t) : 'new'; b.setAttribute('aria-label', `Stop ${i + 1}, ${l.name}. ${t ? `Best time ${clock(t)}, ${count(got)} of 3 stars` : 'Not finished yet'}`); if (i === room) b.setAttribute('aria-current', 'true'); b.onclick = () => { load(i); go(); }; el.append(b); }); } }
+function tiles() { const W = sideways() ? 9 : 5; $('sum').innerHTML = `${total(NAMES, saved)} of ${NAMES.length * 3} ${star(true)}`; for (const el of document.querySelectorAll('.tiles')) { el.textContent = ''; el.style.setProperty('--per', W); LEVELS.forEach((l, i) => { const b = document.createElement('button'), t = saved.best[l.name]; const up = Math.floor(i / W), back = up & 1, last = i === LEVELS.length - 1; b.className = 'tile' + (i === room ? ' at' : '') + (t ? ' done' : '') + (i ? '' : ' first') + (last ? back ? ' last back' : ' last' : i % W === W - 1 ? ' turn ' + (back ? 'l' : 'r') : '') + (i && i % W === 0 ? ' from ' + (back ? 'r' : 'l') : ''); b.style.gridArea = `${up + 1}/${back ? W - i % W : i % W + 1}`; const got = starsAt(l.name, saved); b.innerHTML = `<b></b><em>${t ? got.map(star).join('') : ''}</em><i></i>`; b.children[0].textContent = i + 1; b.children[2].textContent = t ? clock(t) : 'new'; b.setAttribute('aria-label', `Stop ${i + 1}, ${l.name}. ${t ? `Best time ${clock(t)}, ${count(got)} of 3 stars` : 'Not finished yet'}`); if (i === room) b.setAttribute('aria-current', 'true'); if (whole.locked(i)) { b.classList.add('paid'); b.children[2].innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 7h10v8H3zM5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; b.setAttribute('aria-label', `Stop ${i + 1}, ${l.name}. Part of the Whole Line`); } b.onclick = () => whole.gate(i, () => { load(i); go(); }); el.append(b); }); } }
 const ride = (n, day) => { load(n, day); go(); };
-const refreshTitle = departures(NAMES,saved,ride,late=>snd.play(late?'fizzle':'whistle'));
-$('dailyBtn').onclick = () => show('daily');
+const refreshTitle = departures(NAMES,saved,ride);
+$('dailyBtn').onclick = () => whole.gate('daily', () => show('daily'));
 $('dailyLink').onclick = () => show(split?.count===3 || serviceDay()!==expressDay ? 'start' : 'daily');
 $('dailyBack').onclick = $('homeBtn').onclick = () => show('start');
-$('play').onclick = () => {
+$('play').onclick = () => whole.gate(saved.last, () => {
   if (room!==saved.last || expressDay!==null || s.won) load(saved.last);
   go();
-};
-$('resume').onclick = go; $('again').onclick = restart; $('replay').onclick = restart; $('menuBtn').onclick = pause; $('missBtn').onclick = () => { load(open()[0] ?? 0); go(); };
+});
+$('resume').onclick = go; $('again').onclick = restart; $('replay').onclick = restart; $('menuBtn').onclick = pause; $('missBtn').onclick = () => { const left = open(), to = left.find(i => !whole.locked(i)) ?? left[0] ?? 0; whole.gate(to, () => { load(to); go(); }); };
 $('nextBtn').onclick = e => {
   if (split) {
     const next = split.times.indexOf(0);
@@ -976,7 +979,7 @@ $('nextBtn').onclick = e => {
     return ride(split.stops[next],expressDay);
   }
   if (room + 1 >= LEVELS.length) return walkOut(e);
-  load(room + 1); go();
+  const to = room + 1; whole.gate(to, () => { load(to); go(); });
 };
 $('roamBtn').onclick = $('roamBtn2').onclick = walkOut; $('callBtn').onclick = () => { wake(); if (playing && s.out) call(s); };
 $('tell').onclick = () => { told++; tellHint(); }; $('teach').onclick = () => { teach(true); go(); };
@@ -1187,21 +1190,22 @@ $('speedGo').onclick = async () => {
 function loop(now) {
   requestAnimationFrame(loop); if (trial) return trial.step(now); const ms = last ? now - last : 16, t0 = performance.now(); last = now;
   if (dressing) { const b = $('gearBar').getBoundingClientRect(), side = b.height > vh * .8; locker.tick(Math.min(.05, ms / 1000)); portraits(); locker.draw(vw, vh, side ? { right: b.width, bottom: 0 } : { right: 0, bottom: b.height }); return; }
-  if (!playing && !tuning && (!$('start').hidden || !$('daily').hidden)) return;
+  if (!playing && !tuning && !$('start').hidden) return parade?.frame(ms / 1000);
+  if (!playing && !tuning && !$('daily').hidden) return;
   if (tuning) tick(Math.min(.05, ms / 1000));
   if (playing || tuning) idle = 0; else if ((idle += ms) > 2500 && ++skip % 3) return; // (behind a menu a third of the pictures is plenty, and your phone stays cool)
   if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += idle > 2500 ? .048 : .016;
   draw(); busy += performance.now() - t0;
 }
-teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; sumUp(); roamSigns(); addEventListener('resize', resize); fittings(0); rehearse(); dressed?.mirror?.prime(draw); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
+teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); sumUp(); roamSigns(); addEventListener('resize', resize); fittings(0); rehearse(); dressed?.mirror?.prime(draw); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
 awake = true; try { sessionStorage.removeItem('tries'); } catch {}
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 refreshTitle();
 $('dailyBtn').disabled = $('whistle').disabled = false;
-$('play').disabled = false; $('play').textContent = $('play').dataset.label;
+$('play').disabled = false; playSign(); curtain(); if (parade) { parade.tick(0); parade.cheer(); if (!window.__roomTest) parade.draw(); }
 const test = window.__roomTest; // the automatic tests step the clock themselves
-if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, TINY, faces: portraits, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, trial: () => trial, speed: v => { speedSecs = v; }, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
+if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, TINY, faces: portraits, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, parade, curtain, trial: () => trial, speed: v => { speedSecs = v; }, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);
 
 function flightNotice(player) {
@@ -1212,4 +1216,3 @@ function flightNotice(player) {
     tag.innerHTML = passenger(true) + 'Service suspended';
   }
 }
-$('early').innerHTML = passenger();

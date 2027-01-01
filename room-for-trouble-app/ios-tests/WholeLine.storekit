@@ -1,0 +1,34 @@
+{
+  "identifier" : "8D2F0001",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "8D2F0002",
+      "localizations" : [
+        {
+          "description" : "Stops 9 to 25, free roam and the Daily.",
+          "displayName" : "The Whole Line",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.roomfortrouble.app.wholeline",
+      "referenceName" : "The Whole Line",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

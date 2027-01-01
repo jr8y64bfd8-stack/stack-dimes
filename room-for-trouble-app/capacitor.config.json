@@ -2,7 +2,7 @@
   "appId": "com.roomfortrouble.app",
   "appName": "Room for Trouble",
   "webDir": "www",
-  "backgroundColor": "#0d1430",
+  "backgroundColor": "#0a4a50",
   "ios": {
     "contentInset": "never",
     "scrollEnabled": false,

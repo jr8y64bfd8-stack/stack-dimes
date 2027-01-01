@@ -10,7 +10,7 @@ The open ones can't be done from here.
 - [x] **Ten minutes on a real iPhone** in free roam. Done 2026-12-31 by the owner on an iPhone 15 Pro Max, in the browser copy: 58 to 60 fps, 2.0 ms, the phone stayed cool
 - [ ] **Three people who have never seen it** play the first five stops while somebody watches and says nothing
 - [ ] **A lawyer's look** at the name and the game before it's sold. Questions are at the bottom
-- [ ] **The price** (see Price)
+- [x] **The price.** Free to start, $1.99 for the rest. The owner picked it on 2026-12-31 (see Price)
 - [ ] **The name.** A web search on 2026-12-31 found no game called Room for Trouble in the App Store. That isn't a trademark check, and App Store Connect has the last word
 
 ## Owner steps, in order
@@ -20,8 +20,8 @@ The open ones can't be done from here.
 4. **Make the app.** App Store Connect > Apps > + > New App: iOS, name "Room for Trouble", English (U.S.), that bundle ID, SKU `roomfortrouble1`.
 5. **Put the support and privacy page live.** It's `room-for-trouble-app/about.html`. Merging the app folder into `main` does it. Needs the owner's OK. The game itself doesn't have to go on the web for that.
 6. **TestFlight.** GitHub > Actions > "Room for Trouble app" > Run workflow > tick "Send to TestFlight" > Run. Apple takes 5 to 30 minutes to process it. App Store Connect > the app > TestFlight > add yourself as an internal tester, then open it in the TestFlight app on the iPhone. No review needed for this.
-7. **Agreements, if it costs anything.** App Store Connect > Business: accept the Paid Apps agreement, add the tax form (W-9) and a bank account. Then join the Small Business Program (free) so Apple keeps 15% instead of 30%.
-8. **Store page.** Paste in the sections below, upload the screenshots, answer age rating and privacy.
+7. **Agreements. Needed, because there's something to buy.** App Store Connect > Business: accept the Paid Apps agreement, add the tax form (W-9) and a bank account. Then join the Small Business Program (free) so Apple keeps 15% instead of 30%.
+8. **Store page.** Make the in-app purchase (see Price), paste in the sections below, upload the screenshots, answer age rating and privacy.
 9. **Submit.** App Store tab > version 1.0.0 > pick the build > Add for Review > Submit. Usually a day or two (verify). If it comes back rejected, paste the message to the AI.
 
 ## App information
@@ -37,13 +37,19 @@ The open ones can't be done from here.
 - **Mac and Apple Vision Pro:** under Pricing and Availability, untick making the iPhone app available on them for 1.0. It hasn't been tried there
 
 ## Price
-Nothing is picked yet. The app has no purchase in it today, so it's ready for the first one as it is.
+The app is free. Stops 1 to 8 are free, and one purchase opens stops 9 to 25, free roam and the Daily Express for good. $1.99, about $1.69 to the owner on the Small Business Program. Free roam still waits for 15 finished stops, and the card says so before anybody pays.
 
-| | What it takes | Good and bad |
-|---|---|---|
-| **Paid up front** | Nothing to build. Pick a price in App Store Connect | Simplest. Fewer people try a game they've never heard of |
-| **Free, one purchase opens the rest** | A day or two of work. The code from the other two games can be copied in | More people try it. Where to put the line matters, somewhere after stop 8 |
-| **Free** | Nothing to build | Most players, no money. A purchase can come in an update |
+**In-app purchase** (App Store Connect > the app > In-App Purchases > +):
+- Type: Non-Consumable. Reference name: The Whole Line
+- Product ID: `com.roomfortrouble.app.wholeline`. It has to match `WholeLinePlugin.swift`, and it can't be used again once it's made
+- Price: $1.99 (United States), let Apple fill in the other countries. Family Sharing: off (it can be turned on later, never off again)
+- Display name: The Whole Line
+- Description (45 max): Stops 9 to 25, free roam and the Daily.
+- Review screenshot: `room-for-trouble-app/store/purchase.jpg`
+- Review note: Tap All stops, then stop 9. The same card shows after stop 8, on Free roam and on the Daily Express. Restore purchase is on the card.
+- Submit it together with version 1.0.0: on the version page, under In-App Purchases, tick it. The first one only gets reviewed along with an app version
+
+Moving the line or the price later: the number of free stops is `FREE` in `room-for-trouble/wholeline.js`. The price lives in App Store Connect and the game asks for it, so it's never written in the app.
 
 - Selling in Europe makes you a "trader" there. Apple shows a trader's address, phone and email on the EU page, so use a P.O. box and a business number, or leave the EU countries off.
 
@@ -67,6 +73,8 @@ Finish 15 stops and the exit opens up. Outside there's a pile of islands floatin
 Doris from Announcements talks over all of it. He isn't much help.
 
 Stars for being quick and not wasting paint. A daily ticket with three stops on it.
+
+The first 8 stops are free. One purchase opens all 25, free roam and the daily ticket for good. No subscription.
 
 No ads, no account, nothing tracked. Works with no signal. Play it upright or sideways, sideways is better.
 
@@ -99,11 +107,9 @@ Chance: Gambling **No**. Simulated Gambling **None**. Contests **None**. Loot Bo
 ## App Review notes
 Paste into App Review Information > Notes. Sign-in required: **No**. Contact details there are only for Apple. Use the business email.
 
-No account or sign-in. The whole game is inside the app and works offline. It vibrates when something hits, keeps a second copy of the saves in the app's own storage, and plays upright or sideways.
+No account or sign-in. The whole game is inside the app and works offline. Stops 1 to 8 are free. One non-consumable purchase, The Whole Line, opens stops 9 to 25, free roam and the Daily Express. To see it: All stops, then stop 9. Restore purchase is on the same card. It vibrates when something hits, keeps a second copy of the saves in the app's own storage, and plays upright or sideways.
 
-To play: tap Play. The left thumb walks and the right thumb looks around. Point at a wall and press Yellow, point at another one and press Pink, then walk into one of the two doors. The first five stops show each step. If you want to see a later part, All stops on the title screen opens any stop.
-
-Free roam opens after 15 finished stops.
+To play: tap Play. The left thumb walks and the right thumb looks around. Point at a wall and press Yellow, point at another one and press Pink, then walk into one of the two doors. The first five stops show each step. With the purchase, All stops on the title screen opens any stop. Free roam opens after 15 finished stops.
 
 The announcer's recorded lines and the other voices are computer made. No ads, no analytics, no data collected.
 
@@ -120,7 +126,7 @@ The announcer's recorded lines and the other voices are computer made. No ads, n
 - The build number is the workflow's run number, so every TestFlight upload is higher than the last.
 
 ## Checked against Apple's review rules on 2026-12-31
-- Fine: newest Xcode on GitHub's Macs, scene lifecycle, privacy manifest inside the app target, no permissions asked for, no capabilities, nothing loaded from a website, help and privacy inside the app, real game screens in the pictures, no purchase, no account, no loot boxes, no other game or platform named.
+- Fine: newest Xcode on GitHub's Macs, scene lifecycle, privacy manifest inside the app target, no permissions asked for, no capabilities, nothing loaded from a website, help and privacy inside the app, real game screens in the pictures, one purchase that goes through Apple and can be restored, no account, no loot boxes, no other game or platform named.
 - Would stop it today: the support and privacy links aren't live yet (owner step 5).
 - Judgment call by the reviewer: originality (guideline 4.1). The place, people, sounds, text, tools and every room are this game's own. Don't describe it by naming another game anywhere.
 

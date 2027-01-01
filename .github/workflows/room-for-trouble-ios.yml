@@ -39,6 +39,25 @@ jobs:
       - name: The quick rules
         working-directory: room-for-trouble
         run: for t in kit loose crossings directions toys saves; do node test/$t.test.mjs | tail -1; done
+      - name: Buy, refund and wait on a parent's OK against Apple's practice store
+        # The real app with the one purchase, tested by ios-tests/WholeLineTests.swift. No Apple account, no money.
+        # A failure here shows as an error but doesn't stop the rest: Apple's practice store on GitHub's Macs can be
+        # broken by the Mac itself (an expired "StoreKit Testing in Xcode" certificate was seen on 2026-12-24).
+        continue-on-error: true
+        run: |
+          npm ci && npm run sync
+          ruby ios-tests/add-tests.rb
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];p=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];print(p[-1]['udid'])")
+          set +e
+          xcodebuild test -project ios/App/App.xcodeproj -scheme WholeLineTests -destination "id=$ID" -derivedDataPath build-tests -resultBundlePath wholeline.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | grep -iE "Test Case|error:|XCTAssert|wanted|skipped|Executed|BUILD|TEST" | tee wholeline.txt | tail -60
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "::notice title=Purchase tests::$(grep -oiE "WholeLineTests[ .]test[A-Za-z]+(\(\))?\]?' (passed|failed|skipped)" wholeline.txt | sed -E "s/WholeLineTests[ .](test[A-Za-z]+)(\(\))?\]?' /\1 /" | paste -sd ',' - | sed 's/,/, /g')"
+          grep -E "error: .*failed - " wholeline.txt | sed -E 's/.*\[WholeLineTests\.WholeLineTests (test[A-Za-z]+)\] : failed - /\1: /' | cut -c1-900 | while read -r line; do echo "::error title=Purchase test::$line"; done
+          xcrun simctl shutdown "$ID" || true
+          git checkout -q ios/App/App.xcodeproj && git clean -fdq ios/App/App.xcodeproj
+          exit "$code"
       - name: Put the game in the app, with the demo that plays itself
         run: npm ci && DEMO=1 npm run sync
       - name: Build for the simulator
@@ -73,13 +92,16 @@ jobs:
           until_says "DEMO started" 120; sleep 3; snap 2-stop
           until_says "DEMO playing" 120; snap 3-door
           until_says "DEMO menu" 60; snap 4-menu
+          until_says "DEMO sale" 60; sleep 1; snap 4b-sale
           until_says "DEMO outside" 300; sleep 1; snap 5-outside
           until_says "DEMO done" 60
           step="checking what the app said"
           echo "::notice title=$NAME::$(grep -o 'DEMO .*' "$log" | tr -d '\r' | paste -sd '|' - | sed 's/|/ · /g')"
           check(){ grep -qE "$1" "$log" || { tail -80 "$log"; echo "::error::$2"; exit 1; }; }
           check "DEMO ready true native true haptics true copy true gl true" "the game or its plugins didn't load"
-          check "DEMO ready .* roam Free roam0 of 15 stops" "free roam isn't locked at the start"
+          check "DEMO ready .* roam Free roamIn the Whole Line" "free roam isn't locked at the start"
+          check "DEMO sale true Stop 9" "stop 9 isn't for sale"
+          check "DEMO bought true roam Free roam[0-9]+ of 15 stops" "a purchase doesn't open the stops"
           check "DEMO started true" "the first stop didn't start"
           check "DEMO menu true" "the menu didn't open"
           check "DEMO settings true about true" "the help and privacy link is missing"

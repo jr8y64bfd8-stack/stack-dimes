@@ -7,6 +7,18 @@ const edges = (k, z = .14) => { const l = []; for (const x of [-1, 1]) for (cons
 export const cubeList = [[0, 0, 0, .57, .57, .57, O], ...edges(OL), [-.1, .05, -.288, .07, .11, .02, DK], [.1, .05, -.288, .07, .11, .02, DK], [0, -.07, -.288, .1, .035, .02, DK], [0, 0, .288, .22, .22, .015, OD], [0, .288, 0, .22, .015, .22, OL]];
 export const blockModel = () => { const g = new THREE.Group(), m = part(cubeList); m.scale.setScalar(.985); g.add(m); return { g }; };
 
+export function goatModel(time, talking) { // Gertie and the others. She's on the title screen, too
+  const g = new THREE.Group(), b = grp(g, 0, -.5, 0), BR = 0xb9774a, FW = 0xfbf4e6; b.rotation.y = Math.PI; b.scale.set(1, .97, 1);
+  bit(b, [[0, .68, 0, .46, .44, .86, FW], [0, .72, -.2, .48, .38, .34, BR], [.1, .92, .16, .28, .02, .3, BR], [0, .84, -.47, .1, .2, .1, FW]]);
+  const legs = [[-.15, .3], [.15, .3], [-.15, -.3], [.15, -.3]].map(([x, z]) => bit(b, [[0, -.2, 0, .13, .42, .13, FW], [0, -.45, 0, .14, .1, .15, 0x4a3a30]], x, .5, z)), h = grp(b, 0, .88, .36);
+  bit(h, [[0, .02, .02, .26, .34, .24, FW], [0, .22, .14, .3, .3, .36, FW], [0, .3, .06, .31, .15, .22, BR], [0, .14, .36, .22, .18, .14, 0xf0bfae], ...mir([[.05, .17, .435, .03, .04, .01, 0x7d4a3c], [.08, .44, .02, .07, .18, .08, 0xd8c39a], [.08, .55, -.05, .06, .1, .14, 0xc4ab7c], [.23, .22, .04, .18, .07, .11, BR]]), [0, 0, .3, .1, .16, .07, 0xfffaf0]]);
+  const eyes = [-1, 1].map(k => bit(h, [[0, 0, 0, .03, .12, .14, 0xffe07a], [k * .012, 0, 0, .02, .035, .11, DK]], k * .15, .27, .2)), mouth = bit(h, [[0, 0, 0, .16, .05, .1, 0x9a3b3b]], 0, .055, .37);
+  return { g, b, legs, h, eyes, mouth, live(a, body) {
+    const sp = Math.hypot(body.v[0], body.v[2]), t = time.value, out = a.mode === 'out', run = out ? 0 : Math.min(1, sp / 4), f = (this.f = (this.f || 0) + sp * .016 * 3.4), talk = talking(), kick = out && a.t < 1.4 ? Math.sin(t * 40) * .16 : 0;
+    legs.forEach((l, i) => { l.rotation.x = out ? (i < 2 ? -.4 : .4) + kick : Math.sin(f + (i % 3 ? Math.PI : 0)) * .75 * Math.min(1, sp) + (a.mode === 'paw' && i === 1 ? -Math.abs(Math.sin(t * 9)) * .9 : 0); });
+    h.rotation.set(out ? -.35 : a.mode === 'paw' ? .55 : a.mode === 'charge' ? .7 : a.mode === 'idle' && sp < .3 ? Math.max(0, Math.sin(t * .7)) * .9 : .15, 0, a.mode === 'dizzy' ? Math.sin(t * 14) * .4 : 0); b.position.y = -.5 + Math.abs(Math.sin(f)) * .05 * run; eyes.forEach(e => e.scale.set(1, out ? 1.5 : 1, out ? 1.35 : 1)); mouth.scale.y = talk ? 1 + Math.abs(Math.sin(t * 22)) * 3 : 1;
+  } };
+}
 // Definitely a Block. Nearly the right color, nearly the right face, and legs when he thinks nobody is looking
 export function fakeModel(time, talking) {
   const g = new THREE.Group(), b = grp(g), K = 0xe87a4c, KL = 0xffa98a;

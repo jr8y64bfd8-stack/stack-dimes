@@ -1,18 +1,17 @@
-// The punched ticket at the entrance and the timetable behind it.
+// The title menu, the punched ticket and the timetable behind it.
 import { earned, prizes, serviceDay, ticketFor } from './expressPass.js';
 import { seconds, total } from './stars.js';
 
 const el = id => document.getElementById(id);
 
-export function departures(names, saved, ride, whistle) {
-  let day, honks = 0;
+export function departures(names, saved, ride) {
+  let day;
   function refresh() {
     day = serviceDay();
     const ticket = ticketFor(saved,day,names);
-    el('boarding').textContent = 'Stop ' + (saved.last + 1) + ' · ' + names[saved.last];
     el('tallyStars').textContent = '★ ' + total(names,saved) + ' / ' + names.length*3;
     el('dailyInfo').textContent = ticket.count===3 ? 'Best total · ' + seconds(ticket.total)
-      : ticket.count ? ticket.count + ' of 3 stamped' : 'Three stops · One ticket';
+      : ticket.count ? ticket.count + ' of 3 stamped' : 'Three stops, one ticket';
     el('punches').innerHTML = ticket.times.map(t=>t ? '<i class="punched"></i>' : '<i></i>').join('');
     const tickets = earned(saved);
     const date = new Date(day*86400000).toLocaleDateString('en',{month:'short',day:'numeric',timeZone:'UTC'});
@@ -41,17 +40,6 @@ export function departures(names, saved, ride, whistle) {
       legs.append(b);
     });
   }
-  // The third whistle has been withdrawn from service.
-  el('whistle').onclick = () => {
-    honks = (honks+1)%4;
-    el('headsign').textContent = ['ON TIME','STILL ON TIME','VERY ON TIME','YESTERDAY'][honks];
-    const car = document.querySelector('.orbit');
-    car.classList.remove('honk');
-    car.getBoundingClientRect();
-    car.classList.add('honk');
-    whistle(honks===3);
-  };
-  document.querySelector('.coachCar').onanimationend = () => document.querySelector('.orbit').classList.remove('honk');
   function checkDay(){
     if ((!el('start').hidden || !el('daily').hidden) && day!==serviceDay()) refresh();
   }

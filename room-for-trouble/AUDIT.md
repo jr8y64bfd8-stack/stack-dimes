@@ -68,6 +68,8 @@ The rules need only Node:
 | `node test/saves.test.mjs` | Damaged, half missing, old and blocked saves | 1 s |
 | `node test/stars.test.mjs` | Every room's three stars: they can be had with time to spare, they add up over several runs and two tabs, the card says the right thing | 7 s |
 | `node test/under.test.mjs` | What you hear in the rooms: water at once, a rat and a train before long, never too much at a time. Music outside and nowhere else | 5 s |
+| `node test/wholeline.test.mjs` | The one purchase in the iPhone app: what's free, and that nobody loses what he paid for | 1 s |
+| `node test/parade.test.mjs` | The title screen: the way from one door to the other | 1 s |
 | `node test/loose.test.mjs` | Loose things you can't see through a door aren't drawn, and nothing you can see goes missing | 3 s |
 | `node test/float.test.mjs` | Floating jumps outside, and the ray gun: which way it kicks, how often, and that nothing else changed | 2 s |
 | `node test/blocks.test.mjs` | Rooms 16 to 25: what has to work and what must not. Throws at every angle, standing, running and jumping | 20 s |
@@ -86,6 +88,8 @@ The page tests need Playwright: `npm i --no-save playwright && npx playwright in
 
 | Command | What it checks | Time |
 |---|---|---|
+| `node test/titlepage.mjs` | The title: everybody comes by, a poke does something, and it all fits next to the menu on five phones | 1 min |
+| `node test/shoppage.mjs` | The iPhone app's locks, with a pretend App Store: buy, wait, refund, change your mind. And no locks on the web | 1 min |
 | `node test/live.mjs` | Two thumbs, the buttons, the menu, the end card, and tapping with the switch on | 20 s |
 | `node test/look.mjs` | Looking around: slow drags, swipes, coasting, tapping while moving, the look speed panel | 15 s |
 | `node test/menuflow.mjs` | Every menu button, there and back | 15 s |
@@ -129,6 +133,8 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `cull.js` | Leaves out what you can't see. A door is another look at the whole place, so that's most of the speed. Everything made of the same stuff is one shape (a pack), and only the stretches of it you can see get drawn, in one go |
 | `station.js`, `paint.js` | The look: walls, lamps, the wet floor and the train, and the tiles, signs and graffiti (painted when the game starts) |
 | `halls.js` | What makes a stop big: columns, girders, galleries, lamps on long rods, tunnels, trains, escalators, shut shops, shelves |
+| `parade.js`, `letters.js`, `title.css`, `departures.js` | The title screen: a scene of its own that knows nothing about the game, the outlines of the nine letters, and the menu next to it |
+| `wholeline.js` | The one purchase, only in the iPhone app. `window.TroubleApp.store` is the App Store. Without it everything is open |
 | `speech.js`, `recordings.js` | Doris out loud: which lines are recorded and when each half starts. He waits for the ding-dong. The loudspeaker and the echo are in the recordings. Everybody else mumbles (`talk` in `sound.js`) |
 | `freight.js`, `fares.js`, `sputter.js` | The returns desk outside. The little ticket in the corner. The gun that sneezes |
 | `clutter.js` | What stands around in the big stops: skeletons, beds, hay, machines, boilers, elevators, vats |

@@ -10,6 +10,12 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ['the ninth stop is free', 'wholeline.js', 'at >= FREE)', 'at > FREE)', 'wholeline', 'first eight'],
+  ['a bad signal takes your purchase away', 'wholeline.js', 'else if (r.refunded) {', 'else {', 'wholeline', 'never takes it away'],
+  ['a closed card sends you somewhere later', 'wholeline.js', 'close() { up = false; after = null; }', 'close() {}', 'wholeline', 'card you closed'],
+  ['two taps on Buy', 'wholeline.js', 'if (busy || !store) return;', 'if (!store) return;', 'wholeline', 'ask once'],
+  ['the web has locks', 'wholeline.js', 'let owned = !store || remembered()', 'let owned = remembered()', 'wholeline', 'on the web'],
+  ['they walk through the wall on the title', 'parade.js', 'FRONT - BEND + BEND * s, a]', 'FRONT - BEND - BEND * s, a]', 'parade'],
   ["zip sign obstructs the cactus", "world.js", "sign(5.55,0,21.3,-.5", "sign(6.1,0,23.8,-.62", "locals", "Hugs: walk up"],
   ["miss a wall beside a corner", "bodies.js", "if(z>=r) return false;", "if(z>=r*.5) return false;", "blocks", "wall candidates"],
   ["a timeout counts as a catch", "test/kit.mjs", "Number.isInteger(result.code) && result.code > 0", "result.code !== 0", "kit"],
