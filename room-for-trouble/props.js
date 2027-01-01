@@ -1,6 +1,7 @@
 // Room for Trouble: things in the block rooms. The impostor, the seesaw, the cracked glass and the contrary door.
 import * as THREE from 'three';
 import { part, grp, bit, mir, dye } from './parts.js';
+import { drawn, trinketModel } from './trinketart.js';
 
 const O = 0xf58a35, OL = 0xffb566, OD = 0xc9651c, DK = 0x2b2320, WT = 0xfffaf0;
 const edges = (k, z = .14) => { const l = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const w of [-1, 1]) l.push([x * .235, y * .235, w * .235, z, z, z, k]); return l; };
@@ -107,7 +108,9 @@ export function shelfModel() {
   return g;
 }
 // Packed into the same instanced box pool as loose blocks.
-export function cargoModel({ cargo, color }) {
+export function cargoModel(it) {
+  const { cargo, color } = it;
+  if (drawn(cargo)) return trinketModel(it);
   const g = new THREE.Group(), cream = 0xffefbe, ink = 0x202d39;
   const boxes = cargo === 'pot' ? [
     [0,-.18,0,.39,.24,.39,0xbf5332], [0,-.085,0,.48,.09,.48,0xff9252],

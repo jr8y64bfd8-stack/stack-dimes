@@ -90,6 +90,7 @@ export function makeSound(given, { pads = null, tell = null } = {}) {
     on: () => { thump(55, .5, .4); swell([110, 165, 220], .9, .3, { wait: .08 }); }, off: () => { thump(49, .45, .4); swell([98, 117], .8, .26, { wait: .06 }); },
     door: () => { for (let i = 0; i < 6; i++) wind(520 * rnd(.7, 1.3), 260, .13, .3, { wait: i * .1, room: .7 }); thump(50, .4, .4, { wait: .62 }); },
     fizzle: () => { osc(208, 96, .26, .3, { type: 'sawtooth', atk: .01 }); wind(900, 260, .2, .24, {}); knock(130, .2, { wait: .16 }); },
+    tock: v => { knock(430 * rnd(), .3 + v * .4); knock(640 * rnd(), .2 + v * .3, { wait: .012 }); },
     pat: v => { thump(120 * rnd(), .14 + v * .2, .1); wind(900, 420, .06, .16 + v * .2, { atk: .002 }); },
     butt: () => { thump(64, .85, .4); knock(190, .6); knock(150, .4, { wait: .03 }); wind(1600, 300, .22, .4, { atk: .002 }); },
     bleat: () => { const p = rnd(.9, 1.12); for (let i = 0; i < 9; i++) mouth((330 + Math.sin(i * 2.4) * 26) * p * (1 - i * .018), .075, .8 * (1 - i * .06), i * .062, 760, 1900); }, // meh-eh-eh-eh

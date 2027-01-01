@@ -15,7 +15,8 @@ function stand(x,z) {
 }
 advance(90);
 assert.equal(lostOnes(s).length,16);
-assert.equal(s.out.cargo.length,22);
+assert.equal(s.out.cargo.filter(b=>!b.it.small).length,22);
+assert.equal(s.out.cargo.filter(b=>b.it.small).length,18); // trash cans, hydrants, newspaper boxes
 for (const b of s.out.cargo) {
   assert(S.len(S.sub(b.c,b.home)) < .15, b.it.cargo+' shifted at '+b.home+' to '+b.c);
   assert(!S.inSolid(b.c));

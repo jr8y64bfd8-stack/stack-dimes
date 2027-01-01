@@ -1,7 +1,9 @@
 // Who says what. Add, cut or rewrite freely: each list is picked from at random.
 export const SAY = {
   you: { ouch: ['HOT HOT HOT!', 'That was your butt.', 'Crispy.', 'The floor said no.', 'Ow. Ow. Ow.', 'Medium rare.'], smash: ['Oh no? OH YES.', 'I meant to do that.', 'Send me the bill.', 'Who needs a door?'],
-    fall: ['There is no floor out here.', 'Down is just up, later.', 'You again?', 'Space is round. Ish.', 'Gravity: 1. You: 0.'] },
+    fall: ['There is no floor out here.', 'Down is just up, later.', 'You again?', 'Space is round. Ish.', 'Gravity: 1. You: 0.'],
+    // something small landed on your head
+    bonk: { any: ['Ow.', 'Heads up. Too late.'], plant: ['Ow. Nature.', 'You have been potted.', 'It was aiming for you.'], trash: ['Trash day.', 'You just got taken out.'], gate: ['That will be one fare.', 'Exact change only.'], board: ['You were warned in writing.', "It's a sign."], duck: ['Quack.', 'You should have ducked.'], bag: ['Your luggage has arrived.', 'Carry on.'], hydrant: ['Who threw that? You threw that.'], news: ['This just in.'] } },
   // the phone booth outside. In this order, one for each call
   phone: { hello: ['Is your planet running? Then you better go catch it.', 'Wrong number. Yours, not mine.', 'Put the goat on.', 'This is Tuesday. Why did everybody leave?', 'Do not turn around. ... Ha. You turned around.', 'Your train is here. Look up.', 'I have been on hold since 1979. You are not the pizza place.', 'Somebody lost sixteen blocks out there. Are they yours?', 'Is this the last stop? Stay there. We are all coming.', 'Hello, this is you, from Thursday. Eat something.', 'Sorry. Butt dial.'] },
   big: { head: ['WHO IS ON MY HEAD.', 'IS IT RAINING.', 'I CAN FEEL FEET.'] },

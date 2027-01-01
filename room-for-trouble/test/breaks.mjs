@@ -10,6 +10,18 @@ const home = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), want
 
 // what breaks, the file, the text that gets swapped, which suites should notice, and (if it's about one test) which test in there
 const BREAKS = [
+  ['things on the ceiling hold on', 'fittings.js', "(floor && !openPair(s))", "(b.mount[1] && !openPair(s))", 'trinkets', 'down it comes'],
+  ['the floor lets go for one door', 'fittings.js', "(floor && !openPair(s))", "false", 'trinkets', 'the floor still holds'],
+  ['small things are all the same height', 'fittings.js', "(b.out??.31)", ".31", 'trinkets', 'drops through'],
+  ['small things let go of any door', 'fittings.js', "!inRect(p,b.c,edge)", "false", 'trinkets', 'no reason to let go'],
+  ['you walk through small things', 'sim.js', "  brush(s);\n", "", 'trinkets', 'sends it off'],
+  ['brush past something and it takes off', 'fittings.js', "if (along<.5) return;", "", 'trinkets', 'standing or shuffling'],
+  ['the top suitcase hangs in the air', 'fittings.js', "k.min[2]<q.max[2] && k.max[2]>q.min[2]) free(s,o);", "k.min[2]<q.max[2] && k.max[2]>q.min[2]) continue;", 'trinkets', 'bottom suitcase'],
+  ['thrown things go right through each other', 'fittings.js', "nudge(s,o,b.c,b.v,", "void (s,o,b.c,b.v,", 'trinkets', 'knocks over'],
+  ['a flower pot goes right through your head', 'sim.js', "if (!b.held && s.p.bonk<=0 && b.v[1]<-4", "if (false", 'trinkets', 'on your head'],
+  ['a duck floats', 'trinkets.js', "['duck', 6.5, 0, -5.5, .4]", "['duck', 6.5, .3, -5.5, .4]", 'trinkets', 'stands on something'],
+  ['a stop without its duck', 'trinkets.js', "[['duck', 5.6, 0, 5.6, 3.6]]", "[]", 'trinkets', 'a duck in every stop'],
+  ['the trash cans are bolted down again', 'world.js', "things.push(...strays);", "", 'trinkets freight', ''],
   ['the ninth stop is free', 'wholeline.js', 'at >= FREE)', 'at > FREE)', 'wholeline', 'first eight'],
   ['a bad signal takes your purchase away', 'wholeline.js', 'else if (r.refunded) {', 'else {', 'wholeline', 'never takes it away'],
   ['a closed card sends you somewhere later', 'wholeline.js', 'close() { up = false; after = null; }', 'close() {}', 'wholeline', 'card you closed'],
@@ -53,7 +65,7 @@ const BREAKS = [
   ["an alarm shakes them off the line", "toys.js", "b.held || b.pin || b.waiting ||", "b.held || b.waiting ||", "toys", "reaches ten"],
   ["pots burst in the blitz", "toys.js", "!s.out?.blitz && ", "", "toys", "Bloom Blitz"],
   ["setting a clock down arms it", "sim.js", "if (hard) { LV.toss", "{ LV.toss", "toys", "gently"],
-  ["paint anywhere drops the shelf", "fittings.js", "!inRect(p,b.c,b.mount[1]?0:.18)", "false", "toys", "somewhere else"],
+  ["paint anywhere drops the shelf", "fittings.js", "!inRect(p,b.c,edge)", "false", "toys", "somewhere else"],
   ["a parcel next to the block", "fittings.js", "[-4.6, 14.06, 2, south, 'clock']", "[-4.6, 14.06, 2, south, 'parcel']", "toys", "no parcels"],
   ["straight ahead when it's behind you", "routes.js", "const out=back || ", "const out=", "directions", "turns you around"],
   ["every high platform is the tower", "routes.js", "eye[1]>14 && eye[0]>-32 && eye[0]<-6 && eye[2]>-46 && eye[2]<-16", "eye[1]>14", "directions", "the tower only"],

@@ -480,13 +480,15 @@ export function wallsFor(s, pt, wide, into = -1) {
 }
 
 // ---------- state ----------
+// (how big a trash can is, and the rest of the small things, is in trinkets.js)
+const halfOf = t => t.small ? sizeOf(t).map(v => v / 2) : HALF[t.kind], massOf = t => t.small ? KINDS[t.cargo].m : MASS[t.kind];
 const HALF = { cargo: [.3, .3, .3], block: [0.3, 0.3, 0.3], carton: [0.36, 0.27, 0.36], kevin: [0.27, 0.28, 0.36], goof: [0.3, 0.74, 0.3], sock: [0.2, 0.46, 0.2] }, MASS = { cargo: .45, block: 1, carton: 0.3, kevin: 0.8, goof: 1.6, sock: 0.5 };
 export const VIEW = [0.5, 0.93]; // how wide and tall you can see, as slopes. The game sets the real ones for your screen
 export function newState(n) {
   if (n !== undefined) enter(n);
   const [x, y, z, yaw] = LV.start, bodies = [], actors = [];
   // (blocks look at whoever walks in)
-  for (const o of LV.things || []) { const t = o.yaw === undefined && (o.kind === 'block' || o.kind === 'fake') ? { ...o, yaw: Math.atan2(o.at[0] - x, o.at[2] - z) } : o; if (HALF[t.kind]) { const b = makeBody(t.who || t.kind, t.at, HALF[t.kind], MASS[t.kind], t.yaw || 0); b.it = t; if (t.inside !== undefined) b.off = b.hid = true; if (t.who) { b.face = t.yaw; b.want = [0, 0, 0]; if (t.kind === 'goof') { b.upright = true; b.grip = 0.12; } else b.pin = b.sleep = true; } bodies.push(b); } else { const a = makeActor(t.kind, t.at, t.yaw, t.run); actors.push(a); if (a.b) bodies.push(a.b); } }
+  for (const o of LV.things || []) { const t = o.yaw === undefined && (o.kind === 'block' || o.kind === 'fake') ? { ...o, yaw: Math.atan2(o.at[0] - x, o.at[2] - z) } : o; if (HALF[t.kind]) { const b = makeBody(t.who || t.kind, t.at, halfOf(t), massOf(t), t.yaw || 0); b.it = t; if (t.inside !== undefined) b.off = b.hid = true; if (t.who) { b.face = t.yaw; b.want = [0, 0, 0]; if (t.kind === 'goof') { b.upright = true; b.grip = 0.12; } else b.pin = b.sleep = true; } bodies.push(b); } else { const a = makeActor(t.kind, t.at, t.yaw, t.run); actors.push(a); if (a.b) bodies.push(a.b); } }
   const s = {
     portals: [null, null], walls: null, events: [], shots: 0, jumps: 0, trips: 0, time: 0, top: 0, won: false, door: 0, door2: 1, pads: LV.pads.map(() => ({ on: false, t: 0, load: null })), padOn: false, fly: [], flips: true, floaty: true, ray: false, kicks: T.kicks, on: null, deck: null, // (floaty: jumps float outside. ray: you're holding the ray gun)
     p: { e: [x, y + T.eye + (LV.drop || 0), z], v: [0, 0, 0], h: T.eye, yaw, pitch: 0, tilt: [0, 0, 0, 1], ground: !LV.drop, air: LV.drop ? 1 : 0, walk: 0, bonk: 0, light: false, own: true, from: 0 }, // light: floating. own: you left the ground by yourself. from: how high that was
@@ -551,7 +553,7 @@ function sweep(b, ax, d, list, out = WENT) {
 export function grab(s) {
   if (s.held) return letGo(s, forward(s), 1.4);
   const b = canGrab(s); if (!b) return false;
-  if (b.mount) b.mount = null;
+  if (b.mount || b.sleep) { if (s.decor?.includes(b)) free(s, b); b.mount = null; }
   s.held = b; b.held = true; b.far = 0; wake(b); s.moved = true; s.events.push({ k: 'grab', who: b.name, b }); return true;
 }
 export function letGo(s, dir, power) {
@@ -594,9 +596,10 @@ function teleportView(s, a, b) {
 }
 
 // ---------- one small step of time ----------
-import { fixtures, loosen } from './fittings.js';
+import { fixtures, loosen, free, brush } from './fittings.js';
 import { windUp, toyTick } from './toys.js';
 import { pullLine } from './plunger.js';
+import { KINDS, sizeOf } from './trinkets.js';
 export function step(s, inp, dt) {
   const firstEvent=s.events.length;
   s.time += dt;
@@ -773,7 +776,7 @@ function upright(b) {
 function stepBodies(s, dt) {
   const p = s.p, held = s.held;
   if (held) {
-    const tall = held.half[1] > 0.4, carton = held.name === 'carton', pitch = clamp(p.pitch, tall ? -0.45 : -0.75, 1.2), q = qMul(p.tilt, viewQuat(p.yaw, pitch)), f = qRot(q, [0, 0, -1]);
+    const tall = held.half[1] > 0.4 && !held.it?.small, carton = held.name === 'carton', pitch = clamp(p.pitch, tall ? -0.45 : -0.75, 1.2), q = qMul(p.tilt, viewQuat(p.yaw, pitch)), f = qRot(q, [0, 0, -1]);
     const full = T.hold + (tall ? 0.2 : 0), wall = look(s, p.e, norm([f[0], 0, f[2]]), full + 0.35, 1), room = wall && !wall.hops ? Math.max(0.5, wall.dist - 0.35) : full; // pull it in close when facing a wall
     const near = add(add(p.e, mul(f, Math.min(full, room))), [0, tall ? -0.5 : -0.5, 0]), face = tall ? qMul(viewQuat(p.yaw + Math.PI / 2, 0), [0, 0, 0.7071, 0.7071]) : viewQuat(p.yaw + Math.PI, 0); // the block looks back at you, the goat goes under your arm
     let to = near, d = len(sub(near, held.c)), goal = face, through = false;
@@ -822,6 +825,7 @@ function stepBodies(s, dt) {
   }
 }
 function stepDecor(s,dt) {
+  brush(s);
   let n=0, fast=0;
   for (let i=0; i<s.decor.length; i++) {
     const b=s.decor[i];
@@ -837,6 +841,12 @@ function stepDecor(s,dt) {
     const speed=len(b.v);
     if (speed>T.maxSpeed) b.v=mul(b.v,T.maxSpeed/speed);
     fast=Math.max(fast,Math.min(speed,T.maxSpeed));
+    // a flower pot on the head. It bounces off, and that's all it does
+    if (!b.held && s.p.bonk<=0 && b.v[1]<-4 && b.c[1]>s.p.e[1]-.2 && overlaps(bodyBox(s.p.e,s.p.h),around(b,.9))) {
+      s.p.bonk=1; b.v[1]=2.5;
+      b.v[0]+=(Math.random()-.5)*3; b.v[2]+=(Math.random()-.5)*3;
+      s.events.push({k:'bonk',who:b.name,b});
+    }
     LOOSE[n++]=b;
   }
   if (!n) return;

@@ -81,8 +81,9 @@ test('all 25 stops have reachable hooks and paired doors drop the floor props',(
     const s=S.newState(i), [x,y,z]=S.LV.start, eye=[x,y+1.6,z];
     const paint=(b,k)=>S.shoot(s,k,eye,S.norm(S.sub(b.c,eye)));
     assert(s.decor.length>=1);
-    const floor=s.decor.find(b=>b.mount[1]);
-    for(const b of s.decor){
+    const hooks=s.decor.filter(b=>!b.it.small); // (the rest is in trinkets.test)
+    const floor=hooks.find(b=>b.mount[1]);
+    for(const b of hooks){
       assert(!s.bodies.includes(b));
       if(b===floor) continue;
       assert(paint(b,0));
@@ -164,6 +165,7 @@ test('the opening view keeps props clear of Jump in both layouts',()=>{
   for(let i=0;i<25;i++){
     const s=S.newState(i),[x,y,z]=S.LV.start;
     for(const b of s.decor){
+      if(b.it.small) continue;
       const [dx,dy,dz]=S.qRot(S.qConj(S.eyeQuat(s)),S.sub(b.c,[x,y+1.6,z]));
       if(dz>=0) continue;
       for(const [w,h,edge,base,fov] of [[932,430,59,16,64],[932,430,16,16,64],[430,932,14,30,86]]){

@@ -546,12 +546,13 @@ const HERD = ['Gertie', 'Bertie', 'Myrtle', 'Dirk', 'Olga', 'Steve']; // there a
 const bubbles = [], bv = new THREE.Vector4();
 function moveBubbles(dt) {
   for (const k in talkT) talkT[k] -= dt;
-  const spots = [], card = bubbles.length && $('toast'), lid = !card ? 0 : s.out && toastT > 0 ? card.offsetTop + card.offsetHeight + 6 : card.offsetTop - (s.out ? 4 : 16); // (under the hint or the yellow card, which both move down on a phone with a camera in the screen)
+  const spots = [], card = bubbles.length && $('toast'), tips = !card || s.out ? [] : [...(s.time < 4.5 ? ['title'] : []), 'coach', 'hint'].map($).filter(q => !q.hidden && q.offsetWidth && (q.id !== 'title' || +getComputedStyle(q).opacity > .1)).map(q => q.getBoundingClientRect()), lid = !card ? 0 : s.out && toastT > 0 ? card.offsetTop + card.offsetHeight + 6 : card.offsetTop - (s.out ? 4 : 16); // (under the hint or the yellow card, which both move down on a phone with a camera in the screen)
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i], tube = b.who === 'flop' && tubes[0], body = tube ? { c: S.add(tube.a.at, [0, 1.9, 0]) } : b.who === 'big' ? { c: S.add(s.p.e, S.mul(S.forward(s), 4)) } : b.body || s.bodies.find(o => o.name === b.who); if (body && b.near === undefined) b.near = Math.max(12, S.len(S.sub(body.c, s.p.e))); if (s.time > b.until || !body || (s.out && S.len(S.sub(body.c, s.p.e)) > b.near + 10)) { b.el.remove(); bubbles.splice(i, 1); continue; } // (you can't hear him from the next island)
     bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72, kevin: .62, duck: .3, righty: .7 }[b.who] || (tallTalkers.has(b.who) ? 1.02 : 0)), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
     let x = bv.x / Math.abs(bv.w || 1), y = bv.y / Math.abs(bv.w || 1); if (bv.w < 0) { x = -Math.sign(x || 1); y = .1; }
-    const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + lid + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); if (s.out) { for (const id of ['tally', 'callBtn']) { const r = $(id).getBoundingClientRect(); if (r.width && X - w + 8 < r.right && X + w - 8 > r.left && Y - h < r.bottom && Y > r.top) Y = r.bottom + h + 6; } for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody, or over the numbers)
+    const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + lid + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); for (const r of tips) if (X - w < r.right + 6 && X + w > r.left - 6 && Y - h < r.bottom + 8) Y = r.bottom + 8 + h; // (held upright, a tip can be three lines long)
+    if (s.out) { for (const id of ['tally', 'callBtn']) { const r = $(id).getBoundingClientRect(); if (r.width && X - w + 8 < r.right && X + w - 8 > r.left && Y - h < r.bottom && Y > r.top) Y = r.bottom + h + 6; } for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody, or over the numbers)
   }
 }
 // news from outside
@@ -633,6 +634,8 @@ function reactOut(e) {
   if (e.k === 'splash') { const v = Math.min(1, e.v / 32); snd.play('splosh', v); for (let i = 0; i < 2 + v * 5; i++) poof(S.add(e.at, [Math.random() * 2 - 1, .3 + Math.random() * v, Math.random() * 2 - 1]), i & 1 ? 0xa4e85c : 0x7cc83e, 10); } if (e.k === 'mark') snd.play('squeak', e.n); if (e.k === 'squeak') snd.play('squeak', [1, 5, 11][e.i]);
   if (e.k === 'swish') { snd.play('swish', e.hi); poof(e.at, 0xffa62e, 16); if (e.you) { shout = 'That is traveling'; shoutT = 2; } } if (e.k === 'wrench') { snd.play('wrench'); poof(e.at, 0xffd23f, 5); } if (e.k === 'lift') { snd.play('lift'); if (!e.b) { kick += 14; feel.dip = 1; } }
 }
+// what the small things sound like when they hit something. A duck only squeaks if you mean it
+const KNOCK = { duck: ['squeak', 9], trash: ['clang'], gate: ['clang'], hydrant: ['clang'], news: ['clunk'], tools: ['clunk'], board: ['clunk'], mug: ['tink', .5], skull: ['tock'], bat: ['tock'], softball: ['tock'], any: ['pat'] };
 const WHY = { paper: 'Paper will not hold a door', bang: 'Not on the machine', flat: 'No room for a door there', glass: 'Paint runs right off glass', jelly: 'Gum is too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
 const earshot = e => S.len(S.sub(e.at, s.p.e)) < 24, HEARD = new Set(['thud', 'boing', 'bodywarp', 'poof', 'freeze']);
 // The iPhone app (../room-for-trouble-app) sets this before the game starts. On the web it's empty and everything is open.
@@ -668,8 +671,10 @@ function react() {
     if (e.k === 'shoot') { const p = s.portals[e.which]; snd.play('shoot', e.which); snd.play('spray', e.which); if (S.openPair(s)) snd.play('slab', e.which); burst(p.c, p.n, p.r, p.u, COLOR[e.which]); }
     if (e.k === 'fizzle') { const why = dressed && e.why === 'flat' ? 'Paint only sticks to tile and concrete' : dressed && e.why === 'hall' ? 'Not on the train' : WHY[e.why]; if (why && (whys[e.why] = (whys[e.why] || 0) + 1) < 3) { shout = why; shoutT = 2.2; } snd.play('fizzle'); feel.jam = .3; if (e.at) puff(e.at, [0, 1, 0], 0x9aa3a0); $('cross').classList.add('no'); setTimeout(() => $('cross').classList.remove('no'), 180); }
     if (e.k === 'warp') snd.play('warp', v);
+    if (e.k === 'bodywarp' && e.b.it?.cargo && e.b.trips > 3 && e.b.trips % 6) continue; // (a pot that falls through the same two doors forever. Once in a while is enough)
     if (e.k === 'bodywarp') { const wild = box && e.v > 15; if (!wild || (e.b.trips & 1)) snd.play('warp', wild ? .4 : 0); say(e.who, wild ? 'loop' : 'warp', false, e.b); }
     if (e.k === 'land') { snd.play('land', v); feel.dip = Math.min(1, v * 1.6); }
+    if (e.b?.it?.small && ['thud', 'scuff', 'grab', 'unhook'].includes(e.k)) { const [name, n] = KNOCK[e.b.it.cargo] || KNOCK.any; if (e.k !== 'thud' || name !== 'squeak' || v > .25) snd.play(name, n ?? Math.max(.15, v)); if (e.k === 'thud' || e.k === 'scuff') continue; }
     if (e.k === 'thud') snd.play(e.who === 'cat' || e.who === 'carton' ? 'pat' : e.who === 'tiny' ? 'land' : 'thud', v);
     if (e.k === 'boing') { if (!e.box.pool) snd.play('boing', v); const b = e.who === 'you' ? null : s.bodies.find(o => o.name === e.who); poke(e, b ? b.c : s.p.e); if (!b) { kick += 4 + v * 8; feel.dip = 1; } }
     if (e.k === 'windup' || e.k === 'miss') snd.play(e.k); if (e.k === 'miss') say('flop', 'miss');
@@ -693,7 +698,7 @@ function react() {
     if (e.k === 'grab') { snd.play('grab'); say(e.who, 'grab', false, e.b); }
     if (e.k === 'drop') snd.play('drop');
     if (e.k === 'throw') { snd.play('throw'); say(e.who, 'thrown', true, e.b); }
-    if (e.k === 'bonk') { snd.play('bonk'); if (box) say(e.who, 'bonk', true, e.b); }
+    if (e.k === 'bonk') { snd.play('bonk'); if (e.b?.it?.small) { feel.dip = .6; shout = pick(SAY.you.bonk[e.b.it.cargo] || SAY.you.bonk.any); shoutT = 1.8; } if (box) say(e.who, 'bonk', true, e.b); }
     if (e.k === 'butt') { snd.play('butt'); feel.dip = 1; kick += 9; }
     if (e.k === 'faint') { snd.play('faint'); }
     if (['bleat', 'meow', 'purr', 'hop', 'nudge', 'twitch'].includes(e.k)) snd.play(e.k, e.n || 0);

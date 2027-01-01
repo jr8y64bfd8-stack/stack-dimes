@@ -52,7 +52,7 @@ export const STOPS = {
       r.tag('gertie', [-10.1, 1.6, -11], N, 3, { spin: -.03, lift: 1.3 }); r.tag('baa', [12.1, 1.6, -11], N, 1.7, { spin: .05, lift: 1.3 }); r.tag('tuesday', [7.7, -1.5, -6], N, 2.7); r.tag('wuz', [4.5, 1.5, 3], E, 1, { spin: .06 });
       // the tracks
       { const y = -4, k = r.k; for (let x = -29.5; x < 29.6; x += .62) k.slab(x - .12, y, -4.25, x + .12, y + .1, -1.75, 0x3a2c22, 'cloth'); for (const z of [-3.72, -2.28]) { k.slab(-22, y + .1, z - .065, 22, y + .12, z + .065, 0x4a3a30, 'dark'); k.slab(-22, y + .12, z - .012, 22, y + .2, z + .012, 0x4a3a30, 'dark'); k.slab(-22, y + .2, z - .035, 22, y + .235, z + .035, 0xb4babe, 'metal'); } }
-      r.movers.push(gus([2.35, .5, -10.74]), duck([1.35, -3.94, -1.25]));
+      r.movers.push(gus([2.35, .5, -10.74]));
       { const k = r.k, y = .46; for (let i = 0; i < 4; i++) k.box(2.5, y, -10.92 + i * .125, 1.96, .045, .105, i & 1 ? 0x7a5230 : 0x8a5e38, 'wood', { b: .01 }); for (let i = 0; i < 2; i++) k.box(2.5, .72 + i * .17, -10.97, 1.96, .12, .04, i & 1 ? 0x7a5230 : 0x8a5e38, 'wood', { b: .01 }); for (const x of [1.62, 2.5, 3.38]) { k.box(x, .22, -10.74, .06, .44, .42, GREEN, 'shell', { b: .012 }); k.box(x, .7, -10.98, .05, .5, .03, GREEN, 'shell', { b: .008 }); } k.box(3.14, .62, -10.72, .34, .25, .12, 0x6b4a30, 'cloth', { b: .02 }); k.pipe([[3.05, .75, -10.72], [3.07, .8, -10.72], [3.21, .8, -10.72], [3.23, .75, -10.72]], .011, 0x3a2a1c, 'cloth', 8); for (const x of [3.03, 3.25]) k.box(x, .68, -10.655, .04, .04, .012, 0xd8a524, 'metal', { b: .003 }); }
     }
   }
@@ -76,14 +76,16 @@ function gus([x, y, z], { yaw: way = 0, over = false, hold = null, first = 'firs
     };
   };
 }
-// it's a duck. Nobody knows
-function duck([x, y, z]) {
-  return (g, shape) => { const k = new Kit(); k.pin = [0, 0, 0, -1]; k.ball(0, .06, 0, .085, 0xffd23f, 'shell', { sx: 1, sy: .8, sz: 1.3, detail: 2 }); k.ball(0, .165, .06, .056, 0xffd23f, 'shell', { detail: 2 }); k.box(0, .155, .125, .05, .018, .05, 0xf08a2c, 'shell', { b: .006 }); k.box(0, .1, -.12, .05, .04, .05, 0xffd23f, 'shell', { b: .01, rx: .6 }); for (const s of [-1, 1]) k.ball(s * .03, .18, .102, .011, 0x1d1a18, 'dark', { detail: 1 }); const m = shape(k, g, [x, y, z]); m.position.set(x, y, z); return (s, t) => { m.rotation.set(Math.sin(t * 1.3) * .05, t * .12, Math.sin(t * 1.7 + 1) * .06); m.position.y = y + Math.sin(t * 1.5) * .008; }; };
-}
+// what's written on something loose. kind: as in trinkets.js. It goes wherever that goes
+const words = (kind, key, w, { y = 0, z = 0, bright = 0 } = {}) => (g, shape, T) => {
+  T.used?.add(key); let all = null; return s => {
+    all ||= (s.decor || []).filter(b => b.it.cargo === kind).map(b => { const q = new THREE.Group(); g.add(q); for (const d of [1, -1]) { const p = grp(q); p.rotation.y = d > 0 ? 0 : Math.PI; card(T, p, key, w, { at: b.c, y, z, bright }); } return { b, q }; });
+    for (const { b, q } of all) { q.visible = !b.off; q.position.set(...b.c); q.quaternion.set(...b.q); }
+  };
+};
 
 // ---------- things that stand around ----------
 const CEIL = [0, -1, 0], TAU = Math.PI * 2, STAY = [0, 0, 0, -1], rnd = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-const suitcase = (k, x, y, z, w, h, d, c, o = {}) => { k.box(x, y, z, w, h, d, c, 'cloth', { b: .04, ...o }); if (!o.rx && !o.rz) { for (const s of [-1, 1]) k.box(x + s * w * .3, y, z, .05, h + .01, d + .01, 0x3a2a1c, 'cloth', { b: .01, ry: o.ry }); k.box(x, y + h / 2 + .03, z, w * .3, .05, .05, 0x2a2018, 'dark', { b: .01, ry: o.ry }); } };
 const mattress = (k, x, y, z, w, d, c = 0xf0ead8) => { k.box(x, y, z, w, .24, d, c, 'cloth', { b: .07 }); for (let i = 1; i < 6; i++) k.box(x - w / 2 + i * w / 6, y, z, .03, .246, d - .1, i & 1 ? 0x6f9ad0 : 0xd88a9a, 'cloth'); };
 // a bench made of old wood. The way it faces is +z
 const bench = (r, base, w = 1.9) => r.with(base, STAY, k => { for (let i = 0; i < 4; i++) k.box(0, .46, -.18 + i * .125, w, .045, .105, i & 1 ? 0x7a5230 : 0x8a5e38, 'wood', { b: .01 }); for (let i = 0; i < 2; i++) k.box(0, .72 + i * .17, -.23, w, .12, .04, i & 1 ? 0x7a5230 : 0x8a5e38, 'wood', { b: .01 }); for (const x of [-w * .45, 0, w * .45]) { k.box(x, .22, 0, .06, .44, .42, r.ink.trim, 'shell', { b: .012 }); k.box(x, .7, -.24, .05, .5, .03, r.ink.trim, 'shell', { b: .008 }); } });
@@ -117,13 +119,13 @@ const BIG = { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grim
 const bounce = (r, list, k = .6, reach = 4) => { for (const p of list) r.lamps.push({ p, c: TUBE.map(v => v * k), r: reach }); }; // light that comes back off the walls
 const irons = (r, L, top, at, { x = [], z = [], X = L.air[0].min[0], X1 = L.air[0].max[0], Z = L.air[0].min[2], Z1 = L.air[0].max[2] } = {}) => { for (const [a, b] of at) column(r, a, b, 0, top); for (const b of z) girder(r, [X, top, b], [X1, top, b], { h: .6 }); for (const a of x) girder(r, [a, top, Z], [a, top, Z1], { h: .3, w: .2 }); };
 const wood = (r, list) => { for (const b of list) { const [x0, y0, z0] = b.min, [x1, y1, z1] = b.max; r.k.slab(x0, y1 - .07, z0, x1, y1, z1, 0x96683e, 'wood'); r.k.slab(x0 + .03, y0, z0 + .05, x1 - .03, y1 - .07, z1 - .05, 0x5e4026, 'wood'); } };
-// name: as in levels.js. dress: what dress.js needs to know. duck: where it is this time. more(r, L, d): what only this stop has
-const stop = (name, { more, duck: at, dress: o, ...rest } = {}) => { const n = LEVELS.findIndex(l => l.name === name) + 1; if (!n) throw new Error('no such stop: ' + name); STOPS[name] = { ...rest, art: ink => ({ name: [936, 171, BRUSH.mosaic(name.toUpperCase(), 104, 19, 15, ink.mosaic)], num: [216, 216, BRUSH.mosaic(String(n), 27, 27, n > 9 ? 19 : 25, ink.mosaic)], ...ART_OF[name]?.(ink) }), furnish(r, L) { const d = dress(r, L, { seed: n, ...o }); if (at) r.movers.push(duck(at)); more?.(r, L, d); } }; };
+// name: as in levels.js. dress: what dress.js needs to know. more(r, L, d): what only this stop has. (There's a duck in every stop. It's in trinkets.js, with everything else that's loose)
+const stop = (name, { more, dress: o, ...rest } = {}) => { const n = LEVELS.findIndex(l => l.name === name) + 1; if (!n) throw new Error('no such stop: ' + name); STOPS[name] = { ...rest, art: ink => ({ name: [936, 171, BRUSH.mosaic(name.toUpperCase(), 104, 19, 15, ink.mosaic)], num: [216, 216, BRUSH.mosaic(String(n), 27, 27, n > 9 ? 19 : 25, ink.mosaic)], ...ART_OF[name]?.(ink) }), furnish(r, L) { const d = dress(r, L, { seed: n, ...o }); more?.(r, L, d); } }; };
 
-stop('Look up', { duck: [4.3, 7.9, 9.6], cell: [d => d < 10 ? .5 : 1, d => d < 9 ? .5 : 1, d => d < 14 ? .5 : 2], air: [.25, .27, .265], dress: { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grime: 12, pipes: false },
+stop('Look up', { cell: [d => d < 10 ? .5 : 1, d => d < 9 ? .5 : 1, d => d < 14 ? .5 : 2], air: [.25, .27, .265], dress: { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grime: 12, pipes: false },
   mirror: { at: [0, 1.7, 8], low: -9, boxes: [[[-20, 0, -2.5], [20, 8, 20]], [[-20, 0, -2.5], [20, 8, 20]]], pools: [[-2.4, 7.4, 1.6, .9], [2.8, 9.6, 1.2, .7], [-6, 2, 1.7, .8], [6.4, 1.4, 1.4, .7], [0, 15, 1.8, .9], [-11, 12, 1.6, .8]] },
   more(r, L) { // somebody read the plans the wrong way up
-    r.tag('up', [-2.5, 2.35, -2.5], N, 1.7, { bright: .6 }); const O = { over: true }, C = 8, OVER = Math.PI, down = [0, -1, 0], put = (x, z, f, yaw = 0) => r.with(turned([x, C, z], { over: true, yaw }), STAY, f);
+    r.tag('up', [-2.5, 2.35, -2.5], N, 1.7, { bright: .6 }); const O = { over: true }, C = 8, OVER = Math.PI, down = [0, -1, 0];
     // its tracks, and its train
     for (const X of [-12, 12]) { for (const x of [-.72, .72]) { r.k.slab(X + x - .035, 9.6, -2.5, X + x + .035, 9.72, 20, 0xb4babe, 'metal'); r.k.slab(X + x - .07, 9.72, -2.5, X + x + .07, 9.76, 20, 0x4a3a30, 'dark'); } for (let z = -2.1; z < 20; z += .8) r.k.slab(X - 1.3, 9.74, z - .12, X + 1.3, 9.8, z + .12, 0x3a2c22, 'cloth'); for (const s of [-1, 1]) for (let z = -2.25; z < 20; z += .5) r.card('bump' + (Math.round(z * 2 + s + 80) % 4), frame([X + s * 2.53, C, z], down), .5, .5, STAY); }
     [[3.25, 5, 'trouble'], [14.35, 8, 'gertie']].forEach(([z, seed, tag]) => wagon(r, turned([-12, 8.68, z], { over: true, yaw: OVER / 2 }), { long: 10.9, seed, tag, glow: 2.6, front: z < 5 ? [-1] : [] }));
@@ -135,17 +137,14 @@ stop('Look up', { duck: [4.3, 7.9, 9.6], cell: [d => d < 10 ? .5 : 1, d => d < 9
     for (const [x, z] of [[-3.5, 2], [3.5, 7], [-3, 13]]) r.lamps.push({ p: [x, 5.6, z], c: [.8, .86, .72], r: 3.6 }); // (what bounces off everything)
     // what's on the platform
     bench(r, turned([-2.6, C, 6.3], O)); r.movers.push(gus([-2.4, C - .5, 6.42], { over: true, first: 'up1', wait: 'up2', near: 12 }), fan([-12, 0, 16], true)); kiosk(r, L.add.find(b => b.min[0] === 4.6 && b.ghost), B, 'shop3', { over: true });
-    put(3.9, 8.4, k => { k.rod([0, 0, 0], [0, .72, 0], .2, .24, 0x4a5a52, 'dark', { sides: 14 }); k.ring(0, .72, 0, .24, .025, IRON, 'dark', { rx: Math.PI / 2 }); k.box(.05, .78, .02, .16, .14, .1, 0xc8b890, 'cloth', { rz: .4 }); k.ball(-.08, .8, 0, .07, 0xffd23f, 'cloth', { detail: 1 }); });
-    for (const [x, z] of [[1.6, 9.2], [-5.4, 10.4], [-7, 1.6]]) put(x, z, k => { k.rod([0, 0, 0], [0, .3, 0], .16, .2, 0x9a5a3a, 'shell', { sides: 12 }); const R = rnd(5); for (let i = 0; i < 13; i++) { const a = i * 2.4, l = .3 + R() * .3; k.limb([Math.cos(a) * .05, .3, Math.sin(a) * .05], [Math.cos(a) * .28, .3 + l, Math.sin(a) * .28], .05, .02, .5, i % 3 ? 0x3c8a4a : 0x5aa85a, 'cloth'); } });
-    for (const x of [2.6, 3.8, 5]) put(x, 5.4, k => { for (const x of [-.45, .45]) k.box(x, .5, 0, .14, 1, .7, 0x8f979b, 'dark', { b: .03 }); for (let i = 0; i < 3; i++) k.rod([-.38, .82, 0], [.1, .82 + Math.cos(i * 2.1) * .3, Math.sin(i * 2.1) * .3], .022, .022, 0xc3c8c8, 'metal', { sides: 8 }); });
-    for (const [x, z] of [[-.2, 4.4], [-6, 13]]) { r.with(turned([x, C, z], O), STAY, k => { for (const x of [-.75, .75]) k.rod([x, 0, 0], [x, 1.3, 0], .03, .03, IRON, 'dark', { sides: 8 }); k.box(0, 1.3, 0, 1.86, .6, .06, IRON, 'dark', { b: .012 }); }); for (const yaw of [0, Math.PI]) r.card('floorsign', turned([x, C, z], { over: true, yaw }), 1.8, 1.8 / RATIO('floorsign'), STAY, { y: 1.3, z: .04, bright: .25 }); }
+    r.movers.push(words('board', 'floorsign', 1.8, { y: .5, z: .034, bright: .25 })); // (the signs, the plants, the turnstiles and the trash can are in trinkets.js: they come down)
     for (const [x, z, a] of [[-4.2, 7.6, .4], [-3.9, 7, .1], [-4.1, 6.4, .3], [-3.5, 8.3, -.5]]) r.tag('paw', [x, C, z], CEIL, .16, { spin: a, lift: 1.5 }); r.tag('news', [-3.6, C, 5.2], CEIL, .5, { spin: 1 });
     // on the walls, and all of that is the wrong way up, too
     for (const [x, z, n, w] of [[-12.6, -2.5, N, 3.6], [12.6, -2.5, N, 3.6], [-9, 20, B, 3.6], [9, 20, B, 3.6]]) r.tag('name', [x, 2.9, z], n, w, { spin: OVER, lift: 1.2 }); r.tag('num', [2.4, 3.1, -2.5], N, .72, { spin: OVER, lift: 1.1 });
     [['kevin', [1.9, 1.7, -2.5], N, 1, 0], ['wayUp', [9.2, 1.75, -2.5], N, .9, OVER], ['hair', [-9.4, 1.7, -2.5], N, .9, OVER]].forEach(([k, p, n, w, spin]) => r.tag(k, p, n, w, { spin: spin + .02, lift: 1.1 })); [['pHoles', [-20, 1.75, 3.6], E], ['pTwins', [20, 1.75, 3.6], W], ['pSpace', [-3, 1.75, 20], B]].forEach(([k, p, n]) => r.tag(k, p, n, 1.15, { spin: OVER, lift: 1.1 }));
     for (const x of [-6, 6]) onBars(r, 'shut2', [x, 1.7, -7], N, 1.4); } });
 
-stop('Fall fast', { duck: [-3.5, -15.95, 1.5], cell: [d => d < 9 ? .5 : d < 15 ? 1 : 2, d => d < 10 ? .5 : 1, .5], air: [.22, .24, .235], dress: { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grime: 0, pipes: false },
+stop('Fall fast', { cell: [d => d < 9 ? .5 : d < 15 ? 1 : 2, d => d < 10 ? .5 : 1, .5], air: [.22, .24, .235], dress: { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grime: 0, pipes: false },
   mirror: { at: [0, 1.7, 3.4], low: -9, boxes: [[[-32, 0, -3], [32, 9, 5]], [[-15, -16, -4], [15, 9, 2]]], pools: [[-1.4, 3.6, 1.2, .6], [2.4, 3.1, 1.3, .6], [-19, 1, 1.6, .9], [20, 0, 1.7, .9], [26, 2.4, 1.4, .7], [-28, -.6, 1.5, .8]] },
   more(r, L) {
     // over the pit, all the way up: girders, and lamps on long rods. Down the pit: a lamp every four meters, and how deep it is so far
@@ -164,7 +163,7 @@ stop('Fall fast', { duck: [-3.5, -15.95, 1.5], cell: [d => d < 9 ? .5 : d < 15 ?
     for (const x of [-12, -8, 8.4, 12.6]) r.bulb([x, 8, -9], N, { r: 1.8, far: true }); for (const [x, on] of [[-10, 1], [-2.4, 1], [2.6, .5], [10, 1]]) r.tube([x, 9.1, -6.6], 0, 1.5, 10, { on, k: 1.4 });
     r.k.slab(5.6, 3, -8.4, 6.05, 3.78, -5.6, 0x5a3a24, 'wood'); r.k.slab(5.54, 3.78, -8.5, 6.15, 3.84, -5.5, 0x8a5e38, 'wood'); r.tag('judges', [5.595, 3.42, -7], W, 2, { lift: 1.2, bright: .15 }); r.movers.push(judges([6.36, 3.46, -7], -Math.PI / 2, ['s10', 's9', 's2'])); r.lamps.push({ p: [4.6, 6, -7], c: [1.3, 1.1, .7], r: 1.6 }); } });
 
-stop('Heavy lifting', { duck: [6.5, 0, -5.5], cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 9 ? .5 : 1], air: [.22, .24, .235], dress: { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grime: 10, pipes: false },
+stop('Heavy lifting', { cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 9 ? .5 : 1], air: [.22, .24, .235], dress: { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grime: 10, pipes: false },
   mirror: { at: [-2, 1.7, 3], low: -9, boxes: [[[-20, 0, -6], [14, 9, 16]], [[-20, 0, -6], [14, 9, 16]]], pools: [[-2.6, 3.4, 1.6, .9], [.6, 6.4, 1.3, .7], [-6, 0, 1.7, .8], [4.6, 1.2, 1.4, .7], [8.6, 7.4, 1.8, .9], [-13, 1.8, 1.6, .8]] },
   more(r, L) {
     const W0 = 14, ghosts = L.add.filter(b => b.ghost);
@@ -183,7 +182,7 @@ stop('Heavy lifting', { duck: [6.5, 0, -5.5], cell: [d => d < 9 ? .5 : d < 20 ? 
     r.tag('feed', [-9.4, 1.7, -6], N, .84, { spin: .03, lift: 1.1 }); r.tag('lift', [.4, 1.7, -6], N, .84, { spin: -.03, lift: 1.1 }); for (const [k, x, z, n] of [['pSock', -9.4, 16, B], ['pFish', -1, 16, B], ['pGoats', 11.8, 16, B], ['pPail', 11.4, -6, N]]) r.frame(k, [x, 1.75, z], n, 1.15, { lift: 1.15 });
     let said = 1.5, n = 0; r.movers.push(() => (s, t, dt) => { const b = s.bodies[0]; if (!b?.hid || !s.p.ground || (said -= dt) > 0) return; said = n++ ? 7 : 5; s.events.push({ k: 'say', who: 'block', mood: 'stuck', b }); }); } });
 
-stop('Boing', { duck: [4.4, .02, -3.5], cell: [d => d < 9 ? .5 : d < 16 ? 1 : 2, d => d < 4 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.22, .24, .235], dress: { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grime: 10, pipes: false },
+stop('Boing', { cell: [d => d < 9 ? .5 : d < 16 ? 1 : 2, d => d < 4 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.22, .24, .235], dress: { tubes: false, names: 0, number: false, posters: [], bulbs: 0, grime: 10, pipes: false },
   mirror: { at: [0, 1.7, 7.4], low: -9, boxes: [[[-16, 0, -4], [16, 10, 14]], [[-16, 0, -4], [16, 10, 14]]], pools: [[-3.6, 6.4, 1.6, .8], [3.4, 6, 1.3, .7], [-6, 0, 1.5, .8], [6, 1.6, 1.2, .7], [0, 11, 1.8, .9], [12.6, 5, 1.6, .8]] },
   more(r, L) {
     const steps = x => L.add.filter(b => !b.ghost && b.min[1] === 0 && b.min[0] === x - 1.1 && b.max[1] < 3.4), ghosts = L.add.filter(b => b.ghost);
@@ -198,7 +197,7 @@ stop('Boing', { duck: [4.4, .02, -3.5], cell: [d => d < 9 ? .5 : d < 16 ? 1 : 2,
     const R = rnd(77), k = r.k; for (let i = 0; i < 26; i++) { const a = R() * TAU, d = 3 + R() * 3.4; k.ball(Math.cos(a) * d * 1.1, .012, 2 + Math.sin(a) * d, .04 + R() * .06, [0xff7fb0, 0xe85a94, 0xb9e07a, 0x8ad0e8][R() * 4 | 0], 'shell', { sy: .35, detail: 1 }); }
     const g = L.jelly[0]; for (const [x, z, a] of [[g.min[0] + .4, 1.1, .1], [1.4, g.max[2] - .4, 1.7]]) k.pipe([[x, .5, z], [x + .5 * Math.cos(a), .28, z + .5 * Math.sin(a)], [x - 1.2 * Math.cos(a), .03, z + 1.2 * Math.sin(a)]], .035, 0xff7fb0, 'shell', 10); } });
 
-stop('Gertie', { duck: [6.4, 2.5, -5.5], cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 5.4 ? .5 : 1, d => d < 7 ? .5 : d < 18 ? 1 : 2], air: [.23, .25, .24], dress: BIG,
+stop('Gertie', { cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 5.4 ? .5 : 1, d => d < 7 ? .5 : d < 18 ? 1 : 2], air: [.23, .25, .24], dress: BIG,
   mirror: { at: [0, 1.7, 8.4], low: -9, boxes: [[[-20, 0, -6], [20, 9, 18]], [[-20, 0, -6], [20, 9, 18]]], pools: [[-1, 3, 1.6, .9], [2.6, .4, 1.3, .7], [-10.6, 6, 1.8, .9], [10.4, 8, 1.7, .8], [0, 9.6, 1.9, .9], [-5, 14, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = x => G.find(b => b.min[0] === x), k = r.k;
@@ -217,7 +216,7 @@ stop('Gertie', { duck: [6.4, 2.5, -5.5], cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2
     r.tag('days', [-10.8, 2.2, -6], N, 2.4, { lift: 1.2, bright: .1 }); r.tag('gertie', [-20, 2.3, .4], E, 3.6, { spin: -.03, lift: 1.3 }); r.tag('baa', [9.4, 2.1, -6], N, 1.8, { spin: .05, lift: 1.3 }); r.tag('howGoat', [-25, 6.8, 2.4], E, 2.8, { bright: .4 }); r.enamel('plat9', [20, 4.2, 8.8], W, 1.7, { lift: 1.2 }); r.enamel('notExit', [-.2, 4.2, 18], B, 1.7, { lift: 1.2 });
     r.tag('name', [15.2, 2.3, -6], N, 3.4, { lift: 1.15 }); r.tag('name', [9.6, 3.3, 18], B, 3.4, { lift: 1.15 }); r.tag('num', [2.2, 3.7, -6], N, .72, { lift: 1.1 }); for (const [key, p, n] of [['pGoats', [-15.8, 1.75, -6], N], ['pDuck', [20, 1.75, 14.8], W], ['pTooth', [3.4, 1.75, 18], B]]) r.frame(key, p, n, 1.15, { lift: 1.15 }); } });
 
-stop('Duchess', { duck: [-4.6, 3.2, -5.1], cell: [d => d < 7 ? .5 : d < 18 ? 1 : 2, d => d < 5.4 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.23, .25, .24], dress: BIG,
+stop('Duchess', { cell: [d => d < 7 ? .5 : d < 18 ? 1 : 2, d => d < 5.4 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.23, .25, .24], dress: BIG,
   mirror: { at: [0, 1.7, 5.4], low: -9, boxes: [[[-17, 0, -6], [17, 9, 19]], [[-17, 0, -6], [17, 9, 19]]], pools: [[-1.4, 4, 1.6, .9], [.6, .4, 1.3, .7], [-8.6, 3, 1.8, .9], [9, 3.4, 1.7, .8], [0, 12.4, 1.9, .9], [-8, 14, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = x => G.find(b => b.min[0] === x), k = r.k, R = rnd(4), ROPE = 0xc8a878, PLUSH = 0x8a2f3a;
@@ -232,13 +231,13 @@ stop('Duchess', { duck: [-4.6, 3.2, -5.1], cell: [d => d < 7 ? .5 : d < 18 ? 1 :
     k.pipe([[10.7, 5.9, 13], [10.4, 5.2, 13.3], [10.4, 4.4, 13.3]], .02, 0xf3eee0, 'cloth', 8, 5); k.ball(10.4, 4.28, 13.3, .17, 0xe85a94, 'cloth', { detail: 1 }); onBars(r, 'notLadder', [8.5, .48, 11.39], B, 1.2);
     // the desk, what fell off it, the calendar, and what she took away from people
     ['jan', 'feb', 'mar', 'apr', 'may', 'jun'].forEach((key, i) => r.frame(key, [2.35 + (i % 3) * 1.12, i < 3 ? 3.35 : 1.95, -6], N, .78, { lift: 1.15 })); r.tag('boss', [4.395, .56, -1.6], W, 1.3, { lift: 1.2 }); r.tag('claw', [-17, 1.5, -.4], E, 1, { lift: 1.2 }); r.tag('claw', [-9.4, 1.5, -6], N, 1.1, { lift: 1.2 }); r.frame('rules', [-7.4, 1.75, -6], N, .84, { lift: 1.15 }); r.enamel('gripe', [8, 1.9, -6], N, 1.3); r.enamel('bell', [6.3, 1.75, -6], N, 1.1); k.box(8, .5, -5.72, .62, .5, .5, 0x4a5a52, 'dark', { b: .02 });
-    for (let i = 0; i < 14; i++) k.box(3.9 + (R() - .5) * .7, .02, -1.4 + (R() - .5) * .9, .05 + R() * .07, .03, .05 + R() * .06, [0xf3eee0, 0x3fa0d8][i & 1], 'shell', { b: .008, ry: R() * 3, rz: (R() - .5) * .6 }); k.box(5.6, .98, -1.15, .13, .16, .13, 0xf3eee0, 'shell', { b: .03 }); k.box(5.1, .93, -2.1, .5, .05, .34, 0xf4efdc, 'cloth', { ry: .2 });
+    for (let i = 0; i < 14; i++) k.box(3.9 + (R() - .5) * .7, .02, -1.4 + (R() - .5) * .9, .05 + R() * .07, .03, .05 + R() * .06, [0xf3eee0, 0x3fa0d8][i & 1], 'shell', { b: .008, ry: R() * 3, rz: (R() - .5) * .6 }); k.box(5.1, .93, -2.1, .5, .05, .34, 0xf4efdc, 'cloth', { ry: .2 });
     rack(r, at(15.6), W, { seed: 6, rows: 3 }); r.enamel('taken', [17, 3, -1], W, 2.8, { lift: 1.2 });
     kiosk(r, at(-15.6), B, 'shop7'); bench(r, turned([-2, 0, 18.72], { yaw: Math.PI }), 1.96); bench(r, turned([3, 0, 18.72], { yaw: Math.PI }), 1.96); bones(r, [3.4, 0, 18.74], Math.PI, { sit: .5, seed: 11, hold: 'watch' });
     r.enamel('office', [17, 4.2, 7.8], W, 1.6, { lift: 1.2 }); r.tag('upCat', [-7, 6.9, 24], B, 2.8, { bright: .4 }); r.enamel('quiet', [13.4, 2, 19], B, 1.3, { lift: 1.15 }); r.tag('name', [-13, 2.6, -6], N, 3.4, { lift: 1.15 }); r.tag('name', [7, 3.3, 19], B, 3.4, { lift: 1.15 }); r.tag('num', [-2, 3.1, -6], N, .72, { lift: 1.1 });
     for (const [key, p, n] of [['lostCat', [12.4, 1.75, -6], N], ['pKevin', [17, 1.75, 14.2], W], ['pSock', [-7.6, 1.75, 19], B]]) r.frame(key, p, n, 1.15, { lift: 1.15 }); } });
 
-stop('Flop', { duck: [-5.6, 5.6, -5.6], cell: [d => d < 7 ? .5 : d < 18 ? 1 : 2, d => d < 2.4 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.24, .26, .25], dress: BIG,
+stop('Flop', { cell: [d => d < 7 ? .5 : d < 18 ? 1 : 2, d => d < 2.4 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.24, .26, .25], dress: BIG,
   mirror: { at: [0, 1.7, 6], low: -9, boxes: [[[-18, 0, -3.5], [18, 9, 18]], [[-18, 0, -3.5], [18, 9, 18]]], pools: [[-1.4, 3, 1.6, .9], [1, -1, 1.3, .7], [-7.6, 8, 1.8, .9], [9, 6, 1.7, .8], [0, 10.4, 1.9, .9], [5, 13.4, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = (x, z) => G.find(b => b.min[0] === x && (z === undefined || b.min[2] === z)), k = r.k;
@@ -256,7 +255,7 @@ stop('Flop', { duck: [-5.6, 5.6, -5.6], cell: [d => d < 7 ? .5 : d < 18 ? 1 : 2,
     r.tag('name', [13.4, 1.5, -3.5], N, 3, { lift: 1.15 }); r.tag('name', [-12.4, 1.4, -3.5], N, 3, { lift: 1.15 }); r.tag('num', [-2.6, 1.5, -3.5], N, .72, { lift: 1.1 }); for (const [key, p, n] of [['pDance', [18, 1.2, 4.6], W], ['pHoles', [-9.8, 1.2, 18], B], ['pTwins', [11.6, 1.2, 18], B]]) r.frame(key, p, n, .95, { lift: 1.15 });
     for (const x of [-15, -9, -3, 3, 9, 15]) { k.rod([x - 2.6, 5.45, -3.44], [x + 2.6, 5.45, -3.44], .02, .02, IRON, 'dark', { sides: 6 }); for (let i = 0; i < 14; i++) k.box(x - 2.3 + i * .35, 5.28, -3.44, .2, .3, .015, [0xd8301e, 0xffd23f, 0x2f7ac0][i % 3], 'cloth', { b: 0, rz: Math.PI / 4 }); } } });
 
-stop('Tiny', { duck: [5.6, 0, 5.6], cell: [d => d < 7 ? .5 : d < 18 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : d < 21 ? 1 : 2], air: [.24, .26, .25], dress: BIG,
+stop('Tiny', { cell: [d => d < 7 ? .5 : d < 18 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : d < 21 ? 1 : 2], air: [.24, .26, .25], dress: BIG,
   mirror: { at: [-2, 1.7, 3], low: -9, boxes: [[[-18, 0, -6], [18, 9, 21]], [[-18, 0, -6], [18, 9, 21]]], pools: [[-1.4, 2, 1.6, .9], [-4.6, -2, 1.3, .7], [-7.6, 4, 1.8, .9], [10, 3, 1.7, .8], [0, 8.6, 1.9, .9], [-2, 15, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = x => G.find(b => b.min[0] === x), k = r.k;
@@ -274,7 +273,7 @@ stop('Tiny', { duck: [5.6, 0, 5.6], cell: [d => d < 7 ? .5 : d < 18 ? 1 : 2, d =
     r.enamel('express', [-18, 4.2, 2.8], E, 1.6, { lift: 1.2 }); r.enamel('ferry', [10.4, 5.2, 21], B, 2, { lift: 1.2 }); r.enamel('view9', [18, 2, 10.6], W, 1.4, { lift: 1.15 }); r.tag('late9', [23, 6.6, 7.8], W, 2.6, { bright: .4 }); r.tag('name', [-13.4, 2.6, -6], N, 3.4, { lift: 1.15 }); r.tag('name', [-2.4, 2.8, 21], B, 3.4, { lift: 1.15 }); r.tag('num', [1.9, 3.1, -6], N, .72, { lift: 1.1 });
     for (const [key, p, n] of [['pFish', [8.6, 1.75, -6], N], ['pWet', [-18, 1.75, 8.4], E], ['pCone', [4, 1.75, 21], B]]) r.frame(key, p, n, 1.15, { lift: 1.15 }); } });
 
-stop('Everyone at once', { duck: [6.5, 0, 6.5], cell: [d => d < 8 ? .5 : d < 20 ? 1 : 2, d => d < 2.4 ? .5 : 1, d => d < 8 ? .5 : 1], air: [.24, .26, .25], dress: BIG,
+stop('Everyone at once', { cell: [d => d < 8 ? .5 : d < 20 ? 1 : 2, d => d < 2.4 ? .5 : 1, d => d < 8 ? .5 : 1], air: [.24, .26, .25], dress: BIG,
   mirror: { at: [0, 1.7, 9], low: -9, boxes: [[[-20, 0, -3.5], [20, 9, 20]], [[-20, 0, -3.5], [20, 9, 20]]], pools: [[-1.4, 4, 1.6, .9], [2.4, 1, 1.3, .7], [-11, 6, 1.8, .9], [11, 6, 1.7, .8], [-4, 9.6, 1.9, .9], [6, 14.6, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = x => G.find(b => b.min[0] === x), k = r.k;
@@ -291,7 +290,7 @@ stop('Everyone at once', { duck: [6.5, 0, 6.5], cell: [d => d < 8 ? .5 : d < 20 
     r.enamel('strong', [20, 4.2, 9.8], W, 1.6, { lift: 1.2 }); r.enamel('same', [-20, 4.2, 9.8], E, 1.6, { lift: 1.2 }); r.enamel('alsoLine', [-11, 1.7, 20], B, 1.4, { lift: 1.15 }); r.tag('push', [3.4, 5.5, 25], B, 2.8, { bright: .4 });
     r.tag('name', [14.6, 1.4, -3.5], N, 3.4, { lift: 1.15 }); r.tag('name', [-13, 1.4, -3.5], N, 3.4, { lift: 1.15 }); r.tag('num', [-2.6, 1.4, -3.5], N, .72, { lift: 1.1 }); for (const [key, p, n] of [['pTwins', [8.6, 1.2, 20], B], ['pHugs', [-20, 1.2, 5.6], E], ['pGhost', [20, 1.2, 1], W], ['pPlunger', [15.8, 1.2, 20], B]]) r.frame(key, p, n, .95, { lift: 1.15 }); } });
 
-stop('Hot floor', { duck: [3.5, 3.06, -23.4], cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 5.4 ? .5 : 1, d => d < 5 ? .5 : 1], air: [.24, .22, .2], dress: BIG,
+stop('Hot floor', { cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 5.4 ? .5 : 1, d => d < 5 ? .5 : 1], air: [.24, .22, .2], dress: BIG,
   mirror: { at: [0, 4.7, 1.5], low: 2, boxes: [[[-13, 3, -13], [13, 13, 3]], [[-13, 0, -13], [13, 13, 3]]], pools: [[-1.2, 1.7, 1.4, .7], [2.6, 1, 1.2, .6], [-7.4, 1.4, 1.7, .8], [7.6, 1.8, 1.5, .8], [0, -17, 1.9, .9], [-9, -20, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = (x, z) => G.find(b => b.min[0] === x && (z === undefined || b.min[2] === z)), k = r.k, HEAT = [2.4, 1.2, .5];
@@ -313,7 +312,7 @@ stop('Hot floor', { duck: [3.5, 3.06, -23.4], cell: [d => d < 9 ? .5 : d < 20 ? 
     { const b = at(-10), R = rnd(6); for (const [x, y, z, w, h, d] of [[-9.1, 3.55, -22.5, 1.6, 1.1, 1.5], [-7.4, 3.45, -22.4, 1.3, .9, 1.3], [-8.4, 4.6, -22.5, 1.5, 1, 1.4]]) { k.box(x, y, z, w, h, d, 0x8a5e38, 'wood', { b: .03, ry: (R() - .5) * .2 }); for (const s of [-1, 1]) k.box(x + s * w * .34, y, z, .12, h + .02, d + .02, 0x5e4026, 'wood', { b: 0 }); } }
     r.tag('across', [-24, 8.46, -18.2], E, 2.6, { bright: .4 }); r.tag('name', [-6.4, 5.6, -24], N, 3.4, { lift: 1.15 }); r.tag('num', [2.4, 5.2, -24], N, .72, { lift: 1.1 }); r.frame('pCone', [18, 4.75, -22.4], W, 1.15, { lift: 1.15 }); } });
 
-stop('Fall forever', { duck: [-3.5, 4, 2.5], cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 6.4 ? .5 : 1, d => d < 5.4 ? .5 : 1], air: [.23, .24, .25], dress: BIG,
+stop('Fall forever', { cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 6.4 ? .5 : 1, d => d < 5.4 ? .5 : 1], air: [.23, .24, .25], dress: BIG,
   mirror: { at: [0, 5.7, -1], low: 3, boxes: [[[-12, 4, -16.8], [12, 14, 3]], [[-12, 0, -16.8], [12, 14, 3]]], pools: [[-1.2, 1.7, 1.4, .7], [2.6, -1, 1.2, .6], [-7.4, .4, 1.7, .8], [7.6, -2, 1.5, .8], [-19, -1, 1.9, .9], [20, 0, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = (x, y) => G.find(b => b.min[0] === x && (y === undefined || b.min[1] === y)), k = r.k;
@@ -332,7 +331,7 @@ stop('Fall forever', { duck: [-3.5, 4, 2.5], cell: [d => d < 9 ? .5 : d < 20 ? 1
     for (const x of [-13, 13]) { const z = -25.4; k.slab(x - 1.6, 6, -27, x + 1.6, 10.4, z - .1, 0x3a3e40, 'dark'); k.slab(x - 1.1, 6.02, z - .12, x + 1.1, 9.1, z - .06, 0x0d0b08, 'dark'); for (const s of [-1, 1]) { k.slab(x + s * .82 - .34, 6.02, z - .08, x + s * .82 + .34, 9.1, z - .03, 0x9aa19d, 'shell'); k.slab(x + s * 1.35 - .25, 6, z - .12, x + s * 1.35 + .25, 10.4, z, r.ink.trim); } k.slab(x - 1.6, 9.1, z - .12, x + 1.6, 10.4, z, r.ink.trim); r.card('lift2', turned([x, 9.6, z + .01]), 1.7, 1.7 / RATIO('lift2'), STAY, { bright: .3 }); }
     r.sign('lobby12', [0, 10.6, -23.6], N, 3.6, 15); r.tag('sky12', [-16, 9, -22.6], E, 2.6, { bright: .4 }); r.tag('pSpace', [7.4, 7.9, -27], N, 1.2, { lift: 1.1 }); } });
 
-stop('Keep going', { duck: [8.9, 3.06, -27.4], cell: [d => d < 11 ? .5 : d < 22 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 5 ? .5 : 1], air: [.25, .24, .25], dress: BIG,
+stop('Keep going', { cell: [d => d < 11 ? .5 : d < 22 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 5 ? .5 : 1], air: [.25, .24, .25], dress: BIG,
   mirror: { at: [0, 3.7, 1.5], low: 1, boxes: [[[-16, 2, -9], [16, 11, 3]], [[-16, 0, -9], [16, 11, 3]]], pools: [[-1.2, 1.7, 1.4, .7], [2.6, 1, 1.2, .6], [-7.4, 1.4, 1.7, .8], [7.6, 1.8, 1.5, .8], [2, -20, 1.9, .9], [12, -24, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = x => G.find(b => b.min[0] === x), k = r.k, R = rnd(12), GUM = [0xff7fb0, 0xe85a94, 0xffa9cc];
@@ -350,7 +349,7 @@ stop('Keep going', { duck: [8.9, 3.06, -27.4], cell: [d => d < 11 ? .5 : d < 22 
     for (const [b, o] of [[at(-3.4), 0], [at(15.6), 0]]) { const [x0, y0, z0] = b.min, [x1, y1, z1] = b.max, z = (z0 + z1) / 2; k.slab(x0, y0, z0 + .1, x1, y1 - .3, z1 - .1, 0x4a4d4c, 'dark'); k.slab(x0, y1 - .3, z0, x1, y1 - .22, z1, 0x17191a, 'cloth'); for (const q of [z0, z1]) k.slab(x0, y1 - .34, q - .05, x1, y1 - .14, q + .05, r.ink.trim); for (let i = 0; i < 12; i++) k.ball(x0 + .3 + R() * (x1 - x0 - .6), y1 - .06, z0 + .3 + R() * (z1 - z0 - .6), .16, [0xff7fb0, 0xffd23f, 0x5ab0e8, 0x6fc46a, 0xff8a3a][R() * 5 | 0], 'shell', { detail: 1 }); }
     r.enamel('qc', [-.4, 5.6, -28], N, 2.6, { lift: 1.2 }); r.enamel('lean', [-7.2, 4.7, -28], N, 1.3); r.tag('sticky', [22, 6.4, -20.6], W, 2.6, { bright: .4 }); r.tag('name', [12.4, 5.2, -28], N, 3.2, { lift: 1.15 }); r.tag('num', [4.2, 5.2, -28], N, .72, { lift: 1.1 }); r.frame('pPlunger', [-5.4, 4.75, -28], N, 1.15, { lift: 1.15 }); r.frame('pCone', [16, 4.75, -28], N, 1.15, { lift: 1.15 }); } });
 
-stop('Flop Airlines', { duck: [-3.5, 9.06, -18.4], cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 5.4 ? .5 : 1, d => d < 5 ? .5 : 1], air: [.25, .25, .26], dress: BIG,
+stop('Flop Airlines', { cell: [d => d < 9 ? .5 : d < 20 ? 1 : 2, d => d < 5.4 ? .5 : 1, d => d < 5 ? .5 : 1], air: [.25, .25, .26], dress: BIG,
   mirror: { at: [0, 2.7, 1.5], low: 0, boxes: [[[-15, 1, -19], [15, 13, 3]], [[-15, 1, -19], [15, 13, 3]]], pools: [[-1.2, 1.7, 1.4, .7], [2.6, 1, 1.2, .6], [-7.4, .4, 1.7, .8], [7.6, 0, 1.5, .8], [-21, 1, 1.9, .9], [20, 0, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = (x, y) => G.find(b => b.min[0] === x && (y === undefined || b.min[1] === y)), k = r.k, NAVY = 0x1f4a7c;
@@ -359,12 +358,12 @@ stop('Flop Airlines', { duck: [-3.5, 9.06, -18.4], cell: [d => d < 9 ? .5 : d < 
     for (const x of [-18, -22.6, -27.4, 18, 22.4]) r.tube([x, 5.8, .2], 0, 1.5, 6.6, { on: x === -22.6 ? .5 : 1, k: 1.2 }); corridor(r, L.air[4], -1); for (const [p, n] of [[[-33, 4, 0], E], [[-28.4, 4, 3], B], [[-18, 4, 3], B], [[-17.6, 4, -3.5], N], [[27, 6.1, .3], W], [[17.6, 4, 3], B], [[24, 4, 3], B], [[18.6, 4, -3.5], N], [[-11.6, 4.4, 3], B], [[11.6, 4.4, 3], B], [[-4, 12.4, -19], N], [[4, 12.4, -19], N], [[-10, 11.6, -19], N], [[10, 11.6, -19], N], [[-15, 11.6, -13], E], [[15, 11.6, -13], W]]) r.bulb(p, n, { r: 1.7, far: true });
     for (let z = -4.4; z > -18.6; z -= 1.4) for (const x of [-4.6, 4.6]) { if (Math.abs(z + 10.8) < .5) continue; k.rod([x, .3, z], [x, .42, z], .12, .1, IRON, 'dark', { sides: 8 }); k.ball(x, .46, z, .08, 0x7ac0ff, 'glow', { detail: 1 }); r.halo([x, .5, z], .5, [.5, .9, 1.6], .4, STAY); } // runway lights
     // our fleet. She's a train with wings on
-    { const M = turned([11.2, 10.1, -1.6], { yaw: Math.PI / 2 }); wagon(r, M, { long: 8, seed: 72, tag: null, glow: 1.6 }); for (const [z, w, d] of [[-1.4, 7.4, 1.7], [1.7, 4.4, .9]]) { k.box(11.2, 11.34, z, w, .12, d, 0x96683e, 'wood', { b: 0 }); for (let i = -2; i <= 2; i++) k.box(11.2 + i * w / 5.2, 11.345, z, .09, .16, d + .04, 0x5e4026, 'wood', { b: 0 }); } k.box(11.2, 13.4, 1.8, .12, 1.1, 1.2, 0xff7a2f, 'shell', { b: 0 }); for (const s of [-1, 1]) r.card('tail', frame([11.2 + s * .07, 13.4, 1.8], [s, 0, 0]), 1, 1, STAY, { bright: .1 }); for (const z of [-4.6, 1]) for (const s of [-1, 1]) k.rod([11.2 + s * 1.2, 13.1, z], [11.2 + s * 1.2, 14, z], .02, .02, IRON, 'dark', { sides: 5 });
+    { const M = turned([11.2, 10.1, -1.6], { yaw: Math.PI / 2 }); wagon(r, M, { long: 8, seed: 72, tag: null, glow: 1.6 }); for (const [z, w, d] of [[-1.4, 7.4, 1.7], [1.7, 4.4, .9]]) { k.box(11.2, 11.34, z, w, .12, d, 0x96683e, 'wood', { b: 0 }); for (let i = -2; i <= 2; i++) k.box(11.2 + i * w / 5.2, 11.345, z, .09, .16, d + .04, 0x5e4026, 'wood', { b: 0 }); } const TAIL = [11.2, 12.8, 1.8, .5]; r.with(null, TAIL, k => k.box(11.2, 13.4, 1.8, .12, 1.1, 1.2, 0xff7a2f, 'shell', { b: 0 })); for (const s of [-1, 1]) r.card('tail', frame([11.2 + s * .07, 13.4, 1.8], [s, 0, 0]), 1, 1, TAIL, { bright: .1 }); for (const z of [-4.6, 1]) for (const s of [-1, 1]) k.rod([11.2 + s * 1.2, 13.1, z], [11.2 + s * 1.2, 14, z], .02, .02, IRON, 'dark', { sides: 5 });
       r.movers.push((g, shape) => { const q = grp(g, 11.2, 11.5, -5.86); shape(kit(k => { for (let i = 0; i < 3; i++) { const a = i * TAU / 3; k.box(Math.cos(a) * .62, Math.sin(a) * .62, 0, 1.2, .2, .05, 0x8a5e38, 'wood', { b: 0, rz: a, ry: .2 }); } k.ball(0, 0, -.06, .16, 0xd8301e, 'shell', { detail: 1 }); }), q, [11.2, 11, -6.4]); return (s, t) => { q.rotation.z = t * .8 + Math.sin(t * .37) * 1.2; }; }); }
     // check in, security, and a very long wait
-    { const b = at(-13.6); k.slab(b.min[0], 1, b.min[2] + .1, b.max[0], 2, b.max[2], NAVY, 'shell'); k.box(-10.1, 2.05, 2.42, 7.1, .1, 1.06, 0x8a5e38, 'wood', { b: .02 }); for (const x of [-12.4, -9.9, -7.6]) { k.box(x, 2.28, 2.6, .5, .4, .06, 0x17181a, 'dark', { b: .01, rx: .2 }); } suitcase(k, -11.2, 2.36, 2.4, .7, .5, .26, 0x8a3a2c, { ry: .3 }); r.enamel('checkIn', [-10, 3.7, 3], B, 2.8, { lift: 1.2 }); }
+    { const b = at(-13.6); k.slab(b.min[0], 1, b.min[2] + .1, b.max[0], 2, b.max[2], NAVY, 'shell'); k.box(-10.1, 2.05, 2.42, 7.1, .1, 1.06, 0x8a5e38, 'wood', { b: .02 }); for (const x of [-12.4, -9.9, -7.6]) { k.box(x, 2.28, 2.6, .5, .4, .06, 0x17181a, 'dark', { b: .01, rx: .2 }); } r.enamel('checkIn', [-10, 3.7, 3], B, 2.8, { lift: 1.2 }); }
     bench(r, turned([7.4, 1, 2.72], { yaw: Math.PI }), 1.96); bones(r, [6.85, 1, 2.74], Math.PI, { sit: .5, seed: 33, hold: 'bag' }); bench(r, turned([18, 1, 2.72], { yaw: Math.PI }), 1.96); machines(r, at(21), N, ['m1', 'm2', 'm3'], { color: NAVY }); r.frame('pFish', [21, 2.75, 3], B, 1.15, { lift: 1.15 }); r.enamel('lounge', [16.6, 3.6, -3.5], N, 1.5, { lift: 1.15 }); r.enamel('taxi', [27, 5.2, .3], W, 1.6, { lift: 1.2 });
-    { const b = at(-24); k.slab(-24, 1, -2.8, -19, 1.7, -1.6, 0x4a4d4c, 'dark'); k.slab(-24, 1.7, -2.7, -19, 1.76, -1.7, 0x17191a, 'cloth'); k.box(-21.6, 1.86, -2.2, 1.5, .24, 1.22, NAVY, 'shell', { b: .03 }); for (const [x, i] of [[-23.3, 0], [-19.6, 1]]) { k.box(x, 1.8, -2.2, .62, .1, .8, 0x8f979b, 'dark', { b: .02 }); if (!i) { k.box(x, 1.98, -2.2, .27, .23, .27, 0xe9e2cc, 'shell', { b: .02 }); for (const s of [-1, 1]) k.box(x + .137, 1.99, -2.2 + s * .065, .02, .085, .08, 0x1d1a18, 'shell', { b: 0 }); } else { k.box(x, 1.9, -2.2, .4, .12, .42, 0x2a2622, 'cloth', { b: .02 }); } } for (const z of [-.8, .8]) k.slab(-22, 1, z - .1, -20.8, 3.5, z + .1, 0x8f979b, 'metal'); k.slab(-22, 3.3, -.9, -20.8, 3.5, .9, 0x8f979b, 'metal'); r.card('secur', turned([-21.4, 3.86, 0], { yaw: Math.PI / 2 }), 1.7, 1.7 / RATIO('secur'), STAY, { bright: .2 }); r.card('secur', turned([-21.4, 3.86, 0], { yaw: -Math.PI / 2 }), 1.7, 1.7 / RATIO('secur'), STAY, { bright: .2 }); r.with(turned([-21.4, 3.86, 0]), STAY, k => k.box(0, 0, 0, .02, .5, 1.74, IRON, 'dark', { b: 0 })); }
+    { const b = at(-24); k.slab(-24, 1, -2.8, -19, 1.7, -1.6, 0x4a4d4c, 'dark'); k.slab(-24, 1.7, -2.7, -19, 1.76, -1.7, 0x17191a, 'cloth'); k.box(-21.6, 1.86, -2.2, 1.5, .24, 1.22, NAVY, 'shell', { b: .03 }); for (const [x, i] of [[-23.3, 0], [-19.6, 1]]) { k.box(x, 1.8, -2.2, .62, .1, .8, 0x8f979b, 'dark', { b: .02 }); if (i) { k.box(x, 1.9, -2.2, .4, .12, .42, 0x2a2622, 'cloth', { b: .02 }); } } for (const z of [-.8, .8]) k.slab(-22, 1, z - .1, -20.8, 3.5, z + .1, 0x8f979b, 'metal'); k.slab(-22, 3.3, -.9, -20.8, 3.5, .9, 0x8f979b, 'metal'); r.card('secur', turned([-21.4, 3.86, 0], { yaw: Math.PI / 2 }), 1.7, 1.7 / RATIO('secur'), STAY, { bright: .2 }); r.card('secur', turned([-21.4, 3.86, 0], { yaw: -Math.PI / 2 }), 1.7, 1.7 / RATIO('secur'), STAY, { bright: .2 }); r.with(turned([-21.4, 3.86, 0]), STAY, k => k.box(0, 0, 0, .02, .5, 1.74, IRON, 'dark', { b: 0 })); }
     kiosk(r, at(-32.4), B, 'shop14'); { const b = at(-28); k.slab(-28, 1, -3.5, -24.6, 1.4, -2.9, 0x5a5f5c, 'dark'); for (let i = 0; i < 9; i++) k.box(-27.5 + (i % 3) * 1.1, 1.5 + (i / 3 | 0) * .13, -3.2, .8, .1, .5, 0x8f979b, 'dark', { b: .02, ry: Math.sin(i * 5) * .1 }); } r.tag('flight', [-25.6, 4.5, -3.5], N, 2.4, { lift: 1.2, bright: .4 }); r.tag('name', [-23.6, 3.3, 3], B, 3.4, { lift: 1.15 }); r.frame('pSpace', [-17.4, 2.75, 3], B, 1.15, { lift: 1.15 });
     r.sign('dep14', [-8.6, 7, -3], N, 4.8, 14, { deep: .2, bright: .5 }); r.tag('gate', [-5.4, 3.1, 3], B, 1.35, { lift: 1.3, bright: .15 }); r.tag('safety', [5.6, 3.2, 3], B, 1.9, { lift: 1.2, bright: .1 }); r.tag('bags', [8.6, 3.2, 3], B, 1.5, { lift: 1.2 }); r.tag('sock', [10.9, 2.8, 3], B, .95); r.enamel('fleet', [12, 7.6, 3], B, 2.4, { lift: 1.2 }); r.tag('num', [-14.2, 3.4, 3], B, .72, { lift: 1.1 });
     r.movers.push((g, shape) => { const p = new THREE.Group(); p.position.set(3.45, 1, -3.1); g.add(p); shape(kit(k => { k.rod([0, 0, 0], [0, 1.9, 0], .03, .025, 0xc3c8c8, 'metal', { sides: 8 }); k.ring(0, 1.8, 0, .14, .012, 0xc3c8c8, 'metal', { ry: Math.PI / 2, seg: 14 }); }), p, [3.2, 2, -2.6]); const seg = []; let at = new THREE.Group(); at.position.set(0, 1.8, 0); p.add(at); for (let i = 0; i < 4; i++) { shape(kit(k => k.rod([.02, 0, 0], [.3, 0, 0], .135 - i * .02, .115 - i * .02, i & 1 ? 0xf4efdc : 0xff6a2f, 'cloth', { sides: 12 })), at, [3.2, 2.6, -2.6]); seg.push(at); const q = new THREE.Group(); q.position.x = .29; at.add(q); at = q; } return (s, t) => { const hit = s.actors[0]?.hit > 0 ? 1 : 0; seg.forEach((o, i) => { o.rotation.z = -.3 + Math.sin(t * 3 - i * .8) * .16 + hit * .5; o.rotation.y = i ? Math.sin(t * 2.2 - i) * .14 : Math.PI / 2 + Math.sin(t * .7) * .5; }); }; });
@@ -372,7 +371,7 @@ stop('Flop Airlines', { duck: [-3.5, 9.06, -18.4], cell: [d => d < 9 ? .5 : d < 
     for (const x of [-12.4, -9.4, 9.4, 12.4]) bench(r, turned([x, 9, -13.12]), 1.96); [[-12.8, 41, 'paper'], [-9, 42, 'watch'], [9.8, 43, 'bag']].forEach(([x, seed, hold]) => bones(r, [x, 9, -13.1], 0, { sit: .5, seed, hold })); for (const [x, key] of [[-5.5, 'gate2'], [5.5, 'gate3']]) { k.slab(x - 1.1, 9, -18.6, x + 1.1, 10, -17.3, NAVY, 'shell'); k.box(x, 10.05, -17.9, 2.2, .1, 1.4, 0x8a5e38, 'wood', { b: .02 }); r.enamel(key, [x, 12, -19], N, 1.5, { lift: 1.2 }); }
     r.tag('arrive', [15, 11.8, -10], W, 2.6, { bright: .4 }); r.tag('mural', [-15, 4.3, -12.4], E, 12, { bright: .22, lift: 1.4 }); r.tag('mural', [15, 4.3, -12.4], W, 12, { bright: .22, lift: 1.4 }); r.tag('mural', [-15, 9.2, -.4], E, 6, { bright: .22, lift: 1.4 }); bounce(r, [[-12, 4, -12.4], [12, 4, -12.4]], .7, 4.4); r.tag('pTwins', [-11, 10.8, -19], N, 1.15, { lift: 1.1 }); } });
 
-stop('Frequent flyer', { duck: [18.4, 2.56, -11.4], cell: [d => d < 9 ? .5 : d < 21 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 6 ? .5 : 1], air: [.25, .26, .27], dress: BIG,
+stop('Frequent flyer', { cell: [d => d < 9 ? .5 : d < 21 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 6 ? .5 : 1], air: [.25, .26, .27], dress: BIG,
   mirror: { at: [-8, 4.2, .6], low: 1.5, boxes: [[[-26, 2.5, -2], [4, 9, 3]], [[-8, 0, -26], [19, 11, 3]]], pools: [[-1.4, 1.7, 1.2, .7], [-9, 1, 1.4, .8], [-15, 0, 1.7, .8], [-21, 1.4, 1.5, .8], [13, -10, 1.9, .9], [14, -18, 1.6, .8]] },
   more(r, L) {
     const G = L.add.filter(b => b.ghost), at = x => G.find(b => b.min[0] === x), k = r.k, NAVY = 0x1f4a7c;
@@ -382,14 +381,14 @@ stop('Frequent flyer', { duck: [18.4, 2.56, -11.4], cell: [d => d < 9 ? .5 : d <
     for (const [p, n] of [[[-26, 6.9, .5], E], [[-21, 5.4, 3], B], [[-15.6, 5.4, 3], B], [[-9, 5.4, 3], B], [[-23, 5.4, -2], N], [[-14, 5.4, -2], N], [[-5.4, 5.4, -2], N], [[19, 6.4, -3.6], W], [[19, 6.4, -6.6], W], [[12, 5.6, -3], B], [[16.6, 5.6, -26], N], [[25, 8.6, -12], W], [[25, 8.6, -20], W], [[-6, 7.4, -26], N], [[1, 7.4, -26], N], [[7, 7.4, -26], N]]) r.bulb(p, n, { r: 1.7, far: true });
     // where everybody's going. It stands in the fire, and it's still right
     { const b = at(-8); k.slab(-7.9, 0, -17, -6.5, 9, -9, 0x26292a, 'dark'); for (const z of [-17, -9.24]) k.slab(-8, 0, z, -6.4, 9, z + .24, r.ink.trim); k.slab(-8, 8.76, -17, -6.4, 9, -9, r.ink.trim); r.card('world15', frame([-6.49, 4.84, -13], E), 7.4, 7.4, STAY, { bright: .55 }); r.halo([-5.6, 5, -13], 7, [1.3, 1, .5], .06, STAY); r.lamps.push({ p: [-4.6, 5, -13], c: [1.2, .95, .5], r: 4 }); }
-    r.tag('conn', [2.2, 7.6, -3.02 + 6.02], B, 2.2, { lift: 1.3, bright: .15 }); r.tag('turn', [-1.4, 5.6, -26], N, 4.4, { bright: .6 }); r.tag('delay', [-6.4, 4.6, 3], B, .95); suitcase(k, -3.5, 2.78, 2.5, .7, .5, .26, 0x8a3a2c, { ry: .3 }); suitcase(k, -3.55, 3.2, 2.52, .5, .34, .2, 0x2f5a7a, { ry: -.2 });
+    r.tag('conn', [2.2, 7.6, -3.02 + 6.02], B, 2.2, { lift: 1.3, bright: .15 }); r.tag('turn', [-1.4, 5.6, -26], N, 4.4, { bright: .6 }); r.tag('delay', [-6.4, 4.6, 3], B, .95);
     kiosk(r, at(-25.4), B, 'shop15'); bench(r, turned([-18, 2.5, 2.72], { yaw: Math.PI }), 1.96); bench(r, turned([-13, 2.5, 2.72], { yaw: Math.PI }), 1.96); bones(r, [-12.35, 2.5, 2.74], Math.PI, { sit: .5, seed: 52, hold: 'watch' }); machines(r, at(-11), N, ['m1', 'm2', 'm3'], { color: NAVY }); r.enamel('bus15', [-26, 6.9, 2.2 - 3.4], E, 1.5, { lift: 1.2 }); r.tag('name', [-17.6, 4.7, -2], N, 3.4, { lift: 1.15 }); r.tag('num', [-10.6, 4.9, 3], B, .72, { lift: 1.1 }); r.frame('pKevin', [-15.4, 4.25, 3], B, 1.15, { lift: 1.15 });
     // the far side: nobody ever came for these
-    { const b = at(10.4), R = rnd(8); k.slab(10.4, 2.5, -24.6, 12.8, 2.96, -20, 0x5a5f5c, 'dark'); k.slab(10.4, 2.96, -24.6, 12.8, 3.02, -20, 0x17191a, 'cloth'); for (let i = 0; i < 6; i++) suitcase(k, 11.1 + (i % 2) * 1, 3.28, -24 + (i >> 1) * 1.5 + (i % 2) * .4, .6 + R() * .2, .46, .3, [0x8a4a34, 0x35507d, 0x3f6a4a, 0xb08a4a, 0x7a3a5a, 0x4a4a50][i], { ry: (R() - .5) }); r.enamel('unclaimed', [14, 5.4, -26], N, 2.6, { lift: 1.2 }); }
+    { k.slab(10.4, 2.5, -24.6, 12.8, 2.96, -20, 0x5a5f5c, 'dark'); k.slab(10.4, 2.96, -24.6, 12.8, 3.02, -20, 0x17191a, 'cloth'); r.enamel('unclaimed', [14, 5.4, -26], N, 2.6, { lift: 1.2 }); }
     { const b = at(15.6); k.slab(15.6, 2.5, -4.2, 18, 3.5, -3, NAVY, 'shell'); k.box(16.8, 3.55, -3.7, 2.5, .1, 1.1, 0x8a5e38, 'wood', { b: .02 }); bones(r, [16.8, 2.9, -3.4], Math.PI, { seed: 55, hold: 'paper' }); r.enamel('helpless', [16.8, 5.9, -3], B, 1.8, { lift: 1.2 }); }
     r.enamel('walkway', [11.4, 7.4, -26], N, 1.8, { lift: 1.2 }); r.enamel('view15', [19, 4.4, -21], W, 1.5, { lift: 1.15 }); r.tag('lost15', [25, 8.4, -15.8], W, 2.6, { bright: .4 }); r.frame('pSock', [19, 4.25, -23.4], W, 1.15, { lift: 1.15 }); r.frame('pDuck', [11.4, 4.25, -3], B, 1.15, { lift: 1.15 }); } });
 
-stop('Step stool', { dry: true, duck: [11.4, 4.46, -5.5], cell: [d => d < 9 ? .5 : d < 18 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.26, .24, .21], dress: BIG,
+stop('Step stool', { dry: true, cell: [d => d < 9 ? .5 : d < 18 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : 1], air: [.26, .24, .21], dress: BIG,
   more(r, L) {
     irons(r, L, 12, [[-17, 2], [-17, 11], [-6, 11]], { z: [2, 11], x: [-17, -6] });
     for (const [x, z] of [[-20, 5], [-12, 3], [-10, 12], [-2, 2], [2, 9], [2, -4], [8, -4]]) pendant(r, [x, 8, z], 12, { down: 7.9, wide: 2.2, k: 1.2 });
@@ -410,11 +409,11 @@ stop('Step stool', { dry: true, duck: [11.4, 4.46, -5.5], cell: [d => d < 9 ? .5
     k.box(-11.95, 3.62, 6.3, 2.2, .39, 2.7, 0x54342a, 'cloth', { b: .12 });
     k.box(-11.95, 3.825, 6.3, 1.8, .02, 2.25, BLACK, 'dark');
     for (const y of [1.7, 2.23, 2.76]) for (const d of [-1, 1]) k.limb([-10.85, y, 6.3 + d * .85], [-10.85, y + .5, 6.3 - d * .85], .11, .11, .5, 0xffedab, 'cloth');
-    k.box(3.55, .2, 3.6, .3, .3, .62, 0xc23a2a, 'shell', { b: .03 }); k.pipe([[3.55, .35, 3.4], [3.55, .5, 3.45], [3.55, .5, 3.75], [3.55, .35, 3.8]], .014, 0xc3c8c8, 'metal', 10); k.rod([3.2, .05, 3.2], [2.95, .05, 3.75], .022, .022, 0xc3c8c8, 'metal', { sides: 8 }); k.box(3.22, .05, 3.13, .1, .05, .14, 0xc3c8c8, 'metal', { b: .01, ry: -.4 }); k.rod([3.6, 0, 4.4], [3.6, .13, 4.4], .055, .065, 0xf3eee0, 'shell', { sides: 14 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.rod([3.6, .13, 4.4], [3.6 + Math.cos(a) * .2, .0 + (i & 1) * .09, 4.4 + Math.sin(a) * .2], .002, .002, 0xe8e8e8, 'cloth', { sides: 3 }); }
+    k.rod([3.2, .05, 3.2], [2.95, .05, 3.75], .022, .022, 0xc3c8c8, 'metal', { sides: 8 }); k.box(3.22, .05, 3.13, .1, .05, .14, 0xc3c8c8, 'metal', { b: .01, ry: -.4 }); // (the toolbox and the shuttlecock are loose: trinkets.js)
   } });
 
 
-stop('Special delivery', { dry: true, duck: [-8.4, 12, 7.4], cell: [d => d < 5 ? .5 : d < 18 ? 1 : 2, 1, d => d < 8 ? .5 : 1], air: [.23, .25, .28], dress: BIG,
+stop('Special delivery', { dry: true, cell: [d => d < 5 ? .5 : d < 18 ? 1 : 2, 1, d => d < 8 ? .5 : 1], air: [.23, .25, .28], dress: BIG,
   more(r, L) {
     const at = x => L.add.find(b => b.ghost && b.min[0] === x), k = r.k;
     for (const x of [10, 20]) for (const z of [6, 14]) column(r, x, z, 12, 24);
@@ -441,7 +440,7 @@ stop('Special delivery', { dry: true, duck: [-8.4, 12, 7.4], cell: [d => d < 5 ?
   } });
 
 
-stop('Knock knock', { dry: true, duck: [-4.6, 0, -5.6], cell: [d => d < 6 ? .5 : d < 22 ? 1 : 2, d => d < 3 ? .5 : 1, 1], air: [.23, .26, .23], dress: BIG,
+stop('Knock knock', { dry: true, cell: [d => d < 6 ? .5 : d < 22 ? 1 : 2, d => d < 3 ? .5 : 1, 1], air: [.23, .26, .23], dress: BIG,
   more(r, L) {
     irons(r, L, 10, [[-8, 1], [8, 1], [-16, 1], [16, 1]], { x: [-16, -8, 8, 16] });
     corridor(r, L.air[4], -1);
@@ -460,7 +459,7 @@ stop('Knock knock', { dry: true, duck: [-4.6, 0, -5.6], cell: [d => d < 6 ? .5 :
   } });
 
 
-stop('Catapult', { dry: true, duck: [-4.5, 7.06, -8.5], cell: [d => d < 5 ? .5 : d < 19 ? 1 : 2, 1, d => d < 6 ? .5 : d < 18 ? 1 : 2], air: [.27, .24, .22], dress: BIG,
+stop('Catapult', { dry: true, cell: [d => d < 5 ? .5 : d < 19 ? 1 : 2, 1, d => d < 6 ? .5 : d < 18 ? 1 : 2], air: [.27, .24, .22], dress: BIG,
   more(r, L) {
     irons(r, L, 13, [[-11, 9], [11, 9], [-11, 18], [11, 18]], { x: [-11, 0, 11], z: [9, 18], X: -19, X1: 19, Z: 6, Z1: 22 });
     corridor(r, L.air[5]);
@@ -487,7 +486,7 @@ stop('Catapult', { dry: true, duck: [-4.5, 7.06, -8.5], cell: [d => d < 5 ? .5 :
     r.movers.push(gus([4.55, .5, 5.3], { yaw: -2.4, first: 'bag1', wait: 'bag2', near: 7 })); r.k.box(4.55, .23, 5.35, .6, .46, .5, 0x8a5e38, 'wood', { b: .02, ry: .7 }); } });
 
 
-stop('Good kitty', { dry: true, duck: [5.5, 0, 5.5], cell: [d => d < 7 ? .5 : d < 20 ? 1 : 2, 1, d => d < 7 ? .5 : 1], air: [.26, .24, .23], dress: BIG,
+stop('Good kitty', { dry: true, cell: [d => d < 7 ? .5 : d < 20 ? 1 : 2, 1, d => d < 7 ? .5 : 1], air: [.26, .24, .23], dress: BIG,
   more(r, L) {
     irons(r, L, 12, [[-11, 10], [11, 10], [-11, 19], [11, 19]], { x: [-11, 0, 11], z: [10, 19], X: -18, X1: 18, Z: 6, Z1: 23 });
     corridor(r, L.air[4]);
@@ -516,7 +515,7 @@ stop('Good kitty', { dry: true, duck: [5.5, 0, 5.5], cell: [d => d < 7 ? .5 : d 
 // Long sight lines in the terminal halls. Keep fine tile around the original platforms.
 const terminalCell = [d => d < 7 ? .5 : d < 16 ? 1 : 2, d => d < 5 ? .5 : 1, d => d < 7 ? .5 : d < 16 ? 1 : 2];
 
-stop('Definitely a Block', { dry: true, duck: [-4.6, 4, -2.6], cell: terminalCell, air: [.24, .23, .21], dress: BIG,
+stop('Definitely a Block', { dry: true, cell: terminalCell, air: [.24, .23, .21], dress: BIG,
   more(r, L) {
     const at = x => L.add.find(b => b.ghost && b.min[0] === x);
     irons(r, L, 12, [[-12, 1], [-12, 11], [-23, 1], [-23, 11]], { x: [-12, -23], z: [1, 11], X: -29, X1: -5, Z: -2.2, Z1: 16 });
@@ -539,11 +538,9 @@ stop('Definitely a Block', { dry: true, duck: [-4.6, 4, -2.6], cell: terminalCel
       r.k.rod(stem(3.05), stem(3.2), 2.45 * size, 2.45 * size, 0xffdd93, 'cloth', { sides: 12 });
     }
     r.tag('lost', [2.6, 2.7, -5], N, 2.3, { lift: 1.25, bright: .1 }); const k = r.k, X = 2.1, Z = 5.78, Y = 1.35; // the shelf
-    k.box(X, Y, Z, 3, .05, .4, 0x8a5e38, 'wood', { b: .01 }); for (const x of [X - 1.3, X + 1.3]) k.box(x, Y - .16, Z + .06, .05, .28, .26, IRON, 'dark'); for (let i = 0; i < 5; i++) { k.rod([X - 1.35 + i * .09, Y + .04, Z + .1], [X - 1.2 + i * .1, Y + .82, Z], .022, .012, [0x17181a, 0x2f5a7a, 0x8a2f3a, 0x3c6a4a, 0x17181a][i], 'cloth', { sides: 8 }); k.ring(X - 1.17 + i * .1, Y + .84, Z, .045, .01, 0x8a5a34, 'wood', { arc: 3.4, seg: 10 }); }
-    k.box(X - .45, Y + .06, Z, .09, .09, .3, 0xe9e2cc, 'shell', { b: .02 }); k.rod([X - .62, Y + .06, Z - .02], [X - .2, Y + .08, Z + .04], .032, .028, 0xe9e2cc, 'shell', { sides: 8 }); k.box(X - .14, Y + .08, Z + .02, .2, .08, .1, 0x5a3a28, 'cloth', { b: .02 }); // one leg, with its shoe on
-    k.ball(X + .35, Y + .2, Z, .15, 0x8a5a34, 'cloth', { detail: 1, sy: 1.1 }); k.ball(X + .35, Y + .43, Z - .01, .115, 0x9a6a42, 'cloth', { detail: 1 }); for (const s of [-1, 1]) { k.ball(X + .35 + s * .09, Y + .53, Z, .04, 0x8a5a34, 'cloth', { detail: 1 }); k.ball(X + .35 + s * .04, Y + .45, Z - .11, .013, 0x17181a, 'shell', { detail: 0 }); } k.box(X + 1.05, Y + .16, Z, .5, .28, .24, 0x4a6a3a, 'cloth', { b: .04 }); r.tag('umb', [X - 1.05, Y + 1.25, 6], B, .72, { lift: 1.1 }); r.tag('leg', [X - .15, Y + .72, 6], B, .66, { spin: .05, lift: 1.1 }); r.tag('bear', [X + .75, Y + .95, 6], B, .66, { spin: -.04, lift: 1.1 }); } });
+    k.box(X, Y, Z, 3, .05, .4, 0x8a5e38, 'wood', { b: .01 }); for (const x of [X - 1.3, X + 1.3]) k.box(x, Y - .16, Z + .06, .05, .28, .26, IRON, 'dark'); r.tag('umb', [X - 1.05, Y + 1.25, 6], B, .72, { lift: 1.1 }); r.tag('leg', [X - .15, Y + .72, 6], B, .66, { spin: .05, lift: 1.1 }); r.tag('bear', [X + .75, Y + .95, 6], B, .66, { spin: -.04, lift: 1.1 }); } });
 
-stop('Keep an eye on him', { dry: true, duck: [-4.6, 0, -4.6], cell: terminalCell, air: [.16, .17, .18], power: fuse(), dress: BIG,
+stop('Keep an eye on him', { dry: true, cell: terminalCell, air: [.16, .17, .18], power: fuse(), dress: BIG,
   more(r, L) {
     const k = r.k, at = x => L.add.find(b => b.ghost && b.min[0] === x);
     irons(r, L, 11, [[-15, -6], [-23, -6], [-15, 6], [-23, 6]], { x: [-15, -23], z: [-6], X: -27, X1: -5, Z: -11, Z1: 11 });
@@ -575,7 +572,7 @@ stop('Keep an eye on him', { dry: true, duck: [-4.6, 0, -4.6], cell: terminalCel
     }
     r.tag('lights', [-1.9, 2.3, -5], N, 1.7, { lift: 1.2, bright: .12 }); r.sign('watch', [0, 3.6, -1.4], N, 2.3, 5, { bright: .1 }); r.tag('back', [2.9, 2.2, -5], N, 1.5, { bright: .5 }); r.bulb([-5, 2.75, 1.6], E, { color: 0xff5a40, c: [2, .24, .14], r: 1.5, size: .6 }); r.bulb([8.6, 3.1, .8], N, { color: 0xff5a40, c: [1.6, .2, .12], r: 1.2, size: .5 }); r.bulb([-1, 2.15, -6.4], E, { color: 0xff5a40, c: [1.7, .3, .18], r: 1.3, size: .5 }); for (const [p, n] of [[[-1.2, 1.2, -4.96], N], [[4.96, 2.9, -2.2], W], [[-25.36, 1.8, -.65], E], [[4.1, .7, -4.96], N], [[1.6, 4.1, 4.96], B]]) r.movers.push(eyes(p, n)); } });
 
-stop('Batter up', { dry: true, duck: [-5.6, 0, -2.5], cell: terminalCell, air: [.24, .26, .25], dress: BIG,
+stop('Batter up', { dry: true, cell: terminalCell, air: [.24, .26, .25], dress: BIG,
   more(r, L) {
     irons(r, L, 13, [[-10, -5], [-10, 8], [-27, -5], [-27, 8]], { x: [-10, -27], z: [-5, 8], X: -34, X1: -6, Z: -8, Z1: 12 });
     for (const x of [-10, -19, -30]) for (const z of [-2, 6]) pendant(r, [x, 8.6, z], 13, { reach: 5.2, down: 8, size: 1.3 });
@@ -599,9 +596,9 @@ stop('Batter up', { dry: true, duck: [-5.6, 0, -2.5], cell: terminalCell, air: [
       const point = t => [-31.9 + Math.cos(t) * 1.67, 1.9 + Math.sin(t) * 1.67, -5.5 + side * .93];
       r.k.rod(point(i * TAU / 32), point((i + .58) * TAU / 32), .035, .035, 0xad2222, 'cloth', { sides: 5 });
     }
-    r.tag('score', [2.6, 2.75, -3], N, 2.9, { lift: 1.2, bright: .15 }); r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 }); r.tag('nuts', [-22, 2, -8], N, 1.4, { lift: 1.2 }); r.sign('duckd', [-3, 3.05, -4.4], N, 1.5, 4); const k = r.k; for (const [x, y, z, a] of [[1.2, 1.2, 6, 0], [3.4, 2.4, 6, 1], [-.2, 3.2, 6, 2]]) r.tag('dent', [x, y, z], B, .8, { spin: a }); k.rod([5.75, 0, -2.6], [5.86, .86, -2.86], .03, .045, 0xc99a5b, 'wood', { sides: 10 }); k.rod([5.55, 0, -2.75], [5.8, .84, -2.9], .03, .045, 0x8a5e38, 'wood', { sides: 10 }); for (let i = 0; i < 5; i++) k.ball(5.1 + (i * .37 % .6), .05, -2.5 - (i * .53 % .4), .05, 0xf3eee0, 'shell', { detail: 1 }); } });
+    r.tag('score', [2.6, 2.75, -3], N, 2.9, { lift: 1.2, bright: .15 }); r.tag('tee', [6, 4.15, 2], W, 1.9, { bright: .5 }); r.tag('nuts', [-22, 2, -8], N, 1.4, { lift: 1.2 }); r.sign('duckd', [-3, 3.05, -4.4], N, 1.5, 4); const k = r.k; for (const [x, y, z, a] of [[1.2, 1.2, 6, 0], [3.4, 2.4, 6, 1], [-.2, 3.2, 6, 2]]) r.tag('dent', [x, y, z], B, .8, { spin: a }); } });
 
-stop('Return to sender', { dry: true, duck: [4.4, 12.4, -5.5], cell: terminalCell, air: [.25, .22, .2], dress: BIG,
+stop('Return to sender', { dry: true, cell: terminalCell, air: [.25, .22, .2], dress: BIG,
   more(r, L) {
     irons(r, L, 18, [[10, -5], [10, 8], [29, -5], [29, 8]], { x: [10, 29], z: [-5, 8], X: 7, X1: 33, Z: -9, Z1: 11 });
     for (const x of [12, 19, 28]) for (const z of [-3, 5]) pendant(r, [x, 10, z], 18, { reach: 6, down: 10, size: 1.6 });
@@ -623,7 +620,7 @@ stop('Return to sender', { dry: true, duck: [4.4, 12.4, -5.5], cell: terminalCel
     r.sign('strike', [0, 4.1, 3.1], N, 2.4, 17); r.tag('meter', [1.68, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); r.tag('meter', [-1.62, 7.95, -3.6], N, .82, { lift: 1.3, bright: .15 }); // and a bell, right where he's going
     r.movers.push((g, shape) => { const p = new THREE.Group(); p.position.set(0, 14.6, -5.7); g.add(p); shape(kit(k => { k.rod([0, 0, 0], [0, -.12, 0], .02, .02, IRON, 'dark', { sides: 6 }); k.ball(0, -.34, 0, .3, 0xe8b53a, 'metal', { sy: .8, detail: 2 }); k.rod([0, -.36, 0], [0, -.52, 0], .3, .4, 0xe8b53a, 'metal', { sides: 24 }); k.ball(0, -.58, 0, .07, 0x8a5a2c, 'metal', { detail: 1 }); }), p, [0, 14.2, -5]); let a = 0, v = 0, hit = false; const live = (s, t, dt) => { if (hit) { hit = false; v += 6; s.events.push({ k: 'ding' }); } v += (-a * 40 - v * 1.1) * dt; a += v * dt; p.rotation.z = a; }; live.poke = e => { if (e.k === 'padon') hit = true; }; return live; }); } });
 
-stop('Moving day', { dry: true, duck: null, cell: terminalCell, air: [.22, .22, .27], dress: BIG,
+stop('Moving day', { dry: true, cell: terminalCell, air: [.22, .22, .27], dress: BIG,
   more(r, L) {
     irons(r, L, 14, [[17, -7], [17, 8], [37, -7], [37, 8]], { x: [17, 37], z: [-7, 8], X: 13, X1: 41, Z: -10, Z1: 12 });
     for (const x of [16, 27, 38]) for (const z of [-5, 5]) pendant(r, [x, 9, z], 14, { reach: 7, down: 9, size: 1.5 });
