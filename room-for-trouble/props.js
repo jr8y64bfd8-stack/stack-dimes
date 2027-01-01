@@ -87,6 +87,13 @@ export function contraryDoor(D) {
   const w = D.max[0] - D.min[0], h = D.max[1] - D.min[1], d = part([[0, h / 2, 0, w, h, .22, 0x2f8f86], [0, h / 2, .115, w - .3, h - .3, .03, 0x43aba1], [0, 1.45, .14, 1.05, 1.05, .03, 0x1f625c]]), lamp = part([[0, 0, 0, .7, .7, .03, O], [-.12, .07, .025, .085, .13, .02, DK], [.12, .07, .025, .085, .13, .02, DK], [0, -.1, .025, .12, .04, .02, DK]], 0, 1.45, .165), bar = part([[0, 0, 0, 1.08, .11, .03, 0xf4efe2]], 0, 1.45, .2); bar.rotation.z = .785; d.add(lamp, bar); return d;
 }
 
+// What holds a clock or a suitcase up on a wall. It stays when somebody takes the thing off it.
+export function shelfModel() {
+  const wood=0x8a5a38, iron=0x2d3638, g=new THREE.Group();
+  g.add(part([[0,-.02,-.292,.8,.74,.03,wood], [0,-.342,0,.8,.055,.6,wood], [0,-.342,.302,.8,.075,.025,0xb67c4e],
+    ...mir([[.27,-.42,-.06,.05,.11,.46,iron], [.27,-.5,-.26,.05,.26,.05,iron]])]));
+  return g;
+}
 // Packed into the same instanced box pool as loose blocks.
 export function cargoModel({ cargo, color }) {
   const g = new THREE.Group(), cream = 0xffefbe, ink = 0x202d39;

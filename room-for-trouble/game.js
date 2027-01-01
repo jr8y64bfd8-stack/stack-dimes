@@ -18,7 +18,7 @@ import { cutTiles } from './walls.js';
 import { part, dye, grp, bit, mir, blocks, Pool } from './parts.js';
 import { GUNS, LOOKS, GOOFS, PAINT as regularPaint, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js'; import { makeCrowd } from './crowd.js';
 import { makeLocker } from './locker.js';
-import { cargoModel, blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
+import { cargoModel, shelfModel, blockModel, fakeModel, sawModel, crackModel, paneField, contraryDoor } from './props.js';
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
 import { WORLD, CHORES, FEATS, GAGS, begin, keep, call, lostOnes, homeCount } from './world.js';
@@ -163,7 +163,7 @@ const O = 0xf58a35, DK = 0x2b2320;
 // every loose box in the room goes into one pool and is drawn in one go
 const pool = new Pool(st(new THREE.MeshLambertMaterial()), 2600); scene.add(pool.mesh);
 const course = markers();
-const fillBoxes = () => pool.fill(world, s.out && course(s,hands.calm), S.LV.wide && roam.g, S.LV.wide && crowd?.g, ...models.flatMap(m => [m.a.g, m.b.g]), ...tubes.map(f => f.m.g));
+const fillBoxes = () => pool.fill(world, s.out && course(s,hands.calm), S.LV.wide && roam.g, S.LV.wide && crowd?.g, ...models.flatMap(m => [m.a.g, m.b.g]), ...shelves.map(q => q.g), ...tubes.map(f => f.m.g));
 // models are drawn facing +z, but everything in the physics faces -z
 function goatModel() {
   const g = new THREE.Group(), b = grp(g, 0, -.5, 0), BR = 0xb9774a, FW = 0xfbf4e6; b.rotation.y = Math.PI; b.scale.set(1, .97, 1);
@@ -218,7 +218,20 @@ function flopModel() { // the tube man
 const makeModel = b => b.it?.cargo ? cargoModel(b.it) : ({ block: blockModel, carton: cartonModel, goat: goatModel, cat: catModel, tiny: tinyModel, fake: () => fakeModel(time, () => (talkT.fake || 0) > 0), kevin: () => kevinModel(time, () => talkT.kevin || 0) })[b.name]();
 let models = [], tubes = []; // one for each loose box, plus a twin for whatever is half way through a portal
 let crowd = null; const folks = () => { crowd = makeCrowd(st, shine, time); scene.add(crowd.g); return crowd; }; // the goofs who live outside
-function stock() { for (const m of models) scene.remove(m.a.g, m.b.g); models = (s.renderBodies || s.bodies).map(b => { const m = b.it?.who ? (crowd || folks()).model() : { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
+let shelves = [];
+// One for everything that hangs on a wall. A door painted right there takes it down for as long as it's open.
+function shelve() {
+  for (const q of shelves) scene.remove(q.g);
+  shelves = (s.renderBodies || s.bodies).flatMap(b => {
+    const n = b.hook || (b.it?.cargo && b.it.mount ? b.it.mount === 'east' ? [1, 0, 0] : [0, 0, 1] : null);
+    if (!n || n[1]) return [];
+    const g = shelfModel(), c = [...b.c], side = b.hook ? 1 : S.castWalls(c, n, .5) ? -1 : 1, m = S.mul(n, side);
+    g.position.set(...c); g.rotation.y = Math.atan2(m[0], m[2]); scene.add(g);
+    return [{ g, c, n: m }];
+  });
+}
+const shelfUp = q => !s.portals.some(p => p && S.dot(p.n, q.n) > .99 && Math.abs(S.dot(S.sub(q.c, p.c), p.n) - .31) < .1 && S.inRect(p, q.c, .35));
+function stock() { shelve(); for (const m of models) scene.remove(m.a.g, m.b.g); models = (s.renderBodies || s.bodies).map(b => { const m = b.it?.who ? (crowd || folks()).model() : { a: makeModel(b), b: makeModel(b) }; m.b.g.visible = false; scene.add(m.a.g, m.b.g); return m; }); for (const f of tubes) scene.remove(f.m.g); tubes = s.actors.filter(a => a.kind === 'flop').map(a => { const m = flopModel(); m.g.position.set(...a.at); scene.add(m.g); return { a, m }; }); }
 const talkT = {}; // who is talking, and for how long
 
 // shots in flight: a fat blob of paint, with drops trailing behind it
@@ -476,6 +489,7 @@ function pose() {
     }
     if (act) { m.a.live(act, b); if (m.b.g.visible) m.b.live(act, b); } if (m.a.self) { m.a.self(s, b); if (m.b.g.visible) m.b.self(s, b); }
   });
+  for (const q of shelves) q.g.visible = shelfUp(q) && Math.abs(q.c[0] - e[0]) + Math.abs(q.c[2] - e[2]) < 62;
   airy += ((s.p.ground ? 0 : 1) - airy) * .16; const deep = you.live({ walk: s.p.walk, go: s.p.ground ? Math.min(1, Math.hypot(s.p.v[0], s.p.v[2]) / T.walk) : 0, air: airy, pitch: s.p.pitch, t: time.value, h: s.p.h, kick: Math.min(1, feel.back / 1.5) }), Y = [0, Math.sin(s.p.yaw / 2), 0, Math.cos(s.p.yaw / 2)]; let mq = S.qMul(s.p.tilt, Y);
   if (s.p.flip) { const f = s.p.flip, k = Math.min(1, f.t / f.T), a = Math.PI * (k * k * (3 - 2 * k)), n = Math.sin(a); mq = S.qMul(mq, [f.ax[0] * n, f.ax[1] * n, f.ax[2] * n, Math.cos(a)]); } // heels over head
   man.quaternion.set(...mq); man.position.set(...S.add(e, S.qRot(mq, [0, -deep, 0])));
@@ -531,7 +545,7 @@ const bubbles = [], bv = new THREE.Vector4();
 function moveBubbles(dt) {
   for (const k in talkT) talkT[k] -= dt;
   const spots = []; for (let i = bubbles.length - 1; i >= 0; i--) {
-    const b = bubbles[i], tube = b.who === 'flop' && tubes[0], body = tube ? { c: S.add(tube.a.at, [0, 1.9, 0]) } : b.who === 'big' ? { c: S.add(s.p.e, S.mul(S.forward(s), 4)) } : b.body || s.bodies.find(o => o.name === b.who); if (s.time > b.until || !body) { b.el.remove(); bubbles.splice(i, 1); continue; }
+    const b = bubbles[i], tube = b.who === 'flop' && tubes[0], body = tube ? { c: S.add(tube.a.at, [0, 1.9, 0]) } : b.who === 'big' ? { c: S.add(s.p.e, S.mul(S.forward(s), 4)) } : b.body || s.bodies.find(o => o.name === b.who); if (body && b.near === undefined) b.near = Math.max(12, S.len(S.sub(body.c, s.p.e))); if (s.time > b.until || !body || (s.out && S.len(S.sub(body.c, s.p.e)) > b.near + 10)) { b.el.remove(); bubbles.splice(i, 1); continue; } // (you can't hear him from the next island)
     bv.set(body.c[0], body.c[1] + ({ block: .5, fake: .6, goat: 1.05, cat: .6, flop: .95, tiny: 1.1, gus: .72, kevin: .62, duck: .3, righty: .7 }[b.who] || (tallTalkers.has(b.who) ? 1.02 : 0)), body.c[2], 1).applyMatrix4(cams[0].matrixWorldInverse).applyMatrix4(cams[0].projectionMatrix);
     let x = bv.x / Math.abs(bv.w || 1), y = bv.y / Math.abs(bv.w || 1); if (bv.w < 0) { x = -Math.sign(x || 1); y = .1; }
     const w = b.el.offsetWidth / 2 + 8, h = b.el.offsetHeight; const X = Math.max(w, Math.min(vw - w, (x * .5 + .5) * vw)); let Y = Math.max(h + (!s.out ? 62 : toastT > 0 ? 144 : 74) + i * 8, Math.min(vh - 210, (.5 - y * .5) * vh)); if (s.out) { for (const id of ['tally', 'callBtn']) { const r = $(id).getBoundingClientRect(); if (r.width && X - w + 8 < r.right && X + w - 8 > r.left && Y - h < r.bottom && Y > r.top) Y = r.bottom + h + 6; } for (const [a, b2, c, d] of spots) if (Math.abs(a - X) < c + w - 8 && Y > b2 - d - 4 && Y - h < b2 + 4) Y = b2 + h + 6; spots.push([X, Y, w, h]); } b.el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; // (nobody talks over anybody, or over the numbers)

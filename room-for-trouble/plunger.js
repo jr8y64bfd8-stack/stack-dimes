@@ -19,6 +19,8 @@ export function latch(s, d = forward(s)) {
     }
   }
   if (!normal || distance < 1) return false;
+  // The lost ones are heavy on purpose. From far off the line won't take them, or nobody would have to go and get them.
+  if (body?.it?.lost && distance > 20) return false;
   const at = add(eye,mul(d,distance));
   if (!body && hole(s,at)) return false;
   s.rope = { at, normal, body, offset:body && sub(at,body.c), length:distance, reel:false,

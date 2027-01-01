@@ -5,11 +5,12 @@ import { makeBody, wake } from './bodies.js';
 
 // Contact point and inward normal. Keep the route to the train clear.
 const east = [1,0,0], west = [-1,0,0], up = [0,1,0], south = [0,0,1], north = [0,0,-1];
+// No parcels in a stop with a real block in it. They look too much alike.
 const sites = [
   [[4, 1.99, 2.31, west, 'clock']], // Mind the gap
   [[-12.72, 3.34, -2.5, south, 'radio']], // Look up
   [[-6.67, 2, -4, south, 'pot']], // Fall fast
-  [[-12.64, 3.12, -4.7, south, 'case'], [-2.72, 0, 4.2, up, 'parcel']], // Heavy lifting
+  [[-12.64, 3.12, -4.7, south, 'case'], [-2.72, 0, 4.2, up, 'radio']], // Heavy lifting
   [[16, 2.4, 1.59, west, 'parcel'], [-16, 2.4, 1.59, east, 'parcel']], // Boing
   [[-11.65, 2.92, -6, south, 'pot'], [-0.78, 0, 1.2, up, 'pot']], // Gertie
   [[8.15, 2.92, -6, south, 'radio']], // Duchess
@@ -22,15 +23,15 @@ const sites = [
   [[-1.51, 2, 3, north, 'case'], [-2.07, 1, -2.33, up, 'case']], // Flop Airlines
   [[-4.81, 4.48, -2, south, 'case']], // Frequent flyer
   [[-2.6, 1, -2, south, 'pot']], // Step stool
-  [[-4.6, 14.06, 2, south, 'parcel'], [-2.1, 12, 2.91, up, 'parcel']], // Special delivery
+  [[-4.6, 14.06, 2, south, 'clock'], [-2.1, 12, 2.91, up, 'pot']], // Special delivery
   [[0.12, 1.92, 6, north, 'clock'], [-3.93, 1.77, 6, north, 'clock']], // Knock knock
-  [[5, 1, 1.52, west, 'parcel'], [-2.95, 0, 0.78, up, 'pot']], // Catapult
+  [[5, 1, 1.52, west, 'case'], [-2.95, 0, 0.78, up, 'pot']], // Catapult
   [[-6, 2.28, -0.7, east, 'radio']], // Good kitty
   [[-3.39, 2.27, -2.2, south, 'case']], // Definitely a Block
   [[-2.54, 2.38, -5, south, 'clock']], // Keep an eye on him
   [[-1.83, 1.86, 6, north, 'pot'], [-3.65, 0, 0.68, up, 'pot']], // Batter up
-  [[-5, 1, 1.82, east, 'parcel'], [2.95, 0, 1.08, up, 'parcel']], // Return to sender
-  [[-4.91, 2.55, -5, south, 'case'], [12, 2.82, 5.4, west, 'parcel'], [3, 0, -3, up, 'case']], // Moving day
+  [[-5, 1, 1.82, east, 'case'], [2.95, 0, 1.08, up, 'pot']], // Return to sender
+  [[-4.91, 2.55, -5, south, 'case'], [12, 2.82, 5.4, west, 'radio'], [3, 0, -3, up, 'case']], // Moving day
 ];
 
 export function fixtures(index) {

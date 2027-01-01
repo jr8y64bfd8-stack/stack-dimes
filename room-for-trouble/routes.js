@@ -70,7 +70,9 @@ walk(runway,ramp('Greenhouse',"Tiny's Place"));
 walk(ramp('Greenhouse','Car Wash'),[-29,11,-128],[-19,11,-128],ramp('Greenhouse','Big Block view'));
 walk('Big Block view',[-26.5,35,-172],ramp('Big Block view','Greenhouse'));
 walk(ramp('Car Wash','Greenhouse'),[-66,4,-118],[-66.5,4,-107],[-67,4,-105],ramp('Car Wash','Well'),wash,[-75,4,-102],[-85,4,-102],'Car Wash');
-walk(ramp('Well','Car Wash'),[-70,-3,-42],[-73,-3,-31],'Well',ramp('Well','Home'));
+const wellTurn=[-73,-3,-31];
+walk(ramp('Well','Car Wash'),[-70,-3,-42],wellTurn,'Well');
+walk(wellTurn,ramp('Well','Home'));
 
 // Work back from the selected stop once. Each frame just picks the nearest
 // walking segment, so a fall, a door or a change of plans needs no reset.

@@ -15,6 +15,7 @@ function follow(name,from) {
   const g=new Player('out').wait(.4), final=name==='Needle'?[-12,7,-30]:routes[name];
   if(from) g.travel(from).wait(.4);
   assert(final,name);
+  const way={}; // the game keeps one of these too
   let target,still=0,prev, boarded=[];
   for(let i=0;i<740;i++) {
     if(g.s.crossing || !g.p.ground) {
@@ -26,7 +27,7 @@ function follow(name,from) {
       assert(!g.s.falls && !g.s.trips);
       return boarded.map(d=>d.kind).join(', ');
     }
-    const leg=guidance(name,g.at);
+    const leg=guidance(name,g.at,way);
     assert(leg.metres>=4,'arrow disappeared early at '+f1(g.at));
     target=leg.target;
     if(name==='Needle' && target===routes.Needle) assert.fail('missed the foot of the tower');

@@ -42,6 +42,14 @@ export function platforms(no) {
     for(const side of [-1,1]) {
       const X=x+side*d.dz*1.45, Z=z-side*d.dx*1.45;
       no(X-.14,y,Z-.14,X+.14,y+height(d),Z+.14,null);
+      if(d.kind!=='Double spring') continue;
+      const P=x+side*d.dz*1.81, Q=z-side*d.dx*1.81; // a coil as wide as a barrel
+      no(P-.42,y,Q-.42,P+.42,y+2.08,Q+.42,null);
+    }
+    // The frame and the weight of the throwing arm.
+    if(d.kind==='Catapult') {
+      const X=x-2.35*d.dz+.5*d.dx, Z=z+2.35*d.dx+.5*d.dz;
+      no(X-.45,y,Z-.45,X+.45,y+1.9,Z+.45,null);
     }
   }
 }

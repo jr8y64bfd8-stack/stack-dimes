@@ -24,7 +24,11 @@ export const FAINT = 10, SCARE = 3.5;
 export function scare(s, p) { // a portal just opened at p
   for (const a of s.actors) if (a.kind === 'goat' && a.mode !== 'out' && len(sub(a.b.c, p.c)) < SCARE && clear(s, add(p.c, mul(p.n, .3)), a.b.c)) {
     a.mode = 'out'; a.t = LV.faint || FAINT; const b = a.b; b.upright = false; b.nograb = false; b.want = [0, 0, 0]; wake(b); const side = qRot(b.q, [Math.random() < .5 ? 1 : -1, 0, 0]);
-    b.v = add(mul(b.v, .3), [0, 2.6, 0]); b.w = add([0, 0, 0], mul(qRot(b.q, [0, 0, 1]), (dot(side, [1, 0, 0]) >= 0 ? 1 : -1) * 3.4)); s.events.push({ k: 'faint' }); say(s, 'goat', 'faint', a.b);
+    b.v = add(mul(b.v, .3), [0, 2.6, 0]); b.w = add([0, 0, 0], mul(qRot(b.q, [0, 0, 1]), (dot(side, [1, 0, 0]) >= 0 ? 1 : -1) * 3.4)); 
+    // She goes down toward the nearest scale. If that keeps missing, she starts to aim.
+    a.faints = (a.faints || 0) + 1; const near = LV.wide ? null : LV.pads.map(q => [(q.min[0] + q.max[0]) / 2 - b.c[0], 0, (q.min[2] + q.max[2]) / 2 - b.c[2]]).filter((to, i) => !s.pads[i].on).sort((u, v) => len(u) - len(v))[0];
+    if (near && len(near) < (a.faints > 2 ? 3.4 : 1.7)) { b.v[0] = near[0] * 2.1; b.v[2] = near[2] * 2.1; }
+    s.events.push({ k: 'faint' }); say(s, 'goat', 'faint', a.b);
   }
 }
 // a fence (levels.js) right in front of her: goats jump. So she's never stuck on the wrong side of one, and neither are you

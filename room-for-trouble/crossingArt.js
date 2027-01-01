@@ -34,11 +34,35 @@ function pier(to,d) {
         bar(k,[x,high,-.24],[x,high,.24],.24,ink);
         bar(k,[x,high,-.28],[x,high,-.24],.15,cream);
       } else if(d.kind==='Double spring') {
-        const coil=Array.from({length:17},(_,j)=>[x+.22*Math.cos(j*1.4),.58+.055*j,.22*Math.sin(j*1.4)]);
-        k.pipe(coil,.051,cream,'shell',20,4);
+        const coil=Array.from({length:21},(_,j)=>[x+side*.36+.42*Math.cos(j*1.3),.5+.072*j,.42*Math.sin(j*1.3)]);
+        k.pipe(coil,.085,cream,'shell',30,5);
+        block(k,x+side*.36,2.02,0,1.04,.12,1.04,c);
       } else if(d.kind==='Air lift') {
         for(let j=0;j<3;j++) block(k,x,.76+j*.41,0,.3,.14,.31,cream);
       }
+    }
+    // Every kind has its own outline, so you know what it does from across the platform.
+    if(d.kind==='Catapult') {
+      const x=-2.35, tip=d.from==="Tiny's Place" ? 4.4 : 5.9; // (there's a roof over that one)
+      for(const z of [-.95,.95]) bar(k,[x,0,z],[x,2.9,0],.13,ink);
+      bar(k,[x-.35,2.8,0],[x+.35,2.8,0],.17,cream);
+      bar(k,[x,1.5,1.55],[x,tip,-3],.15,c);
+      block(k,x,1.25,1.8,.95,.95,.95,ink);
+      block(k,x,1.25,1.8,1,.2,1,amber);
+      block(k,x,tip+.05,-3.05,1.15,.2,1.15,amber);
+      for(const [w,z,ry] of [[0,-.52,0],[0,.52,0],[-.52,0,Math.PI/2],[.52,0,Math.PI/2]]) block(k,x+w,tip+.3,-3.05+z,1.15,.5,.12,amber,ry);
+    } else if(d.kind==='Rope swing') {
+      // A tire on a rope, just over your head.
+      bar(k,[0,high,0],[0,high+.1,1.9],.08,c);
+      bar(k,[0,high+.1,1.9],[0,3.4,1.9],.05,cream);
+      k.ring(0,2.85,1.9,.52,.17,ink,'shell',{seg:16});
+    } else if(d.kind==='Zip line') {
+      block(k,0,high-.32,.95,.3,.34,.62,amber);
+      bar(k,[0,high-.4,.95],[0,2.65,.95],.05,ink);
+      bar(k,[-.55,2.6,.95],[.55,2.6,.95],.075,amber);
+    } else if(d.kind==='Air lift') {
+      for(const [i,y] of [2.7,3.7,4.7].entries()) k.ring(0,y,0,1.5+.14*i,.07,c,'shell',{rx:Math.PI/2,seg:20});
+      for(let i=0;i<4;i++) block(k,0,.05,0,2.3,.05,.34,cream,i*Math.PI/4);
     }
     // Flag to the side. A vertical launch must clear the sign.
     const h=Math.min(high,2.3);
