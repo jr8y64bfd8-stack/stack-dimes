@@ -61,6 +61,11 @@ const canvas = $('game');
 let R;
 let gl, SPENT; try { R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' }); drawPacks(R); quickShadows(); gl = R.getContext(); SPENT = [gl.DEPTH, gl.STENCIL]; }
 catch (e) { $('err').hidden = false; $('err').textContent = "This browser couldn't start 3D. Close other tabs and reload."; $('play').textContent = 'No 3D here'; throw e; }
+// A phone short on memory can take the 3D away while the game is still loading. Then it loads again, twice at most
+let awake = false; canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault(); if (awake) return; let tries = 9; try { tries = +(sessionStorage.tries || 0); sessionStorage.tries = tries + 1; } catch {} // (no storage, no counting, so no second try either)
+  if (tries < 2) return setTimeout(() => location.reload(), 300); $('play').textContent = "Didn't load"; $('err').hidden = false; $('err').textContent = 'Your phone ran out of room for the 3D. Close some other apps, then open this again.';
+});
 R.autoClear = false; R.info.autoReset = false; R.setClearColor(0x24494a);
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene(), mats = [];
@@ -1188,6 +1193,7 @@ function loop(now) {
   draw(); busy += performance.now() - t0;
 }
 teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; sumUp(); roamSigns(); addEventListener('resize', resize); fittings(0); rehearse(); dressed?.mirror?.prime(draw); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
+awake = true; try { sessionStorage.removeItem('tries'); } catch {}
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 refreshTitle();

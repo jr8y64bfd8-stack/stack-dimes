@@ -1,7 +1,7 @@
 # Room for Trouble · build brief: make the world hit back
 
 Repo: `jr8y64bfd8-stack/stack-dimes`. Folder: `room-for-trouble/`.
-Start from this branch, `claude/room-for-trouble-toys-audit`. It is `c9f0857` plus two documents and pictures. Work on a new branch, `codex/room-for-trouble-machines`.
+**Update, 2026-12-31 evening:** phases 1 and 2 are done and on `room-for-trouble`. Start from there, with phase 3. Work on a new branch, `codex/room-for-trouble-machines`.
 Read first: `AGENTS.md`, `AUDIT.md`, the log in `HANDOFF.md`, and [the audit](2026-12-31-claude-room-for-trouble-toys.md). It has the numbers, lines and pictures behind everything here.
 
 ## Rules
@@ -16,7 +16,7 @@ Read first: `AGENTS.md`, `AUDIT.md`, the log in `HANDOFF.md`, and [the audit](20
 - Never loosen a test to make it pass. Say "simulated" for every number that didn't come from a phone.
 - Finish and commit one phase before you start the next. Stop after any phase if you run low, and write where you are in `HANDOFF.md`.
 
-## Phase 1. Fix what throws players off the world
+## Phase 1. Fix what throws players off the world (done)
 
 For each one, write the failing test first, then fix it.
 
@@ -33,7 +33,7 @@ For each one, write the failing test first, then fix it.
 7. **The eight unprotected rules** listed under Tests in the audit. Add checks that fail when each is broken.
 8. **Luggage and clocks on bare walls.** Hang each on a hook, shelf or trolley that is part of the wall.
 
-## Phase 2. Draw less
+## Phase 2. Draw less (done, except the numbers from a real phone)
 
 1. `game.js:413-435`: before drawing through a door, skip loose meshes and sky pieces that can't be seen through its opening. Same test as `cull.js` uses.
 2. `game.js:396`: skip a door inside a door under 40 pixels.
@@ -46,7 +46,7 @@ Write a one-page phone test for the owner: ten minutes, two doors open, where to
 
 This is the heart of the round. Take the time it needs.
 
-1. **Catapults and springs launch whatever is on the pad.** Characters, goats, luggage, cones, lost blocks, two or three at once. Real speed from the body's weight: a cone overshoots, the giant barely clears the edge. When the player steps on, everybody else on the pad goes too. A thing that arrives on a pad sets it off after half a second. Nothing may block the player's own flight.
+1. **Catapults and springs launch whatever is on the pad.** Characters, goats, luggage, cones, lost blocks, two or three at once. Real speed from the body's weight: a cone overshoots, the giant barely clears the edge. When the player steps on, everybody else on the pad goes too (that part works since phase 1: `clearPad` in `crossings.js` throws them over first). A thing that arrives on a pad sets it off after half a second. Nothing may block the player's own flight.
 2. **Heavier load, farther player.** Weight on the back end before you step on adds up to 60% more. The view has to stay readable and he has to land somewhere or come back from the sky.
 3. **Goats use them.** Every 40 to 90 seconds, if you're within 80 m and nothing else is going on, a goat walks onto a pad.
 4. **Zip lines, lifts and swings carry loose things too.** Put a suitcase on the pad and it goes. A character holds on and waves.
@@ -63,8 +63,8 @@ Then play it yourself for ten minutes and write down the three funniest things t
 ## Phase 4. Make a ride feel like a ride
 
 1. Wind that rises with speed, a cable that hums, a rope that creaks, and near silence at the top of a catapult. All made by code. Respect the sound switches.
-2. Give each gate its own outline: a throwing arm on the catapult, visible springs, a rope and seat on the swing, a cable you can see running away on the zip line. It should be recognizable as a black shape from 30 m.
-3. Make at least one ramp visible from every arrival, including the start. Move the Car Wash swing out from behind the brush and the Well catapult out from behind the billboard.
+2. Done with phase 1: each gate has its own outline (`crossingArt.js`).
+3. Make at least one ramp visible from every arrival, including the start. The Car Wash brushes and the Well sign are already out of the way.
 4. The swing: pushing forward and back pumps it. Different speeds land in different places on the far bank.
 5. Something to land in at each of the 28 arrivals: cones in a triangle, mattresses, a stack of pots, a table that's set. It resets when you leave.
 6. Three chalk door outlines that you only see from the top of a catapult. Hitting one in flight with the other door open takes you somewhere without a ramp.

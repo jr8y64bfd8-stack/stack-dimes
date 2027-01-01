@@ -17,7 +17,11 @@ Every crossing goes both ways.
 | Blue air lift | Lower Deck ↔ Track 2 • Greenhouse ↔ Home above the arches • Greenhouse ↔ Big Block view |
 | Suspension bridge | Gum Garden ↔ Court |
 
-**Jump** lets you bail out of a swing, zip line or air lift. On the way from Lower Deck to Deep End, jump at the bottom of the swing to fly over the pool. Jumping too early can drop you into space. Staying on gets you to the near bank. On a spring, give the first little bounce a moment. The second one gets you across.
+Running and jumping at a ramp works too: the ride catches you in the air. Anybody standing on the pad gets thrown across first, then it's your turn.
+
+**Jump** lets you bail out of a swing, zip line or air lift once you're past the edge. On the way from Lower Deck to Deep End, jump at the bottom of the swing to fly over the pool. Jumping before the bottom can drop you into space. Staying on gets you to the near bank. Catapults and springs ignore Jump until you land.
+
+What you carry stays in your hands on every ride and on the way down when you fall. Let go and it drops.
 
 Run `node test/crossings.test.mjs` for the round trip, each direction, luggage, early release and arrival checks. Run `node test/directions.test.mjs` to follow the arrow out from the train and back from the Express platforms.
 

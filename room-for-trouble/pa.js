@@ -1,4 +1,4 @@
-// Room for Trouble: Doris from Announcements. That is a man's voice and nobody makes a fuss about it. She has worked here for a very long time, and nothing down here is ever wrong.
+// Room for Trouble: Doris from Announcements. That is a man's voice and nobody makes a fuss about it. He has worked here for a very long time, and nothing down here is ever wrong.
 //
 // No page and no drawing. hear() gets everything that happens, tick() gets the time, and now is what she's saying.
 // A line has two halves with a | between them. She stops there, and that's where the joke is. Add, cut or rewrite freely.

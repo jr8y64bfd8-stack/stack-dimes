@@ -68,6 +68,7 @@ The rules need only Node:
 | `node test/saves.test.mjs` | Damaged, half missing, old and blocked saves | 1 s |
 | `node test/stars.test.mjs` | Every room's three stars: they can be had with time to spare, they add up over several runs and two tabs, the card says the right thing | 7 s |
 | `node test/under.test.mjs` | What you hear in the rooms: water at once, a rat and a train before long, never too much at a time. Music outside and nowhere else | 5 s |
+| `node test/loose.test.mjs` | Loose things you can't see through a door aren't drawn, and nothing you can see goes missing | 3 s |
 | `node test/float.test.mjs` | Floating jumps outside, and the ray gun: which way it kicks, how often, and that nothing else changed | 2 s |
 | `node test/blocks.test.mjs` | Rooms 16 to 25: what has to work and what must not. Throws at every angle, standing, running and jumping | 20 s |
 | `node test/perf.test.mjs` | How much memory the rules throw away, and that the same luck gives the same run | 4 s |
@@ -117,7 +118,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `bodies.js`, `actors.js` | Tumbling blocks. Gertie the goat, Duchess the cat, Flop the tube man, Tiny the bouncer and one more |
 | `levels.js`, `world.js` | Every room. Everything outside and its rules |
 | `stars.js` | The goals for every room and what they add up to |
-| `coach.js`, `pa.js` | The tutorial in rooms 1 to 5. Doris on the loudspeaker: when she says something, and all her lines |
+| `coach.js`, `pa.js` | The tutorial in rooms 1 to 5. Doris on the loudspeaker: when he says something, and all his lines |
 | `guide.js` | The tips outside, and the way home |
 | `saves.js` | Settings and progress: reading, mending, the second copy |
 | `lines.js` | What everybody says |
@@ -128,7 +129,7 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `cull.js` | Leaves out what you can't see. A door is another look at the whole place, so that's most of the speed. Everything made of the same stuff is one shape (a pack), and only the stretches of it you can see get drawn, in one go |
 | `station.js`, `paint.js` | The look: walls, lamps, the wet floor and the train, and the tiles, signs and graffiti (painted when the game starts) |
 | `halls.js` | What makes a stop big: columns, girders, galleries, lamps on long rods, tunnels, trains, escalators, shut shops, shelves |
-| `speech.js`, `recordings.js` | Doris out loud: which lines are recorded and when each half starts. She waits for the ding-dong. The loudspeaker and the echo are in the recordings. Everybody else mumbles (`talk` in `sound.js`) |
+| `speech.js`, `recordings.js` | Doris out loud: which lines are recorded and when each half starts. He waits for the ding-dong. The loudspeaker and the echo are in the recordings. Everybody else mumbles (`talk` in `sound.js`) |
 | `freight.js`, `fares.js`, `sputter.js` | The returns desk outside. The little ticket in the corner. The gun that sneezes |
 | `clutter.js` | What stands around in the big stops: skeletons, beds, hay, machines, boilers, elevators, vats |
 | `stops.js`, `art.js`, `dress.js` | What's in each stop, the signs only that stop has, and the things every stop has: lamps, pipes, posters, dirt. `dress.js` finds free wall for them |
@@ -183,8 +184,8 @@ What fits here: bad timing, people who take one thing way too seriously, signs t
 
 ## Known gaps, no need to report
 
-- three.js loads from a web address. It has to ship inside the app, and the game doesn't work offline yet.
-- No Help, Privacy or Licenses pages, no app icon, no iPhone package.
+- The iPhone package is in `room-for-trouble-app/` since 2026-12-31: three.js, help, privacy, licenses and the icon ship inside and it plays offline. `game.js` asks `window.TroubleApp` for the few things only the app does (vibration, free roam after 15 stops). In a browser that object isn't there and nothing changes.
+- The App Store text, pictures, answers and owner steps are in `docs/room-for-trouble-store.md`. Nothing has been signed or sent in.
 - Lines in the code are very long. Say so only if you have a split that's worth the risk.
 
 ## The report

@@ -69,7 +69,7 @@ jobs:
           step="opening the app"
           (xcrun simctl launch --console-pty "$ID" com.roomfortrouble.app > "$log" 2>&1 &)
           sleep 3; snap 0-loading
-          until_says "DEMO ready" 420; sleep 2; snap 1-title
+          until_says "DEMO ready true" 420; sleep 2; snap 1-title
           until_says "DEMO started" 120; sleep 3; snap 2-stop
           until_says "DEMO playing" 120; snap 3-door
           until_says "DEMO menu" 60; snap 4-menu
@@ -86,7 +86,9 @@ jobs:
           check "DEMO stops 25" "some stops are missing"
           check "DEMO outside true" "free roam didn't open"
           check "DEMO copies [1-9]" "the second copy of the saves is missing"
-          if grep -iE "JS Eval error|SyntaxError|ReferenceError|TypeError|did not start" "$log"; then echo "::error::the game logged an error"; exit 1; fi
+          # The simulator sometimes takes the 3D away while the game loads. The game has to come back by itself, so only what comes after counts
+          awk '/DEMO 3D dropped/{t=""} {t=t $0 "\n"} END{printf "%s",t}' "$log" > shots/after.txt; grep -q "3D dropped" "$log" && echo "::warning::The 3D dropped while it loaded and the game loaded again"
+          if grep -iE "JS Eval error|SyntaxError|ReferenceError|TypeError|did not start" shots/after.txt; then echo "::error::the game logged an error"; exit 1; fi
           python3 - <<'PY'
           from PIL import Image
           seen=[]

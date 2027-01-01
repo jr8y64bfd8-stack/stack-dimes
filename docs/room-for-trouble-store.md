@@ -64,7 +64,7 @@ Works on walls, floors and ceilings. Speed comes along with you, so if you fall 
 
 Finish 15 stops and the exit opens up. Outside there's a pile of islands floating in space with catapults, zip lines, rope swings and a train you can ride on the roof of. There are 16 lost blocks to bring home, balloons to pop and a lot to throw.
 
-Doris from Announcements talks over all of it. She isn't much help.
+Doris from Announcements talks over all of it. He isn't much help.
 
 Stars for being quick and not wasting paint. A daily ticket with three stops on it.
 
@@ -118,6 +118,11 @@ The announcer's recorded lines and the other voices are computer made. No ads, n
 ## Version numbers
 - The App Store version is `MARKETING_VERSION` in `room-for-trouble-app/ios/App/App.xcodeproj/project.pbxproj` (1.0.0 now, both Debug and Release).
 - The build number is the workflow's run number, so every TestFlight upload is higher than the last.
+
+## Checked against Apple's review rules on 2026-12-31
+- Fine: newest Xcode on GitHub's Macs, scene lifecycle, privacy manifest inside the app target, no permissions asked for, no capabilities, nothing loaded from a website, help and privacy inside the app, real game screens in the pictures, no purchase, no account, no loot boxes, no other game or platform named.
+- Would stop it today: the support and privacy links aren't live yet (owner step 5).
+- Judgment call by the reviewer: originality (guideline 4.1). The place, people, sounds, text, tools and every room are this game's own. Don't describe it by naming another game anywhere.
 
 ## Not checked yet (needs the account or a real phone)
 - The signed TestFlight upload has never run for this app.
