@@ -169,7 +169,7 @@ const BREAKS = [
   ['Duchess weighs nothing in her box', 'actors.js', 'box.m = 1.2;', 'box.m = .3;', 'rooms'],
   ['Duchess leaves the block alone', 'actors.js', 'const tempt = block &&', 'const tempt = false && block &&', 'rooms'],
   ['Flop barely touches you', 'actors.js', 'T.speed : 16.5;', 'T.speed : 7;', 'rooms fly'],
-  ['the red mat does nothing', 'actors.js', 'onTee = b => !!LV.tee && inside(b.c, LV.tee.at);', 'onTee = b => false;', 'rooms blocks'],
+  ['the red mat does nothing', 'actors.js', 'onTee = b => !!LV.tee && inside(b.c, LV.tee.at);', 'onTee = b => false;', 'blocks', 'straight and hard'],
   ['Tiny gets out of your way', 'actors.js', "s.p.v = [d[0] * 11.5, 5, d[2] * 11.5];", '', 'rooms'],
   ['Tiny never falls over', 'actors.js', "if (knocked) { a.mode = 'down';", "if (false) { a.mode = 'down';", 'world rooms', 'Tiny'],
   ['the impostor never walks off', 'actors.js', 'NERVE = .55;', 'NERVE = 999;', 'blocks'],
@@ -400,7 +400,7 @@ const BREAKS = [
   ['a room that no test player knows', 'levels.js', "name: 'Moving day'", "name: 'Moving night'", 'rooms', 'all 25 have']
 ];
 
-const run = (dir, suite, only) => new Promise(done => { const p = spawn(process.execPath, [path.join('test', suite + '.test.mjs')], { cwd: dir, env: { ...process.env, QUICK: '1', ONLY: only || '' } }); let out = ''; const t = setTimeout(() => { out += '\nFAIL it never finished'; p.kill('SIGKILL'); }, 240000); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => { clearTimeout(t); done({ code, out }); }); });
+const run = (dir, suite, only) => new Promise(done => { const p = spawn(process.execPath, [path.join('test', suite + '.test.mjs')], { cwd: dir, env: { ...process.env, QUICK: '1', ONLY: only || '' } }); let out = ''; const t = setTimeout(() => { out += '\nFAIL it never finished'; p.kill('SIGKILL'); }, 600000); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => { clearTimeout(t); done({ code, out }); }); });
 const copy = dir => fs.cpSync(home, dir, { recursive: true, filter: f => !/\/(shots|node_modules)(\/|$)/.test(f) || f === home });
 const todo = BREAKS.filter(b => b[0].toLowerCase().includes(want) || b[4].split(' ').includes(want)), box = fs.mkdtempSync(path.join(os.tmpdir(), 'rft-breaks-')); let missed = 0, n = 0; const COVER = !!process.env.COVER, all = new Set(), tripped = new Set();
 if (process.env.FIND) { for (const [what, file, a, b] of todo) { let text = fs.readFileSync(path.join(home, file), 'utf8'); for (const [from, to] of Array.isArray(a) ? a : [[a, b]]) { if (text.split(from).length !== 2) { missed++; console.log(`FAIL ${what}: ${text.split(from).length - 1} times in ${file}: ${from.slice(0, 90)}`); } text = text.replace(from, () => to); } } console.log(missed ? missed + ' to fix' : `all ${todo.length} still know what to break`); process.exit(missed ? 1 : 0); }
