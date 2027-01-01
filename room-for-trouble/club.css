@@ -1,6 +1,6 @@
 #clubBtn{display:block;border-radius:7px;background:var(--a);color:#112238;min-height:45px;padding:5px 14px 2px;font-size:18px;margin:0 0 10px}
 #clubBtn::after{content:'';display:inline-block;width:7px;height:7px;margin:0 1px 2px 7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
-#veil:has(#club:not([hidden])){background:linear-gradient(135deg,#0b4143,#111b33 65%,#3d1c44);padding:12px max(15px,env(safe-area-inset-right)) 16px max(15px,env(safe-area-inset-left))}
+#veil:has(#club:not([hidden])){background:linear-gradient(135deg,#0b4143,#111b33 65%,#3d1c44);padding:12px max(15px,var(--sr)) 16px max(15px,var(--sl))}
 #club{margin:auto;width:min(100%,910px);font-family:var(--label)}
 #club header,#club h2,.assignment{display:flex;align-items:center;justify-content:space-between;gap:9px}
 #club header{margin-bottom:12px}

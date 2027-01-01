@@ -633,10 +633,17 @@ function reactOut(e) {
 }
 const WHY = { paper: 'Paper will not hold a door', bang: 'Not on the machine', flat: 'No room for a door there', glass: 'Paint runs right off glass', jelly: 'Gum is too soft for a door', door: 'Not on a door', soft: 'Doors only go on bare walls, floors and ceilings', hall: 'Not in the way out' }; let whys = {};
 const earshot = e => S.len(S.sub(e.at, s.p.e)) < 24, HEARD = new Set(['thud', 'boing', 'bodywarp', 'poof', 'freeze']);
+// The iPhone app (../room-for-trouble-app) sets this before the game starts. On the web it's empty and everything is open.
+const APP = window.TroubleApp || {};
+const BUZZ = { win: 'good', butt: 'heavy', splat: 'heavy', bang: 'heavy', smash: 'heavy', launched: 'heavy', flung: 'medium', boing: 'medium', slapped: 'heavy', warp: 'light', grab: 'light', throw: 'light', faint: 'medium', ouch: 'bad' };
+const buzz = e => { if (!APP.haptic || (e.b && e.b !== s.held && e.k !== 'flung' && e.k !== 'faint' && e.k !== 'throw' && e.k !== 'grab') || (e.who && e.who !== 'you' && ['boing', 'launched', 'splat'].includes(e.k))) return; const k = e.k === 'land' ? (e.v > 9 ? 'medium' : '') : BUZZ[e.k]; if (k) APP.haptic(k); };
+// In the app, free roam opens once you've been through enough stops. Once it's open it stays open.
+const stopsDone = () => Object.keys(saved.best).length, shut = () => !!APP.roamAfter && stopsDone() < APP.roamAfter && !saved.world;
+function roamSigns() { for (const id of ['roamBtn', 'roamBtn2']) { const b = $(id); b.disabled = shut(); b.classList.toggle('shut', shut()); b.innerHTML = shut() ? `Free roam<small>${stopsDone()} of ${APP.roamAfter} stops</small>` : 'Free roam'; } }
 const ticket = inspector(document.getElementById("stub"));
 function react() {
   for (const e of s.events) {
-    if (!trial) { ticket.react(s, e, hands.calm); gunGag.hear(e, s.time); }
+    if (!trial) { ticket.react(s, e, hands.calm); gunGag.hear(e, s.time); buzz(e); }
     e.at ??= e.b?.c || s.bodies.find(o => o.name === e.who)?.c || s.p.e; doris.hear(e); (S.LV.wide ? isles : dressed)?.poke(e); if (e.b?.it?.who && HEARD.has(e.k) && !earshot(e)) continue; // (somebody falling over on the next island is none of your business)
     window.__roomTest?.log?.push([+s.time.toFixed(2), e.k, e.which ?? '', ...s.p.e.map(v => +v.toFixed(1))].join(' '));
     const v = Math.min(1, (e.v || 0) / 18), box = e.who === 'block' || e.who === 'fake';
@@ -819,7 +826,7 @@ const show = id => {
   if (id === 'daily' || id === 'start') refreshTitle();
   if (id === 'rooms') tiles();
   if (id === 'start' || id === 'menu') {
-    base = id; sumUp();
+    base = id; sumUp(); roamSigns();
     if (id==='start') $('play').textContent = Object.keys(saved.best).length ? 'Keep going' : 'Play';
   }
   if (id === 'settings') { snd.warm(); nameTrack(); }
@@ -915,7 +922,7 @@ const ready = new Set(); function rehearse() {
 }
 const goals = el => { const nm = NAMES[room], got = room === OUT ? null : starsAt(nm, saved); el.hidden = !got?.[0]; if (el.hidden) return; el.innerHTML = goalText(nm).map((t, i) => `<span>${star(got[i + 1])}${t}</span>`).join(''); };
 let named = false; function nameIt() { named = true; goals($('rGoal')); $('rName').textContent = S.LV.wide ? 'Free roam' : `${expressDay!==null?'Express · ':''}Stop ${room + 1}`; $('rWhat').textContent = S.LV.name; $('title').classList.toggle('low', !!S.LV.drop); $('title').classList.remove('go'); void $('title').offsetWidth; $('title').classList.add('go'); } // (low: where you fall in she's already talking)
-const restart = () => { if (room === OUT) { pin(s,null); s.rope = null; bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room,expressDay); go(); }, walkOut = e => { wake(); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
+const restart = () => { if (room === OUT) { pin(s,null); s.rope = null; bank(); s.p.e = [WORLD.start[0], WORLD.start[1] + T.eye, WORLD.start[2]]; s.p.v = [0, 0, 0]; s.p.yaw = WORLD.start[3]; s.p.pitch = 0; s.p.h = T.eye; s.p.tilt = [0, 0, 0, 1]; s.p.flip = s.p.safe = null; hands.start(s); } else load(room,expressDay); go(); }, walkOut = e => { wake(); if (shut()) return show('rooms'); const b = e.currentTarget; if (isles) { load(OUT); return go(); } b.textContent = 'Opening the door'; b.disabled = true; setTimeout(() => { load(OUT); draw(); go(); b.textContent = 'Free roam'; b.disabled = false; }, 40); }; // the first time takes a moment
 // the moment you finish it's stored, before the card comes up. Closing the game right then can't lose it
 let had = [], bestT = 0, run = [0, 0]; // the stars and the best time you had before, and this run: seconds and doors. (The clock keeps going while the train leaves)
 function bankWin() {
@@ -1105,7 +1112,7 @@ function showDoris() {
     });
   }
   if (!line.captions) { $('pa').classList.remove('on'); dorisAt = ''; return; }
-  if (layT && dorisAt) { layT = 0; const under = !$('coach').hidden ? $('coach') : hintNow ? $('hint') : null; $('pa').style.top = Math.max(vh > 500 ? 70 : 14, under ? under.getBoundingClientRect().bottom + 13 : 0) + 'px'; } // (under whatever else is up there)
+  if (layT && dorisAt) { layT = 0; const under = !$('coach').hidden ? $('coach') : hintNow ? $('hint') : null; $('pa').style.top = Math.max((vh > 500 ? 70 : 14) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st')) || 0), under ? under.getBoundingClientRect().bottom + 13 : 0) + 'px'; } // (under whatever else is up there)
   const rows = doris.captionRows, t = rows.join(' ').trimEnd(), el = $('pa');
   if (t === dorisAt) return;
   dorisAt = t;
@@ -1180,7 +1187,7 @@ function loop(now) {
   if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += idle > 2500 ? .048 : .016;
   draw(); busy += performance.now() - t0;
 }
-teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; sumUp(); addEventListener('resize', resize); fittings(0); rehearse(); dressed?.mirror?.prime(draw); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
+teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); $('play').dataset.label = Object.keys(saved.best).length ? 'Keep going' : 'Play'; sumUp(); roamSigns(); addEventListener('resize', resize); fittings(0); rehearse(); dressed?.mirror?.prime(draw); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
 refreshTitle();

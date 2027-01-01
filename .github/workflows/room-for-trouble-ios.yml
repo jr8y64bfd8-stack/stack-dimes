@@ -1,0 +1,183 @@
+# Room for Trouble, iPhone app.
+# After every change: checks the rules, builds the app on a GitHub Mac, lets it play by itself on a simulated iPhone,
+# then builds the release version Apple would get. No Apple account needed, nothing is sent.
+# To send a build to TestFlight: Actions > "Room for Trouble app" > Run workflow, tick "Send to TestFlight".
+# That needs the four Apple secrets (docs/room-for-trouble-store.md).
+name: Room for Trouble app
+on:
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Send to TestFlight (needs the Apple secrets)
+        type: boolean
+        default: false
+      mac:
+        description: Which GitHub Mac. Use macos-26-intel when the usual ones are all busy
+        default: macos-latest
+  push:
+    branches: [main, room-for-trouble]
+    paths: ['room-for-trouble/*.js', 'room-for-trouble/*.css', 'room-for-trouble/index.html', 'room-for-trouble-app/**', '.github/workflows/room-for-trouble-ios.yml']
+permissions:
+  contents: read
+concurrency:
+  # A newer change cancels an older test run, but never a TestFlight upload.
+  group: room-for-trouble-ios-${{ github.ref }}-${{ inputs.testflight && 'upload' || 'test' }}
+  cancel-in-progress: ${{ !inputs.testflight }}
+jobs:
+  test:
+    name: Build and play on a simulated iPhone
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: room-for-trouble-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: The quick rules
+        working-directory: room-for-trouble
+        run: for t in kit loose crossings directions toys saves; do node test/$t.test.mjs | tail -1; done
+      - name: Put the game in the app, with the demo that plays itself
+        run: npm ci && DEMO=1 npm run sync
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Play it on a simulated iPhone, sideways
+        run: |
+          step=start; trap 'echo "::error::Stopped while: $step"; tail -30 shots/console.txt 2>/dev/null' ERR
+          mkdir -p shots; log=shots/console.txt; : > "$log"
+          pip3 install --quiet --break-system-packages pillow || true
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          # The simulated iPhone starts upright, and a script can't turn it. This one build only knows sideways
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" -c "Add :UISupportedInterfaceOrientations array" -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationLandscapeRight" "$APP/Info.plist"
+          until_says(){ for _ in $(seq 1 "$2"); do grep -q "$1" "$log" && return 0; sleep 1; done; echo "::warning::The app never said: $1"; }
+          snap(){ xcrun simctl io "$ID" screenshot "shots/$1.png" >/dev/null; }
+          step="picking a simulated iPhone"
+          IFS='|' read -r ID NAME < <(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          p=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          x=([y for y in p if 'Pro Max' in y['name']] or p)[-1]
+          print(x['udid']+'|'+x['name'])")
+          step="starting the simulated iPhone"; xcrun simctl boot "$ID" 2>/dev/null || true; xcrun simctl bootstatus "$ID" -b >/dev/null
+          step="installing the app"; xcrun simctl install "$ID" "$APP"
+          step="opening the app"
+          (xcrun simctl launch --console-pty "$ID" com.roomfortrouble.app > "$log" 2>&1 &)
+          sleep 3; snap 0-loading
+          until_says "DEMO ready" 420; sleep 2; snap 1-title
+          until_says "DEMO started" 120; sleep 3; snap 2-stop
+          until_says "DEMO playing" 120; snap 3-door
+          until_says "DEMO menu" 60; snap 4-menu
+          until_says "DEMO outside" 300; sleep 1; snap 5-outside
+          until_says "DEMO done" 60
+          step="checking what the app said"
+          echo "::notice title=$NAME::$(grep -o 'DEMO .*' "$log" | tr -d '\r' | paste -sd '|' - | sed 's/|/ · /g')"
+          check(){ grep -qE "$1" "$log" || { tail -80 "$log"; echo "::error::$2"; exit 1; }; }
+          check "DEMO ready true native true haptics true copy true gl true" "the game or its plugins didn't load"
+          check "DEMO ready .* roam Free roam0 of 15 stops" "free roam isn't locked at the start"
+          check "DEMO started true" "the first stop didn't start"
+          check "DEMO menu true" "the menu didn't open"
+          check "DEMO settings true about true" "the help and privacy link is missing"
+          check "DEMO stops 25" "some stops are missing"
+          check "DEMO outside true" "free roam didn't open"
+          check "DEMO copies [1-9]" "the second copy of the saves is missing"
+          if grep -iE "JS Eval error|SyntaxError|ReferenceError|TypeError|did not start" "$log"; then echo "::error::the game logged an error"; exit 1; fi
+          python3 - <<'PY'
+          from PIL import Image
+          seen=[]
+          for n in ('1-title','2-stop','3-door','4-menu','5-outside'):
+              i=Image.open(f'shots/{n}.png').convert('RGB');c=len(set(i.resize((130,60)).getdata()))
+              seen.append(f'{n} {c} colors');assert c>200,f'blank screen: {n}'
+          print(f'::notice title=Screens::{i.size[0]}x{i.size[1]}, '+', '.join(seen))
+          PY
+          xcrun simctl shutdown "$ID" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-screens
+          path: room-for-trouble-app/shots
+          retention-days: 14
+
+  release:
+    name: Release build (and TestFlight when asked)
+    needs: test
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: room-for-trouble-app
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the Apple secrets are in
+        if: inputs.testflight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=""
+          for s in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do [ -n "${!s}" ] || missing="$missing $s"; done
+          [ -z "$missing" ] || { echo "::error::Add these GitHub secrets first:$missing. Steps are in docs/room-for-trouble-store.md"; exit 1; }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Put the game in the app
+        run: |
+          npm ci
+          npm run sync
+      - name: Build the release version (not signed yet)
+        # Signing here would make a new development certificate on every run, so the archive is built
+        # unsigned and Apple's cloud certificate signs it in the last step.
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive -derivedDataPath build/dd CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive | tail -40
+      - name: Put the app's permissions in it
+        # The last step keeps only the permissions already in the app's signature, so sign it ad hoc
+        # (no certificate) with the two every app has. Apple's certificate replaces this signature.
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          APP=build/App.xcarchive/Products/Applications/App.app
+          TEAM=${APPLE_TEAM_ID:-TEAMIDTEST}
+          /usr/libexec/PlistBuddy -c "Add :application-identifier string $TEAM.com.roomfortrouble.app" build/permissions.plist
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $TEAM" build/permissions.plist
+          if [ -d "$APP/Frameworks" ]; then for f in "$APP"/Frameworks/*; do codesign --force --sign - "$f"; done; fi
+          codesign --force --sign - --entitlements build/permissions.plist "$APP"
+          echo "::notice title=Release build::Version $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist") is ready, $(du -sh "$APP" | cut -f1)"
+      - name: Sign with Apple's cloud certificate and send to TestFlight
+        if: inputs.testflight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          trap 'rm -f "$KEY"' EXIT
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"; chmod 600 "$KEY"
+          cat > build/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>teamID</key><string>$APPLE_TEAM_ID</string>
+          <key>uploadSymbols</key><true/>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tail -80
+          echo "::notice title=TestFlight::Build ${{ github.run_number }} sent. Apple takes about 5 to 30 minutes to process it, then it shows in TestFlight."

@@ -1,0 +1,13 @@
+node_modules/
+www/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/App/build/
+ios/build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+# Remade by npm run sync. A dangling symlink in the repo stops GitHub Pages from publishing.
+ios/App/CapApp-SPM/symlinks/

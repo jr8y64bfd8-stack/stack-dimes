@@ -2,7 +2,7 @@
 #expressLinks button{margin-bottom:8px;min-height:45px;border-radius:7px;font:700 16px/1.1 var(--label);padding:6px 10px;color:#0c2231}
 #transitBtn{background:#74ecc9}
 #transitBtn::before{content:"";display:inline-block;width:11px;height:12px;margin:0 7px -2px 0;border:2px solid currentColor;border-radius:4px;background:linear-gradient(transparent 43%,currentColor 44% 60%,transparent 61%),radial-gradient(circle at 25% 79%,currentColor 1px,transparent 2px),radial-gradient(circle at 75% 79%,currentColor 1px,transparent 2px)}
-#veil:has(#rail:not([hidden])){background:linear-gradient(155deg,#173e45,#0d192c 75%);padding:10px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}
+#veil:has(#rail:not([hidden])){background:linear-gradient(155deg,#173e45,#0d192c 75%);padding:10px max(14px,var(--sr)) 12px max(14px,var(--sl))}
 #rail{width:min(100%,960px);margin:auto}
 #rail header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 13px}
 #rail h1{margin:0;color:#fff0ce;font:400 clamp(21px,3.6vw,36px)/1.15 Bungee,sans-serif}

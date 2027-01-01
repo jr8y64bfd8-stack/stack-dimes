@@ -8,7 +8,7 @@
 <style>
 @font-face{font-family:Marker;src:url(./fonts/marker.woff2) format('woff2');font-display:swap}@font-face{font-family:Transit;font-weight:800;src:url(./fonts/overpass.woff2) format('woff2');font-display:swap}@font-face{font-family:Bungee;src:url(./fonts/bungee.woff2) format('woff2');font-display:swap}
 /* the station: green enamel, cream lettering, and paint over all of it. Marker for whatever somebody wrote, Transit for the signs, the phone's own letters for reading */
-:root{color-scheme:dark;--ink:#f2ecd8;--dark:#17181a;--a:#ffd23f;--b:#ff4d94;--green:#1f4a3c;--cream:#efe8d2;--sign:0 0 0 3px var(--cream),0 5px 14px rgba(0,0,0,.55);--big:Marker,"Marker Felt",cursive;--label:Transit,"Helvetica Neue",Arial,sans-serif}
+:root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);color-scheme:dark;--ink:#f2ecd8;--dark:#17181a;--a:#ffd23f;--b:#ff4d94;--green:#1f4a3c;--cream:#efe8d2;--sign:0 0 0 3px var(--cream),0 5px 14px rgba(0,0,0,.55);--big:Marker,"Marker Felt",cursive;--label:Transit,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0c0f0e;color:var(--ink);font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #game,#touch{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -131,19 +131,25 @@ h1.sub{font-size:31px}
 @media(max-height:480px){#gearTip{right:350px}#gearBar{inset:0 0 0 auto;width:350px;padding:12px 16px;border-radius:0;overflow:auto}#styles{margin:8px 0 6px}.chip{min-height:44px}#gearBar .big{margin-top:8px;min-height:46px}#lookBar:not([hidden]){display:grid;grid-template-columns:auto 1fr;gap:4px 26px;align-items:center;padding:8px 18px 10px;max-width:640px}.lbTop{gap:12px;align-items:center}.lbRow{margin:0}.lbEnd{margin:0;justify-content:flex-end}.lbEnd p{flex:none}.lbEnd .big{min-height:44px}h1{font-size:30px}#got .s{width:46px;height:46px}.pad{bottom:14px}#stick{bottom:18px}#veil{padding-bottom:14px}.card{width:min(560px,100%)}}
 /* the phone held sideways: what it says on the left, what you can do on the right */
 @media(orientation:landscape) and (max-height:540px){.card .tilt{display:none}
-#veil{padding:14px max(20px,env(safe-area-inset-right)) 14px max(20px,env(safe-area-inset-left))}.card{position:relative;width:min(860px,100%);margin:auto}
+#veil{padding:14px max(20px,var(--sr)) 14px max(20px,var(--sl))}.card{position:relative;width:min(860px,100%);margin:auto}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 30px;align-items:center}.two[hidden]{display:none}.two .big{margin-top:10px}.two .big.alt{margin-top:11px;min-height:46px}.two>div:last-child>.big:first-child{margin-top:0}
 h1.plate{margin:4px 0 16px 5px}h1.plate small{font-size:19px;padding:9px 18px 5px}h1.plate span{font-size:50px;padding:5px 20px 13px}
 .back.big.alt{position:absolute;right:0;top:0;width:104px;min-height:44px;margin:0}#feats .tabs{width:max-content;margin:0 122px 6px 0}#feats .tabs button{flex:none;min-width:150px}#rooms h1,#settings h1{min-height:44px;margin:0 122px 6px 0;align-items:center;line-height:44px}#rooms h1{justify-content:flex-start;gap:22px}
 .tiles{gap:9px 0;margin:10px 0 0}#feats ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin:0}#feats li{font-size:14px}#feats li b{font-size:15px}#feats p{font-size:15px;margin:0 0 6px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 38px}.cols .row{min-height:44px}.cols .row{min-height:42px}.cols #lookBtn{margin-top:4px;min-height:44px}.cols h2{margin-top:6px}
 #got{margin-bottom:8px}#got .s{width:64px;height:64px}
-.pad{right:max(16px,env(safe-area-inset-right));bottom:16px}#stick{left:max(28px,env(safe-area-inset-left));bottom:22px}.left .pad{right:auto;left:max(16px,env(safe-area-inset-left))}.left #stick{left:auto;right:max(28px,env(safe-area-inset-right))}
+.pad{right:max(16px,var(--sr));bottom:16px}#stick{left:max(28px,var(--sl));bottom:22px}.left .pad{right:auto;left:max(16px,var(--sl))}.left #stick{left:auto;right:max(28px,var(--sr))}
 #title{top:27%}#title.low{top:32%}#coach{max-width:min(520px,calc(100% - 330px));font-size:18px;padding:9px 15px 6px}#hint{max-width:min(520px,calc(100% - 330px))}
 #pa{top:auto!important;bottom:14px;left:43%;max-width:min(400px,calc(100% - 390px))}} /* (Doris goes where subtitles go) */
 @media(orientation:landscape) and (max-height:540px) and (max-width:740px){#feats li{font-size:12px;letter-spacing:-.01em;gap:0 6px;padding-right:8px;padding-left:28px}#feats li::before{left:8px}#feats li b{font-size:14px}#feats ul{gap:4px 8px}}
 @media(orientation:landscape) and (max-height:362px){#veil{padding-top:9px;padding-bottom:9px}.cols h2{display:none}.cols .row{min-height:36px}.cols .row input[type=range]{height:36px}#feats li{padding-top:1px;padding-bottom:1px;font-size:11.5px}#feats li b{font-size:13px}#feats ul{gap:3px 8px}#feats p{margin-bottom:4px;font-size:14px}.tiles{margin-top:4px;gap:6px 0}.two .big.alt{min-height:44px;margin-top:9px}h1.plate{margin-bottom:10px}#got .s{width:56px;height:56px}}
 @media(min-width:800px) and (pointer:fine){#stick{display:none}}
+/* an iPhone with a camera in the screen and a bar at the bottom. Everywhere else these are all zero */
+#veil{padding-top:calc(20px + var(--st));padding-bottom:calc(34px + var(--sb))}#lookBar{padding-top:calc(14px + var(--st))}#gearBar{padding-bottom:calc(26px + var(--sb))}#gearTip{top:calc(12px + var(--st))}
+@media(orientation:portrait){#menuBtn{top:calc(12px + var(--st))}#hint,#fps{top:calc(14px + var(--st))}#coach{top:calc(16px + var(--st))}#tally{top:calc(74px + var(--st))}.left #tally,#callBtn{top:calc(70px + var(--st))}#toast{top:calc(78px + var(--st))}.pad{bottom:calc(30px + var(--sb)*.5)}#stick{bottom:calc(36px + var(--sb)*.5)}}
+@media(orientation:landscape) and (max-height:540px){#veil{padding-top:14px;padding-bottom:max(14px,var(--sb))}#menuBtn{right:max(12px,var(--sr))}#callBtn{right:max(10px,var(--sr))}.left #callBtn{right:auto;left:max(10px,var(--sl))}#fps,#tally{left:max(12px,var(--sl))}.left #tally{left:auto;right:max(12px,var(--sr))}#lookBar{padding:8px max(18px,var(--sr)) 10px max(18px,var(--sl))}}
+@media(max-height:480px){#gearBar{width:calc(350px + var(--sr));padding:12px calc(16px + var(--sr)) max(12px,var(--sb)) 16px}#gearTip{right:calc(350px + var(--sr))}}
+.big.shut{opacity:.62}.big.shut small{display:block;font-size:13px;opacity:.9}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#aim i,#finger path,#got .s.new,.pad button.now{animation:none!important}.pad button.now{filter:brightness(1.12) drop-shadow(0 0 9px #fff)}}
 </style>
 <link rel="stylesheet" href="./fares.css">

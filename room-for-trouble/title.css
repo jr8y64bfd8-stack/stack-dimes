@@ -2,7 +2,7 @@
 #veil:has(#start:not([hidden])),#veil:has(#daily:not([hidden])){
   background:radial-gradient(ellipse at 23% 67%,#184c63 0,transparent 49%),
     radial-gradient(ellipse at 58% 9%,#372353 0,transparent 56%),#09172d;
-  padding:max(12px,env(safe-area-inset-top)) max(17px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(17px,env(safe-area-inset-left));
+  padding:max(12px,var(--st)) max(17px,var(--sr)) max(12px,var(--sb)) max(17px,var(--sl));
 }
 #start:not([hidden])::before,#daily:not([hidden])::before{
   content:"";position:fixed;inset:0;pointer-events:none;opacity:.6;
