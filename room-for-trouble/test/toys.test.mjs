@@ -5,6 +5,9 @@ import {suite,dice,SEED} from './kit.mjs';
 import {Player} from './player.mjs';
 import {due,pose} from '../express.js';
 import {ride} from '../transit.js';
+import {windUp} from '../toys.js';
+import {fixtures,loosen} from '../fittings.js';
+import {LEVELS} from '../levels.js';
 const {test,end}=suite();
 function throwDown(kind) {
   dice(SEED);
@@ -45,6 +48,49 @@ test('radio bends as it crosses linked doors, then falls silent',()=>{
   b.c=[23,1.5,51];step(55);
   assert(b.trips && s.events.some(e=>e.k==='static' && e.warp));
   step(940);assert(!s.toys.size);
+});
+test('setting a clock down gently does not arm it',()=>{
+  dice(SEED);
+  const s=begin(S.newState(WORLD)), b=s.out.cargo.find(b=>b.it.cargo==='clock');
+  b.c=[1,1,31]; b.pin=false; b.held=true; s.held=b;
+  S.letGo(s,[0,0,-1],1.4);
+  for(let i=0;i<120*4;i++) S.step(s,{},1/120);
+  assert(!s.events.some(e=>e.k==='alarm') && !s.toys?.has(b));
+});
+test('an alarm reaches ten meters, and nobody comes off the clothesline',()=>{
+  const {step,s,b}=throwDown('clock');
+  const near=s.bodies.find(q=>q.name==='detour'), far=s.bodies.find(q=>q.name==='pete');
+  const pinned=s.bodies.filter(q=>q.pin && q!==b);
+  assert(pinned.length);
+  const line=pinned[0]; line.idle=false;
+  step(285); near.c=[b.c[0]+4,near.c[1],b.c[2]]; far.c=[b.c[0]+12.5,near.c[1],b.c[2]]; far.v=[0,0,0]; far.idle=far.pin=false; line.c=[b.c[0],b.c[1]+4,b.c[2]];
+  while(!s.events.some(e=>e.k==='alarm')) step(1);
+  assert(near.v[1]>3,'the one next to it slept through');
+  assert(far.v[1]<2,'heard from too far away');
+  assert(line.pin && !line.v[1],'fell off the line');
+});
+test('pots do not burst in the middle of a Bloom Blitz',()=>{
+  const {step,b,has,s}=throwDown('pot');
+  s.out.blitz={end:1e9,score:0}; step(60);
+  assert(!b.off && !has('petals'));
+});
+test('a clock in a puzzle stop rings and moves nothing',()=>{
+  dice(SEED);
+  const s=S.newState(16), b=s.decor.find(b=>b.it.cargo==='clock'), block=s.bodies.find(b=>b.name==='block');
+  for(let i=0;i<120;i++) S.step(s,{},1/120);
+  b.mount=null; b.sleep=false; b.c=S.add(block.c,[1.2,.4,0]); const at=[...block.c]; windUp(s,b); s.events.length=0;
+  for(let i=0;i<120*3.2;i++) S.step(s,{},1/120);
+  assert(s.events.some(e=>e.k==='alarm'),'never rang');
+  assert(S.len(S.sub(block.c,at))<.12,'the alarm moved the block');
+});
+test('paint somewhere else on the wall leaves the shelf alone',()=>{
+  const s=S.newState(14), b=s.decor.find(b=>b.hook && !b.hook[1]), n=b.hook, side=[n[2],0,-n[0]];
+  const wall=S.sub(b.c,S.mul(n,.31)), door=c=>({c,n,u:[0,1,0],r:side,t:1});
+  s.portals[0]=door(S.add(wall,S.mul(side,2.6))); loosen(s); assert(b.mount,'fell for a door 2.6 m away');
+  s.portals[0]=door(wall); loosen(s); assert(!b.mount,'hangs in an open door');
+});
+test('no parcels in a stop with a real block',()=>{
+  LEVELS.forEach((l,i)=>{ if(l.things?.some(t=>t.kind==='block')) for(const b of fixtures(i)) assert(b.it.cargo!=='parcel',`stop ${i+1} has one that looks like the block`); });
 });
 test('throw a suitcase onto the express at Track 2 and find the duck at the Twins',()=>{
   dice(SEED);

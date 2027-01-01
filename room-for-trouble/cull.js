@@ -41,6 +41,36 @@ const stretch = n => ({ n: 0, sum: 0, starts: new Int32Array(n), counts: new Int
 
 // keeps a list of things that stand still, and hides the ones outside the opening you look through
 const VP = new THREE.Matrix4(), PL = new Float64Array(24), SH = new THREE.Frustum(); // PL: up to six planes to be on the right side of, four numbers each
+let planes = 0; // how many numbers of PL are in use. The first sixteen are the sides of the opening
+// Is any of this ball inside the opening? sky: it's endlessly far away, so only the sides count
+export function seen(x, y, z, r, sky) {
+  for (let i = 0, n = sky ? 16 : planes; i < n; i += 4) if (PL[i] * x + PL[i + 1] * y + PL[i + 2] * z + PL[i + 3] < -r) return false;
+  return true;
+}
+// The shapes that aren't in a pack: props, gum, planets. three.js leaves out what's beside the screen, but a look
+// through a door is a small part of the screen. Call find once a picture, then hide and show around every look.
+export class Loose {
+  constructor() { this.list = []; this.gone = []; this.at = new THREE.Vector3(); }
+  find(o, sky, far = o === sky) {
+    if (!o.visible) return;
+    if (o.isMesh || o.isPoints) {
+      const whole = o.isInstancedMesh || Object.hasOwn(o, 'onBeforeRender'), paper = far && (o.renderOrder < 12); // (a pack picks its own, and the night itself is everywhere)
+      if (!whole && !paper && (far || o.frustumCulled)) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); this.list.push(o, far); }
+    }
+    for (let i = 0, l = o.children; i < l.length; i++) this.find(l[i], sky, far || l[i] === sky);
+  }
+  start(scene, sky) { this.list.length = 0; this.find(scene, sky); }
+  hide(cam) {
+    const e = cam.matrixWorld.elements, v = this.at;
+    for (let i = 0; i < this.list.length; i += 2) {
+      const o = this.list[i], far = this.list[i + 1], b = o.geometry.boundingSphere; if (!o.visible) continue;
+      v.copy(b.center).applyMatrix4(o.matrixWorld); const r = b.radius * o.matrixWorld.getMaxScaleOnAxis() * 1.05 + .02;
+      if (!seen(v.x + (far ? e[12] : 0), v.y + (far ? e[13] : 0), v.z + (far ? e[14] : 0), r, far)) { o.visible = false; this.gone.push(o); }
+    }
+  }
+  show() { for (let i = 0; i < this.gone.length; i++) this.gone[i].visible = true; this.gone.length = 0; }
+}
+
 export class Culler {
   constructor() { this.list = []; this.packs = []; }
   // puts the pieces behind each other. put: hangs a shape up, given what it's made of and how it wants to be drawn
@@ -71,7 +101,7 @@ export class Culler {
       PL[n++] = a / l; PL[n++] = b / l; PL[n++] = c / l; PL[n++] = (e[q + 12] * s + e[15] * k) / l;
     }
     PL[n++] = e[3]; PL[n++] = e[7]; PL[n++] = e[11]; PL[n++] = e[15]; if (gate) { PL[n++] = gate.n[0]; PL[n++] = gate.n[1]; PL[n++] = gate.n[2]; PL[n++] = -(gate.n[0] * gate.c[0] + gate.n[1] * gate.c[1] + gate.n[2] * gate.c[2]); }
-    for (const p of this.packs) none(p.now);
+    planes = n; for (const p of this.packs) none(p.now);
     for (const h of this.list) {
       const { x, y, z } = h.c; let ok = h.ax < 0 || h.sg * f[12 + h.ax] > h.lim; if (ok && h.max < 1e8) { const a = x - f[12], b = y - f[13], c = z - f[14]; ok = Math.sqrt(a * a + b * b + c * c) - h.r < h.max; }
       for (let i = 0, { lo, hi } = h; ok && i < n; i += 4) { const a = PL[i], b = PL[i + 1], c = PL[i + 2], d = PL[i + 3]; if (a * x + b * y + c * z + d < -h.r || a * (a > 0 ? hi.x : lo.x) + b * (b > 0 ? hi.y : lo.y) + c * (c > 0 ? hi.z : lo.z) + d < -.02) ok = false; } // (the ball around it, then its box: some pieces are a hundred meters long and flat)

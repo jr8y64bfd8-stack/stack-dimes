@@ -22,7 +22,7 @@ import { cargoModel, shelfModel, blockModel, fakeModel, sawModel, crackModel, pa
 import { FAINT } from './actors.js';
 import { TRACKS } from './music.js';
 import { WORLD, CHORES, FEATS, GAGS, begin, keep, call, lostOnes, homeCount } from './world.js';
-import { makeLand } from './land.js'; import { drawPacks, quickShadows } from './cull.js';
+import { makeLand } from './land.js'; import { drawPacks, quickShadows, Loose } from './cull.js';
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
 import { kevinModel } from './folk.js';
@@ -396,7 +396,7 @@ const baseFov = () => vw < vh ? 86 : 64;
 
 const tmpV = new THREE.Vector4(), VP = new THREE.Matrix4();
 // the box on screen that holds a portal, cut down to the opening we're already looking through
-function screenBox(i, cam, sc) {
+function screenBox(i, cam, sc, least = 3) {
   VP.multiplyMatrices(lens.projectionMatrix, cam.matrixWorldInverse); const p = s.portals[i];
   let x0 = 1, y0 = 1, x1 = -1, y1 = -1, behind = 0;
   for (const a of [-1, 1]) for (const b of [-1, 1]) {
@@ -406,7 +406,7 @@ function screenBox(i, cam, sc) {
   }
   if (behind) return behind === 4 ? null : sc;
   const l = Math.max(sc[0], Math.floor((x0 * .5 + .5) * vw) - 2), b = Math.max(sc[1], Math.floor((y0 * .5 + .5) * vh) - 2), r = Math.min(sc[2], Math.ceil((x1 * .5 + .5) * vw) + 2), t = Math.min(sc[3], Math.ceil((y1 * .5 + .5) * vh) + 2);
-  return r - l < 3 || t - b < 3 ? null : [l, b, r, t];
+  return r - l < least || t - b < least ? null : [l, b, r, t];
 }
 const scissor = b => R.setScissor(b[0], b[1], b[2] - b[0], b[3] - b[1]);
 // bend the near edge of the view onto the exit portal so nothing behind it gets in the way
@@ -419,6 +419,7 @@ function clipTo(cam, p, d) {
   e[2] = clipV.x; e[6] = clipV.y; e[10] = clipV.z + 1; e[14] = clipV.w;
 }
 let passes = 0;
+const loose = new Loose(), TINY = [3, 30, 40, 40, 40]; // a door inside a door smaller than this is only paint. Nobody can see into it, and it costs a whole extra look
 function mark(i, cam, ref, op) { cutMat.stencilRef = ref; cutMat.stencilZPass = op; cuts[i].material = cutMat; R.render(cutScene[i], cam); }
 // the hole of a door, for an eye that's d in front of the wall. Right at the door it's a box, so its edge can't cut into the picture. The front of it always stays
 // between you and the wall: if it reached past you, the last bit of the way out of a door would be black
@@ -428,7 +429,7 @@ function drawView(level, sc, from) {
   if (S.openPair(s) && level < depthMax) {
     const see = [0, 1].filter(i => i !== from).map(i => ({ i, d: S.dot(S.sub(eye, s.portals[i].c), s.portals[i].n), far: S.len(S.sub(eye, s.portals[i].c)) })).filter(o => o.d > 0).sort((a, b) => b.far - a.far);
     for (const { i, d } of see) {
-      const b = screenBox(i, cam, sc); if (!b) continue;
+      const b = screenBox(i, cam, sc, TINY[level]); if (!b) continue;
       const j = 1 - i, next = cams[level + 1]; done[i] = true; scissor(b);
       if (level === 0) off[i] = d; hole(i, off[i]);
       mark(i, cam, level, THREE.IncrementStencilOp);
@@ -445,7 +446,7 @@ function drawView(level, sc, from) {
   for (const m of mats) m.stencilRef = level;
   manMat.colorWrite = manMat.depthWrite = level > 0; you.show?.(level > 1 ? 2 : level); crowd?.pick(eye); // you don't see your own body, only its shadow
   (S.LV.wide ? isles : dressed)?.hide.look(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null, s.portals);
-  R.render(scene, cam); passes++;
+  if (S.LV.wide ? isles : dressed) loose.hide(cam); R.render(scene, cam); loose.show(); passes++;
 }
 let airy = 0, outAt = 0; // 0 standing, 1 in the air
 // Use the same muzzle projection as the paint trail, including left-handed view.
@@ -517,7 +518,7 @@ function draw() {
     for (const m of mats) m.stencilRef = 0; you.show?.(2); crowd?.pick(null); if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
   if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [trail.mesh, ghost, aimDoor, spot, dots, bits, shotMesh, man, manPool.mesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you, and not you: the picture stays when you walk on)
   const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
-  drawView(0, full, -1);
+  loose.start(scene, S.LV.wide && sky ? sky.g : null); drawView(0, full, -1);
   R.setScissor(0, 0, vw, vh); R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
   gl.invalidateFramebuffer(gl.FRAMEBUFFER, SPENT); // the picture stays. How far away everything was doesn't have to be saved
 }
@@ -1186,7 +1187,7 @@ refreshTitle();
 $('dailyBtn').disabled = $('whistle').disabled = false;
 $('play').disabled = false; $('play').textContent = $('play').dataset.label;
 const test = window.__roomTest; // the automatic tests step the clock themselves
-if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, trial: () => trial, speed: v => { speedSecs = v; }, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
+if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, TINY, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, trial: () => trial, speed: v => { speedSecs = v; }, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);
 
 function flightNotice(player) {

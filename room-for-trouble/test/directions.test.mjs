@@ -44,6 +44,29 @@ for(const name of stations) {
   test('follow the arrow from spawn to '+name,()=>follow(name));
   if(name!=='Train') test('follow the arrow back from '+name,()=>follow('Train',name));
 }
+for(const [from,name] of [['Well','Greenhouse'],['Car Wash',"Tiny's Place"],['Court','Goat Rock'],['Twins','Well'],['Track 2','Needle'],["Tiny's Place",'Needle']])
+  test('follow the arrow from '+from+' to '+name,()=>follow(name,from));
+test('the arrow makes up its mind',()=>{
+  dice(SEED);
+  const g=new Player('out').wait(.4).travel('Well').wait(.4), way={};
+  let turns=0, last;
+  for(let i=0;i<60*12;i++) {
+    const [x,,z]=guidance('Greenhouse',g.at,way).target, to=Math.atan2(x-g.at[0],z-g.at[2]);
+    if(last!==undefined && Math.cos(to-last)<.2) turns++;
+    last=to;
+    g.frame(g.s.crossing || !g.p.ground ? {} : g.toward(x,z));
+  }
+  assert(turns<6,turns+' turns in 12 seconds');
+});
+test('the tower only counts when you are on it',()=>{
+  for(const eye of [[0,21.6,100],[65,16.6,-72]]) assert(guidance('Needle',eye).target[1]<30,'points across open space');
+  assert.equal(guidance('Needle',[-14,30,-28]).target,routes.Needle);
+});
+test('a stop behind you gets an arrow that turns you around',()=>{
+  const front=arrowPosition(932,430,false,4,-20,false), back=arrowPosition(932,430,false,4,-20,true);
+  assert.equal(front.angle,Math.PI);
+  assert(Math.abs(back.angle)>2 && back.angle!==Math.PI && back.dy<front.dy-10,JSON.stringify([front,back]));
+});
 test('distances include transfers and end at the chosen stop',()=>{
   const e=[0,1.6,32], {target,metres}=guidance('Track 2',e);
   assert(target[0]>7 && target[2]<35 && metres>70);

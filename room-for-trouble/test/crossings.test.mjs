@@ -141,6 +141,74 @@ test('throw the suitcase off the air lift and keep riding',()=>{
   assert(g.until(()=>!g.s.crossing && g.p.ground,5));
   assert(!g.s.held && g.feet>18);
 });
+// Set down a few steps in front of a ramp, facing it. Everything after that is thumbs.
+function facing(d,back=3.2) {
+  const g=play(), p=g.p, e=[d.a[0]-d.dx*back,d.a[1]+1.6,d.a[2]-d.dz*back];
+  Object.assign(p,{e,v:[0,0,0],h:1.6,ground:true,yaw:Math.atan2(-d.dx,-d.dz),pitch:0,safe:[...e]});
+  g.s.out.was=[...e]; g.sign();
+  return g;
+}
+const ahead=(g,d)=>g.toward(d.a[0]+d.dx*40,d.a[2]+d.dz*40);
+const landed=(g,d,near=4)=>!g.s.falls && Math.hypot(g.at[0]-d.b[0],g.at[2]-d.b[2])<near;
+test('run and jump for any ride and it still takes you',()=>{
+  for(const d of docks) for(const from of [2.6,1.5]) {
+    const g=facing(d);
+    let jumped=false;
+    assert(g.until(()=>g.s.crossing,2.5,()=>{
+      if(!jumped && (d.a[0]-g.at[0])*d.dx+(d.a[2]-g.at[2])*d.dz<from) { jumped=true; g.jump(); }
+      return ahead(g,d);
+    }),`jumped past the ${d.kind} from ${d.from}`);
+    assert.equal(g.s.crossing.d,d);
+    assert(g.until(()=>!g.s.crossing && g.p.ground,8) && landed(g,d),`${d.kind} to ${d.to} dropped you at ${f1(g.at)}`);
+  }
+});
+test('Jump in the first moment of a ride is ignored',()=>{
+  for(const i of [0,2,4,6,12]) for(const t of [.1,.3,.6]) {
+    const d=docks[i], g=facing(d,2);
+    assert(g.until(()=>g.s.crossing,2,()=>ahead(g,d)));
+    g.wait(t).jump().frame();
+    assert(g.until(()=>!g.s.crossing && g.p.ground,8) && landed(g,d),d.kind+' let go at '+t);
+  }
+});
+test('letting go of a swing a little late still lands on the bank',()=>{
+  for(const i of [4,5,20,21]) for(const u of [.5,.68,.74,.78,.82]) {
+    const d=docks[i], g=facing(d,2);
+    assert(g.until(()=>g.s.crossing,2,()=>ahead(g,d)) && g.until(()=>g.s.crossing?.u>=u,6));
+    g.jump().frame();
+    assert(!g.s.crossing && g.until(()=>g.p.ground,4),`${d.to} at ${u}`);
+    g.wait(.5);
+    assert(landed(g,d,32),`${d.to} at ${u} ended at ${f1(g.at)}`);
+  }
+});
+test('somebody standing on the pad goes over first',()=>{
+  for(const i of [6,10,12,14,25]) {
+    const d=docks[i], g=facing(d,2.6), b=g.body('pete');
+    b.c=[d.a[0],d.a[1]+b.half[1]+.02,d.a[2]]; b.v=[0,0,0]; b.pin=b.off=b.idle=b.sleep=false; b.good=[...b.c]; g.sign();
+    assert(g.until(()=>g.s.crossing,2.5,()=>ahead(g,d)),d.kind+' never started');
+    assert(g.seen.flung && b.v[1]>4,'he stayed where he was');
+    assert(g.until(()=>!g.s.crossing && g.p.ground,8) && landed(g,d),`${d.kind} to ${d.to}: he was in the way`);
+  }
+});
+test('hold on to a suitcase all the way down and back out of the sky',()=>{
+  const g=play(), b=g.s.out.cargo.find(b=>b.it.cargo==='case');
+  g.take(b).wait(.3);
+  const safe=g.p.safe, e=[30,-3,55];
+  Object.assign(g.p,{e,ground:false,safe}); b.c=[30,-3.5,53.5]; g.sign();
+  assert(g.until(()=>g.s.falls,8) && g.s.held===b,'let go on the way down');
+  assert(g.until(()=>g.p.ground,8)); g.wait(.4);
+  assert(g.s.held===b && b.held,'let go on landing');
+});
+test('the bridge has railings',()=>{
+  const g=play().travel('Gum Garden').go(-41,14).go(-60,14);
+  g.wait(1.2,g.toward(-60,40)).wait(1.2,g.toward(-60,-12)).wait(.5);
+  assert(!g.s.falls && g.p.ground,'walked off the side');
+});
+test('a door in the middle of a ride ends it',()=>{
+  const g=board(0).wait(1);
+  assert(g.s.crossing);
+  g.s.trips++; g.sign(); g.frame();
+  assert(!g.s.crossing,'still on the cable after going through a door');
+});
 test('goats wait for a zip rider to touch down',()=>{
   const g=board(8);
   let near=false;
