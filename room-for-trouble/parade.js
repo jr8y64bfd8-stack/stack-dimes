@@ -41,7 +41,7 @@ const picture = (w, h, f) => { const c = document.createElement('canvas'); c.wid
 const round = (w, h, r) => { const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return s; };
 const PAINTS = [['#ffc414', '#f39a00', '#fff0a0', '#ff7a12', '#ffd23f'], ['#ff2f8c', '#d81670', '#ffb3d4', '#8b35ff', '#ff5ca5']];
 
-export function makeParade(R, env, { still = false, quick = false } = {}) {
+export function makeParade(R, env, { still = false, quick = false, film = { plain: f => f() } } = {}) {
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .5, 60), rnd = dice(77), shiny = o => new THREE.MeshStandardMaterial({ roughness: .3, envMap: env, envMapIntensity: .5, ...o }); sc.background = lin(0x0a4a50);
   for (const [c, k, x, y, z] of [[0xfff0da, 2.3, -3.5, 7, 7.5], [0xff6fb0, 1, 6, 1, 3], [0x6fa8ff, 1, -6, 1, -1]]) { const l = new THREE.DirectionalLight(c, k); l.position.set(x, y, z); sc.add(l); } sc.add(new THREE.HemisphereLight(0xdfe6ff, 0x4a4a6a, .8));
   // ---------- the wall and the platform ----------
@@ -94,7 +94,7 @@ export function makeParade(R, env, { still = false, quick = false } = {}) {
       while (crowd.length && crowd[0].d >= WAY) crowd.shift().g.visible = false; if (!still && crowd[crowd.length - 1].d >= GAP) join(crowd[crowd.length - 1].d - GAP);
       crowd.forEach(pose); for (let i = crowd.length; i < 12; i++) { M.makeTranslation(0, -9, 0); blob.setMatrixAt(i, M); } blob.instanceMatrix.needsUpdate = true;
     },
-    draw() { sc.updateMatrixWorld(); const goat = crowd.find(w => w.goat); pool.fill(goat ? goat.g : null); R.setScissorTest(false); R.setViewport(0, 0, vw, vh); R.clear(true, true, true); R.render(sc, cam); },
+    draw() { sc.updateMatrixWorld(); const goat = crowd.find(w => w.goat); pool.fill(goat ? goat.g : null); film.plain(() => { R.setScissorTest(false); R.setViewport(0, 0, vw, vh); R.clear(true, true, true); R.render(sc, cam); }); },
     // every other picture is plenty for walking, and the phone stays cool
     frame(dt) { skip += dt; if (skip < 1 / 34) return false; out.tick(Math.min(.06, skip)); skip = 0; out.draw(); return true; },
     // somebody gets poked: who was it? Letters count

@@ -142,6 +142,9 @@ In a test page the clock is yours. Set `window.__roomTest = {}` before the page 
 | `fixtures.js` | Things with rules: scales, thick glass, gum, billboards, broken machines, shafts |
 | `doors.js` | What a portal looks like: glowing honeycomb around the hole, pixels that break loose, and the tiles in the middle that fly off when there's a second one |
 | `haze.js` | The hazy trail behind a shot |
+| `film.js` | From what got drawn to what you see. The place goes into a picture of its own that knows brightness over white and depth, then: shade where things touch, a lens, the colors of the line (`LOOKS`). Also the smooth edges for the title and the dressing room (`plain`). `check()` finds out at the start if the phone can do it |
+| `air.js` | Lamplight in the murk, for every material at once, and which six lamps count |
+| `relief.js` | How bumpy, rough and dirty every surface is, worked out from `paint.js` |
 | `gear.js`, `locker.js` | Tools, who you can be, their arms, and the screen for picking them |
 | `goofs.js` | The twelve goofs: how they're built, how they move, and how each one is melted into a single shape |
 | `locals.js`, `crowd.js` | The goofs who live outside: what each of them does, also when something hits him (no drawing), and how they're drawn: nobody before you're close, with fewer corners from farther away |

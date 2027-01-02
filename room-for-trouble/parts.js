@@ -14,18 +14,19 @@ export const mir = list => [...list, ...list.map(([x, ...r]) => [-x, ...r])]; //
 
 export class Pool {
   constructor(mat, many) {
-    const m = this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, many); this.many = many; this.n = 0;
+    const m = this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, many); this.many = many; this.n = 0; this.lit = null; // lit: asks how much light there is at a spot. A box in a dark corner has to be dark
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(many * 3), 3); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = SHADE; m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60); m.count = 0;
     for (const a of [m.instanceMatrix, m.instanceColor]) a.setUsage(THREE.DynamicDrawUsage);
   }
   add(o) {
     if (!o.visible) return;
     if (o.boxes) {
-      const e = o.matrixWorld.elements, M = this.mesh.instanceMatrix.array, C = this.mesh.instanceColor.array;
+      const e = o.matrixWorld.elements, M = this.mesh.instanceMatrix.array, C = this.mesh.instanceColor.array; let r = 1, g = 1, b = 1;
+      if (this.lit) { const L = o.glow ||= { x: 1e9, y: 0, z: 0, to: null, c: null }, far = Math.abs(e[12] - L.x) + Math.abs(e[13] - L.y) + Math.abs(e[14] - L.z); if (far > .12) { L.x = e[12]; L.y = e[13]; L.z = e[14]; L.to = this.lit(L.x, L.y, L.z); if (!L.c || far > 3) L.c = [...L.to]; } for (let i = 0; i < 3; i++) L.c[i] += (L.to[i] - L.c[i]) * .18; r = L.c[0]; g = L.c[1]; b = L.c[2]; }
       for (let q = 0, B = o.boxes; q < B.length; q += 9) {
         if (this.n >= this.many) return; const i = this.n * 16, j = this.n++ * 3, x = B[q], y = B[q + 1], z = B[q + 2], w = B[q + 3], h = B[q + 4], d = B[q + 5];
         M[i] = e[0] * w; M[i + 1] = e[1] * w; M[i + 2] = e[2] * w; M[i + 4] = e[4] * h; M[i + 5] = e[5] * h; M[i + 6] = e[6] * h; M[i + 8] = e[8] * d; M[i + 9] = e[9] * d; M[i + 10] = e[10] * d;
-        M[i + 12] = e[0] * x + e[4] * y + e[8] * z + e[12]; M[i + 13] = e[1] * x + e[5] * y + e[9] * z + e[13]; M[i + 14] = e[2] * x + e[6] * y + e[10] * z + e[14]; M[i + 15] = 1; C[j] = B[q + 6]; C[j + 1] = B[q + 7]; C[j + 2] = B[q + 8];
+        M[i + 12] = e[0] * x + e[4] * y + e[8] * z + e[12]; M[i + 13] = e[1] * x + e[5] * y + e[9] * z + e[13]; M[i + 14] = e[2] * x + e[6] * y + e[10] * z + e[14]; M[i + 15] = 1; C[j] = B[q + 6] * r; C[j + 1] = B[q + 7] * g; C[j + 2] = B[q + 8] * b;
       }
     }
     for (let i = 0, l = o.children; i < l.length; i++) this.add(l[i]);

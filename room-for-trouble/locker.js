@@ -4,7 +4,7 @@ import { Pool, grp } from './parts.js';
 import { SHOT, makeGun, makeBody } from './gear.js';
 import { makeGoof, makeCoat, isGoof } from './goofs.js';
 
-export function makeLocker(R, env) {
+export function makeLocker(R, env, film = { plain: f => f() }) {
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .02, 300), rand = (() => { let q = 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
   sc.background = new THREE.Color(0x0b1022);
   // stars, a ringed planet and a small moon
@@ -49,14 +49,14 @@ export function makeLocker(R, env) {
     // somebody's portrait, painted onto a button. It gets drawn in a corner of the screen first, right before the real picture goes over it
     portrait(to, look, color, skin) {
       const b = isGoof(look) ? makeGoof(look, color, { smooth: .5, coat: passe, seed: 2 }) : makeBody(look, color, skin, 'cans', 0), W = 66, H = 80, k = R.getPixelRatio(), full = R.domElement; if (b.mini) b.mini.visible = false; b.g.rotation.y = Math.PI - .42; booth.add(b.g); b.live({ t: 1.3, pitch: .02, h: 1.6 }); booth.updateMatrixWorld(true); snap.fill(isGoof(look) ? null : b.g);
-      eye.position.set(0, 1.15, 7.4); eye.lookAt(0, isGoof(look) ? .8 : .92, 0); R.getViewport(was); R.setViewport(0, 0, W, H); R.setScissor(0, 0, W, H); R.setScissorTest(true); R.setClearColor(0x2b4038); R.clear(true, true, true); R.render(booth, eye); R.setClearColor(0x24494a); R.setScissorTest(false); R.setViewport(was);
+      eye.position.set(0, 1.15, 7.4); eye.lookAt(0, isGoof(look) ? .8 : .92, 0); film.plain(() => { R.getViewport(was); R.setViewport(0, 0, W, H); R.setScissor(0, 0, W, H); R.setScissorTest(true); R.setClearColor(0x2b4038); R.clear(true, true, true); R.render(booth, eye); R.setClearColor(0x24494a); R.setScissorTest(false); R.setViewport(was); });
       const g = to.getContext('2d'); g.clearRect(0, 0, to.width, to.height); g.drawImage(full, 0, full.height - H * k, W * k, H * k, 0, 0, to.width, to.height); b.g.removeFromParent(); b.junk?.();
     },
     // pad: how much of the screen the controls cover
     draw(vw, vh, pad) {
       const top = 30, W = vw - pad.right, H = vh - pad.bottom - top, tan = Math.tan(cam.fov * Math.PI / 360), fit = (w, h) => Math.max(h * vh / H, w * vh / W) / (2 * tan), far = fit(...room) * (1 - mix) + fit(1.5, 2.3) * mix; // far enough back to fit
       cam.aspect = vw / vh; cam.setViewOffset(vw, vh, pad.right / 2, (pad.bottom - top) / 2, vw, vh); cam.position.set(0, 1.2 + (1.02 - 1.2) * mix + far * .05, far); cam.lookAt(0, 1.2 + (.94 - 1.2) * mix, 0); cam.updateProjectionMatrix();
-      sc.updateMatrixWorld(); pool.fill(stage.visible ? body.g : null); R.setScissorTest(false); R.setViewport(0, 0, vw, vh); R.clear(true, true, true); R.render(sc, cam);
+      sc.updateMatrixWorld(); pool.fill(stage.visible ? body.g : null); film.plain(() => { R.setScissorTest(false); R.setViewport(0, 0, vw, vh); R.clear(true, true, true); R.render(sc, cam); });
     }
   };
 }

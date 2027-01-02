@@ -49,7 +49,7 @@ function teller(r, q) {
 }
 
 // ---------- things in the way ----------
-export let pane = null; export const windowGlass = T => pane ||= T.make(new THREE.MeshStandardMaterial({ color: 0xcfe6dc, transparent: true, opacity: .15, roughness: .06, metalness: 0, envMap: T.lux.envMap, envMapIntensity: .4, depthWrite: false }));
+export let pane = null; export const windowGlass = T => pane ||= T.make(new THREE.MeshStandardMaterial({ color: 0xcfe6dc, transparent: true, opacity: .15, roughness: .06, metalness: 0, envMap: T.studio, envMapIntensity: .4, depthWrite: false }));
 function glass(r, b, T) { // the ticket office kind, in a steel frame
   const v = dim(b), c = mid(b), ax = v[0] < v[2] ? 0 : 2, o = 2 - ax, W = v[o], H = v[1], n = [0, 0, 0]; n[ax] = 1; const F = frame(c, n);
   r.with(F, STAY, k => { const e = .085, d = v[ax] + .05, bar = (x, y, w, h) => k.box(x, y, 0, w, h, d, INK.trim, 'shell', { b: .012 }); bar(0, H / 2 - e / 2, W, e); bar(0, -H / 2 + e / 2, W, e); bar(-W / 2 + e / 2, 0, e, H); bar(W / 2 - e / 2, 0, e, H); const cols = Math.max(1, Math.round(W / 2.4)); for (let i = 1; i < cols; i++) bar(-W / 2 + W * i / cols, 0, .06, H); for (let y = -H / 2 + 1.05; y < H / 2 - .6; y += 1.75) bar(0, y, W, .05); });

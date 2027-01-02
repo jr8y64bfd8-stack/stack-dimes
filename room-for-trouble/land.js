@@ -6,6 +6,7 @@ import * as S from './sim.js';
 import { rgb } from './parts.js';
 import { surface, damp, mean, SIZE, isOwn, ownSigns } from './paint.js';
 import { stuff, Shop, lampLight, bake, written, glows, dresser, place } from './station.js';
+import { relief, BUMPY, GLINT } from './relief.js';
 import { Culler, inPieces } from './cull.js';
 import { drift, ART } from './drift.js';
 
@@ -42,10 +43,12 @@ const swap = (sh, kind, list) => { for (const [a, b] of list) { if (!sh[kind].in
 function ground(st, kind, aniso) {
   const wet = WET.has(kind), m = st(new THREE.MeshLambertMaterial({ map: surface(kind, aniso), vertexColors: true })); m.shadowSide = THREE.FrontSide; m.customProgramCacheKey = () => 'land' + (wet ? ' wet' : '');
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uSize: { value: SIZE[kind] }, uDamp: { value: damp() }, farMap: far.map, farMat: far.mat, uGrime: { value: kind === 'grass' ? .5 : kind === 'blank' ? .3 : .95 }, uLift: { value: LIFT[kind] || 1 }, uMean: { value: mean(kind) }, uSoft: { value: ['road', 'grass', 'earth'].includes(kind) ? 5 : 6 }, uTall: { value: ['tile', 'brick', 'conc', 'block', 'blank'].includes(kind) ? .016 : .047 } }, wet && { uSky: air.sky, uTime: air.now });
+    Object.assign(sh.uniforms, { uSize: { value: SIZE[kind] }, uDamp: { value: damp() }, uRelief: { value: relief(kind, aniso) }, uSky: air.sky, farMap: far.map, farMat: far.mat, uGrime: { value: kind === 'grass' ? .5 : kind === 'blank' ? .3 : .95 }, uLift: { value: LIFT[kind] || 1 }, uMean: { value: mean(kind) }, uSoft: { value: ['road', 'grass', 'earth'].includes(kind) ? 5 : 6 }, uTall: { value: ['tile', 'brick', 'conc', 'block', 'blank'].includes(kind) ? .016 : .047 } }, wet && { uTime: air.now });
     swap(sh, 'vertexShader', [['#include <common>', `#include <common>\nattribute vec3 lamp;varying vec3 vLamp;uniform mat4 farMat;varying vec3 vFar;${wet ? 'varying vec3 vW;' : ''}`], ['#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=vColor.rgb;'], ['#include <begin_vertex>', `#include <begin_vertex>\nvLamp=lamp*lamp*${GLOW.toFixed(1)};${wet ? 'vW=(modelMatrix*vec4(transformed,1.)).xyz;' : ''}`], ['#include <shadowmap_vertex>', '#include <shadowmap_vertex>\nvFar=(farMat*vec4(worldPosition.xyz+shadowWorldNormal*.3,1.)).xyz;']]);
-    swap(sh, 'fragmentShader', [['#include <common>', `#include <common>\nuniform float uSize,uGrime,uTall,uSoft,uLift;uniform vec3 uMean;uniform sampler2D uDamp;varying vec3 vLamp;uniform highp sampler2DShadow farMap;varying vec3 vFar;${wet ? 'varying vec3 vW;uniform samplerCube uSky;uniform float uTime;' : ''}`],
+    swap(sh, 'fragmentShader', [['#include <common>', `#include <common>\nuniform float uSize,uGrime,uTall,uSoft,uLift;uniform vec3 uMean;uniform sampler2D uDamp;varying vec3 vLamp;uniform highp sampler2DShadow farMap;varying vec3 vFar;uniform sampler2D uRelief;uniform samplerCube uSky;${BUMPY}${GLINT}${wet ? 'varying vec3 vW;uniform float uTime;' : ''}`],
       ['#include <map_fragment>', '#include <map_fragment>\nvec3 low=textureLod(map,vMapUv,uSoft).rgb;diffuseColor.rgb*=mix(vec3(1.),uMean/max(low,vec3(.02)),.8);vec2 mp=vMapUv*uSize;vec2 g=texture2D(uDamp,mp*vec2(.047,uTall)).rg;float g1=g.r,g2=g.g,g3=texture2D(uDamp,mp*.0091+.17).r;diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.12),vec3(.36,.33,.27),smoothstep(.3,.86,g1*.62+g2*.44)),uGrime)*(.72+.56*g3)*uLift;'],
+      // the same bumps as at the stops, and up here it's the far light that finds them
+      ['#include <normal_fragment_maps>', 'float blurry=clamp(log2(1.+max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*512.)*.3-.18,0.,1.);vec4 rl=texture2D(uRelief,vMapUv,.5);normal=bumpy(normal,-vViewPosition,vMapUv,(rl.xy*2.-1.)*(1.-blurry*.7));diffuseColor.rgb*=.55+.45*rl.a;'],
       ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vLamp;'],
       ['#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>
       float blendFar(float near,vec4 c){vec2 e=abs(c.xy/c.w-.5)*2.;float k=smoothstep(.72,.97,max(e.x,e.y));if(k<=0.)return near;float f=1.;
@@ -53,7 +56,9 @@ function ground(st, kind, aniso) {
       ['#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\(\s*directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \]\s*\)/, s => `blendFar( ${s}, vDirectionalShadowCoord[ i ] )`)],
       ...(wet ? [['#include <opaque_fragment>', `vec2 w=texture2D(uDamp,vW.xz*.057).rg;float pud=smoothstep(.66,.73,w.r+(w.g-.5)*.08);vec3 I=normalize(vW-cameraPosition),N=vec3(0.,1.,0.);if(pud>.01){vec2 z=uTime*.004*vec2(1.,.6);N=normalize(vec3((texture2D(uDamp,vW.xz*.9+.013+z).g-texture2D(uDamp,vW.xz*.9-.013+z).g)*.03,1.,(texture2D(uDamp,vW.zx*.9+.013-z).g-texture2D(uDamp,vW.zx*.9-.013-z).g)*.03));}
       vec3 rf=textureLod(uSky,reflect(I,N),mix(4.5,.6,pud)).rgb;rf*=rf*1.35;float fr=.05+.95*pow(1.-max(dot(-I,N),0.),4.);outgoingLight*=1.-.5*pud;outgoingLight+=(rf+vLamp*.14*pud)*(pud+.07*w.g)*clamp(fr*1.6+.14*pud,0.,1.);
-      #include <opaque_fragment>`]] : [])]);
+      #include <opaque_fragment>`]] : [['#include <opaque_fragment>', `{vec3 V=normalize(vViewPosition);float r=min(1.,rl.b+blurry*.75),F=.04+max(0.,.96-r)*pow(1.-clamp(dot(normal,V),0.,1.),5.);vec3 rf=textureLod(uSky,inverseTransformDirection(reflect(-V,normal),viewMatrix),r*6.).rgb;
+      outgoingLight+=rl.a*(rf*rf*F*1.6+(reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.03)))*glint(normal,V,directionalLights[0].direction,r)*2.2+vLamp*F*.35);}
+      #include <opaque_fragment>`]])]);
   }; return m;
 }
 

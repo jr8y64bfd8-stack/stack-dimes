@@ -16,7 +16,7 @@ import { SAY } from './lines.js';
 import { LEVELS, airOf } from './levels.js';
 import { cutTiles } from './walls.js';
 import { part, dye, grp, bit, mir, blocks, Pool } from './parts.js';
-import { GUNS, LOOKS, GOOFS, PAINT as regularPaint, SKIN, Kit, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js'; import { makeCrowd } from './crowd.js';
+import { GUNS, LOOKS, GOOFS, PAINT as regularPaint, SKIN, Kit, MAT, light, makeGun, makeArms, makeBody } from './gear.js'; import { makeGoof, makeCoat, isGoof } from './goofs.js'; import { makeCrowd } from './crowd.js';
 import { makeLocker } from './locker.js';
 import { makeParade } from './parade.js';
 import { makeLine, FREE } from './wholeline.js';
@@ -28,9 +28,10 @@ import { makeLand } from './land.js'; import { drawPacks, quickShadows, Loose } 
 import { makeSky } from './sky.js';
 import { makeOutside } from './outside.js';
 import { kevinModel } from './folk.js';
-import { stuff, station } from './station.js';
+import { stuff, station, roomLight } from './station.js';
 import { STOPS } from './stops.js';
 import { windowGlass } from './fixtures.js';
+import { makeFilm, LOOKS as FILMS } from './film.js'; import * as air from './air.js';
 import { makeDoors, DOOR, FRONT } from './doors.js'; import { makeHaze } from './haze.js';
 import { openSaves, MOTION } from './saves.js';
 import { GOALS, again, bankRun, card, count, goalText, starsAt, total } from './stars.js';
@@ -50,7 +51,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const PAINT = regularPaint.concat(prizes.map(p=>[p.name,p.color]),[souvenir]);
 const memory = openSaves(() => localStorage, {
   rooms: LEVELS.map(l => l.name),
-  fresh: { sens: 1, boost: true, tapWall: false, doris: true, voice: .4, muteVoice: false, subtitles: false, vol: .6, music: .6, track: 'shuffle', left: false, floaty: true, flip: null, steer: null, sway: null, gear: null },
+  fresh: { sens: 1, boost: true, tapWall: false, doris: true, voice: .4, muteVoice: false, subtitles: false, vol: .6, music: .6, track: 'shuffle', left: false, floaty: true, fancy: true, flip: null, steer: null, sway: null, gear: null },
   look: { guns: GUNS.map(g => g.id), looks: LOOKS.map(l => l.id), paints: PAINT.length, skins: SKIN.length, tracks: TRACKS.map(t => t.id) }
 });
 const { set, saved } = memory, save = () => memory.save(), moves = k => set[k] ?? !calm.matches;
@@ -61,7 +62,7 @@ const teach = again => { const n = S.LV.name; coach.left = set.left; coach.tap =
 // ---------- renderer ----------
 const canvas = $('game');
 let R;
-let gl, SPENT; try { R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' }); drawPacks(R); quickShadows(); gl = R.getContext(); SPENT = [gl.DEPTH, gl.STENCIL]; }
+let gl, SPENT; try { R = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: 'high-performance' }); drawPacks(R); quickShadows(); air.thicken(); gl = R.getContext(); SPENT = [gl.DEPTH, gl.STENCIL]; }
 catch (e) { $('err').hidden = false; $('err').textContent = "This browser couldn't start 3D. Close other tabs and reload."; $('play').textContent = 'No 3D here'; throw e; }
 // A phone short on memory can take the 3D away while the game is still loading. Then it loads again, twice at most
 let awake = false; canvas.addEventListener('webglcontextlost', e => {
@@ -70,7 +71,8 @@ let awake = false; canvas.addEventListener('webglcontextlost', e => {
 });
 R.autoClear = false; R.info.autoReset = false; R.setClearColor(0x24494a);
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
-const scene = new THREE.Scene(), mats = [];
+const film = makeFilm(R); if (!film.check()) console.warn('no film', film.why); // (film.js: everything gets drawn into a picture first, and that one gets developed)
+const scene = new THREE.Scene(), mats = []; let wove = 0; const weaving = () => { for (; wove < mats.length; wove++) air.weave(mats[wove]); }; // (before anything gets drawn, every material finds out where the lamps are)
 // every material only draws inside the portal opening being filled right now
 const st = m => { m.stencilWrite = true; m.stencilFunc = THREE.EqualStencilFunc; mats.push(m); return m; };
 const hemi = new THREE.HemisphereLight(0xffffff, 0xcfe0d8, 2.35); scene.add(hemi);
@@ -106,7 +108,7 @@ function aimSun(L) { // fit the shadow picture tightly around the room, turned a
 // outside: islands, sky and everything that moves out there. Built the first time you walk out, then kept
 let isles = null, sky = null, roam = null; const haze = new THREE.Fog(0x10151f, 60, 620), murk = new THREE.FogExp2(0x1a1d1a, .034), SUN_OUT = new THREE.Vector3(.46, .66, .60).normalize(), SX = new THREE.Vector3(0, 1, 0).cross(SUN_OUT).normalize(), SY = SUN_OUT.clone().cross(SX);
 function mood() { // the light, and how far you can see
-  const out = !!S.LV.wide, inn = !out && !!STOPS[S.LV.name]; hemi.color.setHex(out ? 0xa6b6d8 : inn ? 0xeef6e6 : 0xffffff); hemi.groundColor.setHex(out ? 0x5c5046 : inn ? 0x8a8474 : 0xcfe0d8); hemi.intensity = out ? 1.5 : inn ? 1.55 : 2.35; sun.color.setHex(out ? 0xe6ecff : inn ? 0xf2ffe6 : 0xfff0cf); sun.intensity = out ? 2.3 : inn ? 1.2 : 1.5; scene.fog = out ? haze : inn ? murk : null; lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
+  const out = !!S.LV.wide, inn = !out && !!STOPS[S.LV.name]; hemi.color.setHex(out ? 0xa6b6d8 : inn ? 0xeef6e6 : 0xffffff); hemi.groundColor.setHex(out ? 0x5c5046 : inn ? 0x8a8474 : 0xcfe0d8); hemi.intensity = out ? 1.5 : inn ? 1.55 : 2.35; sun.color.setHex(out ? 0xe6ecff : inn ? 0xf2ffe6 : 0xfff0cf); sun.intensity = out ? 2.3 : inn ? 1.2 : 1.5; scene.fog = out ? haze : inn ? murk : null; air.AIR.uAirSun.value.set(SUN_OUT.x, SUN_OUT.y, SUN_OUT.z, out ? .2 : 0); air.AIR.uAirSunTint.value.set(.5, .6, 1); lens.near = out ? .04 : .01; lens.far = out ? 900 : 60; depthMax = out ? 3 : 4;
   if (out && isles) isles.wake(); if (out && !isles) { isles = makeLand(R, st, WORLD, SUN_OUT); sky = makeSky(R, st, SUN_OUT); isles.sky(sky.map); roam = makeOutside(WORLD, st, who => talkT[who] || 0); scene.add(isles.g, sky.g, roam.glow.mesh, roam.beams, roam.home); }
   if (isles) { for (const o of [isles.g, sky.g, roam.glow.mesh, roam.beams]) o.visible = out; roam.home.visible = false; }
 }
@@ -129,7 +131,7 @@ let plain = null; function plainMap() { // the tile of a room that isn't dressed
   const map = new THREE.CanvasTexture(tile); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return plain = map;
 }
 function buildRoom() {
-  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x080b12); furnish(); return; } const L = S.LV, C = L.look, H = STOPS[L.name], SOL = H ? [...S.SOLIDS.filter(b => !b.ghost), ...L.rugs.filter(b => !b.soft).map(b => ({ ...b, prop: true, rug: true }))] : S.SOLIDS, cell = H ? H.cell || .5 : L.fly ? 1 : .5; R.setClearColor(H ? 0x050505 : C.wall); aimSun(L);
+  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); } world = new THREE.Group(); scene.add(world); dressed = null; mood(); if (S.LV.wide) { R.setClearColor(0x080b12); pool.lit = manPool.lit = null; air.lights(isles.lamps); film.grade(FILMS.out); furnish(); return; } const L = S.LV, C = L.look, H = STOPS[L.name], SOL = H ? [...S.SOLIDS.filter(b => !b.ghost), ...L.rugs.filter(b => !b.soft).map(b => ({ ...b, prop: true, rug: true }))] : S.SOLIDS, cell = H ? H.cell || .5 : L.fly ? 1 : .5; R.setClearColor(H ? 0x050505 : C.wall); aimSun(L);
   const parts = { shell: { p: [], n: [], c: [], u: [] }, props: { p: [], n: [], c: [], u: [] } }, col = new THREE.Color(), memo = new Map();
   const open = q => airOf(L).some(b => S.inside(q, b)) && !(H ? SOL.some(b => S.inside(q, b)) : S.inSolid(q));
   // how open it is around a corner: 28 looks in all directions, up to 2.4 m. list: what's close enough to be in the way
@@ -145,7 +147,7 @@ function buildRoom() {
     const { n, i, j, mid, at: q } = t, t1 = [0, 0, 0], t2 = [0, 0, 0]; t1[i] = 1; t2[j] = 1; const list = around(t), k = t.k = list.length ? q.map(v => shade(v, n, t1, t2, mid, list)) : [1, 1, 1, 1]; // (in the middle of a big wall there's nothing around)
     t.order = (k[0] + k[2] > k[1] + k[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0]); if (t.sg < 0) t.order.reverse(); t.lit = S.inside(t.probe, L.hall, .01);
   }
-  if (H) { L.next = LEVELS[room + 1]?.name; dressed = station(L, H, tiles, open, { ...stuff(st, R), n: room, s, talk: who => talkT[who] || 0, calm: () => hands.calm, rumble: () => snd.rumble }); world.add(dressed.g); furnish(); return; }
+  if (H) { L.next = LEVELS[room + 1]?.name; dressed = station(L, H, tiles, open, { ...stuff(st, R), n: room, s, talk: who => talkT[who] || 0, calm: () => hands.calm, rumble: () => snd.rumble, glow: glowFrom }); LIT.clear(); pool.lit = manPool.lit = spotLight; world.add(dressed.g); air.lights(dressed.lamps); film.grade(FILMS.lines[Math.floor(room / 5)] || FILMS.lines[0]); furnish(); return; }
   for (const { b, ax, n, probe, at: q, k, order, lit } of tiles) {
     const part = b.prop ? parts.props : parts.shell, hot = n[1] > .5 && L.hot.some(h => S.inside(probe, h, .02)), pale = !b.prop && L.paint?.some(h => S.inside(probe, h)), tone = lit ? 0xffe9a8 : hot ? (b.prop ? 0xc93a1c : 0xff6a30) : pale ? 0xffffff : L.fly && b.prop && n[1] > .5 && b.max[0] - b.min[0] > 2 && b.max[2] - b.min[2] > 2 ? C.floor : b.prop ? (n[1] > .5 ? 0xfff4dc : 0xf6e3bd) : n[1] > .5 ? C.floor : n[1] < -.5 ? C.ceiling : C.wall;
     for (const o of order) {
@@ -164,11 +166,17 @@ function buildRoom() {
   furnish();
 }
 
-const paint = () => st(new THREE.MeshLambertMaterial({ vertexColors: true }));
+// What can move is lit by the place it's in: the room's own light comes from all around it (roomLight in station.js), and how much there is of it depends on where it stands
+const shinesOn = { value: .42 }, lacquer = (o, gloss = 1) => { const m = st(new THREE.MeshStandardMaterial({ roughness: .58, metalness: 0, envMapIntensity: gloss, ...o })); m.customProgramCacheKey = () => 'lacquer'; m.onBeforeCompile = sh => { sh.uniforms.uSky = shinesOn; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSky;').replace('#include <lights_fragment_maps>', 'irradiance*=uSky;\n#include <lights_fragment_maps>'); }; return m; };
+let roomEnv = null, outEnv = null; function glowFrom(env) { if (roomEnv !== env) { if (roomEnv && roomEnv !== outEnv && roomEnv !== shine) roomEnv.userData.toss?.(); roomEnv = env; } for (const m of mats) if (m.isMeshStandardMaterial) m.envMap = env; if (!dressing) gunGlow(env); }
+const gunGlow = env => { for (const m of Object.values(MAT)) if (m.isMeshStandardMaterial) { m.envMap = env; m.userData.was ??= m.envMapIntensity; m.envMapIntensity = m.userData.was * (env === shine ? 1 : 1.7); } }; // (a can in your hand always gets a bit more than its share)
+const LIT = new Map(), LC = [0, 0, 0, 0]; function spotLight(x, y, z) { const k = ((Math.round(x * 2) + 2048) * 4096 + Math.round(z * 2) + 2048) * 512 + Math.round(y * 2) + 128; let c = LIT.get(k); if (!c) { dressed.light([x, y + .15, z], UPWARD, LC); const a = [LC[0] + LC[3] * .7, LC[1] + LC[3] * .8, LC[2] + LC[3] * .65]; dressed.light([x, y + .15, z], DOWNWARD, LC); c = a.map((v, i) => Math.min(1.45, .34 + .62 * (v * .7 + LC[i] * .6))); LIT.set(k, c); } return c; }
+const UPWARD = [0, 1, 0], DOWNWARD = [0, -1, 0];
+const paint = () => lacquer({ vertexColors: true });
 
 const O = 0xf58a35, DK = 0x2b2320;
 // every loose box in the room goes into one pool and is drawn in one go
-const pool = new Pool(st(new THREE.MeshLambertMaterial()), 2600); scene.add(pool.mesh);
+const pool = new Pool(lacquer({}), 2600); scene.add(pool.mesh);
 const course = markers();
 const fillBoxes = () => pool.fill(world, s.out && course(s,hands.calm), S.LV.wide && roam.g, S.LV.wide && crowd?.g, ...models.flatMap(m => [m.a.g, m.b.g]), ...shelves.map(q => q.g), ...tubes.map(f => f.m.g));
 // models are drawn facing +z, but everything in the physics faces -z
@@ -235,7 +243,7 @@ const blobMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.13, 1).s
 const trail = makeHaze(st); scene.add(trail.mesh); // and what hangs in the air behind it
 
 // you, as seen through a portal
-const manMat = st(new THREE.MeshLambertMaterial()), manPool = new Pool(manMat, 220), man = new THREE.Group(); let you = null; scene.add(man, manPool.mesh);
+const manMat = lacquer({}), manPool = new Pool(manMat, 220), man = new THREE.Group(); let you = null; scene.add(man, manPool.mesh);
 
 // door, pads, glass and jelly for the room you're in. The door shows one lamp for each pad it is waiting on
 const glassMat = st(new THREE.MeshLambertMaterial({ color: 0xdff6ff, transparent: true, opacity: .2, depthWrite: false })), jellyMat = st(new THREE.MeshLambertMaterial({ color: 0x63d98b, transparent: true, opacity: .78 }));
@@ -278,7 +286,8 @@ const handScene = new THREE.Scene(), handCam = new THREE.PerspectiveCamera(50, 1
 const handSky = new THREE.HemisphereLight(0xffffff, 0x9aa9a4, .35), handKey = new THREE.DirectionalLight(0xfff0cf, 1.15); handKey.position.set(-1.5, 3, 2); handScene.add(handSky, handKey, gun);
 let shine = null; try { shine = light(R); } catch (e) { console.warn('no reflections', e); }
 // The title screen is a scene of its own, next to the menu. It gets drawn before the heavy work starts, so there's something to look at while the rest loads
-let parade = null; try { parade = makeParade(R, shine, { still: matchMedia('(prefers-reduced-motion:reduce)').matches }); } catch (e) { console.warn('no title', e); document.body.classList.add('flat'); }
+let parade = null; try { parade = makeParade(R, shine, { film, still: matchMedia('(prefers-reduced-motion:reduce)').matches }); } catch (e) { console.warn('no title', e); document.body.classList.add('flat'); }
+if (gl.isContextLost()) throw Error('3D is gone'); // (no use building a station without it. The page loads again by itself)
 const curtain = () => { const q = $('stage').getBoundingClientRect(); if (q.width) parade?.size(innerWidth, innerHeight, q); };
 const POKED = { hugs: 'hug', crumbs: 'coo', plunk: 'plop', spooks: 'boo', gil: 'honk', lefty: 'twang', nub: 'grunt', moe: 'pickup', pail: 'bell', pete: 'pair', floatie: 'float', goat: 'bleat', letter: 'grab' };
 $('whistle').onclick = e => { wake(); const box = $('stage').getBoundingClientRect(), who = parade?.poke(e.clientX || box.left + box.width / 2, e.clientY || box.top + box.height * .7); if (!who) return; snd.play(POKED[who] || 'hop'); if (who === 'goat') snd.play('faint'); if (APP.haptic) APP.haptic(who === 'goat' ? 'medium' : 'light'); };
@@ -288,11 +297,11 @@ const junk = o => o && o.traverse(q => { q.geometry?.dispose(); });
 const gunInk = () => set.gear.paint[set.gear.gun] ?? GUNS.find(g => g.id === set.gear.gun).own, worn = () => LOOKS.find(l => l.id === set.gear.look), suitInk = () => set.gear.suit[set.gear.look] ?? worn().own ?? -1; // (-1: a goof in his own color)
 const outfit = () => ({ gun: set.gear.gun, look: set.gear.look, paint: PAINT[gunInk()][1], suit: PAINT[suitInk()]?.[1] ?? worn().hex, skin: SKIN[set.gear.skin] });
 // put it on
-let myCoat = null;
+let myCoat = null; const coatOf = () => makeCoat(st, roomEnv || shine);
 function wear() {
   const G = set.gear, { paint, suit, skin } = outfit();
   junk(held?.g); junk(arms); held?.g.removeFromParent(); arms?.removeFromParent(); held = makeGun(G.gun, paint); held.g.position.set(0, .034, .012); spinner.add(held.g); arms = makeArms(held.hold, G.look, suit, skin); gun.add(arms); seat = GUNS.find(g => g.id === G.gun).seat || [0, 0, 1];
-  you?.g.removeFromParent(); you?.junk?.(); you = isGoof(G.look) ? makeGoof(G.look, suit, { gun: G.gun, paint, far: true, coat: myCoat ||= makeCoat(st, shine) }) : makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.plunger = G.gun === 'plunger'; s.rope = null; s.ray = G.gun === 'zapper'; s.look = G.look;
+  you?.g.removeFromParent(); you?.junk?.(); you = isGoof(G.look) ? makeGoof(G.look, suit, { gun: G.gun, paint, far: true, coat: myCoat ||= coatOf() }) : makeBody(G.look, suit, skin, G.gun, paint); man.add(you.g); s.plunger = G.gun === 'plunger'; s.rope = null; s.ray = G.gun === 'zapper'; s.look = G.look;
 }
 const gunGag = sputter();
 const feel = { kick: [0, 0], back: 0, up: 0, down: 0, tx: 0, ty: 0, aim: 0, sx: 0, sy: 0, spin: 0, spinV: 0, idle: 0, twirl: 0, jam: 0, dip: 0 };
@@ -389,9 +398,10 @@ function moveBits(dt) {
 const cams = Array.from({ length: 7 }, () => { const c = new THREE.PerspectiveCamera(); c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; return c; });
 const lens = new THREE.PerspectiveCamera(70, 1, .01, 60);
 let vw = 1, vh = 1, depthMax = 4, kick = 0;
-const PR = [Math.min(2, devicePixelRatio || 1), 1.6, 1.3, 1].filter((v, i, a) => i === 0 || v < a[0]); let prI = 0;
+// how sharp, step by step. The very first thing a slow phone gives up is the lens and the soft shade (FANCY), then sharpness, and at the end the light in the air
+const SHARP = Math.min(2, devicePixelRatio || 1), PR = [SHARP, SHARP, ...[1.6, 1.3, 1].filter(v => v < SHARP)], FANCY = 0, top = () => set.fancy ? 0 : 1; let prI = top();
 function resize() {
-  vw = innerWidth; vh = innerHeight; R.setPixelRatio(PR[prI]); R.setSize(vw, vh, false); lens.aspect = handCam.aspect = vw / vh; handCam.updateProjectionMatrix(); layT = 1; idle = 0; if (!$('rooms').hidden) tiles(); if (!$('start').hidden) curtain(); // (sideways the map has longer rows)
+  vw = innerWidth; vh = innerHeight; film.rich = prI === FANCY && !film.flat ? 1 : 0; air.AIR.uAirOn.value = PR[prI] < 1.5 && PR[prI] < SHARP ? 0 : 1; R.setPixelRatio(PR[prI]); R.setSize(vw, vh, false); lens.aspect = handCam.aspect = vw / vh; handCam.updateProjectionMatrix(); layT = 1; idle = 0; if (!$('rooms').hidden) tiles(); if (!$('start').hidden) curtain(); // (sideways the map has longer rows)
 }
 const baseFov = () => vw < vh ? 86 : 64;
 
@@ -447,6 +457,7 @@ function drawView(level, sc, from) {
   for (const m of mats) m.stencilRef = level;
   manMat.colorWrite = manMat.depthWrite = level > 0; you.show?.(level > 1 ? 2 : level); crowd?.pick(eye); // you don't see your own body, only its shadow
   (S.LV.wide ? isles : dressed)?.hide.look(lens.projectionMatrix, cam, sc, vw, vh, from >= 0 ? s.portals[from] : null, s.portals);
+  air.pick(eye, damp(), dressed ? dressed.zap() : 1, from >= 0 ? s.portals[from] : null);
   if (S.LV.wide ? isles : dressed) loose.hide(cam); R.render(scene, cam); loose.show(); passes++;
 }
 let airy = 0, outAt = 0; // 0 standing, 1 in the air
@@ -503,6 +514,14 @@ function pose() {
   s.pads.forEach((q, i) => { if (caps[i]) dye(caps[i], q.on ? 0x9be36a : S.LV.pads[i].need > 1 ? 0xe0a13c : 0xf28d74); if (lamps[i]) dye(lamps[i], q.on ? 0xa6f56a : 0x8a3324); });
   const now = time.value; for (const f of tubes) f.m.live(f.a, Math.min(.05, Math.max(0, now - (f.was ?? now)))), f.was = now;
 }
+// the lens looks at whatever is under the dot: a wall, a door, or somebody standing in the way. It takes a moment to get there, like an eye does
+function focusOn(dt, now) {
+  const e = s.p.e, f = S.forward(s); let t = S.castWalls(e, f, 60)?.t ?? 60; for (const b of s.bodies) { if (b.off) continue; const x = b.c[0] - e[0], y = b.c[1] - e[1], z = b.c[2] - e[2], l = x * f[0] + y * f[1] + z * f[2]; if (l < .3 || l > t) continue; if (x * x + y * y + z * z - l * l < .3) t = Math.max(.4, l - .3); }
+  const k = now ? 1 : 1 - Math.exp(-6 * dt); film.focus = 1 / (1 / film.focus + (1 / Math.max(.4, t) - 1 / film.focus) * k);
+}
+let lookAt = -9; const damp = () => S.LV.wide ? .012 : .0095; // how much light hangs in the air
+// What's behind a door has no depth of its own on the picture, only the door does. So the closer you get to one, the less the lens and the soft shade do. 1: no door around
+function nearDoor() { let k = 1; if (S.openPair(s)) for (const p of s.portals) { const e = S.sub(s.p.e, p.c), d = S.dot(e, p.n), x = Math.max(0, Math.abs(S.dot(e, p.r)) - W / 2), y = Math.max(0, Math.abs(S.dot(e, p.u)) - H / 2); if (d > -.3) k = Math.min(k, Math.max(0, Math.min(1, (Math.hypot(d, x, y) - .35) / 1.3))); } return k; }
 const away = new THREE.PerspectiveCamera(1, 1, .1, .2); away.position.set(0, 9000, 0); away.rotation.x = Math.PI / 2; away.updateMatrixWorld(); let frames = 0; // looks at nothing
 // A phone paints in small tiles and keeps them on the chip until the picture is done. Send it something new halfway through and it has to put
 // all of them away and fetch them again, which takes time and makes it warm. So whatever moved gets sent first: three.js does that when it
@@ -514,14 +533,15 @@ function send() {
   const was = moved.map(o => [o.material, o.frustumCulled]); for (const o of moved) { o.material = empty; o.frustumCulled = false; } bus.children = moved; R.render(bus, away); moved.forEach((o, i) => { [o.material, o.frustumCulled] = was[i]; });
 }
 function draw() {
-  const out = S.LV.wide, tn = time.value; pose(); drawLine(); drawFlying(); passes = 0; R.info.reset(); const turn = !trial?.still && (!(out || prI) || !(frames++ & 1)); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
-  fillBoxes(); manPool.fill(man); send(); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
+  const out = S.LV.wide, tn = time.value; pose(); drawLine(); drawFlying(); passes = 0; R.info.reset(); const turn = !trial?.still && (!(out || prI > 1) || !(frames++ & 1)); if (out) { if (turn) followSun(); roam.live(Math.min(.05, Math.max(0, tn - outAt)), s, tn); roam.g.updateMatrixWorld(true); sky.live(tn, R.getPixelRatio()); isles.live(s, tn, .016); const by = isles.passing(s.p.e); if (by) snd.play('express', by); } outAt = tn; pool.mesh.boundingSphere.center.set(...s.p.e); pool.mesh.boundingSphere.radius = out ? 700 : 60; scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
+  weaving(); film.start(); fillBoxes(); manPool.fill(man); send(); if (turn) { R.shadowMap.needsUpdate = true; // (outside, or on a phone that's having a hard time, the shadows are one picture late)
     for (const m of mats) m.stencilRef = 0; you.show?.(2); crowd?.pick(null); if (out) { isles.hide.all(); sky.g.visible = false; } (out ? isles : dressed)?.cast(true); R.render(scene, away); (out ? isles : dressed)?.cast(false); if (out) sky.g.visible = true; }
+  air.look([s.p.e, ...(S.openPair(s) ? s.portals.map(p => S.add(p.c, S.mul(p.n, .3))) : [])], Math.min(.1, Math.max(0, tn - lookAt)), tn - lookAt > 1 || tn < lookAt); focusOn(Math.min(.1, Math.max(0, tn - lookAt)), tn - lookAt > 1 || tn < lookAt); lookAt = tn; air.pick(s.p.e, 0);
   if (dressed) dressed.hide.all(); if (dressed?.mirror) { const air = [trail.mesh, ghost, aimDoor, spot, dots, bits, shotMesh, man, manPool.mesh], seen = air.map(m => m.visible); for (const m of mats) m.stencilRef = 0; for (const m of air) m.visible = false; dressed.mirror.draw(R, scene); air.forEach((m, i) => { m.visible = seen[i]; }); } // (what the wet floor sees. Not the things that are only there for you, and not you: the picture stays when you walk on)
-  const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true);
+  const full = [0, 0, vw, vh]; R.setScissorTest(false); R.clear(true, true, true); R.setScissorTest(true); film.world();
   loose.start(scene, S.LV.wide && sky ? sky.g : null); drawView(0, full, -1);
-  R.setScissor(0, 0, vw, vh); R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
-  gl.invalidateFramebuffer(gl.FRAMEBUFFER, SPENT); // the picture stays. How far away everything was doesn't have to be saved
+  R.setScissor(0, 0, vw, vh); if (film.open) film.hands(); else R.clearDepth(); R.render(handScene, handCam); // hands last, on top of everything
+  if (film.open) film.show(cams[0], nearDoor()); else gl.invalidateFramebuffer(gl.FRAMEBUFFER, SPENT); // the picture stays. How far away everything was doesn't have to be saved
 }
 
 // ---------- sound ----------
@@ -920,18 +940,24 @@ function load(n, day = null) {
   split = null;
   resetSpeech(); // walk into a room, or outside
   ticket.start(null); gunGag.reset();
-  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial && day===null) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.plunger = set.gear.gun === 'plunger'; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; trail.clear(); for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); dressed?.mirror?.prime(draw); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
+  bank(); below = 0; pinned = Math.max(pinned, 2); room = n; if (n !== OUT && !trial && day===null) saved.last = n; s = n === OUT ? begin(S.newState(WORLD), saved.world) : S.newState(n); save(); s.flips = moves('flip'); s.steer = moves('steer'); s.floaty = set.floaty; s.plunger = set.gear.gun === 'plunger'; s.ray = set.gear.gun === 'zapper'; s.look = set.gear.look; hands.start(s); teach(); doris.start(n === OUT ? null : s); doris.fixed = !!saved.world?.feats?.includes('kevin'); guide = new Guide(); whys = {}; wide = false; shoutT = 0; $('fade').classList.remove('on'); buildRoom(); stock(); crew = null; stepped = 0; told = 0; ghostT = 0; kick = 0; trail.clear(); for (const b of bubbles.splice(0)) b.el.remove(); for (const k in quiet) delete quiet[k]; live = []; fittings(0); rehearse(); develop(); endStick(); hintNow = null; const L = S.LV; snd.far(L.fly || L.wide ? 1 : 0); snd.time(1); hear(); document.body.classList.toggle('out', !!L.wide); toasts.length = 0; toastT = 0; $('toast').classList.remove('on'); chips = ''; chipHome = null; nameIt();
 }
 // The first time anything gets drawn the phone has to put its shader together, and the picture stops for a moment. So a pair of doors, a shot and some
 // flying paint get drawn once as you walk in, before anybody can see it. Fog and lamps change the shaders, so that's once for every kind of place
+function develop() { // one good look around, for everything that shines
+  if (!S.LV.wide) return dressed?.mirror?.prime(draw); if (!outEnv) { weaving(); air.pick(s.p.e, 0); isles.hide.all(); for (const m of mats) m.stencilRef = 0; for (const o of [trail.mesh, ghost, aimDoor, man, manPool.mesh]) o.visible = false; outEnv = roomLight(R, scene, [S.LV.start[0], S.LV.start[1] + 2.6, S.LV.start[2]], 400); man.visible = manPool.mesh.visible = true; } glowFrom(outEnv);
+}
 const ready = new Set(); function rehearse() {
+  weaving(); film.start(); try { rehearseIn(); } finally { film.drop(); film.warm(); }
+}
+function rehearseIn() {
   R.compile(scene, lens); // (whatever this place has that nobody can see yet: a billboard behind you, the next door)
   const kind = S.LV.wide ? 'outside' : dressed ? 'stop' : 'room'; if (ready.has(kind)) return; ready.add(kind); R.compile(handScene, handCam); for (const c of cutScene) R.compile(c, lens);
   const up = s.p.e; s.p.e = [up[0], up[1] - (S.LV.drop || 0), up[2]]; // (some stops start you high up in a shaft. This is about the room)
   const f = S.norm(flat(S.forward(s))), n = S.mul(f, -1), u = [0, 1, 0], r = S.cross(u, n), at = (a, b) => S.add(s.p.e, S.add(S.mul(f, b), S.mul(r, a))), was = [s.portals, s.fly, live, depthMax];
   const guest = S.LV.wide && crowd && crowd.build('gil').b.g; if (guest) { guest.position.set(...at(0, 5)); scene.add(guest); } // (a goof has a shader of his own, and this one is partly made of glass)
   s.portals = [-.7, .7].map(a => ({ c: at(a, 2.4), n, u, r, t: 1 })); s.fly = [{ which: 0, t: .1, T: .3, d: f, from: at(0, 1), to: at(0, 3) }]; live = []; puff(at(0, 1), f, 0xffffff); moveBits(0); for (let i = 0; i < 4; i++) doors.live(s, .3); basis(s.portals[0], 1, ghost.matrix); ghost.visible = true;
-  depthMax = 0; draw(); depthMax = was[3]; draw(); cuts[0].material = noseMat; R.render(cutScene[0], cams[0]); // once with something in the way of both, once looking through them, and once with your nose at one
+  depthMax = 0; draw(); depthMax = was[3]; draw(); film.start(); cuts[0].material = noseMat; R.render(cutScene[0], cams[0]); // once with something in the way of both, once looking through them, and once with your nose at one
   if (guest) { scene.remove(guest); guest.position.set(0, 0, 0); } [s.portals, s.fly, live, depthMax] = was; s.p.e = up; ghost.visible = false; trail.clear(); moveBits(0); doors.live(s, 0);
 }
 const goals = el => { const nm = NAMES[room], got = room === OUT ? null : starsAt(nm, saved); el.hidden = !got?.[0]; if (el.hidden) return; el.innerHTML = goalText(nm).map((t, i) => `<span>${star(got[i + 1])}${t}</span>`).join(''); };
@@ -992,8 +1018,8 @@ for (const [id, to] of [['roomsBtn', 'rooms'], ['roomsBtn2', 'rooms'], ['setBtn'
 // your gear: pick a gun and an outfit, and paint them
 let locker = null, dressing = false, rack = 'gun', cameFrom = 'menu';
 function dress(on, from) {
-  if (on) { cameFrom = from; dressing = true; locker ??= makeLocker(R, shine); locker.wear(outfit()); $('veil').hidden = true; $('gearBar').hidden = $('gearTip').hidden = false; $('gearTip').classList.remove('done'); handsOff(); racks(rack); }
-  else { dressing = false; $('gearBar').hidden = $('gearTip').hidden = true; handsOff(); wear(); save(); for (const m of mats) m.stencilRef = 0; show(cameFrom); }
+  if (on) { cameFrom = from; dressing = true; gunGlow(shine); locker ??= makeLocker(R, shine, film); locker.wear(outfit()); $('veil').hidden = true; $('gearBar').hidden = $('gearTip').hidden = false; $('gearTip').classList.remove('done'); handsOff(); racks(rack); }
+  else { dressing = false; gunGlow(roomEnv || shine); $('gearBar').hidden = $('gearTip').hidden = true; handsOff(); wear(); save(); for (const m of mats) m.stencilRef = 0; show(cameFrom); }
 }
 function racks(which) {
   rack = which; locker.show(which); const G = set.gear, isGun = which === 'gun', list = isGun ? GUNS : LOOKS, at = isGun ? G.gun : G.look; for (const [id, on] of [['tabGun', isGun], ['tabYou', !isGun]]) $(id).ariaSelected = on;
@@ -1019,7 +1045,7 @@ function tune(on) { tuning = on; $('lookBar').hidden = !on; document.body.classL
 function sens(v) { set.sens = Math.round(Math.max(.4, Math.min(3, v)) * 10) / 10; $('sens').value = set.sens; $('sensV').textContent = $('lookV').textContent = set.sens.toFixed(1) + 'x'; }
 $('lookBtn').onclick = () => tune(true); $('lookDone').onclick = () => tune(false); $('slower').onclick = () => { sens(set.sens - .1); save(); }; $('faster').onclick = () => { sens(set.sens + .1); save(); };
 $('boost').checked = set.boost; $('boost').onchange = e => { set.boost = e.target.checked; save(); }; sens(set.sens);
-$('floaty').checked = set.floaty; $('floaty').onchange = e => { set.floaty = s.floaty = e.target.checked; save(); }; $('tapWall').checked = set.tapWall; $('doris').checked = set.doris; $('doris').onchange = e => { set.doris = doris.on = e.target.checked; if (!doris.on) doris.now = doris.next = null; save(); };
+$('fancy').checked = set.fancy; $('fancy').onchange = e => { set.fancy = e.target.checked; save(); prI = top(); pinned = Math.max(pinned, 2); resize(); }; $('floaty').checked = set.floaty; $('floaty').onchange = e => { set.floaty = s.floaty = e.target.checked; save(); }; $('tapWall').checked = set.tapWall; $('doris').checked = set.doris; $('doris').onchange = e => { set.doris = doris.on = e.target.checked; if (!doris.on) doris.now = doris.next = null; save(); };
 // what moves by itself. Until you touch a switch it does what the phone's Reduce Motion setting says
 const motion = () => { s.flips = moves('flip'); hands.steer = s.steer = moves('steer'); hands.calm = !moves('sway'); for (const k of MOTION) $(k).checked = moves(k); };
 for (const k of MOTION) $(k).onchange = e => { set[k] = e.target.checked; motion(); save(); }; calm.addEventListener?.('change', motion); motion();
@@ -1174,11 +1200,11 @@ function tick(dt) {
 }
 let was = 0, useless = 0, pinned = 0, worst = 0, busy = 0, idle = 0, skip = 0; // busy: how long our own work took, out of the 16.7 ms there are for one picture
 function pace(ms) { // drop sharpness if the phone can't keep up, and bring it back when it can
-  fN++; fT += ms; worst = Math.max(worst, ms); if (fT < 1000) return; const fps = fN * 1000 / fT; $('fps').textContent = `${Math.round(fps)} fps · ${(busy / fN).toFixed(1)} ms` + (worst > 45 ? ' · hitch ' + Math.round(worst) : '') + (prI ? ' · ' + PR[prI] + 'x' : ''); fN = fT = busy = worst = 0;
+  fN++; fT += ms; worst = Math.max(worst, ms); if (fT < 1000) return; const fps = fN * 1000 / fT; $('fps').textContent = `${Math.round(fps)} fps · ${(busy / fN).toFixed(1)} ms` + (worst > 45 ? ' · hitch ' + Math.round(worst) : '') + (prI > 1 ? ' · ' + PR[prI] + 'x' : prI > top() ? ' · no lens' : ''); fN = fT = busy = worst = 0;
   if (pinned > 0) { pinned--; return; }
-  if (was) { useless = fps < was * 1.07 ? useless + 1 : 0; was = 0; if (useless >= 2) { useless = 0; prI = 0; depthMax = S.LV.wide ? 3 : 4; pinned = 90; resize(); return; } } // blurrier didn't make it faster, so the picture isn't what's slow
-  if (fps < 50) { fast = 0; if (++slow >= (prI ? 2 : 1)) { slow = 0; if (prI < PR.length - 1) { was = fps; prI = Math.min(PR.length - 1, prI + (fps < 36 ? 2 : 1)); hold = Math.min(60, hold * 2); resize(); } else depthMax = Math.max(2, depthMax - 1); } }
-  else { slow = 0; if (fps > 57 && prI && ++fast >= hold) { fast = 0; prI--; resize(); } }
+  if (was) { useless = fps < was * 1.07 ? useless + 1 : 0; was = 0; if (useless >= 2) { useless = 0; prI = top(); depthMax = S.LV.wide ? 3 : 4; pinned = 90; resize(); return; } } // blurrier didn't make it faster, so the picture isn't what's slow
+  if (fps < 50) { fast = 0; if (++slow >= (prI > top() ? 2 : 1)) { slow = 0; if (prI < PR.length - 1) { was = fps; prI = Math.min(PR.length - 1, prI + (fps < 36 ? 2 : 1)); hold = Math.min(60, hold * 2); resize(); } else depthMax = Math.max(2, depthMax - 1); } }
+  else { slow = 0; if (fps > 57 && prI > top() && ++fast >= hold) { fast = 0; prI--; resize(); } }
 }
 // the speed test (speed.js): tap the counter. While it runs nothing gets saved
 let speedSecs = 2.5; const ask = (text, yes, no) => { $('speedT').textContent = text; $('speedGo').textContent = yes; $('speedNo').textContent = no; $('speedL').hidden = yes === 'Start'; $('speed').hidden = false; };
@@ -1186,7 +1212,7 @@ $('fps').onclick = () => { if (trial || !playing) return; pause(); ask(room === 
 $('speedNo').onclick = () => { $('speed').hidden = true; };
 $('speedGo').onclick = async () => {
   wake(); const { speedTest, table, tour } = await import('./speed.js'), was = [prI, pinned], note = $('speedN'), back = room, day = expressDay; if (back === OUT) load(OUT); $('title').classList.remove('go'); named = true; show(null); playing = false; hudEl.inert = true; $('speed').hidden = true; note.hidden = false;
-  const G = { get s() { return s; }, get start() { return S.LV.start; }, load, gl, scene, sky: sky.g, hud: hudEl, snd, tick, draw, time, sharp: v => { const k = v ? 0 : PR.length - 1; if (k !== prI) { prI = k; resize(); } } };
+  const G = { get s() { return s; }, get start() { return S.LV.start; }, load, gl, scene, sky: sky?.g, hud: hudEl, snd, tick, draw, time, film, air: air.AIR, sharp: v => { const k = v ? top() : PR.length - 1; if (k !== prI) { prI = k; resize(); } } };
   trial = speedTest(G, { ...(back !== OUT && { steps: tour(LEVELS, back) }), secs: speedSecs, tell: (i, n) => { note.textContent = `Speed test, ${i + 1} of ${n}. Hands off`; }, done: rows => {
     load(back,day); trial = null; note.hidden = true; [prI, pinned] = was; resize(); pause(); if (!rows) return; // (you went to another app in the middle of it)
     $('speedL').replaceChildren(...table(rows).map(r => { const l = document.createElement('tr'); l.append(...r.map(c => { const d = document.createElement(r[0] ? 'td' : 'th'); d.textContent = c; return d; })); return l; }));
@@ -1202,7 +1228,7 @@ function loop(now) {
   if (playing) { tick(Math.min(.05, ms / 1000)); if (ms < 400) pace(ms); time.value += ms / 1000; moveBits(Math.min(.05, ms / 1000)); moveJelly(Math.min(.05, ms / 1000)); } else time.value += idle > 2500 ? .048 : .016;
   draw(); busy += performance.now() - t0;
 }
-teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); sumUp(); roamSigns(); addEventListener('resize', resize); fittings(0); rehearse(); dressed?.mirror?.prime(draw); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
+teach(); doris.start(s); doris.fixed = !!saved.world?.feats?.includes('kevin'); wear(); buildRoom(); stock(); hear(); resize(); moveGun(.016); sumUp(); roamSigns(); addEventListener('resize', resize); fittings(0); rehearse(); develop(); below = S.LV.drop || 0; s.p.e[1] -= below; draw();
 awake = true; try { sessionStorage.removeItem('tries'); } catch {}
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); bank(); save(); show('menu'); $('hint').textContent = ''; setTimeout(() => location.reload(), 300); });
 save(); // mended saves get written back right away, both copies. It also tells us if this phone lets us save at all
@@ -1210,7 +1236,7 @@ refreshTitle();
 $('dailyBtn').disabled = $('whistle').disabled = false;
 $('play').disabled = false; playSign(); curtain(); if (parade) { parade.tick(0); parade.cheer(); if (!window.__roomTest) parade.draw(); }
 const test = window.__roomTest; // the automatic tests step the clock themselves
-if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, TINY, faces: portraits, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, parade, curtain, trial: () => trial, speed: v => { speedSecs = v; }, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
+if (test) Object.assign(Object.defineProperty(test, 's', { get: () => s }), { S, R, scene, film, peek: k => film.peek(k), TINY, faces: portraits, levels: LEVELS, guide: () => guide, hands, coach, doris, teach, saved, memory, set, snd, wear, dress, racks, locker: () => locker, folks: () => crowd, load, tick, draw, moveBits, moveJelly, time, go, inp, fire, tapAt, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, passes }), depth: v => { depthMax = v; }, touched: () => eyeP?.hit, fingers, parade, curtain, trial: () => trial, speed: v => { speedSecs = v; }, flight: () => { let at = null; const land = hands.land; if (land && spot.visible) { const v = new THREE.Vector3(...land.p).applyMatrix4(cams[0].matrixWorldInverse); if (v.z < 0) { v.applyMatrix4(cams[0].projectionMatrix); at = [Math.round((v.x * .5 + .5) * vw), Math.round((.5 - v.y * .5) * vh)]; } } return { speed: +hands.speed.toFixed(2), want: !!land?.hot && land.portal < 0, at, wait: (S.LV.turn ? 6 : 2.8) - hands.slowLeft }; } });
 else requestAnimationFrame(loop);
 
 function flightNotice(player) {
